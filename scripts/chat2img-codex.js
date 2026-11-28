@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.45.24
+// @version      1.45.25
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -608,6 +608,67 @@ function pickMugyeomOutfit(scene){
   try{localStorage.setItem(LAST_MUGYEOM_KEY,outfit);}catch(e){}
   const apron=(atWork||working)?' 공방 안에 있으므로 옷 위에 차콜 캔버스 작업 앞치마(목에 거는 끈, 허리에 묶는 끈, 가슴 주머니, 나무 가루가 살짝 묻음)를 항상 두르고 있다.'+(working?' 회전 공구를 사용하는 경우 소매는 늘어지지 않게 정리한다.':''):' 공방 밖이므로 앞치마와 공구 벨트는 착용하지 않는다.';
   return outfit+apron;
+}
+
+// 윤결(윤모터스): 정비 작업 / 외출 / 휴식별 독립 코디. 기존 여주 의상 풀과 별개.
+const YUNGYEOL_NAME_RE=/윤결|\bYun\s*Gyeol\b|\bYoon\s*Gyeol\b/i;
+const YUNGYEOL_OUTFITS={
+  work:[
+    '차콜 코튼 트윌 긴팔 정비용 커버올, 목 아래 지퍼를 단정히 여밈, 검정 크루넥 티셔츠, 검정 안전 작업화',
+    '네이비 정비용 커버올, 소매를 팔꿈치 아래까지 단정하게 접음, 흰 코튼 티셔츠, 짙은 회색 안전 작업화',
+    '다크 그레이 트윌 반팔 정비용 워크셔츠, 같은 계열 스트레이트 작업용 팬츠, 검정 안전 작업화',
+    '딥 네이비 정비용 워크셔츠, 차콜 더블니 작업용 팬츠, 검정 안전 작업화'
+  ],
+  daily:[
+    '오프화이트 헤비웨이트 크루넥 티셔츠, 진청 스트레이트 데님, 검정 로우탑 스니커즈',
+    '차콜 헨리넥 티셔츠, 블랙 스트레이트 데님, 다크 브라운 가죽 부츠',
+    '블랙 포켓 티셔츠, 올리브 코튼 트윌 팬츠, 검정 스니커즈',
+    '네이비 옥스퍼드 셔츠, 아이보리 스트레이트 치노, 다크 브라운 스웨이드 단화',
+    '흰 코튼 티셔츠, 워싱 중청 스트레이트 데님, 검정 로우탑 스니커즈',
+    '다크 브라운 니트 폴로, 차콜 코튼 팬츠, 검정 스웨이드 단화',
+    '오프화이트 헨리넥 티셔츠, 베이지 스트레이트 치노, 브라운 스웨이드 스니커즈'
+  ],
+  outing:[
+    '블랙 니트 폴로, 차콜 스트레이트 울 혼방 팬츠, 검정 가죽 더비 슈즈',
+    '아이보리 코튼 셔츠, 진청 스트레이트 데님, 다크 브라운 스웨이드 단화',
+    '딥 네이비 크루넥 니트, 그레이 스트레이트 팬츠, 검정 가죽 로퍼',
+    '차콜 오픈칼라 셔츠, 블랙 스트레이트 팬츠, 검정 가죽 더비 슈즈',
+    '오프화이트 니트 폴로, 다크 올리브 치노, 다크 브라운 스웨이드 단화'
+  ],
+  home:[
+    '흰 코튼 반팔 티셔츠, 차콜 스트레이트 스웨트 팬츠',
+    '그레이 코튼 티셔츠, 블랙 밴딩 코튼 팬츠',
+    '차콜 헨리넥 티셔츠, 그레이 저지 팬츠',
+    '네이비 코튼 롱슬리브, 차콜 스웨트 팬츠'
+  ],
+  sleep:['차콜 코튼 반팔 티셔츠, 다크 그레이 파자마 팬츠','오프화이트 코튼 티셔츠, 네이비 코튼 파자마 팬츠'],
+  swim:['무지 블랙 무릎 위 길이의 스윔 쇼츠','딥 네이비 무지 스윔 쇼츠']
+};
+const YUNGYEOL_PROFILE='윤결은 33세 성인 남성, 188cm/85kg. 짙은 흑발에 자연스럽게 흐트러진 풍성한 머리, 짙은 검은 눈동자, 진한 눈썹, 선명하고 수려한 이목구비와 살짝 날카로운 눈매. 큰 키와 넓은 어깨, 균형 잡힌 근육질 체격, 정비 일을 해온 단단한 팔과 어깨. 실제 참조 이미지의 얼굴과 헤어 정체성을 보존하고 무심한 기본 인상보다 현재 장면의 표정을 우선한다. 윤모터스 대표이자 자동차 정비사. 서울 마포구 망원동 골목의 개인 자동차 정비소, 거주지는 인근 2층 빌라. 개인 차량이 장면에 실제로 등장할 때만 Volvo XC90 Ultra로 묘사한다. 작업 중인 고객 차량은 해당 차량 설정을 따르며 개인 차량으로 바꾸지 않는다. 직업·거주지·차량을 모든 장면에 억지로 추가하지 않는다.';
+function yungyeolSceneGroup(scene,kind){
+  const sc=stripRuleLines(scene||'');
+  if(kind==='sleep'||kind==='swim')return kind;
+  const tail=sc.slice(-1800);
+  const activeWork=/차량.{0,20}(?:수리 중|정비 중|점검 중)|(?:차|자동차|차량) 밑(?:에서|으로|에)|스패너.{0,15}(?:쥐|들|돌리)|엔진.{0,15}(?:점검|정비|수리)|리프트.{0,15}(?:올리|점검)|기름때 묻은 작업복|정비 작업 중|야간 작업/.test(tail);
+  const offWork=/퇴근하고.{0,35}(?:집|카페|식당|데이트)|퇴근 후.{0,35}(?:집|카페|식당|데이트)|(?:집|카페|식당|레스토랑)(?:에|으로) 도착|(?:작업복|정비복)(?:을|를) 갈아입|정비소를 나와/.test(tail);
+  const home=/집에서|집 안|집안|거실|침실|침대|소파|부엌|주방/.test(tail);
+  const outing=/데이트|외출|산책|카페|식당|레스토랑|영화관|드라이브|장보기/.test(tail);
+  if(!offWork&&(activeWork||(!home&&!outing&&/윤모터스|정비소|정비 작업|자동차 수리/.test(tail))))return 'work';
+  return outing&&!home?'outing':home?'home':'daily';
+}
+function yungyeolDirection(scene,kind,keepClothes){
+  let out='\n\n[윤결 전용 인물 설정 — 윤결이 실제 등장하는 경우에만 적용] '+YUNGYEOL_PROFILE+' 장면에 없는 인물을 추가하지 않는다. 최카야의 외형·의상·헤어는 기존 규칙과 현재 장면을 따른다.';
+  if(keepClothes||/맨몸|상의\s*탈의|알몸|탈의 중|목욕 중|샤워 중|속옷만/.test(stripRuleLines(scene)))return out;
+  const group=yungyeolSceneGroup(scene,kind),hot=/한여름|무더위|폭염|더운 날|더운 여름/.test(scene),cold=/겨울|눈 오|눈이 내리|추운 날|영하/.test(scene);
+  let pool=YUNGYEOL_OUTFITS[group];if(hot&&group!=='work'){const light=pool.filter(x=>!/롱슬리브|크루넥 니트/.test(x));if(light.length)pool=light;}
+  const key='chat2img_codex_last_yungyeol_'+group;let last='';try{last=localStorage.getItem(key)||'';}catch(_){}
+  const choices=pool.filter(x=>x!==last),base=rnd(choices.length?choices:pool);try{localStorage.setItem(key,base);}catch(_){}
+  let outfit=base;
+  if(cold&&(group==='daily'||group==='outing'))outfit+=', '+rnd(['다크 올리브 캔버스 워크재킷','다크 브라운 스웨이드 트러커 재킷','차콜 울 집업 재킷']);
+  if(group==='home'||group==='sleep')outfit+=', 실내에서는 장면에 맞게 맨발 또는 실내화';
+  out+='\n[윤결 의상 — 대화에 윤결이 현재 입는 옷이 직접 지정되어 있으면 그 옷을 우선하고 아래 코디는 무시] '+outfit+'. ';
+  out+=group==='work'?'실제 정비 중일 때만 작업복에 자연스러운 소량의 기름때를 표현하고 필요한 작업 도구는 장면에 맞게 사용한다. 목공 앞치마, 군복, 경주복으로 바꾸지 않는다. 작업복은 안전하고 현실적인 핏.':'정비소 밖에서는 정비복, 기름때, 공구를 억지로 추가하지 않는다. 무채색, 인디고, 올리브, 브라운 위주의 깔끔한 아메리칸 워크웨어. 과한 오버핏, 스키니핏, 큰 로고, 불필요한 장식은 제외한다.';
+  return out;
 }
 
 // ===== 설기 전용 의상: 장면별 남성 스타일 + 아이템/색상 자유 조합 =====
@@ -2512,6 +2573,12 @@ window.fetch=function(input,init){
           body.prompt=p+add+(/권이림|권지우/.test(p)?NO_BUCKET_IRIM.replace('권이림의','권이림·권지우의').replace('(수영복·잠옷 제외)','(수영복·잠옷·축구 경기복·동화풍 반바지 제외)'):NO_BUCKET);
           init={...init,body:JSON.stringify(body)};
         }
+        // 윤결: 실제 방 프로필 확인을 우선. 이름 없는 경우 기존 프롬프트/대화의 이름으로 감지.
+        const yungyeolRoom=body.characterName?YUNGYEOL_NAME_RE.test(body.characterName):YUNGYEOL_NAME_RE.test(characterText)||/(?:^|\n)\s*@?윤결\s*[:：]|\b(?:Yun|Yoon)\s*Gyeol\s*[:：]|윤결(?:은|이|의|과|을|에게|씨)/im.test(sceneText);
+        if(yungyeolRoom&&!(body.mode==='solo'&&body.soloTarget==='persona')){
+          body.prompt+=yungyeolDirection(sceneText,sceneKind,off||skip||daisukeRoom);
+          init={...init,body:JSON.stringify(body)};
+        }
         // 설기는 일반/특수 의상 분기와 독립 처리: 대화에 이름만 있는 경우도 인식.
         // 다른 인물 단독 생성, 명시적 옷 고정, 특수 세계관은 기존 우선순위를 유지.
         const seolgiDetected=SEOLGI_NAME_RE.test(characterText)||SEOLGI_NAME_RE.test(sceneText);
@@ -3015,7 +3082,7 @@ const coreBoot=(async()=>{
       return image||'';
     }
     // 2026-11: 채팅이 frame.pingpong.ai 프레임 안으로 들어가서 바깥 화면엔 프로필 사진이 없음 → 제타 API로 방 정보를 받아 채움
-    const ROOM_PROF={room:'',char:'',persona:'',busy:false};
+    const ROOM_PROF={room:'',char:'',persona:'',charName:'',busy:false};
     function roomIdNow(){return (location.pathname.match(/\/rooms\/([0-9a-f-]{20,})/i)||[])[1]||'';}
     function zetaTokens(){const out=[];const add=v=>{const m=String(v||'').match(/eyJ[\w-]+\.[\w-]+\.[\w-]+/g);if(m)m.forEach(t=>{if(!out.includes(t))out.push(t);});};
       try{for(let i=0;i<localStorage.length;i++)add(localStorage.getItem(localStorage.key(i)));}catch(_){}
@@ -3032,6 +3099,7 @@ const coreBoot=(async()=>{
         if(r&&r.ok){const j=await r.json();const plot=j&&j.plot||{};
           ROOM_PROF.char=cleanHighResolutionImageUrl((plot.characters||[]).map(c=>c&&c.imageUrl).find(Boolean)||plot.imageUrl||'');
           ROOM_PROF.persona=cleanHighResolutionImageUrl((plot.chatProfiles||[]).map(c=>c&&c.imageUrl).find(Boolean)||'');
+          ROOM_PROF.charName=String((plot.characters||[]).map(c=>c&&(c.name||c.displayName||c.nickname)).find(x=>typeof x==='string'&&x.trim())||'').slice(0,100);
           ROOM_PROF.room=room;
           // 방별 동기화가 시도를 끝낸 뒤에 받아졌으면 비어 있는 칸만 채움
           setTimeout(()=>{try{if(roomIdNow()===room&&!state.refs.char&&!state.refs.persona)loadProfileRefs(false);}catch(_){}},400);}
@@ -3384,7 +3452,7 @@ ${scene}`].filter(Boolean).join('\n\n');}
 
     async function generate(){
       if(state.loading)return;let prompt='';try{saveConfig();prompt=buildPrompt();state.loading=true;els.generate.disabled=true;setStatus(els.runStatus,'','Codex 이미지 생성 중...');
-        const generationRoom=historyRoomId(roomIdNow());const payload={prompt,roomId:generationRoom,mode:els.modeSolo.checked?'solo':'scene',soloTarget:els.soloTarget.value,sizeHint:els.sizeHint.value,qualityHint:els.qualityHint.value,refs:gatherRefs()};const res=await fetch(`${bridgeBase()}/generate`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});const data=await res.json().catch(()=>({ok:false,error:`HTTP ${res.status}`}));if(!res.ok||!data.ok)throw new Error(data.error||`HTTP ${res.status}`);
+        const generationRoom=historyRoomId(roomIdNow());const characterName=historyRoomId(ROOM_PROF.room)===generationRoom?ROOM_PROF.charName:'';const payload={prompt,roomId:generationRoom,characterName,mode:els.modeSolo.checked?'solo':'scene',soloTarget:els.soloTarget.value,sizeHint:els.sizeHint.value,qualityHint:els.qualityHint.value,refs:gatherRefs()};const res=await fetch(`${bridgeBase()}/generate`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});const data=await res.json().catch(()=>({ok:false,error:`HTTP ${res.status}`}));if(!res.ok||!data.ok)throw new Error(data.error||`HTTP ${res.status}`);
         const imageUrl=joinBridge(data.imageUrl);state.result={...data,imageUrl,createdAt:Date.now()};els.resultImg.src=imageUrl+'?t='+Date.now();els.resultEmpty.classList.add('hidden');els.resultContent.classList.remove('hidden');els.resultMeta.textContent=`완료 · ${(Number(data.elapsedMs||0)/1000).toFixed(1)}초${data.filename?' · '+data.filename:''}`;const details=[];if(data.warning)details.push(`warning: ${data.warning}`);setStatus(els.resultStatus,details.length?'':'ok',details.join('\n\n')||'이미지 생성 완료');addHistory(data,generationRoom);setStatus(els.runStatus,'ok','이미지 생성 완료');switchTab('result');
       }catch(e){setStatus(els.runStatus,'err',e?.message||String(e));switchTab('create');}finally{state.loading=false;els.generate.disabled=false;}
     }

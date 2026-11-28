@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.45.25
+// @version      1.45.26
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -644,6 +644,27 @@ const YUNGYEOL_OUTFITS={
   sleep:['차콜 코튼 반팔 티셔츠, 다크 그레이 파자마 팬츠','오프화이트 코튼 티셔츠, 네이비 코튼 파자마 팬츠'],
   swim:['무지 블랙 무릎 위 길이의 스윔 쇼츠','딥 네이비 무지 스윔 쇼츠']
 };
+const YUNGYEOL_BRANDS=[
+[55,"The Real McCoy’s",["The Real McCoy’s 헤비웨이트 무지 티셔츠","Joe McCoy 8HU 샴브레이 워크셔츠","Joe McCoy 8HU 헤링본 트윌 워크셔츠","Joe McCoy 루프휠 스웨트셔츠","Joe McCoy 체크 플란넬 셔츠","Joe McCoy 헨리넥 티셔츠","BUCO 스트라이프 티셔츠","Joe McCoy 버튼다운 셔츠","Joe McCoy 반팔 오픈칼라 셔츠","The Real McCoy’s 코튼 포켓 티셔츠"],["Joe McCoy 인디고 스트레이트 데님","Joe McCoy 블랙 데님","Joe McCoy 치노 팬츠","The Real McCoy’s 올리브 퍼티그 팬츠"],["BUCO J-100 블랙 가죽 재킷","The Real McCoy’s N-1 Deck Jacket","The Real McCoy’s A-2 덱 재킷","Joe McCoy 8HU 데님 워크재킷","The Real McCoy’s MA-1"]],
+[10,"Freewheelers",["Freewheelers 워크셔츠","Freewheelers 샴브레이 셔츠","Freewheelers 헨리넥 티셔츠"],["Freewheelers 워크 팬츠","Freewheelers 인디고 데님"],["Freewheelers 캔버스 워크재킷","Freewheelers 모터사이클 재킷"]],
+[8,"Iron Heart",["Iron Heart 헤비웨이트 티셔츠","Iron Heart 체크 플란넬 셔츠","Iron Heart 샴브레이 셔츠"],["Iron Heart 인디고 스트레이트 데님","Iron Heart 블랙 데님"],["Iron Heart 데님 트러커 재킷","Iron Heart 워크재킷"]],
+[8,"Warehouse & Fullcount",["Warehouse & Co. 무지 티셔츠","Warehouse & Co. 루프휠 스웨트셔츠","Fullcount 샴브레이 셔츠"],["Fullcount 0105 데님","Fullcount 1101 데님","Warehouse & Co. 스트레이트 데님"],["Fullcount 데님 재킷","Warehouse & Co. 데님 재킷"]],
+[7,"Buzz Rickson’s",["Buzz Rickson’s 샴브레이 셔츠","Buzz Rickson’s 코튼 티셔츠","Buzz Rickson’s 스웨트셔츠"],["Buzz Rickson’s 치노 팬츠","Buzz Rickson’s 퍼티그 팬츠"],["Buzz Rickson’s N-1 덱 재킷","Buzz Rickson’s MA-1"]],
+[12,"기타",["Whitesville 무지 티셔츠","Sugar Cane 샴브레이 셔츠","orSlow 워크셔츠","Trophy Clothing 워크셔츠","Filson 플란넬 셔츠","Carhartt WIP 포켓 티셔츠"],["Sugar Cane 데님","orSlow 105 데님","orSlow 퍼티그 팬츠","Trophy Clothing 더블니 팬츠","Carhartt WIP 워크 팬츠","Levi’s Vintage Clothing 501 데님"],["Carhartt WIP Detroit Jacket","Filson 워크재킷","Sugar Cane 데님 재킷","Trophy Clothing 워크재킷","orSlow 커버올 재킷"]]
+];
+const YUNGYEOL_SHOES=["Red Wing Beckman 플랫박스","Red Wing Iron Ranger","Wesco Boss 엔지니어 부츠","White’s Semi-Dress 부츠","Converse Chuck 70","Vans Authentic","Vans Old Skool","New Balance 990","New Balance 993"];
+const YUNGYEOL_WATCHES=["Omega Speedmaster Professional","Tudor Black Bay","Hamilton Khaki Field"];
+function yungyeolBrand(n=Math.random()){let x=n*100;for(const b of YUNGYEOL_BRANDS){x-=b[0];if(x<0)return b;}return YUNGYEOL_BRANDS[0];}
+function yungyeolBrandedOutfit(group,hot,cold){
+ const b=yungyeolBrand();let tops=hot?b[2].filter(x=>/티셔츠|반팔/.test(x)):b[2];if(!tops.length)tops=b[2];
+ if(group==='outing'){const neat=tops.filter(x=>!/스트라이프|포켓 티셔츠|스웨트셔츠/.test(x));if(neat.length)tops=neat;}
+ const shoes=hot?YUNGYEOL_SHOES.filter(x=>/Converse|Vans|New Balance/.test(x)):YUNGYEOL_SHOES;
+ const parts=[rnd(tops),rnd(b[3]),rnd(shoes)];if(cold||(!hot&&Math.random()<.36))parts.push(rnd(b[4]));if(Math.random()<.38)parts.push(rnd(YUNGYEOL_WATCHES)+' 손목시계');return parts.join(', ');
+}
+function yungyeolBrandedHome(group,hot){
+ if(group==='sleep')return rnd(["The Real McCoy’s 무지 티셔츠, 네이비 코튼 파자마 팬츠","Whitesville 무지 티셔츠, 차콜 코튼 파자마 팬츠"]);
+ return rnd(hot?["The Real McCoy’s 무지 반팔 티셔츠, Joe McCoy 코튼 스웨트 팬츠","Whitesville 반팔 티셔츠, 차콜 밴딩 팬츠"]:["Joe McCoy 루프휠 스웨트셔츠, Joe McCoy 스웨트 팬츠","The Real McCoy’s 무지 티셔츠, Joe McCoy 스웨트 팬츠","Warehouse & Co. 스웨트셔츠, 차콜 코튼 팬츠","Whitesville 무지 티셔츠, 블랙 저지 팬츠"]);
+}
 const YUNGYEOL_PROFILE='윤결은 33세 성인 남성, 188cm/85kg. 짙은 흑발에 자연스럽게 흐트러진 풍성한 머리, 짙은 검은 눈동자, 진한 눈썹, 선명하고 수려한 이목구비와 살짝 날카로운 눈매. 큰 키와 넓은 어깨, 균형 잡힌 근육질 체격, 정비 일을 해온 단단한 팔과 어깨. 실제 참조 이미지의 얼굴과 헤어 정체성을 보존하고 무심한 기본 인상보다 현재 장면의 표정을 우선한다. 윤모터스 대표이자 자동차 정비사. 서울 마포구 망원동 골목의 개인 자동차 정비소, 거주지는 인근 2층 빌라. 개인 차량이 장면에 실제로 등장할 때만 Volvo XC90 Ultra로 묘사한다. 작업 중인 고객 차량은 해당 차량 설정을 따르며 개인 차량으로 바꾸지 않는다. 직업·거주지·차량을 모든 장면에 억지로 추가하지 않는다.';
 function yungyeolSceneGroup(scene,kind){
   const sc=stripRuleLines(scene||'');
@@ -660,14 +681,13 @@ function yungyeolDirection(scene,kind,keepClothes){
   let out='\n\n[윤결 전용 인물 설정 — 윤결이 실제 등장하는 경우에만 적용] '+YUNGYEOL_PROFILE+' 장면에 없는 인물을 추가하지 않는다. 최카야의 외형·의상·헤어는 기존 규칙과 현재 장면을 따른다.';
   if(keepClothes||/맨몸|상의\s*탈의|알몸|탈의 중|목욕 중|샤워 중|속옷만/.test(stripRuleLines(scene)))return out;
   const group=yungyeolSceneGroup(scene,kind),hot=/한여름|무더위|폭염|더운 날|더운 여름/.test(scene),cold=/겨울|눈 오|눈이 내리|추운 날|영하/.test(scene);
-  let pool=YUNGYEOL_OUTFITS[group];if(hot&&group!=='work'){const light=pool.filter(x=>!/롱슬리브|크루넥 니트/.test(x));if(light.length)pool=light;}
   const key='chat2img_codex_last_yungyeol_'+group;let last='';try{last=localStorage.getItem(key)||'';}catch(_){}
-  const choices=pool.filter(x=>x!==last),base=rnd(choices.length?choices:pool);try{localStorage.setItem(key,base);}catch(_){}
-  let outfit=base;
-  if(cold&&(group==='daily'||group==='outing'))outfit+=', '+rnd(['다크 올리브 캔버스 워크재킷','다크 브라운 스웨이드 트러커 재킷','차콜 울 집업 재킷']);
+  let pool=YUNGYEOL_OUTFITS[group];if(group==='work'&&hot){const light=pool.filter(x=>/반팔/.test(x));if(light.length)pool=light;}
+  const build=()=>group==='daily'||group==='outing'?yungyeolBrandedOutfit(group,hot,cold):group==='home'||group==='sleep'?yungyeolBrandedHome(group,hot):rnd(pool);
+  let outfit=build();for(let i=0;i<8&&outfit===last;i++)outfit=build();try{localStorage.setItem(key,outfit);}catch(_){}
   if(group==='home'||group==='sleep')outfit+=', 실내에서는 장면에 맞게 맨발 또는 실내화';
   out+='\n[윤결 의상 — 대화에 윤결이 현재 입는 옷이 직접 지정되어 있으면 그 옷을 우선하고 아래 코디는 무시] '+outfit+'. ';
-  out+=group==='work'?'실제 정비 중일 때만 작업복에 자연스러운 소량의 기름때를 표현하고 필요한 작업 도구는 장면에 맞게 사용한다. 목공 앞치마, 군복, 경주복으로 바꾸지 않는다. 작업복은 안전하고 현실적인 핏.':'정비소 밖에서는 정비복, 기름때, 공구를 억지로 추가하지 않는다. 무채색, 인디고, 올리브, 브라운 위주의 깔끔한 아메리칸 워크웨어. 과한 오버핏, 스키니핏, 큰 로고, 불필요한 장식은 제외한다.';
+  out+=group==='work'?'실제 정비 중일 때만 작업복에 자연스러운 소량의 기름때를 표현하고 필요한 작업 도구는 장면에 맞게 사용한다. 목공 앞치마, 군복, 경주복으로 바꾸지 않는다. 작업복은 안전하고 현실적인 핏. 정비 중에는 시계, 반지, 팔찌, 목걸이, 외출용 가죽 재킷을 착용하지 않는다.':'정비소 밖에서는 정비복, 기름때, 공구를 억지로 추가하지 않는다. 무채색, 인디고, 올리브, 브라운 위주의 깔끔한 아메리칸 워크웨어. 과한 오버핏, 스키니핏, 큰 로고, 불필요한 장식은 제외한다. 실제 브랜드 디자인과 소재를 참고하며 가짜 로고나 모델명을 발명하지 않는다. 블랙·인디고·올리브·오프화이트·브라운·차콜 중심. 밀리터리 재킷은 민간 외출복으로만 활용하며 계급장과 군복 코스프레를 피한다. 여름에는 얇은 소재와 짧은 소매를 우선한다.';
   return out;
 }
 

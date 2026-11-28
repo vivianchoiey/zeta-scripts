@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.45.26
+// @version      1.45.27
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -1672,6 +1672,28 @@ function withKayaDesignerBag(outfit,scene,formal,anchor,pinkOn){
   if(bag)parts.push(bag);
   return parts.join(', ');
 }
+// 윤결 방의 카야 가방은 일반 의상 랜덤과 분리. 외출/귀가 등의 현재 장면을 우선.
+function yungyeolKayaBagContext(scene){
+  const sc=stripRuleLines(scene||'').replace(/^Scene description:\s*/i,'');
+  const chunks=sc.split(/\n+|(?<=[.!?。！？])\s+/).filter(Boolean);
+  let location='unknown';
+  const outside=/길거리|골목|정비소|윤모터스|카페|레스토랑|식당|쇼핑|백화점|외출|데이트|산책|출근|퇴근길|귀갓길|집으로 돌아가던|집으로 가던|집을 나|현관을 나|버스|택시|지하철|공항|차량에 탑승/;
+  const inside=/집에 (?:도착|들어|돌아왔)|집 안|집안|집에서|거실|침실|침대|소파|부엌|주방|잠옷|파자마|샤워|목욕|홈웨어|실내복|집옷/;
+  for(const line of chunks){if(inside.test(line))location='inside';if(outside.test(line))location='outside';}
+  const recent=chunks.slice(-5).join(' ');
+  const bagMention=/(?:가방|핸드백|숄더백|토트백|크로스백|클러치|미니백|백팩)/.test(recent)&&!/(?:가방|핸드백)(?:을|를)?\s*(?:두고|내려놓|벗어|놓고|안 들|들지 않)/.test(recent);
+  return {location,bagMention};
+}
+function yungyeolKayaBagDirection(scene,kind,formal,keepClothes){
+  const ctx=yungyeolKayaBagContext(scene);
+  const sc=stripRuleLines(scene||'');
+  const active=(kind!=='sleep'&&kind!=='swim'&&ctx.location!=='inside'&&!keepClothes)||ctx.bagMention;
+  if(!active)return '\n\n[최카야 가방 — 윤결 방 최우선] 현재 장면에 가방이 필요하지 않으면 가방을 추가하지 않는다. 가방을 실제로 그려야 한다면 무명 가방 대신 기존 명품 카탈로그의 구체적인 브랜드·모델을 사용한다. 대화에 이미 특정 브랜드와 모델이 명시된 가방은 그대로 유지한다.';
+  // 외출 도중 앞선 실내 묘사로 기존 카탈로그 선택이 막히는 문제를 방지.
+  const bag=pickKayaDesignerBag('', '', formal);
+  return '\n\n[최카야 가방 — 윤결 방, 다른 가방 지시보다 우선] '+bag+'. 최카야가 실제 등장하고 현재 가방을 드는 장면에만 적용. 가방을 그릴 때 반드시 이 브랜드·모델의 실제 실루엣, 소재, 잠금장치, 손잡이, 스트랩, 고유 디테일을 재현한다. 일반적인 무명 핸드백, 임의 디자인, 참고사진의 가방, 다른 가방 랜덤 지시로 대체하지 않는다. 대화에 단순히 가방, 검은 가방, 숄더백 등의 일반 표현만 있으면 이 모델을 적용하고 대화에서 구체적인 브랜드·모델을 직접 지정한 경우만 해당 제품을 우선한다. 가방은 한 개만, 윤결의 가방으로 바꾸지 않는다. 가방을 내려놓았거나 필요 없는 실내 장면에 억지로 추가하지 않는다.';
+}
+
 const BSH_KAYA_LAST='chat2img_codex_last_baek_kaya';
 function makeBaekKayaOutfit(scene,formal){
   const sc=scene||'';
@@ -2362,6 +2384,7 @@ window.fetch=function(input,init){
         const kayaHomeKind=!off&&!skip&&!daisukeRoom?kayaSeolgiHomeKind(characterText,sceneText,body):null;
         const baekRoom=BSH_NAME_RE.test(characterText)||BSH_NAME_RE.test(sceneText);
         const baekKaya=baekRoom&&/카야|\bKaya\b/i.test(p)&&!(body.mode==='solo'&&body.soloTarget!=='persona');
+        const yungyeolRoom=body.characterName?YUNGYEOL_NAME_RE.test(body.characterName):YUNGYEOL_NAME_RE.test(characterText)||/(?:^|\n)\s*@?윤결\s*[:：]|\b(?:Yun|Yoon)\s*Gyeol\s*[:：]|윤결(?:은|이|의|과|을|에게|씨)/im.test(sceneText);
         const sharedKayaBag=isModernAdultKayaBagRoom(characterText,sceneText,body);
         const sceneKind=specialScene(sceneText);
         const gudalRoom=GUDAL_NAME_RE.test(characterText)||(!baekRoom&&GUDAL_NAME_RE.test(sceneText));
@@ -2456,7 +2479,8 @@ window.fetch=function(input,init){
             const pinkOn=!formal&&!anchor&&lastPink!=='1'&&Math.random()<(p.slice(0,sceneIdx>=0?sceneIdx:p.length).includes('권사혁')?0.25:0.12);
             try{localStorage.setItem('c2i_last_pink',pinkOn?'1':'0');}catch(e){}
             let outfit=formal?pickGown(sceneText):anchor?makeAnchorOutfit():pinkOn?makePinkOutfit(sceneText):pickOutfit();
-            if(sharedKayaBag)outfit=withKayaDesignerBag(outfit,sceneText,formal,anchor,pinkOn);
+            if(sharedKayaBag&&!yungyeolRoom)outfit=withKayaDesignerBag(outfit,sceneText,formal,anchor,pinkOn);
+            else if(yungyeolRoom&&sharedKayaBag)outfit=outfit.split(', ').filter(x=>!/백(?:\(|$| |을|를)|가방|클러치|토트(?:\(|$| )/.test(x)).join(', ');
             add='\n\n유저(여주) 의상 (대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): '+outfit+(formal?GOWN_RULE:anchor?ANCHOR_RULE:pinkOn?PINK_RULE:OUTFIT_RULE);
             const fh=pickFHair(sceneText,formal,anchor);
             if(sharedKayaBag)add+=KAYA_DESIGNER_BAG_RULE;
@@ -2594,7 +2618,6 @@ window.fetch=function(input,init){
           init={...init,body:JSON.stringify(body)};
         }
         // 윤결: 실제 방 프로필 확인을 우선. 이름 없는 경우 기존 프롬프트/대화의 이름으로 감지.
-        const yungyeolRoom=body.characterName?YUNGYEOL_NAME_RE.test(body.characterName):YUNGYEOL_NAME_RE.test(characterText)||/(?:^|\n)\s*@?윤결\s*[:：]|\b(?:Yun|Yoon)\s*Gyeol\s*[:：]|윤결(?:은|이|의|과|을|에게|씨)/im.test(sceneText);
         if(yungyeolRoom&&!(body.mode==='solo'&&body.soloTarget==='persona')){
           body.prompt+=yungyeolDirection(sceneText,sceneKind,off||skip||daisukeRoom);
           init={...init,body:JSON.stringify(body)};
@@ -2620,6 +2643,10 @@ window.fetch=function(input,init){
             init={...init,body:JSON.stringify(body)};
             console.log('[Chat2Img-Codex] 설기 의상:',sg);
           }
+        }
+        if(yungyeolRoom&&!daisukeRoom&&!(body.mode==='solo'&&body.soloTarget!=='persona')&&(/카야|\bKaya\b/i.test(p)||body.mode==='solo'&&body.soloTarget==='persona')){
+          body.prompt+=yungyeolKayaBagDirection(sceneText,sceneKind,FORMAL_RE.test(sceneText),off||skip);
+          init={...init,body:JSON.stringify(body)};
         }
         // 옷 랜덤이 꺼진 장면(#옷고정, 메이드복 등)에도 버킷햇 금지는 항상 붙임
         const nbX=/권이림|권지우|백준희|비타/.test(body.prompt)?NO_BUCKET_IRIM.replace('권이림의','권이림·권지우의').replace('(수영복·잠옷 제외)','(수영복·잠옷·축구 경기복·동화풍 반바지 제외)'):NO_BUCKET;

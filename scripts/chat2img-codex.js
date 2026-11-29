@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.45.28
+// @version      1.45.29
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -686,6 +686,59 @@ function yungyeolDirection(scene,kind,keepClothes){
   if(group==='home'||group==='sleep')outfit+=', 실내에서는 장면에 맞게 맨발 또는 실내화';
   out+='\n[윤결 의상 — 대화에 윤결이 현재 입는 옷이 직접 지정되어 있으면 그 옷을 우선하고 아래 코디는 무시] '+outfit+'. ';
   out+=group==='work'?'실제 정비 중일 때만 작업복에 자연스러운 소량의 기름때를 표현하고 필요한 작업 도구는 장면에 맞게 사용한다. 목공 앞치마, 군복, 경주복으로 바꾸지 않는다. 작업복은 안전하고 현실적인 핏. 정비 중에는 시계, 반지, 팔찌, 목걸이, 외출용 가죽 재킷을 착용하지 않는다.':'정비소 밖에서는 정비복, 기름때, 공구를 억지로 추가하지 않는다. 무채색, 인디고, 올리브, 브라운 위주의 깔끔한 아메리칸 워크웨어. 과한 오버핏, 스키니핏, 큰 로고, 불필요한 장식은 제외한다. 실제 브랜드 디자인과 소재를 참고하며 가짜 로고나 모델명을 발명하지 않는다. 블랙·인디고·올리브·오프화이트·브라운·차콜 중심. 밀리터리 재킷은 민간 외출복으로만 활용하며 계급장과 군복 코스프레를 피한다. 여름에는 얇은 소재와 짧은 소매를 우선한다.';
+  return out;
+}
+
+// 권유진(청룡체육관): 체육관 일 / 평소·바이크 / 집 / 잠옷별 코디. 형편이 넉넉지 않은 전직 격투기 선수라 명품 대신 실용 브랜드.
+const YUJIN_NAME_RE=/권유진|\bKwon\s*Yu\s*jin\b/i;
+const YUJIN_OUTFITS={
+  gym:[
+    '나이키 블랙 드라이핏 반팔 티셔츠, 블랙 트레이닝 조거 팬츠, 블랙 운동화',
+    '흰 무지 반팔 티셔츠, 차콜 트레이닝 팬츠, 나이키 블랙 운동화',
+    '블랙 슬리브리스 트레이닝 탑, 블랙 MMA 파이트 쇼츠, 손에 흰 핸드랩, 맨발',
+    '아디다스 블랙 롱슬리브 트레이닝 티셔츠, 블랙 트레이닝 팬츠, 블랙 운동화',
+    '그레이 무지 반팔 티셔츠, 블랙 트레이닝 팬츠, 목에 수건, 블랙 운동화',
+    '블랙 래시가드, 블랙 MMA 파이트 쇼츠, 손에 블랙 핸드랩, 맨발'
+  ],
+  top:['흰 무지 크루넥 티셔츠','블랙 무지 크루넥 티셔츠','칼하트 WIP 블랙 포켓 티셔츠','차콜 헨리넥 티셔츠','그레이 무지 롱슬리브 티셔츠','블랙 헤비웨이트 롱슬리브 티셔츠','네이비 크루넥 맨투맨','블랙 크루넥 니트'],
+  bottom:['블랙 스트레이트 데님','리바이스 501 진청 데님','디키즈 874 블랙 워크 팬츠','칼하트 WIP 블랙 더블니 팬츠','차콜 스트레이트 코튼 팬츠','올리브 퍼티그 팬츠'],
+  outer:['쇼트 퍼펙토 블랙 가죽 라이더 재킷','쇼트 퍼펙토 블랙 가죽 라이더 재킷','블랙 집업 후드티(지퍼를 연 채)','블랙 집업 후드티(지퍼를 연 채)','칼하트 WIP 블랙 디트로이트 재킷','블랙 코튼 코치 재킷','블랙 울 숏 피코트'],
+  shoes:['닥터마틴 1460 블랙 부츠','블랙 엔지니어 부츠','컨버스 척70 블랙 하이','반스 올드스쿨 블랙','뉴발란스 990 그레이'],
+  home:['흰 무지 반팔 티셔츠, 그레이 스웨트 팬츠','블랙 반팔 티셔츠, 블랙 트레이닝 팬츠','그레이 무지 티셔츠, 차콜 스웨트 팬츠','블랙 슬리브리스 티셔츠, 그레이 스웨트 팬츠','네이비 맨투맨, 블랙 트레이닝 팬츠'],
+  sleep:['흰 무지 반팔 티셔츠, 그레이 스웨트 팬츠','블랙 반팔 티셔츠, 차콜 코튼 반바지'],
+};
+const YUJIN_PROFILE='권유진은 28세 성인 남성, 188cm. 흑발에 흑안. 앞머리가 눈썹과 눈가를 덮고 뒷머리가 목덜미까지 내려오는 자연스럽게 흐트러진 레이어드 흑발. 희고 반듯한 얼굴, 곧은 콧대와 날렵한 턱선, 감정이 한 겹 눌린 듯 고요한 검은 눈. 웃지 않으면 차가운 인상. 전직 종합격투기 선수라 어깨가 넓고 크고 단단한 체격이지만 과하게 부푼 보디빌더 체형은 아니다. 손등과 손가락 관절은 거칠고 두꺼워 얼굴과 대비된다. 참조 이미지의 얼굴과 헤어 정체성을 그대로 유지한다. 검은 바이크는 장면에 실제로 나올 때만 그린다.';
+function yujinSceneGroup(scene,kind){
+  const sc=stripRuleLines(scene||'');
+  if(kind==='sleep')return 'sleep';
+  const tail=sc.slice(-1800);
+  if(/스파링|샌드백|체육관|청룡|링 위|케이지|미트|운동 중|훈련 중|글러브/.test(tail)&&!/퇴근|체육관을 나와|집에 (?:도착|돌아)/.test(tail))return 'gym';
+  if(/옥탑방|집에서|집 안|방 안|침대|이불|부엌|씻고 나/.test(tail)&&!/외출|데이트|바이크를 타|밖으로 나/.test(tail))return 'home';
+  return 'daily';
+}
+function yujinDirection(scene,kind,keepClothes){
+  let out='\n\n[권유진 전용 인물 설정 — 권유진이 실제 등장하는 경우에만 적용] '+YUJIN_PROFILE+' 장면에 없는 인물을 추가하지 않는다. 최카야의 외형·의상·헤어는 기존 규칙과 현재 장면을 따른다.';
+  if(keepClothes||/맨몸|상의\s*탈의|알몸|탈의 중|목욕 중|샤워 중|속옷만/.test(stripRuleLines(scene)))return out;
+  const group=yujinSceneGroup(scene,kind),hot=/한여름|무더위|폭염|더운 날|더운 여름/.test(scene),cold=/겨울|눈 오|눈이 내리|추운 날|영하/.test(scene);
+  const bike=/바이크|오토바이|헬멧/.test(stripRuleLines(scene).slice(-1800));
+  const key='chat2img_codex_last_yujin_'+group;let last='';try{last=localStorage.getItem(key)||'';}catch(_){}
+  const build=()=>{
+    if(group==='gym')return rnd(YUJIN_OUTFITS.gym);
+    if(group==='home')return rnd(YUJIN_OUTFITS.home)+', 실내에서는 맨발';
+    if(group==='sleep')return rnd(YUJIN_OUTFITS.sleep)+', 맨발';
+    const tops=hot?YUJIN_OUTFITS.top.filter(x=>/티셔츠/.test(x)&&!/롱슬리브/.test(x)):YUJIN_OUTFITS.top;
+    const parts=[rnd(tops),rnd(YUJIN_OUTFITS.bottom)];
+    let outer='';
+    if(bike&&!hot)outer='쇼트 퍼펙토 블랙 가죽 라이더 재킷';
+    else if(cold)outer=rnd(YUJIN_OUTFITS.outer.filter(x=>!/코치/.test(x)));
+    else if(!hot&&Math.random()<.65)outer=rnd(YUJIN_OUTFITS.outer.filter(x=>!/피코트/.test(x)));
+    if(outer)parts.unshift(outer);
+    parts.push(bike?rnd(['닥터마틴 1460 블랙 부츠','블랙 엔지니어 부츠']):rnd(YUJIN_OUTFITS.shoes));
+    return parts.join(', ');
+  };
+  let outfit=build();for(let i=0;i<8&&outfit===last;i++)outfit=build();try{localStorage.setItem(key,outfit);}catch(_){}
+  out+='\n[권유진 의상 — 대화에 권유진이 현재 입는 옷이 직접 지정되어 있으면 그 옷을 우선하고 아래 코디는 무시] '+outfit+'. ';
+  out+=group==='gym'?'체육관 시설 관리와 잡일, 가끔 스파링 상대를 서는 차림. 링·샌드백·글러브는 장면에 맞을 때만. 선수 경기복 로고나 화려한 색은 넣지 않는다.':'블랙·흰색·차콜·진청 위주의 무심하고 깔끔한 차림. 명품, 수트, 셔츠에 넥타이, 큰 로고, 알록달록한 색, 버킷햇, 볼캡은 금지.';
   return out;
 }
 
@@ -2617,6 +2670,13 @@ window.fetch=function(input,init){
         if(yungyeolRoom&&!(body.mode==='solo'&&body.soloTarget==='persona')){
           body.prompt+=yungyeolDirection(sceneText,sceneKind,off||skip||daisukeRoom);
           init={...init,body:JSON.stringify(body)};
+        }
+        // 권유진: 방 프로필·대화에서 이름 감지
+        const yujinRoom=body.characterName?YUJIN_NAME_RE.test(body.characterName):YUJIN_NAME_RE.test(characterText)||YUJIN_NAME_RE.test(sceneText);
+        if(yujinRoom&&!(body.mode==='solo'&&body.soloTarget==='persona')){
+          body.prompt+=yujinDirection(sceneText,sceneKind,off||skip||daisukeRoom);
+          init={...init,body:JSON.stringify(body)};
+          console.log('[Chat2Img-Codex] 권유진 의상 추가');
         }
         // 설기는 일반/특수 의상 분기와 독립 처리: 대화에 이름만 있는 경우도 인식.
         // 다른 인물 단독 생성, 명시적 옷 고정, 특수 세계관은 기존 우선순위를 유지.

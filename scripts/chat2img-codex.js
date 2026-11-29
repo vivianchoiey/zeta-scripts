@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.45.38
+// @version      1.45.39
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -1040,7 +1040,7 @@ function kayaYujinHomeKind(scene){
   const stepOut=/(?:옥탑방|집|방|현관|문)(?:에서|을|를)?\s?(?:나와|나왔|나오|뛰쳐나|뛰어나)|옥상|대문 앞|집 앞|현관 앞|문 앞|계단|골목 어귀|마중/.test(tail);
   const inside=/옥탑방|집에서|집 안|집안|방 안|방에서|침대|이불|부엌|싱크대|평상|집에 (?:있|돌아|들어|도착)/.test(tail);
   if(!stepOut&&!inside&&!sleep)return null;
-  return {kind:sleep?'sleep':'home',stepOut};
+  return {kind:stepOut?'step':sleep?'sleep':'home',stepOut};
 }
 function kayaStepOutLayer(scene){
   const cold=/겨울|눈 오|눈이|추운|추워|영하|찬바람|밤바람|새벽/.test(scene||''),hot=/한여름|더운|더워|폭염/.test(scene||'');
@@ -1061,7 +1061,7 @@ function kayaSeolgiHomeKind(profile,scene,body){
 }
 function makeKayaSeolgiHome(kind){
   const h=KAYA_SEOLGI_HOME;
-  const type=rnd(kind==='sleep'?['dress','dress','dress','silk','silk','silk','soft','soft']:['casual','casual','casual','casual','casual','casual','dress','silk','soft','soft']);
+  const type=rnd(kind==='step'?['casual','casual','casual','soft']:kind==='sleep'?['dress','dress','dress','silk','silk','silk','soft','soft']:['casual','casual','casual','casual','casual','casual','dress','silk','soft','soft']);
   const branded=(item,color)=>item[0]+' 스타일의 '+color+' '+item[1];
   let pieces=[],topKey='',bottomKey='',category='';
   if(type==='casual'){

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.45.37
+// @version      1.45.38
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -712,7 +712,9 @@ function yujinSceneGroup(scene,kind){
   if(kind==='sleep')return 'sleep';
   const tail=sc.slice(-1800);
   if(/스파링|샌드백|체육관|청룡|링 위|케이지|미트|운동 중|훈련 중|글러브/.test(tail)&&!/퇴근|체육관을 나와|집에 (?:도착|돌아)/.test(tail))return 'gym';
-  if(/옥탑방|집에서|집 안|방 안|침대|이불|부엌|씻고 나/.test(tail)&&!/외출|데이트|바이크를 타|밖으로 나/.test(tail))return 'home';
+  // 유진이 밖(집 앞·골목·옥상·대문 앞 등)에 있으면 집 얘기가 나와도 외출복+신발
+  const yjOut=/밖에서|밖에 (?:서|있)|밖으로|골목|길에서|길가|대문 앞|집 앞|건물 앞|현관 앞|문 앞|계단|옥상|기다리|기다렸|기다리고|마중|바이크|오토바이|편의점|담배|외출|데이트/.test(tail);
+  if(!yjOut&&/옥탑방 안|집 안|집안|방 안|방에서|침대|이불|부엌|싱크대|씻고 나|샤워/.test(tail))return 'home';
   return 'daily';
 }
 function yujinDirection(scene,kind,keepClothes){
@@ -1029,6 +1031,23 @@ const KAYA_SEOLGI_HOME={
   robes:[['라펠라(La Perla)','실크 로브'],['올리비아 본 할레(Olivia von Halle)','간결한 실크 로브'],['루냐(Lunya)','실크 로브']]
 };
 const KAYA_SEOLGI_LAST='chat2img_codex_last_kaya_seolgi_home';
+// 권유진 방: 카야가 집(옥탑방) 안이거나, 집에서 잠깐 나온 장면(옥상·대문 앞·골목 어귀)이면 실내복
+function kayaYujinHomeKind(scene){
+  const sc=stripRuleLines(scene||'');const tail=sc.slice(-1800);
+  if(/맨몸|알몸|상의\s*탈의|탈의 중|목욕 중|샤워 중|속옷만/.test(tail))return null;
+  if(/카페|식당|레스토랑|술집|마트|백화점|병원|병실|체육관|버스|지하철|택시|데이트|시내|본가|법원|로펌|회사|학교|출근|약속 장소/.test(tail))return null;
+  const sleep=/잠옷|파자마|잘 준비|잠들|잠을 자|자다가|자던|취침|기상 직후|이불 속/.test(tail);
+  const stepOut=/(?:옥탑방|집|방|현관|문)(?:에서|을|를)?\s?(?:나와|나왔|나오|뛰쳐나|뛰어나)|옥상|대문 앞|집 앞|현관 앞|문 앞|계단|골목 어귀|마중/.test(tail);
+  const inside=/옥탑방|집에서|집 안|집안|방 안|방에서|침대|이불|부엌|싱크대|평상|집에 (?:있|돌아|들어|도착)/.test(tail);
+  if(!stepOut&&!inside&&!sleep)return null;
+  return {kind:sleep?'sleep':'home',stepOut};
+}
+function kayaStepOutLayer(scene){
+  const cold=/겨울|눈 오|눈이|추운|추워|영하|찬바람|밤바람|새벽/.test(scene||''),hot=/한여름|더운|더워|폭염/.test(scene||'');
+  const outer=hot?'없음':cold?rnd(['블랙 롱 패딩을 대충 걸침','유진의 블랙 집업 후드를 걸침','오트밀 롱 니트 가디건 위에 블랙 숏 패딩을 걸침']):rnd(['오트밀 롱 니트 가디건을 걸침','유진의 블랙 집업 후드를 걸침','차콜 니트 가디건을 걸침']);
+  const shoes=rnd(['슬리퍼에 맨발','슬리퍼에 흰 양말','어그 미니 부츠','뒤축을 꺾어 신은 흰 스니커즈']);
+  return '\n[최카야 — 집에서 잠깐 나온 차림] 위 실내복 그대로'+(outer==='없음'?'':', '+outer)+'. 신발은 위 실내복의 맨발·양말 대신 '+shoes+'. 외출복으로 갈아입지 않는다.';
+}
 function kayaSeolgiHomeKind(profile,scene,body){
   if(body.mode==='solo'&&body.soloTarget!=='persona')return null;
   if(!SEOLGI_NAME_RE.test(profile+' '+scene)||!/카야|\bKaya\b/i.test(profile+' '+scene))return null;
@@ -2428,7 +2447,8 @@ window.fetch=function(input,init){
         // 다이스케 방에서는 일반 현대 의상 풀 대신 1980년 전용 분기를 사용.
         const profileText=sceneIdx>=0?p.slice(0,sceneIdx):p;
         const daisukeRoom=/다이스케|\bDaisuke\b/i.test(profileText);
-        const kayaHomeKind=!off&&!skip&&!daisukeRoom?kayaSeolgiHomeKind(characterText,sceneText,body):null;
+        const kayaYujin=!off&&!skip&&!daisukeRoom&&YUJIN_NAME_RE.test(String(body.characterName||'')+' '+characterText)&&!(body.mode==='solo'&&body.soloTarget!=='persona')?kayaYujinHomeKind(sceneText):null;
+        const kayaHomeKind=!off&&!skip&&!daisukeRoom?(kayaSeolgiHomeKind(characterText,sceneText,body)||(kayaYujin?kayaYujin.kind:null)):null;
         const baekRoom=BSH_NAME_RE.test(characterText)||BSH_NAME_RE.test(sceneText);
         const baekKaya=baekRoom&&/카야|\bKaya\b/i.test(p)&&!(body.mode==='solo'&&body.soloTarget!=='persona');
         const yungyeolRoom=body.characterName?YUNGYEOL_NAME_RE.test(body.characterName):YUNGYEOL_NAME_RE.test(characterText)||/(?:^|\n)\s*@?윤결\s*[:：]|\b(?:Yun|Yoon)\s*Gyeol\s*[:：]|윤결(?:은|이|의|과|을|에게|씨)/im.test(sceneText);
@@ -2516,7 +2536,8 @@ window.fetch=function(input,init){
               add+='\n유저(여주) 헤어: '+fh+F_HAIR_RULE;
             }else add=baekKayaDirection(sceneText);
           }else if(kayaHomeKind){
-            add=kayaSeolgiHomeDirection(kayaHomeKind);
+            add=kayaSeolgiHomeDirection(kayaHomeKind,kayaYujin?'권유진':'설기');
+            if(kayaYujin&&kayaYujin.stepOut)add+=kayaStepOutLayer(sceneText);
             const fh=pickFHair(sceneText,false,false);
             add+='\n유저(여주) 헤어: '+fh+F_HAIR_RULE;
           }else{

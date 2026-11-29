@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.45.29
+// @version      1.45.30
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -702,7 +702,7 @@ const YUJIN_OUTFITS={
   ],
   top:['흰 무지 크루넥 티셔츠','블랙 무지 크루넥 티셔츠','칼하트 WIP 블랙 포켓 티셔츠','차콜 헨리넥 티셔츠','그레이 무지 롱슬리브 티셔츠','블랙 헤비웨이트 롱슬리브 티셔츠','네이비 크루넥 맨투맨','블랙 크루넥 니트'],
   bottom:['블랙 스트레이트 데님','리바이스 501 진청 데님','디키즈 874 블랙 워크 팬츠','칼하트 WIP 블랙 더블니 팬츠','차콜 스트레이트 코튼 팬츠','올리브 퍼티그 팬츠'],
-  outer:['쇼트 퍼펙토 블랙 가죽 라이더 재킷','쇼트 퍼펙토 블랙 가죽 라이더 재킷','블랙 집업 후드티(지퍼를 연 채)','블랙 집업 후드티(지퍼를 연 채)','칼하트 WIP 블랙 디트로이트 재킷','블랙 코튼 코치 재킷','블랙 울 숏 피코트'],
+  outer:['쇼트 퍼펙토 블랙 가죽 라이더 재킷','쇼트 퍼펙토 블랙 가죽 라이더 재킷','블랙 집업 후드티(지퍼를 연 채)','블랙 집업 후드티(지퍼를 연 채)','칼하트 WIP 블랙 디트로이트 재킷','블랙 코튼 코치 재킷','블랙 패딩 점퍼'],
   shoes:['닥터마틴 1460 블랙 부츠','블랙 엔지니어 부츠','컨버스 척70 블랙 하이','반스 올드스쿨 블랙','뉴발란스 990 그레이'],
   home:['흰 무지 반팔 티셔츠, 그레이 스웨트 팬츠','블랙 반팔 티셔츠, 블랙 트레이닝 팬츠','그레이 무지 티셔츠, 차콜 스웨트 팬츠','블랙 슬리브리스 티셔츠, 그레이 스웨트 팬츠','네이비 맨투맨, 블랙 트레이닝 팬츠'],
   sleep:['흰 무지 반팔 티셔츠, 그레이 스웨트 팬츠','블랙 반팔 티셔츠, 차콜 코튼 반바지'],
@@ -731,14 +731,14 @@ function yujinDirection(scene,kind,keepClothes){
     let outer='';
     if(bike&&!hot)outer='쇼트 퍼펙토 블랙 가죽 라이더 재킷';
     else if(cold)outer=rnd(YUJIN_OUTFITS.outer.filter(x=>!/코치/.test(x)));
-    else if(!hot&&Math.random()<.65)outer=rnd(YUJIN_OUTFITS.outer.filter(x=>!/피코트/.test(x)));
+    else if(!hot&&Math.random()<.65)outer=rnd(YUJIN_OUTFITS.outer.filter(x=>!/패딩/.test(x)));
     if(outer)parts.unshift(outer);
     parts.push(bike?rnd(['닥터마틴 1460 블랙 부츠','블랙 엔지니어 부츠']):rnd(YUJIN_OUTFITS.shoes));
     return parts.join(', ');
   };
   let outfit=build();for(let i=0;i<8&&outfit===last;i++)outfit=build();try{localStorage.setItem(key,outfit);}catch(_){}
   out+='\n[권유진 의상 — 대화에 권유진이 현재 입는 옷이 직접 지정되어 있으면 그 옷을 우선하고 아래 코디는 무시] '+outfit+'. ';
-  out+=group==='gym'?'체육관 시설 관리와 잡일, 가끔 스파링 상대를 서는 차림. 링·샌드백·글러브는 장면에 맞을 때만. 선수 경기복 로고나 화려한 색은 넣지 않는다.':'블랙·흰색·차콜·진청 위주의 무심하고 깔끔한 차림. 명품, 수트, 셔츠에 넥타이, 큰 로고, 알록달록한 색, 버킷햇, 볼캡은 금지.';
+  out+=group==='gym'?'체육관 시설 관리와 잡일, 가끔 스파링 상대를 서는 차림. 링·샌드백·글러브는 장면에 맞을 때만. 선수 경기복 로고나 화려한 색은 넣지 않는다.':'블랙·흰색·차콜·진청 위주의 무심하고 깔끔한 차림. 명품, 수트, 셔츠에 넥타이, 코트(울 코트·롱코트·피코트·트렌치코트), 큰 로고, 알록달록한 색, 버킷햇, 볼캡은 금지.';
   return out;
 }
 

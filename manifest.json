@@ -154,6 +154,14 @@
       "default": true
     },
     {
+      "id": "profile-private-saver",
+      "name": "프로필 비캐 저장기 (원작자 최신판 자동)",
+      "file": "scripts/profile-private-saver.js",
+      "runAt": "idle",
+      "group": "",
+      "default": true
+    },
+    {
       "id": "simple-memory",
       "name": "Zeta GPT Memory · 대화 요약(서사 정리)",
       "file": "scripts/simple-memory.js",

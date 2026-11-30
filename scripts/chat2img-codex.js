@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.45.53
+// @version      1.45.54
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -2446,6 +2446,9 @@ const C2I_ANATOMY_RULE='\n\n'+C2I_ANATOMY_MARKER+'\n'+[
   '장면에 필요한 손과 신체는 자연스럽게 읽히도록 구도를 잡되 화면 밖에 있거나 다른 물체에 가려진 신체를 억지로 노출하지 않는다. 복잡한 동작은 핵심 행동을 유지하면서 해부학적으로 성립하도록 정리한다.',
   '최종 이미지를 완성하기 전에 등장인물별로 보이는 손·손가락·팔다리의 연결, 좌우 방향, 접촉면, 비율을 점검하고 눈에 띄는 구조 오류를 가능한 범위에서 바로잡는다. 점검 문구 자체는 이미지에 그리지 않는다.'
 ].join('\n');
+const C2I_PHOTO_RE=/실사|실제 사진|real(?:istic)? photo|photo-?real/i;
+const C2I_PHOTO_NEG=/(?:반|비|극|준)실사|실사\s*(?:금지|X|x|아님|아니|말고|느낌\s*빼)/g;
+const C2I_PHOTO_RULE='\n\n[이번 요청 화풍 — 최우선]\n이번 이미지는 실사 사진으로 만든다. 위 고정 프롬프트나 화풍 설정에 있는 만화·웹툰·애니·일러스트 화풍 지시는 이번 요청에서만 무시한다. 콜라주·여러 장 구성이면 모든 칸을 예외 없이 같은 실사 사진 질감으로 만들고, 일러스트나 만화풍 칸을 한 장도 섞지 않는다. 인물 얼굴은 참고 사진대로 하되 실제 사람 사진처럼 표현한다.';
 function applyC2IAnatomy(input,init){
   // 이 코냅샷의 생성 요청에만 적용하며 다른 fetch 요청은 건드리지 않는다.
   try{
@@ -2454,7 +2457,16 @@ function applyC2IAnatomy(input,init){
     const body=JSON.parse(init.body);
     if(!body||typeof body.prompt!=='string'||!Array.isArray(body.refs)||!['solo','scene'].includes(body.mode)||!body.prompt.includes('Scene description:'))return init;
     if(body.prompt.includes(C2I_ANATOMY_MARKER))return init;
-    body.prompt+=C2I_ANATOMY_RULE;
+    // 대화/OOC에서 '실사'를 요청하면 고정 프롬프트·패널의 웹툰 화풍보다 실사를 우선한다(콜라주 칸마다 화풍이 섞이는 문제).
+    const sIdx=body.prompt.indexOf('Scene description:');
+    const photoReq=C2I_PHOTO_RE.test(body.prompt.slice(sIdx).replace(C2I_PHOTO_NEG,''));
+    if(photoReq){
+      body.prompt=body.prompt.replace(/^Visual style: .*$/m,'Visual style: Photorealistic real-life photograph. Real camera photo with natural skin texture, real fabric and real lighting. Not an illustration, not anime, not webtoon, not 3D render.');
+      body.prompt+=C2I_PHOTO_RULE;
+      body.refs=body.refs.filter(r=>r&&r.slot!=='style');
+      console.log('[Chat2Img-Codex] 실사 요청 감지: 웹툰 화풍 지시 무시, 전 칸 실사');
+    }
+    body.prompt+=photoReq?C2I_ANATOMY_RULE.replace('의상, 화풍, 표정','의상, 표정'):C2I_ANATOMY_RULE;
     console.log('[Chat2Img-Codex] 공통 인체 구조 검토 지시 적용');
     return {...init,body:JSON.stringify(body)};
   }catch(e){

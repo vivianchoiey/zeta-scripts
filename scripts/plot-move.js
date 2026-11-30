@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 플롯 이사 (복제·내보내기·가져오기)
 // @namespace    zeta-local
-// @version      1.1.0
+// @version      1.1.1
 // @description  비공개 플롯을 같은 계정에 복제하거나, 연결된 로어북까지 파일 하나로 내보내서 다른 계정에 한 번에 가져오기. 캐릭터·휄소·로어북 번호는 제타가 직접 붙이게 함(2026-10 제타 업데이트 대응).
 // @match        https://zeta-ai.io/*
 // @match        https://www.zeta-ai.io/*
@@ -197,6 +197,7 @@
     var D = src.draft && Object.keys(src.draft).length ? src.draft : src;
     if (src.mode && src.mode !== "STORY_CHAT") throw new Error("스토리챗 플롯만 옮길 수 있어요 (" + src.mode + ")");
     var srcChars = D.characters || [];
+    if (D.longDescription == null && D.narrator == null && !(D.exampleConversation || D.exampleConversations || D.conversations)) log("주의: 제타가 이 플롯의 프롬프트·상황예시·로어북을 안 보여줘요(남의 플롯 비캐). 인트로·캐릭터·이미지만 옮겨져요");
     if (!srcChars.length) throw new Error("원본에 캐릭터가 없어요");
 
     var charImages = {};
@@ -283,6 +284,9 @@
       var conv = swapIds(it.conversation || {}, idMap);
       var msgs = (conv.messages || []).map(function (m) { var n = copyObj(m); n.tempId = Date.now() + "-" + Math.random(); return n; });
       return {
+        name: it.name != null ? it.name : null,
+        description: it.description != null ? it.description : null,
+        coverImageUrl: it.coverImageUrl ? bare(it.coverImageUrl) : null,
         conversation: { messages: msgs, cyoaChoices: conv.cyoaChoices || null },
         publicConversationMessageCount: it.publicConversationMessageCount,
         playerCharacterSelectionIndex: it.playerCharacterSelectionIndex,
@@ -322,7 +326,7 @@
       narrator: pick("narrator") || "",
       characters: st.chars.map(function (c3) { return { id: c3.nid, imageUrl: bare(c3.imageUrl), name: c3.name, description: c3.description }; }),
       intros: intros,
-      exampleConversations: swapIds(D.exampleConversation || D.exampleConversations || [], idMap)
+      exampleConversations: swapIds(D.exampleConversation || D.exampleConversations || D.conversations || [], idMap)
     });
   }
 

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.45.48
+// @version      1.45.49
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -2679,13 +2679,13 @@ window.fetch=function(input,init){
         }
         // 윤결: 실제 방 프로필 확인을 우선. 이름 없는 경우 기존 프롬프트/대화의 이름으로 감지.
         if(yungyeolRoom&&!(body.mode==='solo'&&body.soloTarget==='persona')){
-          body.prompt+=yungyeolDirection(sceneText,sceneKind,off||skip||daisukeRoom||(/환자복|병원복/.test(skipScene)&&!kayaPatient));
+          body.prompt+=yungyeolDirection(sceneText,sceneKind,off||skip||daisukeRoom||(/환자복|병원복|병실|병원 침대|입원|응급실|중환자실/.test(skipScene)&&!kayaPatient));
           init={...init,body:JSON.stringify(body)};
         }
         // 권유진: 방 프로필·대화에서 이름 감지
         const yujinRoom=body.characterName?YUJIN_NAME_RE.test(body.characterName):YUJIN_NAME_RE.test(characterText)||YUJIN_NAME_RE.test(sceneText);
         if(yujinRoom&&!(body.mode==='solo'&&body.soloTarget==='persona')){
-          body.prompt+=yujinDirection(sceneText,sceneKind,off||skip||daisukeRoom||(/환자복|병원복/.test(skipScene)&&!kayaPatient));
+          body.prompt+=yujinDirection(sceneText,sceneKind,off||skip||daisukeRoom||(/환자복|병원복|병실|병원 침대|입원|응급실|중환자실/.test(skipScene)&&!kayaPatient));
           init={...init,body:JSON.stringify(body)};
           console.log('[Chat2Img-Codex] 권유진 의상 추가');
         }

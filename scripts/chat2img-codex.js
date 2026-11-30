@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.45.44
+// @version      1.45.45
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -701,7 +701,7 @@ const YUJIN_OUTFITS={
   ],
   top:['아워레가시 흰색 박스 티셔츠','아워레가시 블랙 박스 티셔츠','르메르 블랙 크루넥 니트','오라리 차콜 크루넥 니트','르메르 흰색 크루넥 티셔츠','오라리 블랙 롱슬리브 티셔츠','아워레가시 차콜 헨리넥 티셔츠','르메르 블랙 터틀넥 니트','리얼맥코이 블랙 헤비웨이트 포켓 티셔츠','리얼맥코이 흰색 헤비웨이트 티셔츠','리얼맥코이 블랙 루프휠 스웨트셔츠','리얼맥코이 차콜 헨리넥 롱슬리브'],
   bottom:['아크네 스튜디오 블랙 스트레이트 데님','리바이스 501 진청 데님','르메르 블랙 트윌 스트레이트 팬츠','아워레가시 차콜 울 팬츠','아워레가시 블랙 와이드 데님','리얼맥코이 진청 셀비지 스트레이트 데님','리얼맥코이 블랙 셀비지 데님'],
-  outer:['쇼트 퍼펙토 블랙 가죽 라이더 재킷','쇼트 퍼펙토 블랙 가죽 라이더 재킷','아크네 스튜디오 블랙 가죽 재킷','아워레가시 블랙 집업 후드티(지퍼를 연 채)','아워레가시 블랙 워크 재킷','르메르 블랙 오버셔츠','아크테릭스 블랙 무광 다운 재킷','리얼맥코이 부코(Buco) 블랙 홀스하이드 라이더 재킷','리얼맥코이 블랙 덱 재킷'],
+  outer:['쇼트 퍼펙토 블랙 가죽 라이더 재킷','쇼트 퍼펙토 블랙 가죽 라이더 재킷','아크네 스튜디오 블랙 가죽 재킷','아워레가시 블랙 집업 후드티(지퍼를 연 채)','아워레가시 블랙 워크 재킷','르메르 블랙 오버셔츠','아크테릭스 블랙 무광 다운 재킷','리얼맥코이 부코(Buco) 블랙 홀스하이드 라이더 재킷','리얼맥코이 블랙 덱 재킷','리얼맥코이 A-2 다크 브라운 홀스하이드 플라이트 재킷','리얼맥코이 A-2 블랙 홀스하이드 플라이트 재킷','리얼맥코이 MA-1 블랙 봄버 재킷','리얼맥코이 MA-1 세이지 그린 봄버 재킷'],
   shoes:['닥터마틴 1460 블랙 부츠','아크네 스튜디오 블랙 가죽 첼시 부츠','르메르 블랙 가죽 더비 슈즈','컨버스 척70 블랙 하이','뉴발란스 990 블랙','리얼맥코이 부코(Buco) 블랙 엔지니어 부츠'],
   home:['아워레가시 흰색 티셔츠, 나이키 그레이 테크플리스 조거 팬츠','아워레가시 블랙 티셔츠, 나이키 블랙 스웨트 팬츠','오라리 그레이 롱슬리브, 아워레가시 차콜 스웨트 팬츠','나이키 블랙 슬리브리스 티셔츠, 나이키 그레이 스웨트 팬츠'],
   sleep:['아워레가시 흰색 티셔츠, 나이키 그레이 스웨트 팬츠','아워레가시 블랙 티셔츠, 아워레가시 차콜 스웨트 팬츠'],
@@ -2483,7 +2483,7 @@ window.fetch=function(input,init){
             add+='\n\n윤이 의상 (대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): '+yo+(kind==='sleep'?Y_SLEEP_RULE:Y_SWIM_RULE);
             console.log('[Chat2Img-Codex] 윤이 '+kind+':',yo);
           }
-          body.prompt=p+add+(/권이림|권지우|백준희|비타/.test(p)?NO_BUCKET_IRIM.replace('권이림의','권이림·권지우의').replace('(수영복·잠옷 제외)','(수영복·잠옷·축구 경기복·동화풍 반바지 제외)'):NO_BUCKET);
+          body.prompt=p+add+(/권이림|권지우|백준희|비타|권유진/.test(p)?NO_BUCKET_IRIM.replace('권이림의',/권유진/.test(p)?'권유진의':'권이림·권지우의').replace('(수영복·잠옷 제외)','(수영복·잠옷·축구 경기복·동화풍 반바지 제외)'):NO_BUCKET);
           init={...init,body:JSON.stringify(body)};
         }else if(!off&&!skip&&!sceneKind){
           let add='';
@@ -2664,7 +2664,7 @@ window.fetch=function(input,init){
             add+='\n\n권도형 의상 (대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): '+dh+DOHYUNG_RULE;
             console.log('[Chat2Img-Codex] 권도형 의상:',dh);
           }
-          body.prompt=p+add+(/권이림|권지우/.test(p)?NO_BUCKET_IRIM.replace('권이림의','권이림·권지우의').replace('(수영복·잠옷 제외)','(수영복·잠옷·축구 경기복·동화풍 반바지 제외)'):NO_BUCKET);
+          body.prompt=p+add+(/권이림|권지우|권유진/.test(p)?NO_BUCKET_IRIM.replace('권이림의',/권유진/.test(p)?'권유진의':'권이림·권지우의').replace('(수영복·잠옷 제외)','(수영복·잠옷·축구 경기복·동화풍 반바지 제외)'):NO_BUCKET);
           init={...init,body:JSON.stringify(body)};
         }
         // 윤결: 실제 방 프로필 확인을 우선. 이름 없는 경우 기존 프롬프트/대화의 이름으로 감지.
@@ -2707,7 +2707,7 @@ window.fetch=function(input,init){
           init={...init,body:JSON.stringify(body)};
         }
         // 옷 랜덤이 꺼진 장면(#옷고정, 메이드복 등)에도 버킷햇 금지는 항상 붙임
-        const nbX=/권이림|권지우|백준희|비타/.test(body.prompt)?NO_BUCKET_IRIM.replace('권이림의','권이림·권지우의').replace('(수영복·잠옷 제외)','(수영복·잠옷·축구 경기복·동화풍 반바지 제외)'):NO_BUCKET;
+        const nbX=/권이림|권지우|백준희|비타|권유진/.test(body.prompt)?NO_BUCKET_IRIM.replace('권이림의',/권유진/.test(body.prompt)?'권유진의':'권이림·권지우의').replace('(수영복·잠옷 제외)','(수영복·잠옷·축구 경기복·동화풍 반바지 제외)'):NO_BUCKET;
         if(!daisukeRoom&&!body.prompt.includes(nbX)){
           body.prompt+=nbX;
           init={...init,body:JSON.stringify(body)};

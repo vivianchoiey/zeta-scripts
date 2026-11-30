@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.45.41
+// @version      1.45.42
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -689,60 +689,6 @@ function yungyeolDirection(scene,kind,keepClothes){
   return out;
 }
 
-// 권유진(청룡체육관): 체육관 일 / 평소·바이크 / 집 / 잠옷별 코디. 형편이 넉넉지 않은 전직 격투기 선수라 명품 대신 실용 브랜드.
-const YUJIN_NAME_RE=/권유진|\bKwon\s*Yu\s*jin\b/i;
-const YUJIN_OUTFITS={
-  gym:[
-    '블랙 무지 반팔 티셔츠, 블랙 테이퍼드 트레이닝 팬츠, 블랙 운동화',
-    '흰 무지 반팔 티셔츠, 차콜 테이퍼드 트레이닝 팬츠, 블랙 운동화',
-    '블랙 슬리브리스 탑, 블랙 MMA 쇼츠, 손에 흰 핸드랩, 맨발',
-    '차콜 무지 롱슬리브, 블랙 테이퍼드 트레이닝 팬츠, 블랙 운동화',
-    '블랙 래시가드, 블랙 MMA 쇼츠, 손에 블랙 핸드랩, 맨발'
-  ],
-  top:['아워레가시 흰색 박스 티셔츠','아워레가시 블랙 박스 티셔츠','르메르 블랙 크루넥 니트','오라리 차콜 크루넥 니트','르메르 흰색 크루넥 티셔츠','오라리 블랙 롱슬리브 티셔츠','아워레가시 차콜 헨리넥 티셔츠','르메르 블랙 터틀넥 니트'],
-  bottom:['아크네 스튜디오 블랙 스트레이트 데님','리바이스 501 진청 데님','르메르 블랙 트윌 스트레이트 팬츠','아워레가시 차콜 울 팬츠','블랙 와이드 스트레이트 데님'],
-  outer:['쇼트 퍼펙토 블랙 가죽 라이더 재킷','쇼트 퍼펙토 블랙 가죽 라이더 재킷','아크네 스튜디오 블랙 가죽 재킷','블랙 집업 후드티(지퍼를 연 채)','아워레가시 블랙 워크 재킷','르메르 블랙 오버셔츠','블랙 무광 숏 패딩'],
-  shoes:['닥터마틴 1460 블랙 부츠','블랙 가죽 첼시 부츠','블랙 가죽 더비 슈즈','컨버스 척70 블랙 하이','블랙 가죽 스니커즈'],
-  home:['흰 무지 반팔 티셔츠, 차콜 스웨트 팬츠','블랙 무지 반팔 티셔츠, 블랙 스웨트 팬츠','그레이 무지 롱슬리브, 차콜 스웨트 팬츠','블랙 슬리브리스 티셔츠, 그레이 스웨트 팬츠'],
-  sleep:['흰 무지 반팔 티셔츠, 그레이 스웨트 팬츠','블랙 반팔 티셔츠, 차콜 스웨트 팬츠'],
-};
-const YUJIN_PROFILE='권유진은 28세 성인 남성, 188cm. 흑발에 흑안. 앞머리가 눈썹을 살짝 덮고 뒷머리는 목덜미에 닿는 길이의, 결이 매끈하고 윤기 있는 흑발(덥수룩한 멀렛·울프컷 금지). 얼굴은 캐릭터 참고 사진(참조 이미지)대로 그린다. 하얀 피부, 감정이 한 겹 눌린 듯 고요한 검은 눈. 웃지 않으면 차가운 인상. 전직 종합격투기 선수라 어깨가 넓고 크고 단단한 체격이지만 과하게 부푼 보디빌더 체형은 아니다. 손등과 손가락 관절은 거칠고 두꺼워 얼굴과 대비된다. 참조 이미지의 얼굴과 헤어 정체성을 그대로 유지한다. 검은 바이크는 장면에 실제로 나올 때만 그린다.';
-function yujinSceneGroup(scene,kind){
-  const sc=stripRuleLines(scene||'');
-  if(kind==='sleep')return 'sleep';
-  const tail=sc.slice(-1800);
-  if(/스파링|샌드백|체육관|청룡|링 위|케이지|미트|운동 중|훈련 중|글러브/.test(tail)&&!/퇴근|체육관을 나와|집에 (?:도착|돌아)/.test(tail))return 'gym';
-  // 유진이 밖(집 앞·골목·옥상·대문 앞 등)에 있으면 집 얘기가 나와도 외출복+신발
-  const yjOut=/밖에서|밖에 (?:서|있)|밖으로|골목|길에서|길가|대문 앞|집 앞|건물 앞|현관 앞|문 앞|계단|옥상|기다리|기다렸|기다리고|마중|바이크|오토바이|편의점|담배|외출|데이트/.test(tail);
-  if(!yjOut&&/옥탑방 안|집 안|집안|방 안|방에서|침대|이불|부엌|싱크대|씻고 나|샤워/.test(tail))return 'home';
-  return 'daily';
-}
-function yujinDirection(scene,kind,keepClothes){
-  let out='\n\n[권유진 전용 인물 설정 — 권유진이 실제 등장하는 경우에만 적용] '+YUJIN_PROFILE+' 장면에 없는 인물을 추가하지 않는다. 최카야의 외형·의상·헤어는 기존 규칙과 현재 장면을 따른다.';
-  if(keepClothes||/맨몸|상의\s*탈의|알몸|탈의 중|목욕 중|샤워 중|속옷만/.test(stripRuleLines(scene)))return out;
-  const group=yujinSceneGroup(scene,kind),hot=/한여름|무더위|폭염|더운 날|더운 여름/.test(scene),cold=/겨울|눈 오|눈이 내리|추운 날|영하/.test(scene);
-  const bike=/바이크|오토바이|헬멧/.test(stripRuleLines(scene).slice(-1800));
-  const key='chat2img_codex_last_yujin_'+group;let last='';try{last=localStorage.getItem(key)||'';}catch(_){}
-  const build=()=>{
-    if(group==='gym')return rnd(YUJIN_OUTFITS.gym);
-    if(group==='home')return rnd(YUJIN_OUTFITS.home)+', 실내에서는 맨발';
-    if(group==='sleep')return rnd(YUJIN_OUTFITS.sleep)+', 맨발';
-    const tops=hot?YUJIN_OUTFITS.top.filter(x=>/티셔츠/.test(x)&&!/롱슬리브/.test(x)):YUJIN_OUTFITS.top;
-    const parts=[rnd(tops),rnd(YUJIN_OUTFITS.bottom)];
-    let outer='';
-    if(bike&&!hot)outer='쇼트 퍼펙토 블랙 가죽 라이더 재킷';
-    else if(cold)outer=rnd(YUJIN_OUTFITS.outer.filter(x=>!/코치/.test(x)));
-    else if(!hot&&Math.random()<.65)outer=rnd(YUJIN_OUTFITS.outer.filter(x=>!/패딩/.test(x)));
-    if(outer)parts.unshift(outer);
-    parts.push(bike?rnd(['닥터마틴 1460 블랙 부츠','블랙 엔지니어 부츠']):rnd(YUJIN_OUTFITS.shoes));
-    return parts.join(', ');
-  };
-  let outfit=build();for(let i=0;i<8&&outfit===last;i++)outfit=build();try{localStorage.setItem(key,outfit);}catch(_){}
-  out+='\n[권유진 의상 — 대화에 권유진이 현재 입는 옷이 직접 지정되어 있으면 그 옷을 우선하고 아래 코디는 무시] '+outfit+'. ';
-  out+=group==='gym'?'체육관 시설 관리와 잡일, 가끔 스파링 상대를 서는 차림. 링·샌드백·글러브는 장면에 맞을 때만. 선수 경기복 로고나 화려한 색은 넣지 않는다.':'블랙·흰색·차콜·진청 위주의 미니멀하고 세련된 차림. 핏이 잘 맞고 군더더기 없이. 수트, 셔츠에 넥타이, 코트(울 코트·롱코트·피코트·트렌치코트), 큰 로고, 알록달록한 색, 버킷햇, 볼캡은 금지.';
-  return out;
-}
-
 // ===== 설기 전용 의상: 장면별 남성 스타일 + 아이템/색상 자유 조합 =====
 // 복장만 변경. 은발·푸른 눈·눈표범 귀·꼬리 등 캐릭터 정체성은 절대 바꾸지 않음.
 const SEOLGI_STYLES={
@@ -1031,23 +977,6 @@ const KAYA_SEOLGI_HOME={
   robes:[['라펠라(La Perla)','실크 로브'],['올리비아 본 할레(Olivia von Halle)','간결한 실크 로브'],['루냐(Lunya)','실크 로브']]
 };
 const KAYA_SEOLGI_LAST='chat2img_codex_last_kaya_seolgi_home';
-// 권유진 방: 카야가 집(옥탑방) 안이거나, 집에서 잠깐 나온 장면(옥상·대문 앞·골목 어귀)이면 실내복
-function kayaYujinHomeKind(scene){
-  const sc=stripRuleLines(scene||'');const tail=sc.slice(-1800);
-  if(/맨몸|알몸|상의\s*탈의|탈의 중|목욕 중|샤워 중|속옷만/.test(tail))return null;
-  if(/카페|식당|레스토랑|술집|마트|백화점|병원|병실|체육관|버스|지하철|택시|데이트|시내|본가|법원|로펌|회사|학교|출근|약속 장소/.test(tail))return null;
-  const sleep=/잠옷|파자마|잘 준비|잠들|잠을 자|자다가|자던|취침|기상 직후|이불 속/.test(tail);
-  const stepOut=/(?:옥탑방|집|방|현관|문)(?:에서|을|를)?\s?(?:나와|나왔|나오|뛰쳐나|뛰어나)|옥상|대문 앞|집 앞|현관 앞|문 앞|계단|골목 어귀|마중/.test(tail);
-  const inside=/옥탑방|집에서|집 안|집안|방 안|방에서|침대|이불|부엌|싱크대|평상|집에 (?:있|돌아|들어|도착)/.test(tail);
-  if(!stepOut&&!inside&&!sleep)return null;
-  return {kind:stepOut?'step':sleep?'sleep':'home',stepOut};
-}
-function kayaStepOutLayer(scene){
-  const cold=/겨울|눈 오|눈이|추운|추워|영하|찬바람|밤바람|새벽/.test(scene||''),hot=/한여름|더운|더워|폭염/.test(scene||'');
-  const outer=hot?'없음':cold?rnd(['블랙 롱 패딩을 대충 걸침','유진의 블랙 집업 후드를 걸침','오트밀 롱 니트 가디건 위에 블랙 숏 패딩을 걸침']):rnd(['오트밀 롱 니트 가디건을 걸침','유진의 블랙 집업 후드를 걸침','차콜 니트 가디건을 걸침']);
-  const shoes=rnd(['슬리퍼에 맨발','슬리퍼에 흰 양말','어그 미니 부츠','뒤축을 꺾어 신은 흰 스니커즈']);
-  return '\n[최카야 — 집에서 잠깐 나온 차림] 위 실내복 그대로'+(outer==='없음'?'':', '+outer)+'. 신발은 위 실내복의 맨발·양말 대신 '+shoes+'. 외출복으로 갈아입지 않는다.';
-}
 function kayaSeolgiHomeKind(profile,scene,body){
   if(body.mode==='solo'&&body.soloTarget!=='persona')return null;
   if(!SEOLGI_NAME_RE.test(profile+' '+scene)||!/카야|\bKaya\b/i.test(profile+' '+scene))return null;
@@ -1061,7 +990,7 @@ function kayaSeolgiHomeKind(profile,scene,body){
 }
 function makeKayaSeolgiHome(kind){
   const h=KAYA_SEOLGI_HOME;
-  const type=rnd(kind==='step'?['casual','casual','casual','soft']:kind==='sleep'?['dress','dress','dress','silk','silk','silk','soft','soft']:['casual','casual','casual','casual','casual','casual','dress','silk','soft','soft']);
+  const type=rnd(kind==='sleep'?['dress','dress','dress','silk','silk','silk','soft','soft']:['casual','casual','casual','casual','casual','casual','dress','silk','soft','soft']);
   const branded=(item,color)=>item[0]+' 스타일의 '+color+' '+item[1];
   let pieces=[],topKey='',bottomKey='',category='';
   if(type==='casual'){
@@ -2395,13 +2324,18 @@ const F_SENTINEL_RULE='. S급 센티넬다운 세련되고 날렵한 전투복. 
 // 공통 인체 구조 검토: 의상·화풍·캐릭터 설정과 독립적으로 최종 생성 요청에 1회만 부착.
 const C2I_ANATOMY_MARKER='[공통 인체 구조·동작 검토]';
 const C2I_ANATOMY_RULE='\n\n'+C2I_ANATOMY_MARKER+'\n'+[
-  '- 사람은 각자 팔 2개, 다리 2개, 손 2개. 손가락은 한 손에 5개(엄지 1개 + 4개). 손가락이 늘거나 줄거나 붙지 않게 한다.',
-  '- 어깨-팔꿈치-손목-손, 골반-무릎-발이 자연스럽게 이어지고 관절은 실제로 꺾이는 방향으로만 꺾는다. 오른팔 끝엔 오른손, 왼팔 끝엔 왼손.',
-  '- 손이 뒤집히지 않게: 손톱은 손등 쪽에만 보이고 손바닥 쪽에는 보이지 않는다. 손바닥이 보이면 손금과 손가락 안쪽 마디, 손등이 보이면 손톱과 손등 힘줄이 보인다. 엄지는 항상 검지 바로 옆, 손바닥 안쪽 가장자리에서 나오며 새끼손가락 쪽으로 붙지 않는다. 손목은 팔뚝과 같은 방향을 이어서 180도 비틀리지 않는다.',
-  '- 손이 크게 보이는 클로즈업이나 손가락을 다 펼친 동작보다, 주머니에 넣은 손·가볍게 쥔 손·물건을 잡은 손·상대 어깨나 등에 얹은 손처럼 단순한 손 모양을 우선한다.',
-  '- 두 사람이 닿거나 안을 때 몸이 한 덩어리로 합쳐지지 않게, 누구 팔·다리인지 구분되게 그린다. 가려진 손을 다른 곳에 또 그리지 않는다.',
-  '- 물건을 쥐면 손가락이 물건을 감싸 쥔다. 손이 어색해질 구도면 주머니에 넣거나 몸에 가려 단순하게 정리한다.',
-  '- 성인은 자연스러운 성인 비율. 머리를 크게, 팔다리를 짧게 그리지 않는다. 얼굴 모양은 참고 사진을 그대로 유지한다. 지정된 장애·보조기구·치비·동물 모습 설정은 그대로 둔다.'
+  '이미지를 생성하기 전에 현재 장면의 인물별 골격, 포즈, 신체 접촉 위치, 카메라 원근을 먼저 점검하고 정확한 구조로 그린다. 기존 캐릭터별 외형, 신장, 체형, 장애나 보조기구, 의상, 화풍, 표정, 장면 및 등장인원 설정을 우선 보존한다.',
+  '일반적인 인간형 인물은 각각 독립된 머리·목·몸통·골반과 좌우 팔다리를 가진다. 별도의 신체 설정이 없다면 팔 두 개, 다리 두 개, 손 두 개이며, 각 손은 엄지 포함 다섯 손가락이다. 어깨부터 팔꿈치·손목·손, 골반부터 무릎·발목·발까지 연결과 관절 방향을 자연스럽게 표현한다. 기존 설정에 있는 수인 귀·꼬리, 비인간형 또는 동물 형태에는 해당 종과 설정에 맞는 해부학을 적용하고 인간형 규칙을 강제하지 않는다.',
+  '손의 좌우 구분, 엄지 위치, 손바닥과 손등 방향, 손가락 길이와 관절을 정확하게 유지한다. 물건을 잡으면 손가락이 실제로 감싸 쥐고, 손이나 물건이 서로 관통하지 않는다. 손가락 추가·융합·중복·누락, 뒤틀린 손목, 떨어져 나온 손과 팔은 그리지 않는다.',
+  '포옹, 손잡기, 부축 등 두 사람 이상이 접촉하는 장면에서는 각 손과 팔다리가 누구의 것인지 어깨와 골반까지 자연스럽게 연결되도록 구성한다. 서로 겹쳐 가려진 부분은 올바른 앞뒤 관계를 유지하며, 겹친 신체를 한 덩어리로 융합하거나 보이지 않는 팔다리를 중복해서 추가하지 않는다.',
+  '앉기, 눕기, 걷기, 물건 잡기 등은 무게중심, 관절의 가동 범위, 지면·가구와 닿는 위치를 자연스럽게 표현한다. 신체가 다른 인물이나 가구를 관통하거나 공중에 뜨지 않도록 한다(장면에서 의도된 동작이나 특수 설정 제외).',
+  '인물별 신장과 체형 차이는 지정된 설정에 맞춰 같은 공간의 일관된 스케일과 원근으로 표현한다. 별도의 연출 지시가 없다면 과장된 머리 크기, 지나치게 짧은 팔다리, 광각 왜곡이나 높은 시점으로 인한 비율 왜곡을 피한다. 의도적으로 지정한 치비·SD 등 화풍과 카메라 구도는 유지한다.',
+  '일반적인 성인 인간형 인물은 남녀 모두 자연스러운 8등신을 공통 기본 비율로 고정한다. 똑바로 섰을 때 정수리부터 발바닥까지의 신장은 정수리부터 턱끝까지 두상 높이의 약 8배가 되도록 몸통과 팔다리의 비율을 조절한다. 앉거나 누운 모습, 상반신 및 셀피 구도에서도 같은 인체 비율을 유지하며 화면 밖 신체를 억지로 노출하지 않는다.',
+  '성인 남녀가 함께 등장하면 동일한 거리와 원근을 기준으로 남성의 두상을 여성보다 약간 크게, 여성의 얼굴과 머리를 남성보다 약간 작게 표현한다. 두 인물의 머리 크기 차이와 골격 비율은 장면과 구도가 바뀌어도 일관되게 유지한다. 설정된 실제 신장 차이를 우선하며 키 큰 여성을 어린아이처럼 축소하거나 남성의 두상을 과장하지 않는다.',
+  '8등신은 전신 대비 두상 크기와 신체 비율을 뜻하며 얼굴 자체를 세로로 늘이거나 좁게 만드는 지시가 아니다. 참조 사진과 캐릭터 설정의 얼굴 윤곽 및 눈·코·입 배치, 중안부와 턱의 비율은 유지한다. 두상 크기 차이는 얼굴 형태를 변형하지 않고 전체 두상의 상대적인 스케일로 표현한다.',
+  '명시적으로 요청한 치비·SD·비인간형 동물 모습, 미성년 인물의 연령에 맞는 체형 및 개별 캐릭터의 특수 신체 설정에는 일반 성인 8등신과 남녀 두상 규칙을 억지로 적용하지 않는다. 기존 장애와 보조기구, 지정된 자세 및 구도를 유지한다.',
+  '장면에 필요한 손과 신체는 자연스럽게 읽히도록 구도를 잡되 화면 밖에 있거나 다른 물체에 가려진 신체를 억지로 노출하지 않는다. 복잡한 동작은 핵심 행동을 유지하면서 해부학적으로 성립하도록 정리한다.',
+  '최종 이미지를 완성하기 전에 등장인물별로 보이는 손·손가락·팔다리의 연결, 좌우 방향, 접촉면, 비율을 점검하고 눈에 띄는 구조 오류를 가능한 범위에서 바로잡는다. 점검 문구 자체는 이미지에 그리지 않는다.'
 ].join('\n');
 function applyC2IAnatomy(input,init){
   // 이 코냅샷의 생성 요청에만 적용하며 다른 fetch 요청은 건드리지 않는다.
@@ -2440,15 +2374,11 @@ window.fetch=function(input,init){
         const sceneText=sceneIdx>=0?p.slice(sceneIdx):p;
         const characterText=sceneIdx>=0?p.slice(0,sceneIdx):p;
         const off=p.includes(OFF_WORD)||p.includes('#옷지정');
-        // 환자복·병원복은 '그 옷을 입은 사람'만 건너뜀. 다른 사람이 환자인 병문안 장면에서 카야 옷까지 끄지 않는다.
-        const skipScene=stripRuleLines(sceneText);
-        const kayaPatient=/(?:카야|최카야|여주|유저)[^.\n]{0,25}(?:환자복|병원복|입원)|(?:환자복|병원복)[^.\n]{0,15}(?:입은|차림의?) (?:카야|최카야)/.test(skipScene);
-        const skip=SKIP_WORDS.some(w=>/환자복|병원복/.test(w)?kayaPatient:skipScene.includes(w))||SKIP_GENRES.some(w=>p.includes(w));
+        const skip=SKIP_WORDS.some(w=>stripRuleLines(sceneText).includes(w))||SKIP_GENRES.some(w=>p.includes(w));
         // 다이스케 방에서는 일반 현대 의상 풀 대신 1980년 전용 분기를 사용.
         const profileText=sceneIdx>=0?p.slice(0,sceneIdx):p;
         const daisukeRoom=/다이스케|\bDaisuke\b/i.test(profileText);
-        const kayaYujin=!off&&!skip&&!daisukeRoom&&YUJIN_NAME_RE.test(String(body.characterName||'')+' '+characterText)&&!(body.mode==='solo'&&body.soloTarget!=='persona')?kayaYujinHomeKind(sceneText):null;
-        const kayaHomeKind=!off&&!skip&&!daisukeRoom?(kayaSeolgiHomeKind(characterText,sceneText,body)||(kayaYujin?kayaYujin.kind:null)):null;
+        const kayaHomeKind=!off&&!skip&&!daisukeRoom?kayaSeolgiHomeKind(characterText,sceneText,body):null;
         const baekRoom=BSH_NAME_RE.test(characterText)||BSH_NAME_RE.test(sceneText);
         const baekKaya=baekRoom&&/카야|\bKaya\b/i.test(p)&&!(body.mode==='solo'&&body.soloTarget!=='persona');
         const yungyeolRoom=body.characterName?YUNGYEOL_NAME_RE.test(body.characterName):YUNGYEOL_NAME_RE.test(characterText)||/(?:^|\n)\s*@?윤결\s*[:：]|\b(?:Yun|Yoon)\s*Gyeol\s*[:：]|윤결(?:은|이|의|과|을|에게|씨)/im.test(sceneText);
@@ -2536,8 +2466,7 @@ window.fetch=function(input,init){
               add+='\n유저(여주) 헤어: '+fh+F_HAIR_RULE;
             }else add=baekKayaDirection(sceneText);
           }else if(kayaHomeKind){
-            add=kayaSeolgiHomeDirection(kayaHomeKind,kayaYujin?'권유진':'설기');
-            if(kayaYujin&&kayaYujin.stepOut)add+=kayaStepOutLayer(sceneText);
+            add=kayaSeolgiHomeDirection(kayaHomeKind);
             const fh=pickFHair(sceneText,false,false);
             add+='\n유저(여주) 헤어: '+fh+F_HAIR_RULE;
           }else{
@@ -2686,15 +2615,8 @@ window.fetch=function(input,init){
         }
         // 윤결: 실제 방 프로필 확인을 우선. 이름 없는 경우 기존 프롬프트/대화의 이름으로 감지.
         if(yungyeolRoom&&!(body.mode==='solo'&&body.soloTarget==='persona')){
-          body.prompt+=yungyeolDirection(sceneText,sceneKind,off||skip||daisukeRoom||(/환자복|병원복/.test(skipScene)&&!kayaPatient));
+          body.prompt+=yungyeolDirection(sceneText,sceneKind,off||skip||daisukeRoom);
           init={...init,body:JSON.stringify(body)};
-        }
-        // 권유진: 방 프로필·대화에서 이름 감지
-        const yujinRoom=body.characterName?YUJIN_NAME_RE.test(body.characterName):YUJIN_NAME_RE.test(characterText)||YUJIN_NAME_RE.test(sceneText);
-        if(yujinRoom&&!(body.mode==='solo'&&body.soloTarget==='persona')){
-          body.prompt+=yujinDirection(sceneText,sceneKind,off||skip||daisukeRoom||(/환자복|병원복/.test(skipScene)&&!kayaPatient));
-          init={...init,body:JSON.stringify(body)};
-          console.log('[Chat2Img-Codex] 권유진 의상 추가');
         }
         // 설기는 일반/특수 의상 분기와 독립 처리: 대화에 이름만 있는 경우도 인식.
         // 다른 인물 단독 생성, 명시적 옷 고정, 특수 세계관은 기존 우선순위를 유지.

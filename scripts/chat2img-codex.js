@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.45.54
+// @version      1.45.55
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -2498,7 +2498,10 @@ window.fetch=function(input,init){
         // 환자복·병원복은 '그 옷을 입은 사람'만 건너뜀. 남주가 환자인 병문안 장면에서 카야 옷까지 끄지 않는다.
         const skipScene=stripRuleLines(sceneText);
         const kayaPatient=/(?:카야|최카야|여주|유저)[^.\n]{0,25}(?:환자복|병원복|입원)|(?:환자복|병원복)[^.\n]{0,15}(?:입은|차림의?) (?:카야|최카야)/.test(skipScene);
-        const skip=SKIP_WORDS.some(w=>/환자복|병원복/.test(w)?kayaPatient:skipScene.includes(w))||SKIP_GENRES.some(w=>p.includes(w));
+        // 콜라주·갤러리(여러 장)는 칸마다 상황이 달라서 옷을 한 벌로 박지 않고, 칸별로 대화 내용대로 입힌다.
+        const collage=/콜라[주쥬]|갤러리|분할\s*컷|\d+\s*칸/.test(skipScene);
+        const skip=collage||SKIP_WORDS.some(w=>/환자복|병원복/.test(w)?kayaPatient:skipScene.includes(w))||SKIP_GENRES.some(w=>p.includes(w));
+        if(collage&&!p.includes('[콜라주 의상]')){body.prompt+='\n\n[콜라주 의상]\n여러 장 콜라주다. 옷은 한 벌로 통일하지 말고 칸마다 그 사진의 날짜·장소·상황에 맞춰 정한다. 같은 날 같은 장소 칸은 같은 옷, 날짜나 상황이 다른 칸은 서로 다른 옷을 입힌다.';init={...init,body:JSON.stringify(body)};console.log('[Chat2Img-Codex] 콜라주 감지: 옷 랜덤 대신 칸별 의상');}
         // 다이스케 방에서는 일반 현대 의상 풀 대신 1980년 전용 분기를 사용.
         const profileText=sceneIdx>=0?p.slice(0,sceneIdx):p;
         const daisukeRoom=/다이스케|\bDaisuke\b/i.test(profileText);

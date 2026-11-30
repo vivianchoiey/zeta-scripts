@@ -152,6 +152,15 @@
       "runAt": "idle",
       "group": "",
       "default": true
+    },
+    {
+      "id": "simple-memory",
+      "name": "Zeta GPT Memory · 대화 요약(서사 정리)",
+      "file": "scripts/simple-memory.js",
+      "remote": "https://simple-memory.netlify.app/simple-memory.js",
+      "runAt": "idle",
+      "group": "",
+      "default": true
     }
   ]
 }

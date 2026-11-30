@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.45.45
+// @version      1.45.46
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -3556,10 +3556,44 @@ ${scene}`].filter(Boolean).join('\n\n');}
       const item=state.history[index];if(!item)return;state.result={...item,imageUrl:historyImageUrl(item)};els.resultImg.src=historySrc(item);els.resultEmpty.classList.add('hidden');els.resultContent.classList.remove('hidden');els.resultMeta.textContent=`${new Date(item.createdAt).toLocaleString()}${item.filename?' · '+item.filename:''}`;setStatus(els.resultStatus,'','');switchTab('result');
     }
 
+    // ===== 생성된 그림 → 커플 미니홈피 자동 업로드 =====
+    // 끄기: localStorage 'chat2img_minihome_auto'='0'. 방별로 커플 직접 지정: localStorage 'chat2img_minihome_map' = {"방ID":"yujin"}
+    const MINIHOME='https://couple-minihome.vercel.app';
+    const MINIHOME_COUPLES=[[/권유진/,'yujin'],[/구달/,'gudal'],[/계지훈/,'jihoon'],[/윤이/,'yuni'],[/설기/,'seolgi'],[/권승재/,'seungjae'],[/무겸/,'mugyeom'],[/진혁/,'jinhyeok'],[/다이스케/,'daisuke'],[/이지수/,'jisu'],[/담윤/,'damyoon'],[/선우현/,'woohyun'],[/정재이/,'bunam'],[/권도형/,'dohyung'],[/서정우/,'jeongwoo'],[/권이림/,'irim'],[/백수현/,'suhyeon']];
+    function minihomeCouple(room,charName,personaName){
+      let map={};try{map=JSON.parse(localStorage.getItem('chat2img_minihome_map')||'{}')||{};}catch(_){}
+      if(map[room])return map[room];
+      const c=String(charName||''),pz=String(personaName||'');
+      if(/구달/.test(c)&&/모아/.test(pz))return 'moagudal';
+      for(const [re,key] of MINIHOME_COUPLES)if(re.test(c))return key;
+      return '';
+    }
+    async function uploadToMinihome(imageUrl,room,charName,personaName,payload){
+      try{
+        if(localStorage.getItem('chat2img_minihome_auto')==='0')return;
+        const couple=minihomeCouple(room,charName,personaName);
+        if(!couple){console.log('[Chat2Img-Codex] 미니홈피: 이 방 커플을 못 찾아서 업로드 안 함',charName);return;}
+        const blob=await (await fetch(imageUrl)).blob();
+        const bmp=await createImageBitmap(blob);
+        const sc=Math.min(1,2048/Math.max(bmp.width,bmp.height));
+        const cv=document.createElement('canvas');cv.width=Math.round(bmp.width*sc);cv.height=Math.round(bmp.height*sc);
+        cv.getContext('2d').drawImage(bmp,0,0,cv.width,cv.height);
+        let out=await new Promise(r=>cv.toBlob(r,'image/webp',0.86));
+        if(!out||out.type!=='image/webp')out=await new Promise(r=>cv.toBlob(r,'image/jpeg',0.88));
+        const b64=await new Promise((r,j)=>{const fr=new FileReader();fr.onload=()=>r(String(fr.result).split(',')[1]);fr.onerror=j;fr.readAsDataURL(out);});
+        const cat=payload&&payload.mode==='solo'?(payload.soloTarget==='persona'?'kaya':'gudal'):'couple';
+        const res=await fetch(MINIHOME+'/api/ingest',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({couple,cat,type:out.type,data:b64,w:cv.width,h:cv.height,name:'codex-'+Date.now()+(out.type==='image/webp'?'.webp':'.jpg'),source:'codex'})});
+        const j=await res.json().catch(()=>({}));
+        if(!res.ok)throw new Error(j.error||('HTTP '+res.status));
+        console.log('[Chat2Img-Codex] 미니홈피 업로드',j.duplicate?'(이미 있음)':'완료',couple,cat);
+        try{els.resultMeta.textContent+=j.duplicate?' · 미니홈피에 이미 있음':' · 미니홈피 업로드됨('+couple+')';}catch(_){}
+      }catch(e){console.warn('[Chat2Img-Codex] 미니홈피 업로드 실패',e);try{els.resultMeta.textContent+=' · 미니홈피 업로드 실패';}catch(_){}}
+    }
+
     async function generate(){
       if(state.loading)return;let prompt='';try{saveConfig();prompt=buildPrompt();state.loading=true;els.generate.disabled=true;setStatus(els.runStatus,'','Codex 이미지 생성 중...');
         const generationRoom=historyRoomId(roomIdNow());const characterName=historyRoomId(ROOM_PROF.room)===generationRoom?ROOM_PROF.charName:'';const personaName=historyRoomId(ROOM_PROF.room)===generationRoom?ROOM_PROF.personaName:'';const payload={prompt,roomId:generationRoom,characterName,personaName,mode:els.modeSolo.checked?'solo':'scene',soloTarget:els.soloTarget.value,sizeHint:els.sizeHint.value,qualityHint:els.qualityHint.value,refs:gatherRefs()};const res=await fetch(`${bridgeBase()}/generate`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});const data=await res.json().catch(()=>({ok:false,error:`HTTP ${res.status}`}));if(!res.ok||!data.ok)throw new Error(data.error||`HTTP ${res.status}`);
-        const imageUrl=joinBridge(data.imageUrl);state.result={...data,imageUrl,createdAt:Date.now()};els.resultImg.src=imageUrl+'?t='+Date.now();els.resultEmpty.classList.add('hidden');els.resultContent.classList.remove('hidden');els.resultMeta.textContent=`완료 · ${(Number(data.elapsedMs||0)/1000).toFixed(1)}초${data.filename?' · '+data.filename:''}`;const details=[];if(data.warning)details.push(`warning: ${data.warning}`);setStatus(els.resultStatus,details.length?'':'ok',details.join('\n\n')||'이미지 생성 완료');addHistory(data,generationRoom);setStatus(els.runStatus,'ok','이미지 생성 완료');switchTab('result');
+        const imageUrl=joinBridge(data.imageUrl);state.result={...data,imageUrl,createdAt:Date.now()};uploadToMinihome(imageUrl,generationRoom,characterName,personaName,payload);els.resultImg.src=imageUrl+'?t='+Date.now();els.resultEmpty.classList.add('hidden');els.resultContent.classList.remove('hidden');els.resultMeta.textContent=`완료 · ${(Number(data.elapsedMs||0)/1000).toFixed(1)}초${data.filename?' · '+data.filename:''}`;const details=[];if(data.warning)details.push(`warning: ${data.warning}`);setStatus(els.resultStatus,details.length?'':'ok',details.join('\n\n')||'이미지 생성 완료');addHistory(data,generationRoom);setStatus(els.runStatus,'ok','이미지 생성 완료');switchTab('result');
       }catch(e){setStatus(els.runStatus,'err',e?.message||String(e));switchTab('create');}finally{state.loading=false;els.generate.disabled=false;}
     }
 

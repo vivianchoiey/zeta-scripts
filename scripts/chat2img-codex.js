@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.45.50
+// @version      1.45.51
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -3630,10 +3630,11 @@ ${scene}`].filter(Boolean).join('\n\n');}
       let drag=null,lastTap=0;
       head.addEventListener('pointerdown',e=>{if(e.target.closest('button,select,input,a'))return;if(e.button!==undefined&&e.button!==0)return;
         const now=Date.now();if(now-lastTap<320){writeStore(PANEL_STORE,null);applyPanelPosition(null);lastTap=0;return;}lastTap=now;
-        const r=els.panel.getBoundingClientRect();drag={id:e.pointerId,sx:e.clientX,sy:e.clientY,left:r.left,top:r.top};try{head.setPointerCapture(e.pointerId);}catch(_){}e.preventDefault();});
-      head.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;applyPanelPosition({x:drag.left+e.clientX-drag.sx,y:drag.top+e.clientY-drag.sy});e.preventDefault();});
-      const end=e=>{if(!drag||e.pointerId!==drag.id)return;drag=null;if(els.panel.style.left){const r=els.panel.getBoundingClientRect();writeStore(PANEL_STORE,{x:r.left,y:r.top});}};
-      head.addEventListener('pointerup',end);head.addEventListener('pointercancel',end);
+        const r=els.panel.getBoundingClientRect();drag={sx:e.clientX,sy:e.clientY,left:r.left,top:r.top};e.preventDefault();
+        addEventListener('pointermove',move,true);addEventListener('pointerup',end,true);addEventListener('pointercancel',end,true);});
+      const move=e=>{if(!drag)return;applyPanelPosition({x:drag.left+e.clientX-drag.sx,y:drag.top+e.clientY-drag.sy});e.preventDefault();};
+      const end=e=>{if(drag){move(e);drag=null;if(els.panel.style.left){const r=els.panel.getBoundingClientRect();writeStore(PANEL_STORE,{x:r.left,y:r.top});}}
+        removeEventListener('pointermove',move,true);removeEventListener('pointerup',end,true);removeEventListener('pointercancel',end,true);};
       addEventListener('resize',()=>{const sp=readStore(PANEL_STORE,null);if(sp)applyPanelPosition(sp);});
     }
     function initFabDrag(){

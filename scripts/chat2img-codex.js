@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.45.52
+// @version      1.45.53
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -745,6 +745,54 @@ function yujinDirection(scene,kind,keepClothes){
   let outfit=build();for(let i=0;i<8&&outfit===last;i++)outfit=build();try{localStorage.setItem(key,outfit);}catch(_){}
   out+='\n[권유진 의상 — 대화에 권유진이 현재 입는 옷이 직접 지정되어 있으면 그 옷을 우선하고 아래 코디는 무시] '+outfit+'. ';
   out+=group==='gym'?'체육관 시설 관리와 잡일, 가끔 스파링 상대를 서는 차림. 링·샌드백·글러브는 장면에 맞을 때만. 선수 경기복 로고나 화려한 색은 넣지 않는다.':'블랙·흰색·차콜·진청 위주의 미니멀하고 세련된 차림. 핏이 잘 맞고 군더더기 없이. 수트, 셔츠에 넥타이, 코트(울 코트·롱코트·피코트·트렌치코트), 큰 로고, 알록달록한 색, 버킷햇, 볼캡은 금지.';
+  return out;
+}
+
+// 이혁우(래퍼, 카야 연하 남친): 무대·녹음실 / 평소 / 집 / 잠옷별 브랜드 코디
+const HYEOKWOO_NAME_RE=/이혁우|혁우/;
+const HYEOKWOO_OUTFITS={
+  stage:[
+    '피어 오브 갓 블랙 오버사이즈 롱슬리브 티셔츠, 피어 오브 갓 블랙 와이드 카고 팬츠, 크롬하츠 실버 체인 목걸이, 나이키 조던 1 블랙 화이트',
+    '마틴 로즈 블랙 오버사이즈 후드티, 아크네 스튜디오 블랙 와이드 데님, 크롬하츠 실버 반지, 나이키 덩크 로우 블랙',
+    '와이프로젝트 블랙 가죽 재킷, 흰 오버사이즈 티셔츠, 블랙 와이드 데님, 크롬하츠 실버 체인 목걸이, 릭 오웬스 블랙 하이탑 스니커즈',
+    '우영미 블랙 오버사이즈 셔츠(단추 몇 개 풀고), 블랙 와이드 슬랙스, 크롬하츠 실버 반지, 블랙 가죽 더비 슈즈',
+    '피어 오브 갓 에센셜 그레이 후드티, 피어 오브 갓 에센셜 그레이 스웨트 팬츠, 크롬하츠 실버 체인 목걸이, 나이키 에어포스 1 화이트'
+  ],
+  top:['피어 오브 갓 에센셜 블랙 오버사이즈 티셔츠','마틴 로즈 차콜 오버사이즈 후드티','아크네 스튜디오 그레이 오버사이즈 맨투맨','우영미 흰색 오버사이즈 티셔츠','와이프로젝트 블랙 롱슬리브 티셔츠','마틴 로즈 네이비 오버사이즈 니트','아크네 스튜디오 블랙 오버사이즈 니트','피어 오브 갓 크림 오버사이즈 후드티','우영미 블랙 오버사이즈 셔츠'],
+  bottom:['아크네 스튜디오 블랙 와이드 데님','피어 오브 갓 블랙 와이드 카고 팬츠','마틴 로즈 진청 배기 데님','와이프로젝트 블랙 와이드 데님','우영미 차콜 와이드 슬랙스','피어 오브 갓 에센셜 그레이 스웨트 팬츠'],
+  outer:['아크네 스튜디오 블랙 가죽 재킷','와이프로젝트 블랙 가죽 재킷','피어 오브 갓 에센셜 블랙 후드 집업(지퍼를 연 채)','마틴 로즈 블랙 트랙 재킷','우영미 블랙 오버사이즈 블레이저','아크테릭스 베타 블랙 쉘 재킷','없음','없음'],
+  winterOuter:['노스페이스 눕시 블랙 숏 패딩','아크네 스튜디오 블랙 가죽 재킷 위에 블랙 머플러','아크테릭스 블랙 다운 재킷','우영미 블랙 오버사이즈 울 코트'],
+  shoes:['나이키 덩크 로우 블랙','나이키 조던 1 시카고','나이키 에어포스 1 화이트','아식스 젤-카야노 14 실버','뉴발란스 2002R 그레이','살로몬 XT-6 블랙','릭 오웬스 블랙 하이탑 스니커즈','닥터마틴 1461 블랙 더비'],
+  acc:['크롬하츠 실버 체인 목걸이','크롬하츠 실버 반지 여러 개','실버 피어싱','블랙 비니','없음','없음'],
+  home:['피어 오브 갓 에센셜 그레이 후드티, 에센셜 그레이 스웨트 팬츠','흰 오버사이즈 티셔츠, 나이키 블랙 스웨트 팬츠','마틴 로즈 차콜 맨투맨, 블랙 스웨트 반바지','블랙 슬리브리스 티셔츠, 그레이 스웨트 팬츠'],
+  sleep:['흰 오버사이즈 티셔츠, 그레이 스웨트 팬츠','블랙 오버사이즈 티셔츠, 블랙 스웨트 반바지'],
+};
+const HYEOKWOO_PROFILE='이혁우: 얼굴·머리 모양·머리색은 캐릭터 참고 사진대로. 188cm, 최카야보다 어린 연하 남자친구이자 래퍼.';
+function hyeokwooGroup(scene,kind){
+  const sc=stripRuleLines(scene||'');const tail=sc.slice(-1800);
+  if(kind==='sleep')return 'sleep';
+  if(/무대|공연|콘서트|녹음실|녹음 중|작업실|스튜디오|마이크|리허설|대기실|페스티벌|쇼케이스|촬영장/.test(tail))return 'stage';
+  const out=/밖에서|골목|길에서|집 앞|대문 앞|현관 앞|카페|식당|술집|클럽|데이트|외출|차 안|편의점/.test(tail);
+  if(!out&&/집에서|집 안|집안|방 안|방에서|침대|이불|소파|거실|부엌|씻고 나|샤워/.test(tail))return 'home';
+  return 'daily';
+}
+function hyeokwooDirection(scene,kind,keepClothes){
+  let out='\n\n[이혁우 전용 인물 설정 — 이혁우가 실제 등장하는 경우에만 적용] '+HYEOKWOO_PROFILE+' 장면에 없는 인물을 추가하지 않는다. 최카야의 외형·의상·헤어는 기존 규칙과 현재 장면을 따른다.';
+  if(keepClothes||/맨몸|상의\s*탈의|알몸|탈의 중|목욕 중|샤워 중|속옷만/.test(stripRuleLines(scene)))return out;
+  const g=hyeokwooGroup(scene,kind),hot=/한여름|무더위|폭염|더운 날|더운 여름/.test(scene),cold=/겨울|눈 오|눈이 내리|추운 날|영하/.test(scene);
+  const H=HYEOKWOO_OUTFITS;const key='chat2img_codex_last_hyeokwoo_'+g;let last='';try{last=localStorage.getItem(key)||'';}catch(_){}
+  const build=()=>{
+    if(g==='stage')return rnd(H.stage);
+    if(g==='home')return rnd(H.home)+', 실내에서는 맨발';
+    if(g==='sleep')return rnd(H.sleep)+', 맨발';
+    const tops=hot?H.top.filter(x=>/티셔츠/.test(x)&&!/롱슬리브/.test(x)):H.top;
+    const parts=[rnd(tops),rnd(hot?H.bottom.filter(x=>!/스웨트/.test(x)):H.bottom)];
+    const o=cold?rnd(H.winterOuter):hot?'없음':rnd(H.outer);if(o!=='없음')parts.unshift(o);
+    parts.push(rnd(H.shoes));const a=rnd(H.acc);if(a!=='없음'&&!(hot&&/비니/.test(a)))parts.push(a);
+    return parts.join(', ');
+  };
+  let outfit=build();for(let i=0;i<8&&outfit===last;i++)outfit=build();try{localStorage.setItem(key,outfit);}catch(_){}
+  out+='\n[이혁우 의상 — 대화에 이혁우가 현재 입는 옷이 직접 지정되어 있으면 그 옷을 우선하고 아래 코디는 무시] '+outfit+'. 힙합 래퍼다운 세련된 스트릿 차림. 핏은 여유 있게, 색은 블랙·그레이·화이트 위주. 큰 로고 도배, 번쩍이는 과한 금장 액세서리, 볼캡, 버킷햇, 수트에 넥타이는 금지.';
   return out;
 }
 
@@ -2681,6 +2729,13 @@ window.fetch=function(input,init){
         if(yungyeolRoom&&!(body.mode==='solo'&&body.soloTarget==='persona')){
           body.prompt+=yungyeolDirection(sceneText,sceneKind,off||skip||daisukeRoom||(/환자복|병원복|병실|병원 침대|입원|응급실|중환자실/.test(skipScene)&&!kayaPatient));
           init={...init,body:JSON.stringify(body)};
+        }
+        // 이혁우
+        const hyeokwooRoom=body.characterName?HYEOKWOO_NAME_RE.test(body.characterName):HYEOKWOO_NAME_RE.test(characterText);
+        if(hyeokwooRoom&&!(body.mode==='solo'&&body.soloTarget==='persona')){
+          body.prompt+=hyeokwooDirection(sceneText,sceneKind,off||skip||daisukeRoom||(/환자복|병원복|병실|병원 침대|입원|응급실|중환자실/.test(skipScene)&&!kayaPatient));
+          init={...init,body:JSON.stringify(body)};
+          console.log('[Chat2Img-Codex] 이혁우 의상 추가');
         }
         // 권유진: 방 프로필·대화에서 이름 감지
         const yujinRoom=body.characterName?YUJIN_NAME_RE.test(body.characterName):YUJIN_NAME_RE.test(characterText)||YUJIN_NAME_RE.test(sceneText);

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.45.55
+// @version      1.45.56
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -2461,6 +2461,9 @@ function applyC2IAnatomy(input,init){
     const sIdx=body.prompt.indexOf('Scene description:');
     const photoReq=C2I_PHOTO_RE.test(body.prompt.slice(sIdx).replace(C2I_PHOTO_NEG,''));
     if(photoReq){
+      // 고정 프롬프트(장면 앞부분)의 웹툰 화풍 문장과 '실사 금지' 문장을 이번 요청에서만 지운다.
+      const head=body.prompt.slice(0,sIdx),tail=body.prompt.slice(sIdx);
+      body.prompt=head.replace(/^Additional direction:\s*/m,'Additional direction:\n').replace(/[^.\n:]*(?:만화|웹툰|일러스트|애니|셀 채색|펜 선|해칭|홍조를 넣|실사[^.\n]*금지|3D)[^.\n]*\.?[ \t]*/g,'').replace(/\n{3,}/g,'\n\n')+tail;
       body.prompt=body.prompt.replace(/^Visual style: .*$/m,'Visual style: Photorealistic real-life photograph. Real camera photo with natural skin texture, real fabric and real lighting. Not an illustration, not anime, not webtoon, not 3D render.');
       body.prompt+=C2I_PHOTO_RULE;
       body.refs=body.refs.filter(r=>r&&r.slot!=='style');

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 플롯 이사 (복제·내보내기·가져오기)
 // @namespace    zeta-local
-// @version      1.0.1
+// @version      1.1.0
 // @description  비공개 플롯을 같은 계정에 복제하거나, 연결된 로어북까지 파일 하나로 내보내서 다른 계정에 한 번에 가져오기. 캐릭터·휄소·로어북 번호는 제타가 직접 붙이게 함(2026-10 제타 업데이트 대응).
 // @match        https://zeta-ai.io/*
 // @match        https://www.zeta-ai.io/*
@@ -150,6 +150,16 @@
     if (!it || it.type !== "Success") throw new Error("캐릭터 이미지 업로드 실패");
     return it.imageUrl;
   }
+  async function upPlot(plotId, url) {
+    var blob = await getBlob(url); var d = await dims(blob);
+    var fd = new FormData();
+    fd.append("images", blob, "blob"); fd.append("widths", String(d.w)); fd.append("heights", String(d.h)); fd.append("aspectRatios", String(d.w / d.h));
+    var r = await api("POST", "/v2/plots/" + plotId + "/images", fd, true);
+    var it = r && r.results && r.results[0];
+    var u = it && (it.imageUrl || (it.image && it.image.imageUrl)) || (r && r.imageUrl);
+    if (!u || (it && it.type && it.type !== "Success")) throw new Error("플롯 이미지 업로드 실패");
+    return u;
+  }
   async function upProf(plotId, cpId, url) {
     var blob = await getBlob(url); var d = await dims(blob);
     var fd = new FormData();
@@ -183,7 +193,8 @@
   async function collect(srcId) {
     log("원본 읽는 중...");
     var src = await api("GET", "/v1/plots/" + srcId + "/creator");
-    var D = src.draft || src;
+    // 비캐(스냅샷)는 draft가 빈 객체로 와서 본문 쪽을 씀
+    var D = src.draft && Object.keys(src.draft).length ? src.draft : src;
     if (src.mode && src.mode !== "STORY_CHAT") throw new Error("스토리챗 플롯만 옮길 수 있어요 (" + src.mode + ")");
     var srcChars = D.characters || [];
     if (!srcChars.length) throw new Error("원본에 캐릭터가 없어요");
@@ -228,15 +239,18 @@
     var commentStatus = null;
     try { var cs = await api("GET", "/v1/creator/plots/" + srcId + "/comment-setting"); commentStatus = cs && cs.windowStatus || null; } catch (e5) {}
 
-    var plotImageCount = 0;
-    try { var pi = await api("GET", "/v2/plots/" + srcId + "/images/creator"); plotImageCount = (pi && pi.images && pi.images.length) || 0; } catch (e6) {}
+    // 플롯 이미지(커버 + 갤러리). 첫 장이 커버. 못 읽으면 커버 주소라도 챙김
+    var plotImages = [];
+    try { var pi = await api("GET", "/v2/plots/" + srcId + "/images/creator"); plotImages = ((pi && pi.images) || []).map(function (im) { return im.imageUrl; }).filter(Boolean); } catch (e6) {}
+    if (!plotImages.length) { var cov = src.imageUrl || D.imageUrl; if (cov) plotImages = [cov]; }
+    var plotImageCount = plotImages.length;
 
     return {
       kind: "zeta-plot-move", v: 1, exportedAt: new Date().toISOString(),
       srcId: srcId, exporterId: exporterId,
-      src: { status: src.status, isPrivate: src.isPrivate, mode: src.mode, stylePreset: src.stylePreset, infoBoxSetting: src.infoBoxSetting, cyoaSetting: src.cyoaSetting, plugins: src.plugins, imageUrl: src.imageUrl, initialRoomImageUrl: src.initialRoomImageUrl },
+      src: { status: src.status, isPrivate: src.isPrivate, hashtags: src.hashtags || [], mode: src.mode, stylePreset: src.stylePreset, infoBoxSetting: src.infoBoxSetting, cyoaSetting: src.cyoaSetting, plugins: src.plugins, imageUrl: src.imageUrl, initialRoomImageUrl: src.initialRoomImageUrl },
       draft: D, charImages: charImages, profImages: profImages, lorebooks: lorebooks,
-      commentStatus: commentStatus, plotImageCount: plotImageCount
+      commentStatus: commentStatus, plotImageCount: plotImageCount, plotImages: plotImages
     };
   }
 
@@ -290,9 +304,9 @@
         if (p2.nid) o.id = p2.nid;
         return o;
       }),
-      imageUrl: null,
+      imageUrl: st.coverUrl ? bare(st.coverUrl) : null,
       shortDescription: pick("shortDescription") || "",
-      hashtags: [],
+      hashtags: (D.hashtags && D.hashtags.length) ? D.hashtags : (S.hashtags || []),
       isAboutPublic: !!pick("isAboutPublic"),
       about: about,
       isCreatorCommentPublic: !!pick("isCreatorCommentPublic"),
@@ -417,6 +431,19 @@
       }
       await uploadProfImages(nid, B, st);
 
+      // 플롯 이미지(커버·갤러리) 올리기 — 첫 장이 커버
+      var pimgs = B.plotImages || [];
+      for (var q = 0; q < pimgs.length; q++) {
+        try {
+          log("플롯 이미지 올리는 중 (" + (q + 1) + "/" + pimgs.length + ")");
+          var pu = await upPlot(nid, pimgs[q]);
+          if (q === 0) st.coverUrl = pu;
+        } catch (e7) {
+          log("플롯 이미지 " + (q + 1) + " 업로드 실패: " + trunc(e7.message, 100) + (q === 0 ? " (커버는 원본을 참조로 연결)" : ""));
+          if (q === 0) st.coverUrl = pimgs[0];
+        }
+      }
+
       log("비공개 설정 적용 중...");
       await api("PATCH", "/v1/plots/" + nid + "/private", { isPrivate: S.isPrivate === true });
 
@@ -435,8 +462,7 @@
         catch (e5) { log("댓글 설정은 옮기지 못했어요"); }
       }
       if (rel) { log("등록 중..."); await api("PATCH", "/v1/plots/" + nid + "/status", { status: "RELEASE" }); }
-      if (B.plotImageCount) log("플롯 이미지 " + B.plotImageCount + "장은 옮기지 않았어요");
-      if (S.imageUrl || S.initialRoomImageUrl || D.imageUrl || D.initialRoomImageUrl) log("플롯 커버 이미지는 옮기지 않았어요");
+      if (!B.plotImages && B.plotImageCount) log("옛 버전으로 내보낸 파일이라 플롯 이미지 " + B.plotImageCount + "장은 옮기지 못했어요 (다시 내보내면 같이 옮겨져요)");
       return nid;
     } catch (e) {
       e.plotId = nid;

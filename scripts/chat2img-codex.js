@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.45.56
+// @version      1.45.57
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -2459,7 +2459,9 @@ function applyC2IAnatomy(input,init){
     if(body.prompt.includes(C2I_ANATOMY_MARKER))return init;
     // 대화/OOC에서 '실사'를 요청하면 고정 프롬프트·패널의 웹툰 화풍보다 실사를 우선한다(콜라주 칸마다 화풍이 섞이는 문제).
     const sIdx=body.prompt.indexOf('Scene description:');
-    const photoReq=C2I_PHOTO_RE.test(body.prompt.slice(sIdx).replace(C2I_PHOTO_NEG,''));
+    const sTxt=body.prompt.slice(sIdx).replace(C2I_PHOTO_NEG,'');
+    // '실사'라고 썼거나, 패널 화풍이 실사인 상태에서 사진 여러 장 콜라주·갤러리를 뽑을 때
+    const photoReq=C2I_PHOTO_RE.test(sTxt)||(/^Visual style: Realistic/m.test(body.prompt)&&/사진\s*\d+\s*장|콜라[주쥬]|갤러리|\d+\s*칸/.test(sTxt));
     if(photoReq){
       // 고정 프롬프트(장면 앞부분)의 웹툰 화풍 문장과 '실사 금지' 문장을 이번 요청에서만 지운다.
       const head=body.prompt.slice(0,sIdx),tail=body.prompt.slice(sIdx);

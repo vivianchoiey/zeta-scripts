@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.45.49
+// @version      1.45.50
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -3613,6 +3613,29 @@ ${scene}`].filter(Boolean).join('\n\n');}
     function applyFabPosition(pos){
       if(!pos||!Number.isFinite(pos.x)||!Number.isFinite(pos.y))return;const size=30,pad=4;const x=Math.max(pad,Math.min(innerWidth-size-pad,pos.x)),y=Math.max(pad,Math.min(innerHeight-size-pad,pos.y));els.fab.style.left=x+'px';els.fab.style.top=y+'px';els.fab.style.right='auto';els.fab.style.bottom='auto';
     }
+    // 창(패널) 위치: 윗부분(제목줄)을 끌어서 옮김, 제목줄 더블클릭/더블탭하면 원래 자리(오른쪽 아래)로
+    const PANEL_STORE='chat2img_codex_panel_pos_v1';
+    function applyPanelPosition(pos){
+      const pn=els.panel;
+      if(!pos||!Number.isFinite(pos.x)||!Number.isFinite(pos.y)){pn.style.left='';pn.style.top='';pn.style.right='';pn.style.bottom='';return;}
+      const r=pn.getBoundingClientRect();const w=r.width||300,h=r.height||200,pad=4;
+      const x=Math.max(pad,Math.min(innerWidth-Math.min(w,innerWidth)-pad,pos.x)),y=Math.max(pad,Math.min(innerHeight-60,pos.y));
+      const z=parseFloat(pn.style.zoom||'1')||1;
+      pn.style.left=(x/z)+'px';pn.style.top=(y/z)+'px';pn.style.right='auto';pn.style.bottom='auto';
+    }
+    function initPanelDrag(){
+      const head=shadow.querySelector('.head');if(!head)return;
+      head.style.cursor='move';head.style.touchAction='none';head.title='끌어서 창 옮기기 · 두 번 누르면 원래 자리';
+      applyPanelPosition(readStore(PANEL_STORE,null));
+      let drag=null,lastTap=0;
+      head.addEventListener('pointerdown',e=>{if(e.target.closest('button,select,input,a'))return;if(e.button!==undefined&&e.button!==0)return;
+        const now=Date.now();if(now-lastTap<320){writeStore(PANEL_STORE,null);applyPanelPosition(null);lastTap=0;return;}lastTap=now;
+        const r=els.panel.getBoundingClientRect();drag={id:e.pointerId,sx:e.clientX,sy:e.clientY,left:r.left,top:r.top};try{head.setPointerCapture(e.pointerId);}catch(_){}e.preventDefault();});
+      head.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;applyPanelPosition({x:drag.left+e.clientX-drag.sx,y:drag.top+e.clientY-drag.sy});e.preventDefault();});
+      const end=e=>{if(!drag||e.pointerId!==drag.id)return;drag=null;if(els.panel.style.left){const r=els.panel.getBoundingClientRect();writeStore(PANEL_STORE,{x:r.left,y:r.top});}};
+      head.addEventListener('pointerup',end);head.addEventListener('pointercancel',end);
+      addEventListener('resize',()=>{const sp=readStore(PANEL_STORE,null);if(sp)applyPanelPosition(sp);});
+    }
     function initFabDrag(){
       applyFabPosition(readStore(FAB_STORE,null));let drag=null,suppressClick=false;
       els.fab.addEventListener('pointerdown',e=>{if(e.button!==undefined&&e.button!==0)return;const rect=els.fab.getBoundingClientRect();drag={id:e.pointerId,startX:e.clientX,startY:e.clientY,left:rect.left,top:rect.top,moved:false};try{els.fab.setPointerCapture(e.pointerId);}catch(_){}e.preventDefault();});
@@ -3622,7 +3645,7 @@ ${scene}`].filter(Boolean).join('\n\n');}
       addEventListener('resize',()=>{const r=els.fab.getBoundingClientRect();if(els.fab.style.left)applyFabPosition({x:r.left,y:r.top});});
     }
     shadow.querySelectorAll('.tab').forEach(btn=>btn.addEventListener('click',()=>switchTab(btn.dataset.tab)));
-    initFabDrag();els.close.addEventListener('click',()=>setOpen(false));els.pickRange.addEventListener('click',()=>startRangePicker().catch(e=>setConversationStatus(e?.message||String(e),'error')));els.clearScene.addEventListener('click',()=>{els.scene.value='';saveConfig();setConversationStatus('대화 내용을 지웠습니다.');});els.rangeCancel.addEventListener('click',()=>{finishPicker(true);setConversationStatus('구간 선택을 취소했습니다.');});
+    initFabDrag();try{initPanelDrag();}catch(_){}els.close.addEventListener('click',()=>setOpen(false));els.pickRange.addEventListener('click',()=>startRangePicker().catch(e=>setConversationStatus(e?.message||String(e),'error')));els.clearScene.addEventListener('click',()=>{els.scene.value='';saveConfig();setConversationStatus('대화 내용을 지웠습니다.');});els.rangeCancel.addEventListener('click',()=>{finishPicker(true);setConversationStatus('구간 선택을 취소했습니다.');});
     els.checkStatus.addEventListener('click',()=>checkStatus(true));els.generate.addEventListener('click',generate);els.backCreate.addEventListener('click',()=>switchTab('create'));
     els.saveImage.addEventListener('click',()=>{if(!state.result?.imageUrl)return;downloadUrl(state.result.imageUrl,state.result.filename||'codex-image.png').catch(e=>setStatus(els.resultStatus,'err',e?.message||String(e)));});
     shadow.getElementById('refreshHistory').addEventListener('click',()=>fetchServerHistory(false));

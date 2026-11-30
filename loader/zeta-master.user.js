@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 스크립트 마스터 로더
 // @namespace    vivianchoiey-zeta-scripts
-// @version      1.3.0
+// @version      1.4.0
 // @description  GitHub(vivianchoiey/zeta-scripts)에 있는 제타 스크립트들을 불러옴 — 스크립트 켜고 끄기는 Tampermonkey 메뉴에서
 // @match        https://zeta-ai.io/*
 // @match        https://www.zeta-ai.io/*
@@ -17,6 +17,7 @@
 // @connect      raw.githubusercontent.com
 // @connect      clean-theme-js.netlify.app
 // @connect      simple-memory.netlify.app
+// @connect      zeta-capture.netlify.app
 // @updateURL    https://vivianchoiey.github.io/zeta-scripts/loader/zeta-master.user.js
 // @downloadURL  https://vivianchoiey.github.io/zeta-scripts/loader/zeta-master.user.js
 // ==/UserScript==
@@ -55,6 +56,15 @@ const injectText=(s,code)=>{
   catch(e){const el=d.createElement('script');el.textContent=code;(d.head||d.documentElement).appendChild(el);el.remove();}
 };
 const inject=s=>{
+  if(s.userscript){
+    // 남이 만든 유저스크립트(GM 기능 필요)를 원본 그대로 받아서 로더 안에서 실행. 원작자 업데이트가 자동 반영됨
+    GM_xmlhttpRequest({method:'GET',url:s.userscript+(s.userscript.includes('?')?'&':'?')+'v='+Date.now(),timeout:15000,
+      onload:r=>{if(r.status<200||r.status>=300){console.warn('[제타 마스터 로더] 불러오기 실패:',s.name,r.status);return;}
+        try{new Function('GM_xmlhttpRequest','GM_registerMenuCommand','GM_getValue','GM_setValue','GM_addElement',r.responseText+'\n//# sourceURL='+s.userscript)(GM_xmlhttpRequest,GM_registerMenuCommand,GM_getValue,GM_setValue,GM_addElement);}
+        catch(e){console.warn('[제타 마스터 로더] 실행 오류:',s.name,e);}},
+      onerror:()=>console.warn('[제타 마스터 로더] 불러오기 실패:',s.name)});
+    return;
+  }
   if(s.remote){
     // 남이 만든 원격 스크립트를 그대로(수정 없이) 바깥 페이지·대화 창 둘 다에 넣음
     if(s.remoteWhere==='frame'&&!IN_FRAME)return;

@@ -160,6 +160,15 @@
       "runAt": "idle",
       "group": "",
       "default": true
+    },
+    {
+      "id": "zeta-capture",
+      "name": "제타 익명 캡처 (원작자 최신판 자동)",
+      "file": "scripts/zeta-capture.js",
+      "userscript": "https://zeta-capture.netlify.app/zeta-private-capture-auto.template.js",
+      "runAt": "start",
+      "group": "",
+      "default": true
     }
   ]
 }

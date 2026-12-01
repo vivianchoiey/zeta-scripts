@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 왓츠앱 테마
 // @namespace    vivianchoiey-zeta-whatsapp
-// @version      1.2.1
+// @version      1.2.2
 // @description  제타 채팅방을 왓츠앱처럼 — 테마 10종(고르기·랜덤), 낙서 배경, 시간·읽음 표시, 엔터 전송
 // @match        https://zeta-ai.io/*
 // @match        https://frame.pingpong.ai/*
@@ -394,7 +394,7 @@
     '[data-sentry-component="LastMessageControlBar"] button:has(.caption1) .caption1{color:' + TX + '!important;-webkit-text-fill-color:' + TX + '!important;}';
   var MORE =
     /* 추천 답변: 한 칸씩 말풍선처럼 나눠 보이게 */
-    '[data-testid="bottom-panel-slot"] .swiper-slide>div>[class*="min-h-[56px]"]{background:var(--wa-ub)!important;background-image:none!important;border:0!important;border-radius:18px 4px 18px 18px!important;box-shadow:0 1px 2px rgba(0,0,0,.12)!important;padding:10px 14px!important;}' +
+    '[data-testid="bottom-panel-slot"] .swiper-slide>div>[class*="min-h-[56px]"]:not(#wa_s):not(#wa_t):not(#wa_u){background:var(--wa-ub)!important;background-image:none!important;border:0!important;border-radius:18px 4px 18px 18px!important;box-shadow:0 1px 2px rgba(0,0,0,.12)!important;padding:10px 14px!important;}' +
     '[data-testid="bottom-panel-slot"] .swiper-slide>div>[class*="min-h-[56px]"] *{color:' + TX + '!important;-webkit-text-fill-color:' + TX + '!important;}' +
     '[data-testid="bottom-panel-slot"] .swiper-slide>div>[class*="min-h-[56px]"] em,[data-testid="bottom-panel-slot"] .swiper-slide>div>[class*="min-h-[56px]"] em *{color:var(--wa-em)!important;-webkit-text-fill-color:var(--wa-em)!important;}' +
     '[data-testid="bottom-panel-slot"] .swiper-slide>div{gap:10px!important;}' +

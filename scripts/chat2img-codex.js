@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.45.59
+// @version      1.45.60
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -1648,14 +1648,6 @@ const BSH_BAG_CATALOG=[
   ['루이비통','Lockme Tender 락미 텐더','cross','dark'],
   ['루이비통','Loop 루프 가죽','shoulder','dark'],
   ['루이비통','Low Key Hobo 로우키 호보','shoulder','brown'],
-  ['구찌','Jackie 1961 재키 스몰 가죽','shoulder','brown'],
-  ['구찌','Horsebit 1955 홀스빗 가죽','shoulder','classic'],
-  ['구찌','Bamboo 1947 뱀부','handle','neutral'],
-  ['구찌','Diana 다이애나 미니','handle','neutral'],
-  ['구찌','GG Marmont 마몽 스몰','chain','dark'],
-  ['구찌','Gucci Blondie 블론디','shoulder','classic'],
-  ['구찌','Gucci Luce 루체','shoulder','brown'],
-  ['구찌','Ophidia 오피디아 스몰','shoulder','dark'],
   ['펜디','Baguette 바게트 가죽','shoulder','classic'],
   ['펜디','Peekaboo 피카부 아이씨유 스몰','handle','neutral'],
   ['펜디','Peekaboo 피카부 미니','handle','classic'],

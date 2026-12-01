@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 왓츠앱 테마
 // @namespace    vivianchoiey-zeta-whatsapp
-// @version      1.1.0
+// @version      1.2.0
 // @description  제타 채팅방을 왓츠앱처럼 — 테마 10종(고르기·랜덤), 낙서 배경, 시간·읽음 표시, 엔터 전송
 // @match        https://zeta-ai.io/*
 // @match        https://frame.pingpong.ai/*
@@ -16,6 +16,19 @@
 (function () {
   "use strict";
   var D = document;
+  /* ───── 테마 10종 (고르면 저장, 랜덤도 가능) ───── */
+  var THEMES = {
+    classic:  { n: "클래식",   bg: "#EFEAE2", dd: "#CDBFA3", hb: "#F0EDE6", pn: "#F0F2F5", gr: "#21A963", tx: "#111B21", sub: "#667781", ub: "#D9FDD3", cb: "#FFFFFF", btn: "#FFFFFF", nb: "#FFF5CC", nt: "#4A4135", tick: "#53BDEB", em: "#3B4A54", chip: "#F0F2F5", line: "#E3E3E3" },
+    dark:     { n: "다크",     bg: "#0B141A", dd: "#1C2A31", hb: "#202C33", pn: "#202C33", gr: "#00A884", tx: "#E9EDEF", sub: "#8696A0", ub: "#005C4B", cb: "#202C33", btn: "#2A3942", nb: "#1F2A30", nt: "#FFD279", tick: "#53BDEB", em: "#C3CDD2", chip: "#2A3942", line: "#2F3B43" },
+    mint:     { n: "민트",     bg: "#E3F4EE", dd: "#A9D8C7", hb: "#F1FAF6", pn: "#EAF6F1", gr: "#14A37F", tx: "#10201B", sub: "#5E7A70", ub: "#C7F0E2", cb: "#FFFFFF", btn: "#FFFFFF", nb: "#FFF6D2", nt: "#4A4135", tick: "#1FA7D9", em: "#36504A", chip: "#E6F3EE", line: "#D3E8E0" },
+    lavender: { n: "라벤더",   bg: "#ECE8F6", dd: "#C9BFE6", hb: "#F5F2FB", pn: "#F1EEF9", gr: "#7C5CC4", tx: "#1C1530", sub: "#716A86", ub: "#E2D9FA", cb: "#FFFFFF", btn: "#FFFFFF", nb: "#FFF5DA", nt: "#4A4135", tick: "#7C5CC4", em: "#463D5E", chip: "#EEEAF8", line: "#DDD6EF" },
+    sakura:   { n: "벚꽃",     bg: "#F9E9EE", dd: "#EBC2CF", hb: "#FDF4F6", pn: "#FBEEF2", gr: "#E0608A", tx: "#2A1219", sub: "#8A6B74", ub: "#FFD9E5", cb: "#FFFFFF", btn: "#FFFFFF", nb: "#FFF6DD", nt: "#4A4135", tick: "#E0608A", em: "#5A3C45", chip: "#FBEEF2", line: "#F0D6DE" },
+    sky:      { n: "하늘",     bg: "#E4F0FA", dd: "#B4D2EC", hb: "#F2F8FD", pn: "#EAF3FB", gr: "#2F8FDB", tx: "#0F1D2A", sub: "#62778A", ub: "#D3E9FB", cb: "#FFFFFF", btn: "#FFFFFF", nb: "#FFF6D6", nt: "#4A4135", tick: "#2F8FDB", em: "#3A4D5E", chip: "#E7F1FA", line: "#D2E2F0" },
+    lemon:    { n: "레몬",     bg: "#FBF6DC", dd: "#E7DA9C", hb: "#FEFBEA", pn: "#FCF8E6", gr: "#D4A300", tx: "#221D08", sub: "#7E7655", ub: "#FFF1A8", cb: "#FFFFFF", btn: "#FFFFFF", nb: "#FFFFFF", nt: "#5A5130", tick: "#E0A800", em: "#4D4630", chip: "#F8F2D6", line: "#EDE5BF" },
+    coral:    { n: "코랄",     bg: "#FCEBE4", dd: "#F1C3B2", hb: "#FEF5F1", pn: "#FCF0EA", gr: "#F06B4F", tx: "#2A140F", sub: "#8C6E66", ub: "#FFDCCF", cb: "#FFFFFF", btn: "#FFFFFF", nb: "#FFF6DA", nt: "#4A4135", tick: "#F06B4F", em: "#5C4039", chip: "#FBEEE8", line: "#F1D8CE" },
+    mocha:    { n: "모카",     bg: "#EDE3D9", dd: "#CDB9A4", hb: "#F6F0EA", pn: "#F2EBE3", gr: "#8B5E3C", tx: "#22170F", sub: "#7B6B5D", ub: "#E8D5C1", cb: "#FFFFFF", btn: "#FFFFFF", nb: "#FBF3DC", nt: "#4A4135", tick: "#8B5E3C", em: "#4E4034", chip: "#F1E9E0", line: "#E1D4C6" },
+    midnight: { n: "미드나잇", bg: "#141A2E", dd: "#243052", hb: "#1C2440", pn: "#1C2440", gr: "#6C8CFF", tx: "#E6E9F5", sub: "#98A0C0", ub: "#2E3D7A", cb: "#1E2742", btn: "#26305A", nb: "#232B48", nt: "#FFD98A", tick: "#8FB0FF", em: "#C5CBE3", chip: "#26305A", line: "#2C3658" }
+  };
   if (location.hostname !== "frame.pingpong.ai") {
     if (window.top !== window || window.__waTop) return;
     window.__waTop = 1;
@@ -32,12 +45,50 @@
           if (e.data.pick) localStorage.setItem("wa-theme-pick", e.data.pick);
           if (e.data.last) localStorage.setItem("wa-theme-last", e.data.last);
         }
-        e.source.postMessage({ __wa: "state", pick: localStorage.getItem("wa-theme-pick") || "classic", last: localStorage.getItem("wa-theme-last") }, "https://frame.pingpong.ai");
+        e.source.postMessage({ __wa: "state", pick: localStorage.getItem("wa-theme-pick") || "random", last: localStorage.getItem("wa-theme-last") }, "https://frame.pingpong.ai");
       } catch (err) {}
     });
+    // 채팅방 밖(플롯 만들기·대화 프로필 편집 등)에도 같은 테마 색을 입힘. 랜덤이면 마지막으로 뽑힌 테마를 씀
+    var pv = D.createElement("style");
+    pv.id = "wa-page-vars";
+    var pc = D.createElement("style");
+    pc.id = "wa-page";
+    var P = 'html.wa-page:not(.wa-room) ';
+    pc.textContent =
+      P + ',' + P + 'body{background:var(--wa-bg)!important;color:var(--wa-tx)!important;}' +
+      P + ':is([class*="bg-gray-main"],[class*="bg-gray-sub"],[class*="bg-black"],[class*="bg-gray-9"],[class*="bg-gray-8"],[class*="bg-gray-7"],[class*="bg-[#1"],[class*="bg-[#2"]){background-color:var(--wa-pn)!important;}' +
+      P + '[class*="bg-white/"]{background-color:var(--wa-btn)!important;}' +
+      P + ':is(input,textarea,select){background-color:var(--wa-btn)!important;color:var(--wa-tx)!important;-webkit-text-fill-color:var(--wa-tx)!important;border-color:var(--wa-line)!important;caret-color:var(--wa-gr)!important;}' +
+      P + ':is(input,textarea)::placeholder{color:var(--wa-sub)!important;-webkit-text-fill-color:var(--wa-sub)!important;}' +
+      P + '[class*="text-white"]{color:var(--wa-tx)!important;}' +
+      P + ':is([class*="text-white/"],[class*="text-gray"]){color:var(--wa-sub)!important;}' +
+      P + ':is([class*="border-white"],[class*="border-gray"],[class*="divide-white"]){border-color:var(--wa-line)!important;}' +
+      P + '[class*="bg-primary"]{background-color:var(--wa-gr)!important;}' +
+      P + '[class*="bg-primary"],' + P + '[class*="bg-primary"] *{color:#fff!important;-webkit-text-fill-color:#fff!important;}' +
+      P + '[class*="text-primary"]{color:var(--wa-gr)!important;}' +
+      P + '[role="dialog"],' + P + '[role="menu"]{background-color:var(--wa-cb)!important;color:var(--wa-tx)!important;}';
+    function pageTheme() {
+      var p = "random", l = null;
+      try { p = localStorage.getItem("wa-theme-pick") || "random"; l = localStorage.getItem("wa-theme-last"); } catch (e) {}
+      var k = p === "random" ? (THEMES[l] ? l : "classic") : (THEMES[p] ? p : "classic");
+      var t = THEMES[k], css = ":root{";
+      ["bg","hb","pn","gr","tx","sub","ub","cb","btn","nb","nt","tick","em","chip","line"].forEach(function (x) { css += "--wa-" + x + ":" + t[x] + ";"; });
+      css += "color-scheme:" + (/^#[0-2]/.test(t.bg) ? "dark" : "light") + ";}";
+      if (pv.textContent !== css) pv.textContent = css;
+    }
+    pageTheme();
+    window.addEventListener("message", function (e) {
+      if (e.origin === "https://frame.pingpong.ai" && e.data && e.data.__wa === "set") pageTheme();
+    });
+    window.addEventListener("storage", pageTheme);
     setInterval(function () {
-      if (!ts.isConnected) (D.head || D.documentElement).appendChild(ts);
-      D.documentElement.classList.toggle("wa-room", !!D.querySelector('iframe[src*="frame.pingpong.ai"]'));
+      var h = D.head || D.documentElement;
+      if (!ts.isConnected) h.appendChild(ts);
+      if (!pv.isConnected) h.appendChild(pv);
+      if (!pc.isConnected) h.appendChild(pc);
+      var room = !!D.querySelector('iframe[src*="frame.pingpong.ai"]');
+      D.documentElement.classList.toggle("wa-room", room);
+      D.documentElement.classList.toggle("wa-page", !room);
     }, 500);
     return;
   }
@@ -114,21 +165,8 @@
     BUB +
     ',[data-sentry-component="NarratorBubble"],[data-sentry-component="InfoBoxContentView"],button[data-sentry-element="LogRawButton"]';
 
-  /* ───── 테마 10종 (고르면 저장, 랜덤도 가능) ───── */
-  var THEMES = {
-    classic:  { n: "클래식",   bg: "#EFEAE2", dd: "#CDBFA3", hb: "#F0EDE6", pn: "#F0F2F5", gr: "#21A963", tx: "#111B21", sub: "#667781", ub: "#D9FDD3", cb: "#FFFFFF", btn: "#FFFFFF", nb: "#FFF5CC", nt: "#4A4135", tick: "#53BDEB", em: "#3B4A54", chip: "#F0F2F5", line: "#E3E3E3" },
-    dark:     { n: "다크",     bg: "#0B141A", dd: "#1C2A31", hb: "#202C33", pn: "#202C33", gr: "#00A884", tx: "#E9EDEF", sub: "#8696A0", ub: "#005C4B", cb: "#202C33", btn: "#2A3942", nb: "#1F2A30", nt: "#FFD279", tick: "#53BDEB", em: "#C3CDD2", chip: "#2A3942", line: "#2F3B43" },
-    mint:     { n: "민트",     bg: "#E3F4EE", dd: "#A9D8C7", hb: "#F1FAF6", pn: "#EAF6F1", gr: "#14A37F", tx: "#10201B", sub: "#5E7A70", ub: "#C7F0E2", cb: "#FFFFFF", btn: "#FFFFFF", nb: "#FFF6D2", nt: "#4A4135", tick: "#1FA7D9", em: "#36504A", chip: "#E6F3EE", line: "#D3E8E0" },
-    lavender: { n: "라벤더",   bg: "#ECE8F6", dd: "#C9BFE6", hb: "#F5F2FB", pn: "#F1EEF9", gr: "#7C5CC4", tx: "#1C1530", sub: "#716A86", ub: "#E2D9FA", cb: "#FFFFFF", btn: "#FFFFFF", nb: "#FFF5DA", nt: "#4A4135", tick: "#7C5CC4", em: "#463D5E", chip: "#EEEAF8", line: "#DDD6EF" },
-    sakura:   { n: "벚꽃",     bg: "#F9E9EE", dd: "#EBC2CF", hb: "#FDF4F6", pn: "#FBEEF2", gr: "#E0608A", tx: "#2A1219", sub: "#8A6B74", ub: "#FFD9E5", cb: "#FFFFFF", btn: "#FFFFFF", nb: "#FFF6DD", nt: "#4A4135", tick: "#E0608A", em: "#5A3C45", chip: "#FBEEF2", line: "#F0D6DE" },
-    sky:      { n: "하늘",     bg: "#E4F0FA", dd: "#B4D2EC", hb: "#F2F8FD", pn: "#EAF3FB", gr: "#2F8FDB", tx: "#0F1D2A", sub: "#62778A", ub: "#D3E9FB", cb: "#FFFFFF", btn: "#FFFFFF", nb: "#FFF6D6", nt: "#4A4135", tick: "#2F8FDB", em: "#3A4D5E", chip: "#E7F1FA", line: "#D2E2F0" },
-    lemon:    { n: "레몬",     bg: "#FBF6DC", dd: "#E7DA9C", hb: "#FEFBEA", pn: "#FCF8E6", gr: "#D4A300", tx: "#221D08", sub: "#7E7655", ub: "#FFF1A8", cb: "#FFFFFF", btn: "#FFFFFF", nb: "#FFFFFF", nt: "#5A5130", tick: "#E0A800", em: "#4D4630", chip: "#F8F2D6", line: "#EDE5BF" },
-    coral:    { n: "코랄",     bg: "#FCEBE4", dd: "#F1C3B2", hb: "#FEF5F1", pn: "#FCF0EA", gr: "#F06B4F", tx: "#2A140F", sub: "#8C6E66", ub: "#FFDCCF", cb: "#FFFFFF", btn: "#FFFFFF", nb: "#FFF6DA", nt: "#4A4135", tick: "#F06B4F", em: "#5C4039", chip: "#FBEEE8", line: "#F1D8CE" },
-    mocha:    { n: "모카",     bg: "#EDE3D9", dd: "#CDB9A4", hb: "#F6F0EA", pn: "#F2EBE3", gr: "#8B5E3C", tx: "#22170F", sub: "#7B6B5D", ub: "#E8D5C1", cb: "#FFFFFF", btn: "#FFFFFF", nb: "#FBF3DC", nt: "#4A4135", tick: "#8B5E3C", em: "#4E4034", chip: "#F1E9E0", line: "#E1D4C6" },
-    midnight: { n: "미드나잇", bg: "#141A2E", dd: "#243052", hb: "#1C2440", pn: "#1C2440", gr: "#6C8CFF", tx: "#E6E9F5", sub: "#98A0C0", ub: "#2E3D7A", cb: "#1E2742", btn: "#26305A", nb: "#232B48", nt: "#FFD98A", tick: "#8FB0FF", em: "#C5CBE3", chip: "#26305A", line: "#2C3658" }
-  };
-  var KEYS = Object.keys(THEMES), PICK = "classic", LAST = null, GOT = false;
-  try { PICK = sessionStorage.getItem("wa-theme-pick") || "classic"; } catch (e) {}
+  var KEYS = Object.keys(THEMES), PICK = "random", LAST = null, GOT = false;
+  try { PICK = sessionStorage.getItem("wa-theme-pick") || "random"; } catch (e) {}
   function picked() { return PICK; }
   function tell(msg) {
     msg.__wa = msg.__wa || "set";
@@ -155,7 +193,7 @@
     LAST = e.data.last || LAST;
     if (GOT) return;
     GOT = true;
-    var p = e.data.pick || "classic";
+    var p = e.data.pick || "random";
     var had = null;
     try { had = sessionStorage.getItem("wa-theme-cur"); } catch (err) {}
     if (p !== PICK || !had || p === "random") {
@@ -219,7 +257,7 @@
     document.body.appendChild(panel);
   }
   var PICKCSS =
-    '#wa-pick{position:fixed;z-index:2147483000;right:calc(50vw - 240px - 54px);bottom:14px;width:40px;height:40px;border-radius:50%;border:0;background:var(--wa-btn);box-shadow:0 1px 4px rgba(0,0,0,.2);font-size:19px;line-height:40px;text-align:center;cursor:pointer;padding:0;}' +
+    '#wa-pick{position:fixed;z-index:2147483000;right:calc(50vw - 240px - 46px);bottom:18px;width:30px;height:30px;border-radius:50%;border:0;background:var(--wa-btn);box-shadow:0 1px 3px rgba(0,0,0,.18);font-size:14px;line-height:30px;text-align:center;cursor:pointer;padding:0;opacity:.35;transition:opacity .15s;}#wa-pick:hover,#wa-pick:focus-visible{opacity:1;}' +
     '#wa-pick-panel{position:fixed;z-index:2147483001;right:calc(50vw - 240px - 54px);bottom:64px;width:264px;background:var(--wa-cb)!important;color:var(--wa-tx);border-radius:16px;box-shadow:0 6px 24px rgba(0,0,0,.22);padding:14px;display:none;font-family:Pretendard,-apple-system,sans-serif;}' +
     '#wa-pick-panel.open{display:block;}' +
     '#wa-pick-panel .wa-pt{font-weight:700;font-size:14px;margin:0 2px 10px;color:var(--wa-tx);}' +
@@ -232,7 +270,7 @@
     '#wa-pick-panel button.on{color:var(--wa-tx);font-weight:700;}' +
     '#wa-pick-panel .wa-rnd{margin-top:12px;width:100%;flex-direction:row;justify-content:center;padding:9px;border-radius:999px;background:var(--wa-chip)!important;font-size:13px;color:var(--wa-tx);}' +
     '#wa-pick-panel .wa-rnd.on{box-shadow:0 0 0 2px var(--wa-gr);font-weight:700;}' +
-    '@media(max-width:600px){#wa-pick{bottom:132px;right:10px;width:36px;height:36px;line-height:36px;font-size:17px;}#wa-pick-panel{right:10px;bottom:176px;}}';
+    '@media(max-width:600px){#wa-pick{bottom:132px;right:10px;width:30px;height:30px;line-height:30px;font-size:14px;}#wa-pick-panel{right:10px;bottom:176px;}}';
   var fl = document.createElement("link");
   fl.rel = "stylesheet";
   fl.href =
@@ -350,7 +388,21 @@
     '[data-sentry-component="LastMessageControlBar"] button:has(.caption1){background:var(--wa-btn)!important;border:0!important;box-shadow:0 1px 1px rgba(0,0,0,.10)!important;}' +
     '[data-sentry-component="LastMessageControlBar"] button:has(.caption1) *{color:var(--wa-sub)!important;-webkit-text-fill-color:var(--wa-sub)!important;}' +
     '[data-sentry-component="LastMessageControlBar"] button:has(.caption1) .caption1{color:' + TX + '!important;-webkit-text-fill-color:' + TX + '!important;}';
-  s.textContent += EXTRA + PICKCSS;
+  var MORE =
+    /* 추천 답변: 한 칸씩 말풍선처럼 나눠 보이게 */
+    '[data-testid="bottom-panel-slot"] .swiper-slide>div>[class*="min-h-[56px]"]{background:var(--wa-ub)!important;background-image:none!important;border:0!important;border-radius:18px 4px 18px 18px!important;box-shadow:0 1px 2px rgba(0,0,0,.12)!important;padding:10px 14px!important;}' +
+    '[data-testid="bottom-panel-slot"] .swiper-slide>div>[class*="min-h-[56px]"] *{color:' + TX + '!important;-webkit-text-fill-color:' + TX + '!important;}' +
+    '[data-testid="bottom-panel-slot"] .swiper-slide>div>[class*="min-h-[56px]"] em,[data-testid="bottom-panel-slot"] .swiper-slide>div>[class*="min-h-[56px]"] em *{color:var(--wa-em)!important;-webkit-text-fill-color:var(--wa-em)!important;}' +
+    '[data-testid="bottom-panel-slot"] .swiper-slide>div{gap:10px!important;}' +
+    /* 채팅방 안 메뉴·창(오른쪽 메뉴 등): 테마 색 + 읽히는 글씨 */
+    '[role="dialog"]{background-color:var(--wa-cb)!important;border-color:var(--wa-line)!important;}' +
+    '[role="dialog"] :is([class*="bg-gray-sub"],[class*="bg-gray-main"],[class*="bg-gray-9"],[class*="bg-gray-8"],[class*="bg-black"]){background-color:var(--wa-pn)!important;}' +
+    '[role="dialog"] [class*="bg-white/"]{background-color:var(--wa-chip)!important;}' +
+    '[role="dialog"] :is([class*="text-white"],h1,h2,h3,p,span,div){color:' + TX + '!important;-webkit-text-fill-color:' + TX + '!important;}' +
+    '[role="dialog"] :is([class*="text-white/"],[class*="text-gray"]){color:var(--wa-sub)!important;-webkit-text-fill-color:var(--wa-sub)!important;}' +
+    '[role="dialog"] :is([class*="border-white"],[class*="border-gray"]){border-color:var(--wa-line)!important;}' +
+    '[role="dialog"] :is(input,textarea){background-color:var(--wa-btn)!important;color:' + TX + '!important;-webkit-text-fill-color:' + TX + '!important;}';
+  s.textContent += EXTRA + PICKCSS + MORE;
   document.head.appendChild(s);
   function mark(el, c) {
     el.style.setProperty("background", c, "important");

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 왓츠앱 테마
 // @namespace    vivianchoiey-zeta-whatsapp
-// @version      1.2.2
+// @version      1.2.3
 // @description  제타 채팅방을 왓츠앱처럼 — 테마 10종(고르기·랜덤), 낙서 배경, 시간·읽음 표시, 엔터 전송
 // @match        https://zeta-ai.io/*
 // @match        https://frame.pingpong.ai/*
@@ -45,7 +45,7 @@
           if (e.data.pick) localStorage.setItem("wa-theme-pick", e.data.pick);
           if (e.data.last) localStorage.setItem("wa-theme-last", e.data.last);
         }
-        e.source.postMessage({ __wa: "state", pick: localStorage.getItem("wa-theme-pick") || "random", last: localStorage.getItem("wa-theme-last") }, "https://frame.pingpong.ai");
+        e.source.postMessage({ __wa: "state", pick: localStorage.getItem("wa-theme-pick") || "classic", last: localStorage.getItem("wa-theme-last") }, "https://frame.pingpong.ai");
       } catch (err) {}
     });
     // 채팅방 밖(플롯 만들기·대화 프로필 편집 등)에도 같은 테마 색을 입힘. 랜덤이면 마지막으로 뽑힌 테마를 씀
@@ -73,7 +73,7 @@
       P + '::-webkit-scrollbar-thumb{background:var(--wa-sub)!important;border-radius:999px!important;}';
     function pageTheme() {
       var p = "random", l = null;
-      try { p = localStorage.getItem("wa-theme-pick") || "random"; l = localStorage.getItem("wa-theme-last"); } catch (e) {}
+      try { p = localStorage.getItem("wa-theme-pick") || "classic"; l = localStorage.getItem("wa-theme-last"); } catch (e) {}
       var k = p === "random" ? (THEMES[l] ? l : "classic") : (THEMES[p] ? p : "classic");
       var t = THEMES[k], css = ":root{";
       ["bg","hb","pn","gr","tx","sub","ub","cb","btn","nb","nt","tick","em","chip","line"].forEach(function (x) { css += "--wa-" + x + ":" + t[x] + ";"; });
@@ -169,8 +169,8 @@
     BUB +
     ',[data-sentry-component="NarratorBubble"],[data-sentry-component="InfoBoxContentView"],button[data-sentry-element="LogRawButton"]';
 
-  var KEYS = Object.keys(THEMES), PICK = "random", LAST = null, GOT = false;
-  try { PICK = sessionStorage.getItem("wa-theme-pick") || "random"; } catch (e) {}
+  var KEYS = Object.keys(THEMES), PICK = "classic", LAST = null, GOT = false;
+  try { PICK = sessionStorage.getItem("wa-theme-pick") || "classic"; } catch (e) {}
   function picked() { return PICK; }
   function tell(msg) {
     msg.__wa = msg.__wa || "set";
@@ -197,7 +197,7 @@
     LAST = e.data.last || LAST;
     if (GOT) return;
     GOT = true;
-    var p = e.data.pick || "random";
+    var p = e.data.pick || "classic";
     var had = null;
     try { had = sessionStorage.getItem("wa-theme-cur"); } catch (err) {}
     if (p !== PICK || !had || p === "random") {
@@ -227,7 +227,7 @@
     b.id = "wa-pick";
     b.type = "button";
     b.title = "왓츠앱 테마 고르기";
-    b.textContent = "🎨";
+    b.innerHTML = '<span style="font-size:13px">💬</span>테마';
     var panel = document.createElement("div");
     panel.id = "wa-pick-panel";
     function draw() {
@@ -261,7 +261,7 @@
     document.body.appendChild(panel);
   }
   var PICKCSS =
-    '#wa-pick{position:fixed;z-index:2147483000;right:calc(50vw - 240px - 46px);bottom:18px;width:30px;height:30px;border-radius:50%;border:0;background:var(--wa-btn);box-shadow:0 1px 3px rgba(0,0,0,.18);font-size:14px;line-height:30px;text-align:center;cursor:pointer;padding:0;opacity:.35;transition:opacity .15s;}#wa-pick:hover,#wa-pick:focus-visible{opacity:1;}' +
+    '#wa-pick{position:fixed;z-index:2147483000;right:calc(50vw - 240px - 82px);bottom:18px;height:30px;padding:0 11px 0 9px;display:flex;align-items:center;gap:4px;border-radius:999px;border:0;background:var(--wa-gr);color:#fff;-webkit-text-fill-color:#fff;box-shadow:0 1px 4px rgba(0,0,0,.22);font:700 12px Pretendard,-apple-system,sans-serif;letter-spacing:-.2px;cursor:pointer;}#wa-pick:hover{filter:brightness(1.08);}#wa-pick *{color:#fff!important;-webkit-text-fill-color:#fff!important;}'+
     '#wa-pick-panel{position:fixed;z-index:2147483001;right:calc(50vw - 240px - 54px);bottom:64px;width:264px;background:var(--wa-cb)!important;color:var(--wa-tx);border-radius:16px;box-shadow:0 6px 24px rgba(0,0,0,.22);padding:14px;display:none;font-family:Pretendard,-apple-system,sans-serif;}' +
     '#wa-pick-panel.open{display:block;}' +
     '#wa-pick-panel .wa-pt{font-weight:700;font-size:14px;margin:0 2px 10px;color:var(--wa-tx);}' +
@@ -274,7 +274,7 @@
     '#wa-pick-panel button.on{color:var(--wa-tx);font-weight:700;}' +
     '#wa-pick-panel .wa-rnd{margin-top:12px;width:100%;flex-direction:row;justify-content:center;padding:9px;border-radius:999px;background:var(--wa-chip)!important;font-size:13px;color:var(--wa-tx);}' +
     '#wa-pick-panel .wa-rnd.on{box-shadow:0 0 0 2px var(--wa-gr);font-weight:700;}' +
-    '@media(max-width:600px){#wa-pick{bottom:132px;right:10px;width:30px;height:30px;line-height:30px;font-size:14px;}#wa-pick-panel{right:10px;bottom:176px;}}';
+    '@media(max-width:600px){#wa-pick{bottom:132px;right:10px;}#wa-pick-panel{right:10px;bottom:176px;}}';
   var fl = document.createElement("link");
   fl.rel = "stylesheet";
   fl.href =

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 왓츠앱 테마
 // @namespace    vivianchoiey-zeta-whatsapp
-// @version      1.2.3
+// @version      1.2.4
 // @description  제타 채팅방을 왓츠앱처럼 — 테마 10종(고르기·랜덤), 낙서 배경, 시간·읽음 표시, 엔터 전송
 // @match        https://zeta-ai.io/*
 // @match        https://frame.pingpong.ai/*
@@ -227,7 +227,7 @@
     b.id = "wa-pick";
     b.type = "button";
     b.title = "왓츠앱 테마 고르기";
-    b.innerHTML = '<span style="font-size:13px">💬</span>테마';
+    b.textContent = "🌿";
     var panel = document.createElement("div");
     panel.id = "wa-pick-panel";
     function draw() {
@@ -261,7 +261,7 @@
     document.body.appendChild(panel);
   }
   var PICKCSS =
-    '#wa-pick{position:fixed;z-index:2147483000;right:calc(50vw - 240px - 82px);bottom:18px;height:30px;padding:0 11px 0 9px;display:flex;align-items:center;gap:4px;border-radius:999px;border:0;background:var(--wa-gr);color:#fff;-webkit-text-fill-color:#fff;box-shadow:0 1px 4px rgba(0,0,0,.22);font:700 12px Pretendard,-apple-system,sans-serif;letter-spacing:-.2px;cursor:pointer;}#wa-pick:hover{filter:brightness(1.08);}#wa-pick *{color:#fff!important;-webkit-text-fill-color:#fff!important;}'+
+    '#wa-pick{position:fixed;z-index:2147483000;right:calc(50vw - 240px - 50px);bottom:18px;width:32px;height:32px;border-radius:50%;border:0;background:var(--wa-btn);box-shadow:0 1px 3px rgba(0,0,0,.18);font-size:16px;line-height:32px;text-align:center;cursor:pointer;padding:0;}#wa-pick:hover{filter:brightness(.96);}' +
     '#wa-pick-panel{position:fixed;z-index:2147483001;right:calc(50vw - 240px - 54px);bottom:64px;width:264px;background:var(--wa-cb)!important;color:var(--wa-tx);border-radius:16px;box-shadow:0 6px 24px rgba(0,0,0,.22);padding:14px;display:none;font-family:Pretendard,-apple-system,sans-serif;}' +
     '#wa-pick-panel.open{display:block;}' +
     '#wa-pick-panel .wa-pt{font-weight:700;font-size:14px;margin:0 2px 10px;color:var(--wa-tx);}' +

@@ -132,3 +132,13 @@
   setTimeout(dump,5000);setTimeout(dump,10000);setInterval(dump,15000);
   setTimeout(dump2,7000);setInterval(dump2,20000);
 })();
+
+/* 임시 개발용: 왓츠앱 테마 유저스크립트 제작 중 바깥(zeta-ai.io)에서 보낸 테스트 코드를 프레임 안에서 실행 (작업 끝나면 삭제) */
+(function(){
+  if(location.hostname!=='frame.pingpong.ai'||window.__zdev1)return;window.__zdev1=1;
+  window.addEventListener('message',function(e){
+    if(e.origin!=='https://zeta-ai.io'||!e.data||typeof e.data.__zdevEval!=='string')return;
+    var out;try{out=String((0,eval)(e.data.__zdevEval));}catch(err){out='ERR '+err;}
+    try{e.source.postMessage({__zdevRes:out,id:e.data.id},'https://zeta-ai.io')}catch(_){}
+  });
+})();

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 왓츠앱 테마
 // @namespace    vivianchoiey-zeta-whatsapp
-// @version      1.6.0
+// @version      1.6.1
 // @description  제타 채팅방을 왓츠앱처럼 — 테마 10종(고르기·랜덤), 낙서 배경, 시간·읽음 표시, 엔터 전송
 // @match        https://zeta-ai.io/*
 // @match        https://frame.pingpong.ai/*
@@ -504,6 +504,8 @@
     UBS + '{min-width:96px!important;}' + CBS + '{min-width:64px!important;}' +
     UBS + '[data-wa-time]::after{padding-right:22px!important;}' +
     /* 폰: 말풍선 여백·줄간격을 줄여 원래 앱 크기에 가깝게 */
+    /* 아이폰 사파리가 프레임 안 글씨를 멋대로 키우는 것(자동 글자 확대) 막기 */
+    'html,body{-webkit-text-size-adjust:100%!important;text-size-adjust:100%!important;}' +
     '@media(max-width:600px){' + BUB + '{padding:7px 10px 5px!important;}' + BUB + ' *{line-height:1.42!important;}[data-sentry-component="NarratorBubble"]>div{padding:6px 11px!important;}' + UBS + '{max-width:84%!important;margin-right:6px!important;}' + CBS + '{max-width:90%!important;margin-left:6px!important;}}' +
     /* 상대 말풍선 시간: 왓츠앱처럼 오른쪽 아래 모서리에 바짝 */
     CBS + '[data-wa-time]::after{transform:translateX(6px)!important;margin-top:2px!important;margin-bottom:-2px!important;}';

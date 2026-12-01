@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 왓츠앱 테마
 // @namespace    vivianchoiey-zeta-whatsapp
-// @version      1.4.0
+// @version      1.4.1
 // @description  제타 채팅방을 왓츠앱처럼 — 테마 10종(고르기·랜덤), 낙서 배경, 시간·읽음 표시, 엔터 전송
 // @match        https://zeta-ai.io/*
 // @match        https://frame.pingpong.ai/*
@@ -229,7 +229,7 @@
   nbv.id = "wa-nb";
   function applyNb() {
     nbv.textContent = NB === "clear"
-      ? '[data-sentry-component="NarratorBubble"]>div,[data-sentry-component="InfoBoxContentView"]{background:transparent!important;background-color:transparent!important;box-shadow:none!important;}[data-sentry-component="NarratorBubble"] *,[data-sentry-component="InfoBoxContentView"] *{color:var(--wa-em)!important;-webkit-text-fill-color:var(--wa-em)!important;}'
+      ? 'html body [data-sentry-component="NarratorBubble"]>div,html body [data-sentry-component="InfoBoxContentView"]{background:transparent!important;background-color:transparent!important;box-shadow:none!important;}html body [data-sentry-component="NarratorBubble"] *,html body [data-sentry-component="InfoBoxContentView"] *{color:var(--wa-em)!important;-webkit-text-fill-color:var(--wa-em)!important;}'
       : "";
     if (!nbv.isConnected) document.head.appendChild(nbv);
     try { sessionStorage.setItem("wa-nb", NB); } catch (e) {}

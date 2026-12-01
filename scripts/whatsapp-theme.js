@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 왓츠앱 테마
 // @namespace    vivianchoiey-zeta-whatsapp
-// @version      1.2.4
+// @version      1.3.0
 // @description  제타 채팅방을 왓츠앱처럼 — 테마 10종(고르기·랜덤), 낙서 배경, 시간·읽음 표시, 엔터 전송
 // @match        https://zeta-ai.io/*
 // @match        https://frame.pingpong.ai/*
@@ -44,8 +44,9 @@
         if (e.data.__wa === "set") {
           if (e.data.pick) localStorage.setItem("wa-theme-pick", e.data.pick);
           if (e.data.last) localStorage.setItem("wa-theme-last", e.data.last);
+          if (e.data.fs) localStorage.setItem("wa-fs", String(e.data.fs));
         }
-        e.source.postMessage({ __wa: "state", pick: localStorage.getItem("wa-theme-pick") || "classic", last: localStorage.getItem("wa-theme-last") }, "https://frame.pingpong.ai");
+        e.source.postMessage({ __wa: "state", pick: localStorage.getItem("wa-theme-pick") || "classic", last: localStorage.getItem("wa-theme-last"), fs: +localStorage.getItem("wa-fs") || 16 }, "https://frame.pingpong.ai");
       } catch (err) {}
     });
     // 채팅방 밖(플롯 만들기·대화 프로필 편집 등)에도 같은 테마 색을 입힘. 랜덤이면 마지막으로 뽑힌 테마를 씀
@@ -195,6 +196,7 @@
   window.addEventListener("message", function (e) {
     if (!/(^|\.)zeta-ai\.io$/.test((e.origin || "").replace(/^https:\/\//, "")) || !e.data || e.data.__wa !== "state") return;
     LAST = e.data.last || LAST;
+    if (e.data.fs && +e.data.fs !== FS) { FS = +e.data.fs; applyFs(); }
     if (GOT) return;
     GOT = true;
     var p = e.data.pick || "classic";
@@ -207,6 +209,17 @@
     }
   });
   tell({ __wa: "get" });
+  var FS = 16;
+  try { FS = +sessionStorage.getItem("wa-fs") || 16; } catch (e) {}
+  var fsv = document.createElement("style");
+  fsv.id = "wa-fs-var";
+  function applyFs() {
+    FS = Math.max(12, Math.min(22, FS));
+    fsv.textContent = ":root{--wa-fs:" + FS + "px;}";
+    if (!fsv.isConnected) document.head.appendChild(fsv);
+    try { sessionStorage.setItem("wa-fs", FS); } catch (e) {}
+  }
+  applyFs();
   var tv = document.createElement("style");
   tv.id = "wa-theme-vars";
   function applyTheme(k) {
@@ -236,10 +249,19 @@
         var t = THEMES[k];
         h += '<button type="button" data-k="' + k + '" class="' + (p === k ? "on" : "") + '"><i style="background:' + t.bg + '"><s style="background:' + t.ub + '"></s><u style="background:' + t.cb + '"></u></i>' + t.n + "</button>";
       });
-      h += '</div><button type="button" data-k="random" class="wa-rnd ' + (p === "random" ? "on" : "") + '">🎲 들어올 때마다 랜덤' + (p === "random" ? " · 지금: " + THEMES[cur].n : "") + "</button>";
+      h += '</div><div class="wa-fsr"><span>글자 크기</span><button type="button" data-fs="-1" aria-label="글자 작게">A−</button><b>' + FS + '</b><button type="button" data-fs="1" aria-label="글자 크게">A+</button></div>';
+      h += '<button type="button" data-k="random" class="wa-rnd ' + (p === "random" ? "on" : "") + '">🎲 들어올 때마다 랜덤' + (p === "random" ? " · 지금: " + THEMES[cur].n : "") + "</button>";
       panel.innerHTML = h;
     }
     panel.addEventListener("click", function (e) {
+      var f = e.target.closest("button[data-fs]");
+      if (f) {
+        FS += +f.getAttribute("data-fs");
+        applyFs();
+        tell({ __wa: "set", fs: FS });
+        draw();
+        return;
+      }
       var x = e.target.closest("button[data-k]");
       if (!x) return;
       var k = x.getAttribute("data-k");
@@ -334,7 +356,7 @@
     TX +
     "!important;-webkit-text-fill-color:" +
     TX +
-    "!important;font-weight:500!important;font-size:16px!important;line-height:1.5!important;text-shadow:none!important;}" +
+    "!important;font-weight:500!important;font-size:var(--wa-fs,16px)!important;line-height:1.5!important;text-shadow:none!important;}" +
     BUB +
     " em," +
     BUB +
@@ -392,6 +414,13 @@
     '[data-sentry-component="LastMessageControlBar"] button:has(.caption1){background:var(--wa-btn)!important;border:0!important;box-shadow:0 1px 1px rgba(0,0,0,.10)!important;}' +
     '[data-sentry-component="LastMessageControlBar"] button:has(.caption1) *{color:var(--wa-sub)!important;-webkit-text-fill-color:var(--wa-sub)!important;}' +
     '[data-sentry-component="LastMessageControlBar"] button:has(.caption1) .caption1{color:' + TX + '!important;-webkit-text-fill-color:' + TX + '!important;}';
+  var FSCSS =
+    '#wa-pick-panel .wa-fsr{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;padding:6px 6px 6px 10px;border-radius:999px;background:var(--wa-chip);font:600 13px Pretendard,sans-serif;color:var(--wa-tx);}' +
+    '#wa-pick-panel .wa-fsr span{flex:1;}#wa-pick-panel .wa-fsr b{min-width:22px;text-align:center;font-weight:700;color:var(--wa-tx);}' +
+    '#wa-pick-panel .wa-fsr button{flex-direction:row;width:32px;height:28px;border-radius:999px;background:var(--wa-btn)!important;color:var(--wa-tx);font:700 13px Pretendard,sans-serif;justify-content:center;}' +
+    /* 지문(기울임)과 대사 구분 강화: 지문은 회색·얇게·기울임 확실히, 대사는 진하게 */
+    BUB + ' em,' + BUB + ' em *{font-style:italic!important;font-synthesis:style!important;font-weight:400!important;color:var(--wa-sub)!important;-webkit-text-fill-color:var(--wa-sub)!important;}' +
+    '[data-sentry-component="NarratorBubble"] *{font-size:calc(var(--wa-fs,16px) - 1px)!important;}';
   var MORE =
     /* 추천 답변: 한 칸씩 말풍선처럼 나눠 보이게 */
     '[data-testid="bottom-panel-slot"] .swiper-slide>div>[class*="min-h-[56px]"]:not(#wa_s):not(#wa_t):not(#wa_u){background:var(--wa-ub)!important;background-image:none!important;border:0!important;border-radius:18px 4px 18px 18px!important;box-shadow:0 1px 2px rgba(0,0,0,.12)!important;padding:10px 14px!important;}' +
@@ -406,7 +435,7 @@
     '[role="dialog"] :is([class*="text-white/"],[class*="text-gray"]){color:var(--wa-sub)!important;-webkit-text-fill-color:var(--wa-sub)!important;}' +
     '[role="dialog"] :is([class*="border-white"],[class*="border-gray"]){border-color:var(--wa-line)!important;}' +
     '[role="dialog"] :is(input,textarea){background-color:var(--wa-btn)!important;color:' + TX + '!important;-webkit-text-fill-color:' + TX + '!important;}';
-  s.textContent += EXTRA + PICKCSS + MORE;
+  s.textContent += EXTRA + PICKCSS + MORE + FSCSS;
   document.head.appendChild(s);
   function mark(el, c) {
     el.style.setProperty("background", c, "important");

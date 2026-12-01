@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 왓츠앱 테마
 // @namespace    vivianchoiey-zeta-whatsapp
-// @version      1.4.6
+// @version      1.5.0
 // @description  제타 채팅방을 왓츠앱처럼 — 테마 10종(고르기·랜덤), 낙서 배경, 시간·읽음 표시, 엔터 전송
 // @match        https://zeta-ai.io/*
 // @match        https://frame.pingpong.ai/*
@@ -48,8 +48,9 @@
           if (e.data.last) localStorage.setItem("wa-theme-last", e.data.last);
           if (e.data.fs) localStorage.setItem("wa-fs", String(e.data.fs));
           if (e.data.nb) localStorage.setItem("wa-nb", e.data.nb);
+          if (e.data.nm) localStorage.setItem("wa-nm", e.data.nm);
         }
-        e.source.postMessage({ __wa: "state", pick: localStorage.getItem("wa-theme-pick") || "classic", last: localStorage.getItem("wa-theme-last"), fs: +localStorage.getItem("wa-fs") || 0, nb: localStorage.getItem("wa-nb") || "yellow" }, "https://frame.pingpong.ai");
+        e.source.postMessage({ __wa: "state", pick: localStorage.getItem("wa-theme-pick") || "classic", last: localStorage.getItem("wa-theme-last"), fs: +localStorage.getItem("wa-fs") || 0, nb: localStorage.getItem("wa-nb") || "yellow", nm: localStorage.getItem("wa-nm") || "on" }, "https://frame.pingpong.ai");
       } catch (err) {}
     });
     // 채팅방 밖(플롯 만들기·대화 프로필 편집 등)에도 같은 테마 색을 입힘. 랜덤이면 마지막으로 뽑힌 테마를 씀
@@ -207,6 +208,7 @@
     LAST = e.data.last || LAST;
     if (e.data.fs && +e.data.fs !== FS) { FS = +e.data.fs; applyFs(); }
     if (e.data.nb && e.data.nb !== NB) { NB = e.data.nb; applyNb(); }
+    if (e.data.nm && e.data.nm !== NM) { NM = e.data.nm; applyNb(); }
     if (GOT) return;
     GOT = true;
     var p = e.data.pick || "classic";
@@ -233,16 +235,17 @@
   }
   applyFs();
   /* 내레이션 칸: 노랑(기본) / 투명 */
-  var NB = "yellow";
-  try { NB = sessionStorage.getItem("wa-nb") || "yellow"; } catch (e) {}
+  var NB = "yellow", NM = "on";
+  try { NB = sessionStorage.getItem("wa-nb") || "yellow"; NM = sessionStorage.getItem("wa-nm") || "on"; } catch (e) {}
   var nbv = document.createElement("style");
   nbv.id = "wa-nb";
   function applyNb() {
     nbv.textContent = NB === "clear"
       ? 'html body [data-sentry-component="NarratorBubble"]>div,html body [data-sentry-component="InfoBoxContentView"]{background:transparent!important;background-color:transparent!important;box-shadow:none!important;}html body [data-sentry-component="NarratorBubble"] *,html body [data-sentry-component="InfoBoxContentView"] *{color:var(--wa-em)!important;-webkit-text-fill-color:var(--wa-em)!important;}'
       : "";
+    if (NM === "off") nbv.textContent += '[data-wa-name]::before{content:none!important;display:none!important;}';
     if (!nbv.isConnected) document.head.appendChild(nbv);
-    try { sessionStorage.setItem("wa-nb", NB); } catch (e) {}
+    try { sessionStorage.setItem("wa-nb", NB); sessionStorage.setItem("wa-nm", NM); } catch (e) {}
   }
   applyNb();
   var tv = document.createElement("style");
@@ -252,6 +255,9 @@
     try { sessionStorage.setItem("wa-theme-cur", k); } catch (e) {}
     var t = THEMES[k], css = ":root{";
     ["bg","hb","pn","gr","tx","sub","ub","cb","btn","nb","nt","tick","em","chip","line"].forEach(function (x) { css += "--wa-" + x + ":" + t[x] + ";"; });
+    (/^#[0-2]/.test(t.bg)
+      ? ["#53BDEB","#FF8A80","#B39DFF","#FFB74D","#64D8B4","#F48FB1","#81D4FA","#E6EE9C","#FFAB91","#9FA8DA"]
+      : ["#1F8A56","#C2185B","#6A4FC8","#D35400","#0277BD","#AD1457","#00897B","#8E24AA","#B23A16","#3949AB"]).forEach(function (c, i) { css += "--wa-n" + i + ":" + c + ";"; });
     css += '--wa-doodle:url("data:image/svg+xml,' + encodeURIComponent(DOODLE.replace("stroke='#CDBFA3'", "stroke='" + t.dd + "'").replace("opacity='.6'", "opacity='" + (/^#[0-2]/.test(t.bg) ? ".9" : ".6") + "'")) + '");color-scheme:' + (/^#[0-2]/.test(t.bg) ? "dark" : "light") + ";}";
     tv.textContent = css;
     if (!tv.isConnected) document.head.appendChild(tv);
@@ -276,10 +282,19 @@
       });
       h += '</div><div class="wa-fsr"><span>글자 크기</span><button type="button" data-fs="-1" aria-label="글자 작게">A−</button><b>' + FS + '</b><button type="button" data-fs="1" aria-label="글자 크게">A+</button></div>';
       h += '<div class="wa-fsr"><span>내레이션 칸</span><button type="button" data-nb="yellow" class="' + (NB !== "clear" ? "on" : "") + '">노랑</button><button type="button" data-nb="clear" class="' + (NB === "clear" ? "on" : "") + '">투명</button></div>';
+      h += '<div class="wa-fsr"><span>이름 표시</span><button type="button" data-nm="on" class="' + (NM !== "off" ? "on" : "") + '">켬</button><button type="button" data-nm="off" class="' + (NM === "off" ? "on" : "") + '">끔</button></div>';
       h += '<button type="button" data-k="random" class="wa-rnd ' + (p === "random" ? "on" : "") + '">🎲 들어올 때마다 랜덤' + (p === "random" ? " · 지금: " + THEMES[cur].n : "") + "</button>";
       panel.innerHTML = h;
     }
     panel.addEventListener("click", function (e) {
+      var nmb = e.target.closest("button[data-nm]");
+      if (nmb) {
+        NM = nmb.getAttribute("data-nm");
+        applyNb();
+        tell({ __wa: "set", nm: NM });
+        draw();
+        return;
+      }
       var nbb = e.target.closest("button[data-nb]");
       if (nbb) {
         NB = nbb.getAttribute("data-nb");
@@ -452,11 +467,13 @@
     '#wa-pick-panel .wa-fsr{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;padding:6px 6px 6px 10px;border-radius:999px;background:var(--wa-chip);font:600 13px Pretendard,sans-serif;color:var(--wa-tx);}' +
     '#wa-pick-panel .wa-fsr span{flex:1;}#wa-pick-panel .wa-fsr b{min-width:22px;text-align:center;font-weight:700;color:var(--wa-tx);}' +
     '#wa-pick-panel .wa-fsr button{flex-direction:row;min-width:32px;height:28px;padding:0 8px;border-radius:999px;background:var(--wa-btn)!important;color:var(--wa-tx);font:700 13px Pretendard,sans-serif;justify-content:center;}' +
-    '#wa-pick-panel .wa-fsr button[data-nb].on{box-shadow:0 0 0 2px var(--wa-gr);}#wa-pick-panel .wa-fsr+.wa-fsr{margin-top:8px;}' +
+    '#wa-pick-panel .wa-fsr button[data-nm].on,#wa-pick-panel .wa-fsr button[data-nb].on{box-shadow:0 0 0 2px var(--wa-gr);}#wa-pick-panel .wa-fsr+.wa-fsr{margin-top:8px;}' +
     /* 지문(기울임)과 대사 구분 강화: 지문은 회색·얇게·기울임 확실히, 대사는 진하게 */
     BUB + ' em,' + BUB + ' em *{font-style:italic!important;font-synthesis:style!important;font-weight:400!important;color:var(--wa-sub)!important;-webkit-text-fill-color:var(--wa-sub)!important;}' +
     '[data-sentry-component="NarratorBubble"] *{font-size:calc(var(--wa-fs,16px) - 1px)!important;}' +
     /* 짧은 말(\"야?\")도 시간·체크가 안 넘치게 최소 폭 확보, 내 말풍선은 체크 자리만큼 시간 오른쪽 여백 */
+    CBS + '[data-wa-name]::before{content:attr(data-wa-name);display:block;font-size:calc(var(--wa-fs,16px) - 2px);font-weight:700;font-style:normal;line-height:1.3;margin-bottom:3px;letter-spacing:-.2px;color:var(--wa-n0);-webkit-text-fill-color:var(--wa-n0);}' +
+    [0,1,2,3,4,5,6,7,8,9].map(function (i) { return CBS + '[data-wa-nc="' + i + '"]::before{color:var(--wa-n' + i + ');-webkit-text-fill-color:var(--wa-n' + i + ');}'; }).join('') +
     UBS + '{min-width:96px!important;}' + CBS + '{min-width:64px!important;}' +
     UBS + '[data-wa-time]::after{padding-right:22px!important;}' +
     /* 폰: 말풍선 여백·줄간격을 줄여 원래 앱 크기에 가깝게 */
@@ -647,7 +664,16 @@
               return;
             if (ch.tagName === "BUTTON" || ch.querySelector("button")) return;
             var txt = (ch.textContent || "").trim();
-            if (txt.length > 0 && txt.length < 25) hide(ch);
+            if (txt.length > 0 && txt.length < 25) {
+              // 숨기는 짧은 글은 말한 사람 이름표 → 상대 말풍선 안 위쪽에 단톡방처럼 색 이름으로 다시 보여줌
+              if (!b.hasAttribute("data-wa-name") && b.matches(CBS)) {
+                var hsum = 0;
+                for (var q = 0; q < txt.length; q++) hsum = (hsum * 31 + txt.charCodeAt(q)) >>> 0;
+                b.setAttribute("data-wa-name", txt);
+                b.setAttribute("data-wa-nc", String(hsum % 10));
+              }
+              hide(ch);
+            }
           });
         }
         node = par;

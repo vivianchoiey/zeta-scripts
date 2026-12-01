@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 왓츠앱 테마
 // @namespace    vivianchoiey-zeta-whatsapp
-// @version      1.4.2
+// @version      1.4.3
 // @description  제타 채팅방을 왓츠앱처럼 — 테마 10종(고르기·랜덤), 낙서 배경, 시간·읽음 표시, 엔터 전송
 // @match        https://zeta-ai.io/*
 // @match        https://frame.pingpong.ai/*
@@ -37,7 +37,7 @@
     var ts = D.createElement("style");
     ts.id = "wa-top";
     ts.textContent =
-      'html.wa-room iframe[src*="frame.pingpong.ai"]{position:fixed!important;inset:0!important;width:100vw!important;height:100%!important;max-width:none!important;z-index:2147480000!important;border:0!important;background:#EFEAE2!important}';
+      'html.wa-room iframe[src*="frame.pingpong.ai"]:not([src*="warm.html"]){position:fixed!important;inset:0!important;width:100vw!important;height:100%!important;max-width:none!important;z-index:2147480000!important;border:0!important;background:#EFEAE2!important}';
     (D.head || D.documentElement).appendChild(ts);
     // 채팅 프레임 안은 저장소가 새로고침마다 지워져서, 고른 테마는 바깥(zeta-ai.io)에 저장해 둠
     window.addEventListener("message", function (e) {
@@ -97,7 +97,10 @@
       if (!ts.isConnected) h.appendChild(ts);
       if (!pv.isConnected) h.appendChild(pv);
       if (!pc.isConnected) h.appendChild(pc);
-      var room = !!D.querySelector('iframe[src*="frame.pingpong.ai"]');
+      // 채팅방 프레임만 셈 (제타가 다른 화면에도 숨겨 둔 예열용 프레임 warm.html 은 제외)
+      var room = Array.prototype.some.call(D.querySelectorAll('iframe[src*="frame.pingpong.ai"]'), function (f) {
+        return !/warm\.html/.test(f.src) && getComputedStyle(f).display !== "none";
+      });
       D.documentElement.classList.toggle("wa-room", room);
       D.documentElement.classList.toggle("wa-page", !room);
     }, 500);

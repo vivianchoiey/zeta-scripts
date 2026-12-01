@@ -9,7 +9,6 @@
 // ==/UserScript==
 
 (()=>{'use strict';
-try{if(sessionStorage.getItem('zdev-nokakao'))return;}catch(_){} // 임시 개발용 (왓츠앱 테마 테스트 중 끄기, 작업 끝나면 삭제)
 // ───── 글자 크기 설정 (여기 숫자만 바꾸면 됨 / 테마 원래 크기는 13) ─────
 const FONT={
   chat:15,   // 말풍선 대사·지문

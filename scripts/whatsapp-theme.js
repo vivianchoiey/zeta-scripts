@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 왓츠앱 테마
 // @namespace    vivianchoiey-zeta-whatsapp
-// @version      1.5.2
+// @version      1.6.0
 // @description  제타 채팅방을 왓츠앱처럼 — 테마 10종(고르기·랜덤), 낙서 배경, 시간·읽음 표시, 엔터 전송
 // @match        https://zeta-ai.io/*
 // @match        https://frame.pingpong.ai/*
@@ -50,8 +50,9 @@
           if (e.data.nb) localStorage.setItem("wa-nb", e.data.nb);
           if (e.data.nm) localStorage.setItem("wa-nm", e.data.nm);
           if (e.data.pf) localStorage.setItem("wa-pf", e.data.pf);
+          if (e.data.ik) localStorage.setItem("wa-ik", e.data.ik);
         }
-        e.source.postMessage({ __wa: "state", pick: localStorage.getItem("wa-theme-pick") || "classic", last: localStorage.getItem("wa-theme-last"), fs: +localStorage.getItem("wa-fs") || 0, nb: localStorage.getItem("wa-nb") || "yellow", nm: localStorage.getItem("wa-nm") || "on", pf: localStorage.getItem("wa-pf") || "off" }, "https://frame.pingpong.ai");
+        e.source.postMessage({ __wa: "state", pick: localStorage.getItem("wa-theme-pick") || "classic", last: localStorage.getItem("wa-theme-last"), fs: +localStorage.getItem("wa-fs") || 0, nb: localStorage.getItem("wa-nb") || "yellow", nm: localStorage.getItem("wa-nm") || "on", pf: localStorage.getItem("wa-pf") || "off", ik: localStorage.getItem("wa-ik") || "off" }, "https://frame.pingpong.ai");
       } catch (err) {}
     });
     // 채팅방 밖(플롯 만들기·대화 프로필 편집 등)에도 같은 테마 색을 입힘. 랜덤이면 마지막으로 뽑힌 테마를 씀
@@ -211,6 +212,7 @@
     if (e.data.nb && e.data.nb !== NB) { NB = e.data.nb; applyNb(); }
     if (e.data.nm && e.data.nm !== NM) { NM = e.data.nm; applyNb(); }
     if (e.data.pf && e.data.pf !== PF) { PF = e.data.pf; applyNb(); }
+    if (e.data.ik && e.data.ik !== IK) { IK = e.data.ik; applyNb(); }
     if (GOT) return;
     GOT = true;
     var p = e.data.pick || "classic";
@@ -237,8 +239,8 @@
   }
   applyFs();
   /* 내레이션 칸: 노랑(기본) / 투명 */
-  var NB = "yellow", NM = "on", PF = "off";
-  try { NB = sessionStorage.getItem("wa-nb") || "yellow"; NM = sessionStorage.getItem("wa-nm") || "on"; PF = sessionStorage.getItem("wa-pf") || "off"; } catch (e) {}
+  var NB = "yellow", NM = "on", PF = "off", IK = "off";
+  try { NB = sessionStorage.getItem("wa-nb") || "yellow"; NM = sessionStorage.getItem("wa-nm") || "on"; PF = sessionStorage.getItem("wa-pf") || "off"; IK = sessionStorage.getItem("wa-ik") || "off"; } catch (e) {}
   var nbv = document.createElement("style");
   nbv.id = "wa-nb";
   function applyNb() {
@@ -249,8 +251,10 @@
     nbv.textContent += PF === "on"
       ? '[data-wa-av="me"]{display:block!important;order:9!important;flex:0 0 32px!important;width:32px!important;height:32px!important;margin:2px 8px 0 0!important;align-self:flex-start!important;}[data-wa-av="me"] img{width:32px!important;height:32px!important;border-radius:50%!important;object-fit:cover!important;display:block!important;}[data-wa-row]:has(>[data-wa-av="me"]){display:flex!important;flex-direction:row!important;justify-content:flex-end!important;align-items:flex-start!important;}[data-wa-row]:has(>[data-wa-av="me"]) ' + UBS + '{margin-right:6px!important;}[data-wa-av="1"]{display:block!important;flex:0 0 32px!important;width:32px!important;height:32px!important;margin:2px 0 0 8px!important;align-self:flex-start!important;}[data-wa-av="1"] img{width:32px!important;height:32px!important;border-radius:50%!important;object-fit:cover!important;display:block!important;}[data-wa-row]:has(>[data-wa-av="1"]){display:flex!important;flex-direction:row!important;align-items:flex-start!important;}[data-wa-row]:has(>[data-wa-av="1"]) ' + CBS + '{margin-left:6px!important;}'
       : '[data-wa-av]{display:none!important;}';
+    // 일코 모드: 제타 티 나는 것(zeta 표시·스냅샷·무료 추천답변 버튼·헤더 프사) 숨김
+    if (IK === "on") nbv.textContent += '[data-testid="chat-header-model"],[data-wa-snap],button[aria-label="Suggested replies"],[data-wa-avatar-img],' + HDRS.split(",").map(function (h) { return h + " img"; }).join(",") + '{display:none!important;}';
     if (!nbv.isConnected) document.head.appendChild(nbv);
-    try { sessionStorage.setItem("wa-nb", NB); sessionStorage.setItem("wa-nm", NM); sessionStorage.setItem("wa-pf", PF); } catch (e) {}
+    try { sessionStorage.setItem("wa-ik", IK); sessionStorage.setItem("wa-nb", NB); sessionStorage.setItem("wa-nm", NM); sessionStorage.setItem("wa-pf", PF); } catch (e) {}
   }
   applyNb();
   var tv = document.createElement("style");
@@ -289,10 +293,19 @@
       h += '<div class="wa-fsr"><span>내레이션 칸</span><button type="button" data-nb="yellow" class="' + (NB !== "clear" ? "on" : "") + '">노랑</button><button type="button" data-nb="clear" class="' + (NB === "clear" ? "on" : "") + '">투명</button></div>';
       h += '<div class="wa-fsr"><span>이름 표시</span><button type="button" data-nm="on" class="' + (NM !== "off" ? "on" : "") + '">켬</button><button type="button" data-nm="off" class="' + (NM === "off" ? "on" : "") + '">끔</button></div>';
       h += '<div class="wa-fsr"><span>프사 표시</span><button type="button" data-pf="on" class="' + (PF === "on" ? "on" : "") + '">켬</button><button type="button" data-pf="off" class="' + (PF !== "on" ? "on" : "") + '">끔</button></div>';
+      h += '<div class="wa-fsr"><span>일코 모드</span><button type="button" data-ik="on" class="' + (IK === "on" ? "on" : "") + '">켬</button><button type="button" data-ik="off" class="' + (IK !== "on" ? "on" : "") + '">끔</button></div>';
       h += '<button type="button" data-k="random" class="wa-rnd ' + (p === "random" ? "on" : "") + '">🎲 들어올 때마다 랜덤' + (p === "random" ? " · 지금: " + THEMES[cur].n : "") + "</button>";
       panel.innerHTML = h;
     }
     panel.addEventListener("click", function (e) {
+      var ikb = e.target.closest("button[data-ik]");
+      if (ikb) {
+        IK = ikb.getAttribute("data-ik");
+        applyNb();
+        tell({ __wa: "set", ik: IK });
+        draw();
+        return;
+      }
       var pfb = e.target.closest("button[data-pf]");
       if (pfb) {
         PF = pfb.getAttribute("data-pf");
@@ -481,7 +494,7 @@
     '#wa-pick-panel .wa-fsr{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;padding:6px 6px 6px 10px;border-radius:999px;background:var(--wa-chip);font:600 13px Pretendard,sans-serif;color:var(--wa-tx);}' +
     '#wa-pick-panel .wa-fsr span{flex:1;}#wa-pick-panel .wa-fsr b{min-width:22px;text-align:center;font-weight:700;color:var(--wa-tx);}' +
     '#wa-pick-panel .wa-fsr button{flex-direction:row;min-width:32px;height:28px;padding:0 8px;border-radius:999px;background:var(--wa-btn)!important;color:var(--wa-tx);font:700 13px Pretendard,sans-serif;justify-content:center;}' +
-    '#wa-pick-panel .wa-fsr button[data-pf].on,#wa-pick-panel .wa-fsr button[data-nm].on,#wa-pick-panel .wa-fsr button[data-nb].on{box-shadow:0 0 0 2px var(--wa-gr);}#wa-pick-panel .wa-fsr+.wa-fsr{margin-top:8px;}' +
+    '#wa-pick-panel .wa-fsr button[data-ik].on,#wa-pick-panel .wa-fsr button[data-pf].on,#wa-pick-panel .wa-fsr button[data-nm].on,#wa-pick-panel .wa-fsr button[data-nb].on{box-shadow:0 0 0 2px var(--wa-gr);}#wa-pick-panel .wa-fsr+.wa-fsr{margin-top:8px;}' +
     /* 지문(기울임)과 대사 구분 강화: 지문은 회색·얇게·기울임 확실히, 대사는 진하게 */
     BUB + ' em,' + BUB + ' em *{font-style:italic!important;font-synthesis:style!important;font-weight:400!important;color:var(--wa-sub)!important;-webkit-text-fill-color:var(--wa-sub)!important;}' +
     '[data-sentry-component="NarratorBubble"] *{font-size:calc(var(--wa-fs,16px) - 1px)!important;}' +
@@ -910,6 +923,9 @@
           d.setAttribute("data-wa-dark", "1");
         }
       });
+    document.querySelectorAll("button:not([data-wa-snap])").forEach(function (x) {
+      if (/스냅샷/.test(x.textContent || "") && (x.textContent || "").length < 20) x.setAttribute("data-wa-snap", "1");
+    });
     layout();
     times();
     if (document.body) picker();

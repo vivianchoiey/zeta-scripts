@@ -38,8 +38,16 @@
       "name": "카톡테마 (PC)",
       "file": "scripts/kakao-theme-pc.js",
       "runAt": "idle",
-      "group": "",
+      "group": "chat-theme",
       "default": true
+    },
+    {
+      "id": "whatsapp-theme",
+      "name": "왓츠앱 테마 (10종·랜덤)",
+      "file": "scripts/whatsapp-theme.js",
+      "runAt": "idle",
+      "group": "chat-theme",
+      "default": false
     },
     {
       "id": "random-theme-pc",

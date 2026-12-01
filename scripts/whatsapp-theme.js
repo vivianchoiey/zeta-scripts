@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 왓츠앱 테마
 // @namespace    vivianchoiey-zeta-whatsapp
-// @version      1.5.1
+// @version      1.5.2
 // @description  제타 채팅방을 왓츠앱처럼 — 테마 10종(고르기·랜덤), 낙서 배경, 시간·읽음 표시, 엔터 전송
 // @match        https://zeta-ai.io/*
 // @match        https://frame.pingpong.ai/*
@@ -247,7 +247,7 @@
       : "";
     if (NM === "off") nbv.textContent += '[data-wa-name]::before{content:none!important;display:none!important;}';
     nbv.textContent += PF === "on"
-      ? '[data-wa-av="me"]{display:none!important;}[data-wa-av="1"]{display:block!important;flex:0 0 32px!important;width:32px!important;height:32px!important;margin:2px 0 0 8px!important;align-self:flex-start!important;}[data-wa-av="1"] img{width:32px!important;height:32px!important;border-radius:50%!important;object-fit:cover!important;display:block!important;}[data-wa-row]:has(>[data-wa-av="1"]){display:flex!important;flex-direction:row!important;align-items:flex-start!important;}[data-wa-row]:has(>[data-wa-av="1"]) ' + CBS + '{margin-left:6px!important;}'
+      ? '[data-wa-av="me"]{display:block!important;order:9!important;flex:0 0 32px!important;width:32px!important;height:32px!important;margin:2px 8px 0 0!important;align-self:flex-start!important;}[data-wa-av="me"] img{width:32px!important;height:32px!important;border-radius:50%!important;object-fit:cover!important;display:block!important;}[data-wa-row]:has(>[data-wa-av="me"]){display:flex!important;flex-direction:row!important;justify-content:flex-end!important;align-items:flex-start!important;}[data-wa-row]:has(>[data-wa-av="me"]) ' + UBS + '{margin-right:6px!important;}[data-wa-av="1"]{display:block!important;flex:0 0 32px!important;width:32px!important;height:32px!important;margin:2px 0 0 8px!important;align-self:flex-start!important;}[data-wa-av="1"] img{width:32px!important;height:32px!important;border-radius:50%!important;object-fit:cover!important;display:block!important;}[data-wa-row]:has(>[data-wa-av="1"]){display:flex!important;flex-direction:row!important;align-items:flex-start!important;}[data-wa-row]:has(>[data-wa-av="1"]) ' + CBS + '{margin-left:6px!important;}'
       : '[data-wa-av]{display:none!important;}';
     if (!nbv.isConnected) document.head.appendChild(nbv);
     try { sessionStorage.setItem("wa-nb", NB); sessionStorage.setItem("wa-nm", NM); sessionStorage.setItem("wa-pf", PF); } catch (e) {}
@@ -664,7 +664,7 @@
               w.parentElement.children.length === 1
             )
               w = w.parentElement;
-            // 프사: 숨기지 않고 표시만 해 둠 → 🌿 '프사 표시'로 켜고 끔 (내 프사는 왓츠앱처럼 항상 숨김)
+            // 프사: 숨기지 않고 표시만 해 둠 → 🌿 '프사 표시'로 켜고 끔 (상대는 왼쪽, 휄소는 오른쪽)
             w.setAttribute("data-wa-av", b.matches(CBS) ? "1" : "me");
           }
         });

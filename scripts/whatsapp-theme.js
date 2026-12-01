@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 왓츠앱 테마
 // @namespace    vivianchoiey-zeta-whatsapp
-// @version      1.3.1
+// @version      1.4.0
 // @description  제타 채팅방을 왓츠앱처럼 — 테마 10종(고르기·랜덤), 낙서 배경, 시간·읽음 표시, 엔터 전송
 // @match        https://zeta-ai.io/*
 // @match        https://frame.pingpong.ai/*
@@ -45,8 +45,9 @@
           if (e.data.pick) localStorage.setItem("wa-theme-pick", e.data.pick);
           if (e.data.last) localStorage.setItem("wa-theme-last", e.data.last);
           if (e.data.fs) localStorage.setItem("wa-fs", String(e.data.fs));
+          if (e.data.nb) localStorage.setItem("wa-nb", e.data.nb);
         }
-        e.source.postMessage({ __wa: "state", pick: localStorage.getItem("wa-theme-pick") || "classic", last: localStorage.getItem("wa-theme-last"), fs: +localStorage.getItem("wa-fs") || 16 }, "https://frame.pingpong.ai");
+        e.source.postMessage({ __wa: "state", pick: localStorage.getItem("wa-theme-pick") || "classic", last: localStorage.getItem("wa-theme-last"), fs: +localStorage.getItem("wa-fs") || 16, nb: localStorage.getItem("wa-nb") || "yellow" }, "https://frame.pingpong.ai");
       } catch (err) {}
     });
     // 채팅방 밖(플롯 만들기·대화 프로필 편집 등)에도 같은 테마 색을 입힘. 랜덤이면 마지막으로 뽑힌 테마를 씀
@@ -197,6 +198,7 @@
     if (!/(^|\.)zeta-ai\.io$/.test((e.origin || "").replace(/^https:\/\//, "")) || !e.data || e.data.__wa !== "state") return;
     LAST = e.data.last || LAST;
     if (e.data.fs && +e.data.fs !== FS) { FS = +e.data.fs; applyFs(); }
+    if (e.data.nb && e.data.nb !== NB) { NB = e.data.nb; applyNb(); }
     if (GOT) return;
     GOT = true;
     var p = e.data.pick || "classic";
@@ -220,6 +222,19 @@
     try { sessionStorage.setItem("wa-fs", FS); } catch (e) {}
   }
   applyFs();
+  /* 내레이션 칸: 노랑(기본) / 투명 */
+  var NB = "yellow";
+  try { NB = sessionStorage.getItem("wa-nb") || "yellow"; } catch (e) {}
+  var nbv = document.createElement("style");
+  nbv.id = "wa-nb";
+  function applyNb() {
+    nbv.textContent = NB === "clear"
+      ? '[data-sentry-component="NarratorBubble"]>div,[data-sentry-component="InfoBoxContentView"]{background:transparent!important;background-color:transparent!important;box-shadow:none!important;}[data-sentry-component="NarratorBubble"] *,[data-sentry-component="InfoBoxContentView"] *{color:var(--wa-em)!important;-webkit-text-fill-color:var(--wa-em)!important;}'
+      : "";
+    if (!nbv.isConnected) document.head.appendChild(nbv);
+    try { sessionStorage.setItem("wa-nb", NB); } catch (e) {}
+  }
+  applyNb();
   var tv = document.createElement("style");
   tv.id = "wa-theme-vars";
   function applyTheme(k) {
@@ -250,10 +265,19 @@
         h += '<button type="button" data-k="' + k + '" class="' + (p === k ? "on" : "") + '"><i style="background:' + t.bg + '"><s style="background:' + t.ub + '"></s><u style="background:' + t.cb + '"></u></i>' + t.n + "</button>";
       });
       h += '</div><div class="wa-fsr"><span>글자 크기</span><button type="button" data-fs="-1" aria-label="글자 작게">A−</button><b>' + FS + '</b><button type="button" data-fs="1" aria-label="글자 크게">A+</button></div>';
+      h += '<div class="wa-fsr"><span>내레이션 칸</span><button type="button" data-nb="yellow" class="' + (NB !== "clear" ? "on" : "") + '">노랑</button><button type="button" data-nb="clear" class="' + (NB === "clear" ? "on" : "") + '">투명</button></div>';
       h += '<button type="button" data-k="random" class="wa-rnd ' + (p === "random" ? "on" : "") + '">🎲 들어올 때마다 랜덤' + (p === "random" ? " · 지금: " + THEMES[cur].n : "") + "</button>";
       panel.innerHTML = h;
     }
     panel.addEventListener("click", function (e) {
+      var nbb = e.target.closest("button[data-nb]");
+      if (nbb) {
+        NB = nbb.getAttribute("data-nb");
+        applyNb();
+        tell({ __wa: "set", nb: NB });
+        draw();
+        return;
+      }
       var f = e.target.closest("button[data-fs]");
       if (f) {
         FS += +f.getAttribute("data-fs");
@@ -417,7 +441,8 @@
   var FSCSS =
     '#wa-pick-panel .wa-fsr{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;padding:6px 6px 6px 10px;border-radius:999px;background:var(--wa-chip);font:600 13px Pretendard,sans-serif;color:var(--wa-tx);}' +
     '#wa-pick-panel .wa-fsr span{flex:1;}#wa-pick-panel .wa-fsr b{min-width:22px;text-align:center;font-weight:700;color:var(--wa-tx);}' +
-    '#wa-pick-panel .wa-fsr button{flex-direction:row;width:32px;height:28px;border-radius:999px;background:var(--wa-btn)!important;color:var(--wa-tx);font:700 13px Pretendard,sans-serif;justify-content:center;}' +
+    '#wa-pick-panel .wa-fsr button{flex-direction:row;min-width:32px;height:28px;padding:0 8px;border-radius:999px;background:var(--wa-btn)!important;color:var(--wa-tx);font:700 13px Pretendard,sans-serif;justify-content:center;}' +
+    '#wa-pick-panel .wa-fsr button[data-nb].on{box-shadow:0 0 0 2px var(--wa-gr);}#wa-pick-panel .wa-fsr+.wa-fsr{margin-top:8px;}' +
     /* 지문(기울임)과 대사 구분 강화: 지문은 회색·얇게·기울임 확실히, 대사는 진하게 */
     BUB + ' em,' + BUB + ' em *{font-style:italic!important;font-synthesis:style!important;font-weight:400!important;color:var(--wa-sub)!important;-webkit-text-fill-color:var(--wa-sub)!important;}' +
     '[data-sentry-component="NarratorBubble"] *{font-size:calc(var(--wa-fs,16px) - 1px)!important;}' +

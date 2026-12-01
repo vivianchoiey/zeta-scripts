@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 왓츠앱 테마
 // @namespace    vivianchoiey-zeta-whatsapp
-// @version      1.7.0
+// @version      1.7.1
 // @description  제타 채팅방을 왓츠앱처럼 — 테마 10종(고르기·랜덤), 낙서 배경, 시간·읽음 표시, 엔터 전송
 // @match        https://zeta-ai.io/*
 // @match        https://frame.pingpong.ai/*
@@ -357,7 +357,7 @@
       h += '<div class="wa-fsr"><span>내레이션 칸</span><button type="button" data-nb="yellow" class="' + (NB !== "clear" ? "on" : "") + '">노랑</button><button type="button" data-nb="clear" class="' + (NB === "clear" ? "on" : "") + '">투명</button></div>';
       h += '<div class="wa-fsr"><span>이름 표시</span><button type="button" data-nm="on" class="' + (NM !== "off" ? "on" : "") + '">켬</button><button type="button" data-nm="off" class="' + (NM === "off" ? "on" : "") + '">끔</button></div>';
       h += '<div class="wa-fsr"><span>프사 표시</span><button type="button" data-pf="on" class="' + (PF === "on" ? "on" : "") + '">켬</button><button type="button" data-pf="off" class="' + (PF !== "on" ? "on" : "") + '">끔</button></div>';
-      h += '<div class="wa-fsr"><span>배경 사진' + (BG_FROM === "room" ? ' · 이 방' : BG_FROM === "all" ? ' · 전체' : '') + '</span><button type="button" data-bg="room">이 방</button><button type="button" data-bg="all">전체</button>' + (BG_FROM ? '<button type="button" data-bg="clear">기본</button>' : '') + '</div>' + (BG_ERR ? '<div class="wa-bgerr">' + BG_ERR + '</div>' : '');
+      h += '<div class="wa-fsr"><span>배경 사진</span><button type="button" data-bg="room" class="' + (BG_FROM === "room" ? "on" : "") + '">이 방</button><button type="button" data-bg="all" class="' + (BG_FROM === "all" ? "on" : "") + '">전체</button><button type="button" data-bg="clear" class="' + (!BG_FROM ? "on" : "") + '">기본</button></div>' + (BG_ERR ? '<div class="wa-bgerr">' + BG_ERR + '</div>' : '');
       h += '<div class="wa-fsr"><span>일코 모드</span><button type="button" data-ik="on" class="' + (IK === "on" ? "on" : "") + '">켬</button><button type="button" data-ik="off" class="' + (IK !== "on" ? "on" : "") + '">끔</button></div>';
       h += '<button type="button" data-k="random" class="wa-rnd ' + (p === "random" ? "on" : "") + '">🎲 들어올 때마다 랜덤' + (p === "random" ? " · 지금: " + THEMES[cur].n : "") + "</button>";
       panel.innerHTML = h;
@@ -367,6 +367,7 @@
       if (bgb) {
         var sc = bgb.getAttribute("data-bg");
         if (sc === "clear") {
+          if (!BG_FROM) return;
           try { window.parent.postMessage({ __wa: "bg", scope: BG_FROM === "all" ? "all" : "room", data: null }, "*"); } catch (er) {}
         } else pickBg(sc);
         return;
@@ -567,7 +568,7 @@
     '#wa-pick-panel .wa-fsr{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;padding:6px 6px 6px 10px;border-radius:999px;background:var(--wa-chip);font:600 13px Pretendard,sans-serif;color:var(--wa-tx);}' +
     '#wa-pick-panel .wa-fsr span{flex:1;}#wa-pick-panel .wa-fsr b{min-width:22px;text-align:center;font-weight:700;color:var(--wa-tx);}' +
     '#wa-pick-panel .wa-fsr button{flex-direction:row;min-width:32px;height:28px;padding:0 8px;border-radius:999px;background:var(--wa-btn)!important;color:var(--wa-tx);font:700 13px Pretendard,sans-serif;justify-content:center;}' +
-    '#wa-pick-panel .wa-fsr button[data-ik].on,#wa-pick-panel .wa-fsr button[data-pf].on,#wa-pick-panel .wa-fsr button[data-nm].on,#wa-pick-panel .wa-fsr button[data-nb].on{box-shadow:0 0 0 2px var(--wa-gr);}#wa-pick-panel .wa-fsr+.wa-fsr{margin-top:8px;}#wa-pick-panel .wa-bgerr{margin:6px 4px 0;font:500 11px Pretendard,sans-serif;color:#D93025;}' +
+    '#wa-pick-panel .wa-fsr button[data-bg].on,#wa-pick-panel .wa-fsr button[data-ik].on,#wa-pick-panel .wa-fsr button[data-pf].on,#wa-pick-panel .wa-fsr button[data-nm].on,#wa-pick-panel .wa-fsr button[data-nb].on{box-shadow:0 0 0 2px var(--wa-gr);}#wa-pick-panel .wa-fsr+.wa-fsr{margin-top:8px;}#wa-pick-panel .wa-bgerr{margin:6px 4px 0;font:500 11px Pretendard,sans-serif;color:#D93025;}' +
     /* 지문(기울임)과 대사 구분 강화: 지문은 회색·얇게·기울임 확실히, 대사는 진하게 */
     BUB + ' em,' + BUB + ' em *{font-style:italic!important;font-synthesis:style!important;font-weight:400!important;color:var(--wa-sub)!important;-webkit-text-fill-color:var(--wa-sub)!important;}' +
     '[data-sentry-component="NarratorBubble"] *{font-size:calc(var(--wa-fs,16px) - 1px)!important;}' +

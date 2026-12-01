@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 왓츠앱 테마
 // @namespace    vivianchoiey-zeta-whatsapp
-// @version      1.3.0
+// @version      1.3.1
 // @description  제타 채팅방을 왓츠앱처럼 — 테마 10종(고르기·랜덤), 낙서 배경, 시간·읽음 표시, 엔터 전송
 // @match        https://zeta-ai.io/*
 // @match        https://frame.pingpong.ai/*
@@ -420,7 +420,9 @@
     '#wa-pick-panel .wa-fsr button{flex-direction:row;width:32px;height:28px;border-radius:999px;background:var(--wa-btn)!important;color:var(--wa-tx);font:700 13px Pretendard,sans-serif;justify-content:center;}' +
     /* 지문(기울임)과 대사 구분 강화: 지문은 회색·얇게·기울임 확실히, 대사는 진하게 */
     BUB + ' em,' + BUB + ' em *{font-style:italic!important;font-synthesis:style!important;font-weight:400!important;color:var(--wa-sub)!important;-webkit-text-fill-color:var(--wa-sub)!important;}' +
-    '[data-sentry-component="NarratorBubble"] *{font-size:calc(var(--wa-fs,16px) - 1px)!important;}';
+    '[data-sentry-component="NarratorBubble"] *{font-size:calc(var(--wa-fs,16px) - 1px)!important;}' +
+    /* 상대 말풍선 시간: 왓츠앱처럼 오른쪽 아래 모서리에 바짝 */
+    CBS + '[data-wa-time]::after{transform:translateX(6px)!important;margin-top:2px!important;margin-bottom:-2px!important;}';
   var MORE =
     /* 추천 답변: 한 칸씩 말풍선처럼 나눠 보이게 */
     '[data-testid="bottom-panel-slot"] .swiper-slide>div>[class*="min-h-[56px]"]:not(#wa_s):not(#wa_t):not(#wa_u){background:var(--wa-ub)!important;background-image:none!important;border:0!important;border-radius:18px 4px 18px 18px!important;box-shadow:0 1px 2px rgba(0,0,0,.12)!important;padding:10px 14px!important;}' +

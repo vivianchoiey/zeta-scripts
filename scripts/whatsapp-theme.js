@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 왓츠앱 테마
 // @namespace    vivianchoiey-zeta-whatsapp
-// @version      1.4.5
+// @version      1.4.6
 // @description  제타 채팅방을 왓츠앱처럼 — 테마 10종(고르기·랜덤), 낙서 배경, 시간·읽음 표시, 엔터 전송
 // @match        https://zeta-ai.io/*
 // @match        https://frame.pingpong.ai/*
@@ -49,7 +49,7 @@
           if (e.data.fs) localStorage.setItem("wa-fs", String(e.data.fs));
           if (e.data.nb) localStorage.setItem("wa-nb", e.data.nb);
         }
-        e.source.postMessage({ __wa: "state", pick: localStorage.getItem("wa-theme-pick") || "classic", last: localStorage.getItem("wa-theme-last"), fs: +localStorage.getItem("wa-fs") || 16, nb: localStorage.getItem("wa-nb") || "yellow" }, "https://frame.pingpong.ai");
+        e.source.postMessage({ __wa: "state", pick: localStorage.getItem("wa-theme-pick") || "classic", last: localStorage.getItem("wa-theme-last"), fs: +localStorage.getItem("wa-fs") || 0, nb: localStorage.getItem("wa-nb") || "yellow" }, "https://frame.pingpong.ai");
       } catch (err) {}
     });
     // 채팅방 밖(플롯 만들기·대화 프로필 편집 등)에도 같은 테마 색을 입힘. 랜덤이면 마지막으로 뽑힌 테마를 씀
@@ -220,7 +220,9 @@
   });
   tell({ __wa: "get" });
   var FS = 16;
-  try { FS = +sessionStorage.getItem("wa-fs") || 16; } catch (e) {}
+  var FS0 = window.innerWidth <= 600 ? 14 : 16;
+  FS = FS0;
+  try { FS = +sessionStorage.getItem("wa-fs") || FS0; } catch (e) {}
   var fsv = document.createElement("style");
   fsv.id = "wa-fs-var";
   function applyFs() {
@@ -372,7 +374,7 @@
     UBS +
     "[data-wa-time]{position:relative!important;}" +
     BUB +
-    "[data-wa-time]::after{content:attr(data-wa-time);display:block;text-align:right;font-size:11px;line-height:1;margin-top:6px;color:var(--wa-sub);-webkit-text-fill-color:var(--wa-sub);font-weight:500;font-style:normal;letter-spacing:0;transform:translateX(-20px)!important;}" +
+    "[data-wa-time]::after{content:attr(data-wa-time);display:block;text-align:right;font-size:11px;line-height:1;margin-top:6px;color:var(--wa-sub);-webkit-text-fill-color:var(--wa-sub);font-weight:500;font-style:normal;letter-spacing:0;transform:none!important;}" +
     UBS +
     '[data-wa-time]::before{content:"✓✓";position:absolute!important;right:10px!important;bottom:6px!important;display:block!important;font-size:11px!important;line-height:1!important;margin:0!important;color:var(--wa-tick)!important;-webkit-text-fill-color:var(--wa-tick)!important;font-weight:700!important;font-style:normal!important;letter-spacing:-2px!important;}' +
     BUB +
@@ -454,6 +456,11 @@
     /* 지문(기울임)과 대사 구분 강화: 지문은 회색·얇게·기울임 확실히, 대사는 진하게 */
     BUB + ' em,' + BUB + ' em *{font-style:italic!important;font-synthesis:style!important;font-weight:400!important;color:var(--wa-sub)!important;-webkit-text-fill-color:var(--wa-sub)!important;}' +
     '[data-sentry-component="NarratorBubble"] *{font-size:calc(var(--wa-fs,16px) - 1px)!important;}' +
+    /* 짧은 말(\"야?\")도 시간·체크가 안 넘치게 최소 폭 확보, 내 말풍선은 체크 자리만큼 시간 오른쪽 여백 */
+    UBS + '{min-width:96px!important;}' + CBS + '{min-width:64px!important;}' +
+    UBS + '[data-wa-time]::after{padding-right:22px!important;}' +
+    /* 폰: 말풍선 여백·줄간격을 줄여 원래 앱 크기에 가깝게 */
+    '@media(max-width:600px){' + BUB + '{padding:7px 10px 5px!important;}' + BUB + ' *{line-height:1.42!important;}[data-sentry-component="NarratorBubble"]>div{padding:6px 11px!important;}' + UBS + '{max-width:84%!important;margin-right:6px!important;}' + CBS + '{max-width:90%!important;margin-left:6px!important;}}' +
     /* 상대 말풍선 시간: 왓츠앱처럼 오른쪽 아래 모서리에 바짝 */
     CBS + '[data-wa-time]::after{transform:translateX(6px)!important;margin-top:2px!important;margin-bottom:-2px!important;}';
   var MORE =

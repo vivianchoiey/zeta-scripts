@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 왓츠앱 테마
 // @namespace    vivianchoiey-zeta-whatsapp
-// @version      1.6.1
+// @version      1.7.0
 // @description  제타 채팅방을 왓츠앱처럼 — 테마 10종(고르기·랜덤), 낙서 배경, 시간·읽음 표시, 엔터 전송
 // @match        https://zeta-ai.io/*
 // @match        https://frame.pingpong.ai/*
@@ -40,9 +40,29 @@
       'html.wa-room iframe[src*="frame.pingpong.ai"]:not([src*="warm.html"]){position:fixed!important;inset:0!important;width:100vw!important;height:100%!important;max-width:none!important;z-index:2147480000!important;border:0!important;background:#EFEAE2!important}';
     (D.head || D.documentElement).appendChild(ts);
     // 채팅 프레임 안은 저장소가 새로고침마다 지워져서, 고른 테마는 바깥(zeta-ai.io)에 저장해 둠
+    // 배경 사진: 방마다 따로(wa-bg-room:방ID) 또는 전체(wa-bg-all). 사진은 프레임에서 줄여서 보내 줌
+    function roomId() { var m = location.pathname.match(/\/rooms\/([\w-]+)/); return m ? m[1] : ""; }
+    function bgState() {
+      var r = roomId(), room = null, all = null;
+      try { room = r ? localStorage.getItem("wa-bg-room:" + r) : null; all = localStorage.getItem("wa-bg-all"); } catch (err) {}
+      return { bg: room || all || "", bgFrom: room ? "room" : all ? "all" : "" };
+    }
+    function stateMsg() {
+      var b = bgState();
+      return { __wa: "state", pick: localStorage.getItem("wa-theme-pick") || "classic", last: localStorage.getItem("wa-theme-last"), fs: +localStorage.getItem("wa-fs") || 0, nb: localStorage.getItem("wa-nb") || "yellow", nm: localStorage.getItem("wa-nm") || "on", pf: localStorage.getItem("wa-pf") || "off", ik: localStorage.getItem("wa-ik") || "off", bg: b.bg, bgFrom: b.bgFrom, bgOk: true };
+    }
     window.addEventListener("message", function (e) {
       if (e.origin !== "https://frame.pingpong.ai" || !e.data || !e.data.__wa) return;
       try {
+        if (e.data.__wa === "bg") {
+          var key = e.data.scope === "all" ? "wa-bg-all" : "wa-bg-room:" + roomId(), saved = true;
+          if (e.data.scope !== "all" && !roomId()) saved = false;
+          else if (e.data.data) { try { localStorage.setItem(key, e.data.data); } catch (qe) { saved = false; } }
+          else localStorage.removeItem(key);
+          var m = stateMsg(); m.bgOk = saved;
+          e.source.postMessage(m, "https://frame.pingpong.ai");
+          return;
+        }
         if (e.data.__wa === "set") {
           if (e.data.pick) localStorage.setItem("wa-theme-pick", e.data.pick);
           if (e.data.last) localStorage.setItem("wa-theme-last", e.data.last);
@@ -52,7 +72,7 @@
           if (e.data.pf) localStorage.setItem("wa-pf", e.data.pf);
           if (e.data.ik) localStorage.setItem("wa-ik", e.data.ik);
         }
-        e.source.postMessage({ __wa: "state", pick: localStorage.getItem("wa-theme-pick") || "classic", last: localStorage.getItem("wa-theme-last"), fs: +localStorage.getItem("wa-fs") || 0, nb: localStorage.getItem("wa-nb") || "yellow", nm: localStorage.getItem("wa-nm") || "on", pf: localStorage.getItem("wa-pf") || "off", ik: localStorage.getItem("wa-ik") || "off" }, "https://frame.pingpong.ai");
+        e.source.postMessage(stateMsg(), "https://frame.pingpong.ai");
       } catch (err) {}
     });
     // 채팅방 밖(플롯 만들기·대화 프로필 편집 등)에도 같은 테마 색을 입힘. 랜덤이면 마지막으로 뽑힌 테마를 씀
@@ -108,6 +128,10 @@
       });
       D.documentElement.classList.toggle("wa-room", room);
       D.documentElement.classList.toggle("wa-page", !room);
+      if (room && roomId() !== window.__waLastRoom) {
+        window.__waLastRoom = roomId();
+        D.querySelectorAll('iframe[src*="frame.pingpong.ai/v1/index"]').forEach(function (f) { try { f.contentWindow.postMessage(stateMsg(), "https://frame.pingpong.ai"); } catch (err) {} });
+      }
     }, 500);
     return;
   }
@@ -213,6 +237,7 @@
     if (e.data.nm && e.data.nm !== NM) { NM = e.data.nm; applyNb(); }
     if (e.data.pf && e.data.pf !== PF) { PF = e.data.pf; applyNb(); }
     if (e.data.ik && e.data.ik !== IK) { IK = e.data.ik; applyNb(); }
+    if ("bg" in e.data) { BG_IMG = e.data.bg || ""; BG_FROM = e.data.bgFrom || ""; applyBg(); BG_ERR = e.data.bgOk === false ? "저장 공간이 꽉 찼어요. 다른 방 사진을 지우고 다시 넣어 주세요." : ""; if (window.__waDraw) window.__waDraw(); }
     if (GOT) return;
     GOT = true;
     var p = e.data.pick || "classic";
@@ -257,6 +282,44 @@
     try { sessionStorage.setItem("wa-ik", IK); sessionStorage.setItem("wa-nb", NB); sessionStorage.setItem("wa-nm", NM); sessionStorage.setItem("wa-pf", PF); } catch (e) {}
   }
   applyNb();
+  /* 배경 사진 */
+  var BG_IMG = "", BG_FROM = "", BG_ERR = "";
+  var bgv = document.createElement("style");
+  bgv.id = "wa-bgimg";
+  function applyBg() {
+    bgv.textContent = BG_IMG
+      ? 'html:root,html:root body{background-image:linear-gradient(color-mix(in srgb,var(--wa-bg) 28%,transparent),color-mix(in srgb,var(--wa-bg) 28%,transparent)),url("' + BG_IMG + '")!important;background-size:cover!important;background-position:center!important;background-repeat:no-repeat!important;background-attachment:fixed!important;}'
+      : "";
+    if (!bgv.isConnected) document.head.appendChild(bgv);
+  }
+  applyBg();
+  function pickBg(scope) {
+    var inp = document.createElement("input");
+    inp.type = "file";
+    inp.accept = "image/*";
+    inp.style.display = "none";
+    inp.onchange = function () {
+      var file = inp.files && inp.files[0];
+      inp.remove();
+      if (!file) return;
+      var img = new Image(), url = URL.createObjectURL(file);
+      img.onload = function () {
+        var mx = 1280, sc = Math.min(1, mx / Math.max(img.width, img.height));
+        var cv = document.createElement("canvas");
+        cv.width = Math.round(img.width * sc);
+        cv.height = Math.round(img.height * sc);
+        cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+        URL.revokeObjectURL(url);
+        var data = cv.toDataURL("image/jpeg", 0.78);
+        BG_IMG = data; BG_FROM = scope; applyBg();
+        try { window.parent.postMessage({ __wa: "bg", scope: scope, data: data }, "*"); } catch (e) {}
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); };
+      img.src = url;
+    };
+    document.body.appendChild(inp);
+    inp.click();
+  }
   var tv = document.createElement("style");
   tv.id = "wa-theme-vars";
   function applyTheme(k) {
@@ -283,6 +346,7 @@
     b.textContent = "🌿";
     var panel = document.createElement("div");
     panel.id = "wa-pick-panel";
+    window.__waDraw = function () { if (panel.classList.contains("open")) draw(); };
     function draw() {
       var p = picked(), h = '<div class="wa-pt">테마 고르기</div><div class="wa-pg">';
       KEYS.forEach(function (k) {
@@ -293,11 +357,20 @@
       h += '<div class="wa-fsr"><span>내레이션 칸</span><button type="button" data-nb="yellow" class="' + (NB !== "clear" ? "on" : "") + '">노랑</button><button type="button" data-nb="clear" class="' + (NB === "clear" ? "on" : "") + '">투명</button></div>';
       h += '<div class="wa-fsr"><span>이름 표시</span><button type="button" data-nm="on" class="' + (NM !== "off" ? "on" : "") + '">켬</button><button type="button" data-nm="off" class="' + (NM === "off" ? "on" : "") + '">끔</button></div>';
       h += '<div class="wa-fsr"><span>프사 표시</span><button type="button" data-pf="on" class="' + (PF === "on" ? "on" : "") + '">켬</button><button type="button" data-pf="off" class="' + (PF !== "on" ? "on" : "") + '">끔</button></div>';
+      h += '<div class="wa-fsr"><span>배경 사진' + (BG_FROM === "room" ? ' · 이 방' : BG_FROM === "all" ? ' · 전체' : '') + '</span><button type="button" data-bg="room">이 방</button><button type="button" data-bg="all">전체</button>' + (BG_FROM ? '<button type="button" data-bg="clear">기본</button>' : '') + '</div>' + (BG_ERR ? '<div class="wa-bgerr">' + BG_ERR + '</div>' : '');
       h += '<div class="wa-fsr"><span>일코 모드</span><button type="button" data-ik="on" class="' + (IK === "on" ? "on" : "") + '">켬</button><button type="button" data-ik="off" class="' + (IK !== "on" ? "on" : "") + '">끔</button></div>';
       h += '<button type="button" data-k="random" class="wa-rnd ' + (p === "random" ? "on" : "") + '">🎲 들어올 때마다 랜덤' + (p === "random" ? " · 지금: " + THEMES[cur].n : "") + "</button>";
       panel.innerHTML = h;
     }
     panel.addEventListener("click", function (e) {
+      var bgb = e.target.closest("button[data-bg]");
+      if (bgb) {
+        var sc = bgb.getAttribute("data-bg");
+        if (sc === "clear") {
+          try { window.parent.postMessage({ __wa: "bg", scope: BG_FROM === "all" ? "all" : "room", data: null }, "*"); } catch (er) {}
+        } else pickBg(sc);
+        return;
+      }
       var ikb = e.target.closest("button[data-ik]");
       if (ikb) {
         IK = ikb.getAttribute("data-ik");
@@ -494,7 +567,7 @@
     '#wa-pick-panel .wa-fsr{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;padding:6px 6px 6px 10px;border-radius:999px;background:var(--wa-chip);font:600 13px Pretendard,sans-serif;color:var(--wa-tx);}' +
     '#wa-pick-panel .wa-fsr span{flex:1;}#wa-pick-panel .wa-fsr b{min-width:22px;text-align:center;font-weight:700;color:var(--wa-tx);}' +
     '#wa-pick-panel .wa-fsr button{flex-direction:row;min-width:32px;height:28px;padding:0 8px;border-radius:999px;background:var(--wa-btn)!important;color:var(--wa-tx);font:700 13px Pretendard,sans-serif;justify-content:center;}' +
-    '#wa-pick-panel .wa-fsr button[data-ik].on,#wa-pick-panel .wa-fsr button[data-pf].on,#wa-pick-panel .wa-fsr button[data-nm].on,#wa-pick-panel .wa-fsr button[data-nb].on{box-shadow:0 0 0 2px var(--wa-gr);}#wa-pick-panel .wa-fsr+.wa-fsr{margin-top:8px;}' +
+    '#wa-pick-panel .wa-fsr button[data-ik].on,#wa-pick-panel .wa-fsr button[data-pf].on,#wa-pick-panel .wa-fsr button[data-nm].on,#wa-pick-panel .wa-fsr button[data-nb].on{box-shadow:0 0 0 2px var(--wa-gr);}#wa-pick-panel .wa-fsr+.wa-fsr{margin-top:8px;}#wa-pick-panel .wa-bgerr{margin:6px 4px 0;font:500 11px Pretendard,sans-serif;color:#D93025;}' +
     /* 지문(기울임)과 대사 구분 강화: 지문은 회색·얇게·기울임 확실히, 대사는 진하게 */
     BUB + ' em,' + BUB + ' em *{font-style:italic!important;font-synthesis:style!important;font-weight:400!important;color:var(--wa-sub)!important;-webkit-text-fill-color:var(--wa-sub)!important;}' +
     '[data-sentry-component="NarratorBubble"] *{font-size:calc(var(--wa-fs,16px) - 1px)!important;}' +

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 왓츠앱 테마
 // @namespace    vivianchoiey-zeta-whatsapp
-// @version      1.7.3
+// @version      1.7.4
 // @description  제타 채팅방을 왓츠앱처럼 — 테마 10종(고르기·랜덤), 낙서 배경, 시간·읽음 표시, 엔터 전송
 // @match        https://zeta-ai.io/*
 // @match        https://frame.pingpong.ai/*
@@ -465,11 +465,11 @@
     TXTS +
     "),:is(" +
     TXTS +
-    ') *{word-break:keep-all!important;overflow-wrap:break-word!important;letter-spacing:-0.2px!important;}main,section,form,aside,nav{background:transparent!important;background-color:transparent!important;}div:not([class*="bg-"]){background-color:transparent!important;}[class*="bg-gray-main"],[data-sentry-component="ChatRoom"],[data-sentry-component="ChatRoomMain"],[data-sentry-component="ChatRoomViewContainer"],[data-sentry-component="ChatRoomReadyView"],[data-sentry-component="WebviewChatRoom"]{background:transparent!important;background-color:transparent!important;}[data-sentry-component="Header"],[data-sentry-component="ChatRoomHeader"],[data-sentry-source-file="ChatRoomHeader.tsx"],#zeta header,#zeta [class*="sticky"][class*="top-0"],#zeta [class*="fixed"][class*="top-0"]{background:' +
+    ') *{word-break:keep-all!important;overflow-wrap:break-word!important;letter-spacing:-0.2px!important;}main,section,form,aside,nav{background:transparent!important;background-color:transparent!important;}div:not([class*="bg-"]){background-color:transparent!important;}[class*="bg-gray-main"],[data-sentry-component="ChatRoom"],[data-sentry-component="ChatRoomMain"],[data-sentry-component="ChatRoomViewContainer"],[data-sentry-component="ChatRoomReadyView"],[data-sentry-component="WebviewChatRoom"]{background:transparent!important;background-color:transparent!important;}[data-sentry-component="Header"],[data-sentry-component="ChatRoomHeader"],[data-sentry-source-file="ChatRoomHeader.tsx"],body header,body [class*="sticky"][class*="top-0"],body [class*="fixed"][class*="top-0"]{background:' +
     HB +
     "!important;background-color:" +
     HB +
-    '!important;background-image:none!important;border:0!important;box-shadow:0 .5px 0 rgba(0,0,0,.08)!important;}[data-sentry-component="Header"] *,[data-sentry-component="ChatRoomHeader"] *,[data-sentry-source-file="ChatRoomHeader.tsx"] *,#zeta header *,#zeta [class*="sticky"][class*="top-0"] *,#zeta [class*="fixed"][class*="top-0"] *{color:' +
+    '!important;background-image:none!important;border:0!important;box-shadow:0 .5px 0 rgba(0,0,0,.08)!important;}[data-sentry-component="Header"] *,[data-sentry-component="ChatRoomHeader"] *,[data-sentry-source-file="ChatRoomHeader.tsx"] *,body header *,body [class*="sticky"][class*="top-0"] *,body [class*="fixed"][class*="top-0"] *{color:' +
     TX +
     "!important;-webkit-text-fill-color:" +
     TX +

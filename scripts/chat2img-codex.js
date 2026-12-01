@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.45.57
+// @version      1.45.58
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -793,6 +793,57 @@ function hyeokwooDirection(scene,kind,keepClothes){
   };
   let outfit=build();for(let i=0;i<8&&outfit===last;i++)outfit=build();try{localStorage.setItem(key,outfit);}catch(_){}
   out+='\n[이혁우 의상 — 대화에 이혁우가 현재 입는 옷이 직접 지정되어 있으면 그 옷을 우선하고 아래 코디는 무시] '+outfit+'. 힙합 래퍼다운 세련된 스트릿 차림. 핏은 여유 있게, 색은 블랙·그레이·화이트 위주. 큰 로고 도배, 번쩍이는 과한 금장 액세서리, 볼캡, 버킷햇, 수트에 넥타이는 금지.';
+  return out;
+}
+
+const MINJIN_NAME_RE=/이민진|민진/;
+const MINJIN_OUTFITS={
+  suit:[
+    '띠어리 차콜 수트, 흰 셔츠(첫 단추 풀고), 네이비 넥타이를 대충 느슨하게 풀어 맴, 블랙 더비 슈즈',
+    '솔리드옴므 네이비 수트, 연하늘 셔츠, 다크그레이 넥타이를 반쯤 풀어 내린 채, 블랙 더비 슈즈',
+    'COS 그레이 수트, 흰 셔츠 소매를 걷어 올림, 블랙 니트 타이를 느슨하게 맴, 블랙 로퍼',
+    '르메르 블랙 수트 재킷을 의자에 걸쳐 둠, 흰 셔츠에 블랙 넥타이를 풀어 헤친 채, 블랙 슬랙스, 블랙 더비 슈즈',
+    '띠어리 차콜 수트 바지, 흰 셔츠(소매 걷고 단추 두 개 풀림), 넥타이는 목에 걸쳐만 둠, 블랙 더비 슈즈'
+  ],
+  office:[
+    '아크테릭스 아톰 블랙 후디, 아워레가시 베이지 치노, 버켄스탁 보스턴 블랙',
+    '파타고니아 신칠라 그레이 플리스 집업, 유니클로 U 흰 크루넥 티셔츠, 르메르 차콜 트윌 팬츠, 뉴발란스 990 그레이',
+    'COS 차콜 크루넥 니트, 리바이스 501 진청, 아식스 젤-카야노 14 실버',
+    '아워레가시 그레이 오버셔츠, 유니클로 U 블랙 크루넥 티셔츠, 아워레가시 블랙 치노, 버켄스탁 보스턴 블랙',
+    '르메르 흰 셔츠(단추 두어 개 풀고 소매 걷음), 르메르 차콜 트윌 팬츠, 뉴발란스 990 그레이'
+  ],
+  top:['아크네 스튜디오 그레이 후드티','르메르 차콜 니트','아워레가시 그레이 스웨트셔츠','COS 블랙 크루넥 니트','유니클로 U 흰 크루넥 티셔츠','아크테릭스 아톰 블랙 후디'],
+  bottom:['블랙 와이드 슬랙스','아워레가시 베이지 치노','리바이스 501 진청','르메르 차콜 트윌 팬츠'],
+  outer:['아워레가시 그레이 오버셔츠','파타고니아 신칠라 그레이 플리스 집업','르메르 차콜 오버셔츠','없음','없음'],
+  winterOuter:['아크테릭스 세륨 블랙 다운 재킷','노스페이스 눕시 블랙 숏 패딩','르메르 차콜 울 코트'],
+  shoes:['뉴발란스 990 그레이','아식스 젤-카야노 14 실버','버켄스탁 보스턴 블랙'],
+  home:['무지 그레이 스웨트 셔츠, 무지 그레이 스웨트 팬츠','목 늘어난 회색 반팔 티셔츠, 블랙 트레이닝 바지','유니클로 에어리즘 블랙 티셔츠, 그레이 스웨트 팬츠'],
+  sleep:['무지 네이비 오가닉 코튼 파자마','목 늘어난 흰 반팔 티셔츠, 그레이 스웨트 팬츠'],
+};
+function minjinGroup(scene,kind){
+  const sc=stripRuleLines(scene||'');const tail=sc.slice(-1800);
+  if(kind==='sleep')return 'sleep';
+  if(/회사|사무실|출근|퇴근길|회의|탕비실|흡연장|흡연실|야근|팀장|부장|모니터|키보드|점심시간|회식|워크숍|외근|미팅/.test(tail))return 'work';
+  const out=/밖에서|골목|길에서|집 앞|현관 앞|카페|식당|술집|데이트|외출|차 안|편의점|주말/.test(tail);
+  if(!out&&/집에서|집 안|집안|방 안|방에서|침대|이불|소파|거실|부엌|씻고 나|샤워/.test(tail))return 'home';
+  return 'daily';
+}
+function minjinDirection(scene,kind,keepClothes){
+  let out='\n\n[이민진 전용 인물 설정 — 이민진이 실제 등장하는 경우에만 적용] 이민진은 남자다. 얼굴·머리 모양·머리색은 캐릭터 참고 사진대로. 장면에 없는 인물을 추가하지 않는다. 최카야의 외형·의상·헤어는 기존 규칙과 현재 장면을 따른다.';
+  if(keepClothes||/맨몸|상의\s*탈의|알몸|탈의 중|목욕 중|샤워 중|속옷만/.test(stripRuleLines(scene)))return out;
+  const g=minjinGroup(scene,kind),hot=/한여름|무더위|폭염|더운 날|더운 여름/.test(scene),cold=/겨울|눈 오|눈이 내리|추운 날|영하/.test(scene);
+  const M=MINJIN_OUTFITS;const key='chat2img_codex_last_minjin_'+g;let last='';try{last=localStorage.getItem(key)||'';}catch(_){}
+  const build=()=>{
+    if(g==='work'){const suits=cold?M.suit.filter(x=>!/의자/.test(x)):M.suit;let o=Math.random()<0.6?rnd(suits):rnd(M.office);if(cold)o=rnd(M.winterOuter)+', '+o;return o;}
+    if(g==='home')return rnd(M.home)+', 실내에서는 맨발';
+    if(g==='sleep')return rnd(M.sleep)+', 맨발';
+    const tops=hot?M.top.filter(x=>/티셔츠/.test(x)):M.top;
+    const parts=[rnd(tops),rnd(M.bottom)];
+    const o=cold?rnd(M.winterOuter):hot?'없음':rnd(M.outer);if(o!=='없음')parts.unshift(o);
+    parts.push(rnd(M.shoes));return parts.join(', ');
+  };
+  let outfit=build();for(let i=0;i<8&&outfit===last;i++)outfit=build();try{localStorage.setItem(key,outfit);}catch(_){}
+  out+='\n[이민진 의상 — 대화에 이민진이 현재 입는 옷이 직접 지정되어 있으면 그 옷을 우선하고 아래 코디는 무시] '+outfit+'. 꾸미지 않은 무채색 위주의 차림, 옷은 단정하지만 어딘가 피곤하고 흐트러진 느낌. 볼캡, 버킷햇, 데님 재킷, 카라 티셔츠, 봄버 재킷, 큰 로고 금지.';
   return out;
 }
 
@@ -2749,6 +2800,13 @@ window.fetch=function(input,init){
         if(yungyeolRoom&&!(body.mode==='solo'&&body.soloTarget==='persona')){
           body.prompt+=yungyeolDirection(sceneText,sceneKind,off||skip||daisukeRoom||(/환자복|병원복|병실|병원 침대|입원|응급실|중환자실/.test(skipScene)&&!kayaPatient));
           init={...init,body:JSON.stringify(body)};
+        }
+        // 이민진
+        const minjinRoom=body.characterName?MINJIN_NAME_RE.test(body.characterName):MINJIN_NAME_RE.test(characterText);
+        if(minjinRoom&&!(body.mode==='solo'&&body.soloTarget==='persona')){
+          body.prompt+=minjinDirection(sceneText,sceneKind,off||skip||daisukeRoom||(/환자복|병원복|병실|병원 침대|입원|응급실|중환자실/.test(skipScene)&&!kayaPatient));
+          init={...init,body:JSON.stringify(body)};
+          console.log('[Chat2Img-Codex] 이민진 의상 추가');
         }
         // 이혁우
         const hyeokwooRoom=body.characterName?HYEOKWOO_NAME_RE.test(body.characterName):HYEOKWOO_NAME_RE.test(characterText);

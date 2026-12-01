@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 왓츠앱 테마
 // @namespace    vivianchoiey-zeta-whatsapp
-// @version      1.5.0
+// @version      1.5.1
 // @description  제타 채팅방을 왓츠앱처럼 — 테마 10종(고르기·랜덤), 낙서 배경, 시간·읽음 표시, 엔터 전송
 // @match        https://zeta-ai.io/*
 // @match        https://frame.pingpong.ai/*
@@ -49,8 +49,9 @@
           if (e.data.fs) localStorage.setItem("wa-fs", String(e.data.fs));
           if (e.data.nb) localStorage.setItem("wa-nb", e.data.nb);
           if (e.data.nm) localStorage.setItem("wa-nm", e.data.nm);
+          if (e.data.pf) localStorage.setItem("wa-pf", e.data.pf);
         }
-        e.source.postMessage({ __wa: "state", pick: localStorage.getItem("wa-theme-pick") || "classic", last: localStorage.getItem("wa-theme-last"), fs: +localStorage.getItem("wa-fs") || 0, nb: localStorage.getItem("wa-nb") || "yellow", nm: localStorage.getItem("wa-nm") || "on" }, "https://frame.pingpong.ai");
+        e.source.postMessage({ __wa: "state", pick: localStorage.getItem("wa-theme-pick") || "classic", last: localStorage.getItem("wa-theme-last"), fs: +localStorage.getItem("wa-fs") || 0, nb: localStorage.getItem("wa-nb") || "yellow", nm: localStorage.getItem("wa-nm") || "on", pf: localStorage.getItem("wa-pf") || "off" }, "https://frame.pingpong.ai");
       } catch (err) {}
     });
     // 채팅방 밖(플롯 만들기·대화 프로필 편집 등)에도 같은 테마 색을 입힘. 랜덤이면 마지막으로 뽑힌 테마를 씀
@@ -209,6 +210,7 @@
     if (e.data.fs && +e.data.fs !== FS) { FS = +e.data.fs; applyFs(); }
     if (e.data.nb && e.data.nb !== NB) { NB = e.data.nb; applyNb(); }
     if (e.data.nm && e.data.nm !== NM) { NM = e.data.nm; applyNb(); }
+    if (e.data.pf && e.data.pf !== PF) { PF = e.data.pf; applyNb(); }
     if (GOT) return;
     GOT = true;
     var p = e.data.pick || "classic";
@@ -235,8 +237,8 @@
   }
   applyFs();
   /* 내레이션 칸: 노랑(기본) / 투명 */
-  var NB = "yellow", NM = "on";
-  try { NB = sessionStorage.getItem("wa-nb") || "yellow"; NM = sessionStorage.getItem("wa-nm") || "on"; } catch (e) {}
+  var NB = "yellow", NM = "on", PF = "off";
+  try { NB = sessionStorage.getItem("wa-nb") || "yellow"; NM = sessionStorage.getItem("wa-nm") || "on"; PF = sessionStorage.getItem("wa-pf") || "off"; } catch (e) {}
   var nbv = document.createElement("style");
   nbv.id = "wa-nb";
   function applyNb() {
@@ -244,8 +246,11 @@
       ? 'html body [data-sentry-component="NarratorBubble"]>div,html body [data-sentry-component="InfoBoxContentView"]{background:transparent!important;background-color:transparent!important;box-shadow:none!important;}html body [data-sentry-component="NarratorBubble"] *,html body [data-sentry-component="InfoBoxContentView"] *{color:var(--wa-em)!important;-webkit-text-fill-color:var(--wa-em)!important;}'
       : "";
     if (NM === "off") nbv.textContent += '[data-wa-name]::before{content:none!important;display:none!important;}';
+    nbv.textContent += PF === "on"
+      ? '[data-wa-av="me"]{display:none!important;}[data-wa-av="1"]{display:block!important;flex:0 0 32px!important;width:32px!important;height:32px!important;margin:2px 0 0 8px!important;align-self:flex-start!important;}[data-wa-av="1"] img{width:32px!important;height:32px!important;border-radius:50%!important;object-fit:cover!important;display:block!important;}[data-wa-row]:has(>[data-wa-av="1"]){display:flex!important;flex-direction:row!important;align-items:flex-start!important;}[data-wa-row]:has(>[data-wa-av="1"]) ' + CBS + '{margin-left:6px!important;}'
+      : '[data-wa-av]{display:none!important;}';
     if (!nbv.isConnected) document.head.appendChild(nbv);
-    try { sessionStorage.setItem("wa-nb", NB); sessionStorage.setItem("wa-nm", NM); } catch (e) {}
+    try { sessionStorage.setItem("wa-nb", NB); sessionStorage.setItem("wa-nm", NM); sessionStorage.setItem("wa-pf", PF); } catch (e) {}
   }
   applyNb();
   var tv = document.createElement("style");
@@ -283,10 +288,19 @@
       h += '</div><div class="wa-fsr"><span>글자 크기</span><button type="button" data-fs="-1" aria-label="글자 작게">A−</button><b>' + FS + '</b><button type="button" data-fs="1" aria-label="글자 크게">A+</button></div>';
       h += '<div class="wa-fsr"><span>내레이션 칸</span><button type="button" data-nb="yellow" class="' + (NB !== "clear" ? "on" : "") + '">노랑</button><button type="button" data-nb="clear" class="' + (NB === "clear" ? "on" : "") + '">투명</button></div>';
       h += '<div class="wa-fsr"><span>이름 표시</span><button type="button" data-nm="on" class="' + (NM !== "off" ? "on" : "") + '">켬</button><button type="button" data-nm="off" class="' + (NM === "off" ? "on" : "") + '">끔</button></div>';
+      h += '<div class="wa-fsr"><span>프사 표시</span><button type="button" data-pf="on" class="' + (PF === "on" ? "on" : "") + '">켬</button><button type="button" data-pf="off" class="' + (PF !== "on" ? "on" : "") + '">끔</button></div>';
       h += '<button type="button" data-k="random" class="wa-rnd ' + (p === "random" ? "on" : "") + '">🎲 들어올 때마다 랜덤' + (p === "random" ? " · 지금: " + THEMES[cur].n : "") + "</button>";
       panel.innerHTML = h;
     }
     panel.addEventListener("click", function (e) {
+      var pfb = e.target.closest("button[data-pf]");
+      if (pfb) {
+        PF = pfb.getAttribute("data-pf");
+        applyNb();
+        tell({ __wa: "set", pf: PF });
+        draw();
+        return;
+      }
       var nmb = e.target.closest("button[data-nm]");
       if (nmb) {
         NM = nmb.getAttribute("data-nm");
@@ -467,7 +481,7 @@
     '#wa-pick-panel .wa-fsr{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;padding:6px 6px 6px 10px;border-radius:999px;background:var(--wa-chip);font:600 13px Pretendard,sans-serif;color:var(--wa-tx);}' +
     '#wa-pick-panel .wa-fsr span{flex:1;}#wa-pick-panel .wa-fsr b{min-width:22px;text-align:center;font-weight:700;color:var(--wa-tx);}' +
     '#wa-pick-panel .wa-fsr button{flex-direction:row;min-width:32px;height:28px;padding:0 8px;border-radius:999px;background:var(--wa-btn)!important;color:var(--wa-tx);font:700 13px Pretendard,sans-serif;justify-content:center;}' +
-    '#wa-pick-panel .wa-fsr button[data-nm].on,#wa-pick-panel .wa-fsr button[data-nb].on{box-shadow:0 0 0 2px var(--wa-gr);}#wa-pick-panel .wa-fsr+.wa-fsr{margin-top:8px;}' +
+    '#wa-pick-panel .wa-fsr button[data-pf].on,#wa-pick-panel .wa-fsr button[data-nm].on,#wa-pick-panel .wa-fsr button[data-nb].on{box-shadow:0 0 0 2px var(--wa-gr);}#wa-pick-panel .wa-fsr+.wa-fsr{margin-top:8px;}' +
     /* 지문(기울임)과 대사 구분 강화: 지문은 회색·얇게·기울임 확실히, 대사는 진하게 */
     BUB + ' em,' + BUB + ' em *{font-style:italic!important;font-synthesis:style!important;font-weight:400!important;color:var(--wa-sub)!important;-webkit-text-fill-color:var(--wa-sub)!important;}' +
     '[data-sentry-component="NarratorBubble"] *{font-size:calc(var(--wa-fs,16px) - 1px)!important;}' +
@@ -640,7 +654,7 @@
         if (!par.hasAttribute("data-wa-row"))
           par.setAttribute("data-wa-row", "1");
         par.querySelectorAll("img").forEach(function (im) {
-          if (b.contains(im) || im.closest("[data-wa-hide]")) return;
+          if (b.contains(im) || im.closest("[data-wa-hide]") || im.closest("[data-wa-av]")) return;
           var r = im.getBoundingClientRect();
           if (r.width && r.width <= 80 && Math.abs(r.width - r.height) < 6) {
             var w = im;
@@ -650,7 +664,8 @@
               w.parentElement.children.length === 1
             )
               w = w.parentElement;
-            hide(w);
+            // 프사: 숨기지 않고 표시만 해 둠 → 🌿 '프사 표시'로 켜고 끔 (내 프사는 왓츠앱처럼 항상 숨김)
+            w.setAttribute("data-wa-av", b.matches(CBS) ? "1" : "me");
           }
         });
         if (!b.hasAttribute("data-wa-meta") && k < 2) {

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 왓츠앱 테마
 // @namespace    vivianchoiey-zeta-whatsapp
-// @version      1.7.8
+// @version      1.7.9
 // @description  제타 채팅방을 왓츠앱처럼 — 테마 10종(고르기·랜덤), 낙서 배경, 시간·읽음 표시, 엔터 전송
 // @match        https://zeta-ai.io/*
 // @match        https://frame.pingpong.ai/*
@@ -346,6 +346,37 @@
     b.type = "button";
     b.title = "왓츠앱 테마 고르기";
     b.textContent = "🌿";
+    /* 드래그로 위치 옮기기 (놓은 위치는 기억) */
+    try {
+      var sp = JSON.parse(localStorage.getItem("wa-pick-pos") || "null");
+      if (sp && typeof sp.x === "number" && typeof sp.y === "number") {
+        b.style.left = sp.x + "px"; b.style.top = sp.y + "px"; b.style.right = "auto"; b.style.bottom = "auto";
+      }
+    } catch (e) {}
+    var dragMoved = false, dragOff = null;
+    b.addEventListener("pointerdown", function (e) {
+      var r = b.getBoundingClientRect();
+      dragOff = { dx: e.clientX - r.left, dy: e.clientY - r.top, sx: e.clientX, sy: e.clientY };
+      dragMoved = false;
+      b.setPointerCapture && b.setPointerCapture(e.pointerId);
+    });
+    b.addEventListener("pointermove", function (e) {
+      if (!dragOff) return;
+      if (!dragMoved && Math.abs(e.clientX - dragOff.sx) + Math.abs(e.clientY - dragOff.sy) < 5) return;
+      dragMoved = true;
+      var x = Math.max(0, Math.min(window.innerWidth - 32, e.clientX - dragOff.dx));
+      var y = Math.max(0, Math.min(window.innerHeight - 32, e.clientY - dragOff.dy));
+      b.style.left = x + "px"; b.style.top = y + "px"; b.style.right = "auto"; b.style.bottom = "auto";
+    });
+    b.addEventListener("pointerup", function () {
+      if (dragMoved) {
+        try { localStorage.setItem("wa-pick-pos", JSON.stringify({ x: parseInt(b.style.left, 10), y: parseInt(b.style.top, 10) })); } catch (e) {}
+      }
+      dragOff = null;
+    });
+    b.addEventListener("click", function (e) {
+      if (dragMoved) { e.stopImmediatePropagation(); e.preventDefault(); dragMoved = false; }
+    }, true);
     var panel = document.createElement("div");
     panel.id = "wa-pick-panel";
     window.__waDraw = function () { if (panel.classList.contains("open")) draw(); };

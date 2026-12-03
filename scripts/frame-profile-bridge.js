@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         코냅샷 프로필 다리 (채팅 프레임 → 바깥)
 // @namespace    vivianchoiey-frame-profile-bridge
-// @version      1.1.2
+// @version      1.1.3
 // @description  채팅이 frame.pingpong.ai 프레임 안에 있어서 코냅샷이 실제 말풍선 프사를 못 봄 → 프레임 안에서 지금 방에 보이는 캐릭터·유저 프사를 찾아 바깥 화면(코냅샷)에 알려줌
 // @match        https://frame.pingpong.ai/*
 // @run-at       document-idle
@@ -20,14 +20,14 @@
     const imgs=[...document.querySelectorAll('img')];
     const userC={},charC={};
     for(const img of imgs){
-      const u=srcOf(img);if(!u||!/image\.zeta-ai\.io/.test(u))continue;
+      const u=srcOf(img);if(!u||!/image\.zeta-ai\.io/.test(u)||/default-profile/.test(u))continue;
       const sd=side(img);
       if(USER_RE.test(u)||sd==='R'){if(USER_RE.test(u))userC[u]=(userC[u]||0)+1+(sd==='R'?5:0);}
       else if(CHAR_RE.test(u)){charC[u]=(charC[u]||0)+1+(sd==='L'?5:0);}
     }
     const best=o=>Object.keys(o).sort((a,b)=>o[b]-o[a])[0]||'';
     // 유저 프사: 가장 최근(아래쪽) 오른쪽 말풍선 프사를 우선
-    let persona='';for(let i=imgs.length-1;i>=0;i--){const u=srcOf(imgs[i]);if(u&&USER_RE.test(u)&&side(imgs[i])==='R'){persona=u;break;}}
+    let persona='';for(let i=imgs.length-1;i>=0;i--){const u=srcOf(imgs[i]);if(u&&!/default-profile/.test(u)&&USER_RE.test(u)&&side(imgs[i])==='R'){persona=u;break;}}
     persona=persona||best(userC);
     const char=best(charC);
     const msg=JSON.stringify({char,persona});

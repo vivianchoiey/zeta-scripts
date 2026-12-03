@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.45.79
+// @version      1.45.80
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -3497,8 +3497,8 @@ const coreBoot=(async()=>{
     window.addEventListener('message',e=>{try{if(e.origin!=='https://frame.pingpong.ai')return;const d=e.data;if(!d||d.type!=='c2i-frame-profiles')return;
       const room=roomIdNow();const changed=FRAME_PROF.room!==room;
       FRAME_PROF.room=room;FRAME_PROF.t=Date.now();
-      if(d.char)FRAME_PROF.char=cleanHighResolutionImageUrl(d.char);else if(changed)FRAME_PROF.char='';
-      if(d.persona)FRAME_PROF.persona=cleanHighResolutionImageUrl(d.persona);else if(changed)FRAME_PROF.persona='';
+      if(d.char&&!/default-profile/.test(d.char))FRAME_PROF.char=cleanHighResolutionImageUrl(d.char);else if(changed)FRAME_PROF.char='';
+      if(d.persona&&!/default-profile/.test(d.persona))FRAME_PROF.persona=cleanHighResolutionImageUrl(d.persona);else if(changed||(d.persona&&/default-profile/.test(d.persona)))FRAME_PROF.persona='';
     }catch(_){}});
     function detectProfileImageUrls(){
       const rp=ROOM_PROF.room&&ROOM_PROF.room===roomIdNow()?ROOM_PROF:{};

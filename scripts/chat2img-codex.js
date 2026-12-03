@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.45.96
+// @version      1.45.97
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -2768,13 +2768,15 @@ window.fetch=function(input,init){
         const SEASON=detectSeason(p,stripRuleLines(sceneText));
         if(SEASON.tag)sceneText+=SEASON.tag;
         const characterText=sceneIdx>=0?p.slice(0,sceneIdx):p;
+        // 담윤 방: 고정 프롬프트·방 캐릭터 이름·대화 말머리(@서담윤) 중 어디서든 담윤이 보이면 이 방으로
+        const damyoonRoom=/담윤/.test(characterText)||/담윤/.test(body.characterName||'')||/(?:^|\n)\s*@?서담윤\s*[:：]/m.test(sceneText)||/서담윤/.test(stripRuleLines(sceneText));
         const off=p.includes(OFF_WORD)||p.includes('#옷지정');
         // 환자복·병원복은 '그 옷을 입은 사람'만 건너뜀. 남주가 환자인 병문안 장면에서 카야 옷까지 끄지 않는다.
         const skipScene=stripRuleLines(sceneText);
         const kayaPatient=/(?:카야|최카야|여주|유저)[^.\n]{0,25}(?:환자복|병원복|입원)|(?:환자복|병원복)[^.\n]{0,15}(?:입은|차림의?) (?:카야|최카야)/.test(skipScene);
         // 콜라주·갤러리(여러 장)는 칸마다 상황이 달라서 옷을 한 벌로 박지 않고, 칸별로 대화 내용대로 입힌다.
         const collage=/콜라[주쥬]|갤러리|분할\s*컷|\d+\s*칸/.test(skipScene);
-        const skip=collage||SKIP_WORDS.some(w=>/환자복|병원복/.test(w)?kayaPatient:skipScene.includes(w))||(SKIP_GENRES.some(w=>p.includes(w))&&!/담윤/.test(sceneIdx>=0?p.slice(0,sceneIdx):p));
+        const skip=collage||SKIP_WORDS.some(w=>/환자복|병원복/.test(w)?kayaPatient:skipScene.includes(w))||(SKIP_GENRES.some(w=>p.includes(w))&&!/담윤/.test(p));
         if(collage&&!p.includes('[콜라주 의상]')){body.prompt+='\n\n[콜라주 의상]\n여러 장 콜라주다. 옷은 한 벌로 통일하지 말고 칸마다 그 사진의 날짜·장소·상황에 맞춰 정한다. 같은 날 같은 장소 칸은 같은 옷, 날짜나 상황이 다른 칸은 서로 다른 옷을 입힌다.';init={...init,body:JSON.stringify(body)};console.log('[Chat2Img-Codex] 콜라주 감지: 옷 랜덤 대신 칸별 의상');}
         // 다이스케 방에서는 일반 현대 의상 풀 대신 1980년 전용 분기를 사용.
         const profileText=sceneIdx>=0?p.slice(0,sceneIdx):p;
@@ -2821,7 +2823,7 @@ window.fetch=function(input,init){
             add+='\n\n선우현 의상 (대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): '+wj+(kind==='sleep'?W_SLEEP_RULE:W_SWIM_RULE);
             console.log('[Chat2Img-Codex] 선우현 '+kind+':',wj);
           }
-          if(/담윤/.test(head)){
+          if(damyoonRoom){
             const dj=makeYuniSpecial(kind).replace(/\(토끼 귀가 밖으로 나오게\)/g,'');
             add+='\n\n서담윤 의상 (대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): '+dj+(kind==='sleep'?D_SLEEP_RULE:D_SWIM_RULE);
             console.log('[Chat2Img-Codex] 서담윤 '+kind+':',dj);
@@ -2839,7 +2841,7 @@ window.fetch=function(input,init){
             const mo=pickMoaOutfit();
             add='\n\n최모아 의상 (대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): '+mo+MOA_RULE;
             console.log('[Chat2Img-Codex] 모아 의상:',mo);
-          }else if(/담윤/.test(p.slice(0,sceneIdx>=0?sceneIdx:p.length))&&(KAYA_TIGER_RE.test(stripRuleLines(sceneText))||DAMYOON_MISSION_RE.test(stripRuleLines(sceneText)))){
+          }else if(damyoonRoom&&(KAYA_TIGER_RE.test(stripRuleLines(sceneText))||DAMYOON_MISSION_RE.test(stripRuleLines(sceneText)))){
             // 담윤 방: 임무·센터 장면만 임무복, 그 외엔 다른 방과 같은 카야 사복
             if(KAYA_TIGER_RE.test(stripRuleLines(sceneText))){
               add=KAYA_TIGER_DESC;
@@ -2889,7 +2891,7 @@ window.fetch=function(input,init){
             const fh=pickFHair(sceneText,formal,anchor);
             if(sharedKayaBag)add+=' 가방은 최종 공통 가방 규칙을 따른다.';
             add+='\n유저(여주) 헤어: '+fh+F_HAIR_RULE;
-            if(/담윤/.test(p.slice(0,sceneIdx>=0?sceneIdx:p.length)))add+='\n최카야는 백호 수인이다: 머리 위 백호 귀(흰 털에 검은 줄무늬), 허리 뒤 꼬리뼈에서 한 줄기만 나오는 길고 굵은 백호 꼬리(흰 바탕에 검은 줄무늬, 끝은 검은색)가 옷 밖으로 나온다. 꼬리를 어깨나 등 뒤로 솟게 그리거나 두 개로 그리지 않는다.';
+            if(damyoonRoom)add+='\n최카야는 백호 수인이다: 머리 위 백호 귀(흰 털에 검은 줄무늬), 허리 뒤 꼬리뼈에서 한 줄기만 나오는 길고 굵은 백호 꼬리(흰 바탕에 검은 줄무늬, 끝은 검은색)가 옷 밖으로 나온다. 꼬리를 어깨나 등 뒤로 솟게 그리거나 두 개로 그리지 않는다.';
             if(kayaHomeKind==='home')add+='\n최카야는 지금 집 안에 있다. 위 옷 그대로 입히되 코트·재킷 같은 겉옷과 가방은 빼고, 신발 대신 맨발이나 양말로 그린다.';
             console.log('[Chat2Img-Codex] 여주 의상:',outfit,'/ 헤어:',fh);
           }
@@ -2949,11 +2951,11 @@ window.fetch=function(input,init){
             console.log('[Chat2Img-Codex] 선우현 의상:',wh);
           }
           // 서담윤: 임무·센터면 흰 전투복, 평소엔 오버핏 사복, 집에서는 편한 차림
-          if(/담윤/.test(characterText)&&!/맨몸|상의\s*탈의|알몸|탈의 중|목욕|샤워|속옷만|잠옷|파자마|수영복|본체화|본체로/.test(sceneText)){
+          if(damyoonRoom&&!/맨몸|상의\s*탈의|알몸|탈의 중|목욕|샤워|속옷만|잠옷|파자마|수영복|본체화|본체로/.test(sceneText)){
             const dy=pickDamyoonOutfit(sceneIdx>=0?sceneText:'');
             add+='\n\n서담윤 의상 (대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): '+dy+DAMYOON_RULE;
             console.log('[Chat2Img-Codex] 서담윤 의상:',dy);
-          }else if(/담윤/.test(characterText)&&DAMBI_FORM_RE.test(stripRuleLines(sceneText))){
+          }else if(damyoonRoom&&DAMBI_FORM_RE.test(stripRuleLines(sceneText))){
             add+=DAMBI_FORM_DESC;
             console.log('[Chat2Img-Codex] 서담윤 담비 모습');
           }

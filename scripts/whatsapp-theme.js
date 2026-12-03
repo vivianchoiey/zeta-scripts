@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 왓츠앱 테마
 // @namespace    vivianchoiey-zeta-whatsapp
-// @version      1.9.3
+// @version      1.9.4
 // @description  제타 채팅방을 왓츠앱처럼 — 테마 10종(고르기·랜덤), 낙서 배경, 시간·읽음 표시, 엔터 전송
 // @match        https://zeta-ai.io/*
 // @match        https://frame.pingpong.ai/*
@@ -342,6 +342,7 @@
   try { NB = sessionStorage.getItem("wa-nb") || "yellow"; NM = sessionStorage.getItem("wa-nm") || "on"; PF = sessionStorage.getItem("wa-pf") || "off"; IK = sessionStorage.getItem("wa-ik") || "off"; } catch (e) {}
   var nbv = document.createElement("style");
   nbv.id = "wa-nb";
+  var IK_AV = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><circle cx="20" cy="20" r="20" fill="#DFE5E7"/><circle cx="20" cy="15.5" r="7" fill="#fff"/><path d="M6.5 34.5c2.5-6 7.5-9 13.5-9s11 3 13.5 9A19.9 19.9 0 0 1 20 40a19.9 19.9 0 0 1-13.5-5.5z" fill="#fff"/></svg>');
   function applyNb() {
     nbv.textContent = NB === "clear"
       ? 'html body [data-sentry-component="NarratorBubble"]>div,html body [data-sentry-component="InfoBoxContentView"]{background:transparent!important;background-color:transparent!important;box-shadow:none!important;}html body [data-sentry-component="NarratorBubble"] *,html body [data-sentry-component="InfoBoxContentView"] *{color:var(--wa-em)!important;-webkit-text-fill-color:var(--wa-em)!important;}'
@@ -352,12 +353,20 @@
       : '[data-wa-av]{display:none!important;}';
     // 일코 모드: 제타 티 나는 것(zeta 표시·스냅샷·무료 추천답변 버튼·헤더 프사) 숨김
     /* 일코 모드: 상단바 플롯 제목 대신 캐릭터 이름 */
-    if (IK === "on") nbv.textContent += '[data-wa-avatar-name][data-wa-ik-name]{font-size:0!important;letter-spacing:0!important;}[data-wa-avatar-name][data-wa-ik-name]::after{content:attr(data-wa-ik-name);font-size:16px;font-weight:700;letter-spacing:-0.3px;color:var(--wa-tx);-webkit-text-fill-color:var(--wa-tx);}';
-    if (IK === "on") nbv.textContent += '[data-testid="chat-header-model"],[data-wa-snap],button[aria-label="Suggested replies"],[data-wa-avatar-img],' + HDRS.split(",").map(function (h) { return h + " img"; }).join(",") + '{display:none!important;}';
+    if (IK === "on") nbv.textContent += '[data-wa-avatar-name][data-wa-ik-name]{font-size:0!important;letter-spacing:0!important;line-height:1.2!important;}[data-wa-avatar-name][data-wa-ik-name]::before{content:attr(data-wa-ik-name);display:block;font-size:16px;font-weight:700;letter-spacing:-0.3px;color:var(--wa-tx);-webkit-text-fill-color:var(--wa-tx);}[data-wa-avatar-name][data-wa-ik-name]::after{content:"온라인";display:block;margin-top:1px;font-size:12px;font-weight:400;color:var(--wa-sub);-webkit-text-fill-color:var(--wa-sub);}' +
+      '[data-wa-avatar-img]{content:url("' + IK_AV + '")!important;display:block!important;}' +
+      '[data-wa-name]::before{content:none!important;display:none!important;}[data-wa-av]{display:none!important;}' +
+      '#wa-pick{opacity:.22!important;transform:scale(.6)!important;box-shadow:none!important;animation:none!important;}' +
+      '#wa-ikcall{position:absolute;display:flex;align-items:center;gap:18px;color:var(--wa-tx);pointer-events:none;z-index:2;}';
+    if (IK === "on") nbv.textContent += '[data-testid="chat-header-model"],[data-wa-snap],button[aria-label="Suggested replies"],' + HDRS.split(",").map(function (h) { return h + " img:not([data-wa-avatar-img])"; }).join(",") + '{display:none!important;}';
     if (!nbv.isConnected) document.head.appendChild(nbv);
     try { sessionStorage.setItem("wa-ik", IK); sessionStorage.setItem("wa-nb", NB); sessionStorage.setItem("wa-nm", NM); sessionStorage.setItem("wa-pf", PF); } catch (e) {}
   }
   applyNb();
+  var mnv = document.createElement("style");
+  mnv.id = "wa-menu-dots";
+  mnv.textContent = '[data-wa-menu]>*{display:none!important;}[data-wa-menu]::after{content:"";display:block;width:4px;height:4px;margin:auto;border-radius:50%;background:currentColor;box-shadow:0 -7px 0 currentColor,0 7px 0 currentColor;color:var(--wa-tx);}[data-wa-menu]{display:flex!important;align-items:center;justify-content:center;}';
+  (document.head || document.documentElement).appendChild(mnv);
   /* 배경 사진 */
   var BG_IMG = "", BG_FROM = "", BG_ERR = "", BG_P = { x: 50, y: 50, s: 100, d: 28, w: 0, h: 0 };
   var bgv = document.createElement("style");
@@ -1113,6 +1122,32 @@
         b.setAttribute("data-wa-ib", "1");
       else b.removeAttribute("data-wa-ib");
     });
+    /* 오른쪽 끝 메뉴(줄 세 개) 버튼 → 왓츠앱처럼 점 세 개로 */
+    var mb = null, ml = -1;
+    h.querySelectorAll("button,a").forEach(function (b) {
+      if (b.closest('[data-testid="chat-header-model"]') || b.hasAttribute("data-wa-back") || !b.querySelector("svg") || (b.textContent || "").trim()) return;
+      var r = b.getBoundingClientRect();
+      if (!r.width || r.width > 64) return;
+      var aria = ((b.getAttribute("aria-label") || "") + " " + (b.getAttribute("title") || "")).toLowerCase();
+      var sc = r.left + (/menu|메뉴/.test(aria) ? 10000 : 0);
+      if (sc > ml) { ml = sc; mb = b; }
+    });
+    h.querySelectorAll("[data-wa-menu]").forEach(function (x) { if (x !== mb) x.removeAttribute("data-wa-menu"); });
+    if (mb && mb.getBoundingClientRect().left > hr.left + hr.width * 0.6) mb.setAttribute("data-wa-menu", "1");
+    /* 일코 모드: 영상통화·전화 아이콘(장식) */
+    var ck = h.querySelector("#wa-ikcall");
+    if (IK === "on" && mb && mb.hasAttribute("data-wa-menu")) {
+      if (!ck) {
+        ck = document.createElement("span");
+        ck.id = "wa-ikcall";
+        ck.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="12" height="12" rx="2.5"/><path d="M15 10.5l5-3v9l-5-3z"/></svg><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>';
+        if (getComputedStyle(h).position === "static") h.style.position = "relative";
+        h.appendChild(ck);
+      }
+      var mr2 = mb.getBoundingClientRect();
+      ck.style.right = Math.round(hr.right - mr2.left + 8) + "px";
+      ck.style.top = Math.round(mr2.top - hr.top + (mr2.height - 24) / 2) + "px";
+    } else if (ck) ck.remove();
     h.querySelectorAll("img").forEach(function (im) {
       if (
         im.closest('[data-testid="chat-header-model"]') ||

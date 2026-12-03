@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 왓츠앱 테마
 // @namespace    vivianchoiey-zeta-whatsapp
-// @version      1.8.1
+// @version      1.8.2
 // @description  제타 채팅방을 왓츠앱처럼 — 테마 10종(고르기·랜덤), 낙서 배경, 시간·읽음 표시, 엔터 전송
 // @match        https://zeta-ai.io/*
 // @match        https://frame.pingpong.ai/*
@@ -245,7 +245,7 @@
     if (e.data.ik && e.data.ik !== IK) { IK = e.data.ik; applyNb(); }
     if (e.data.ft && e.data.ft !== FT && FONTS[e.data.ft]) { FT = e.data.ft; applyFt(); }
     if (e.data.pp && e.data.pp !== PP) { PP = e.data.pp; if (window.__waPlace) window.__waPlace(); }
-    if (e.data.pn && e.data.pn !== PN) { PN = e.data.pn; }
+    if (e.data.pn && e.data.pn !== PNL) { PNL = e.data.pn; }
     if (e.data.ph && e.data.ph !== PH) { PH = e.data.ph; if (window.__waPlace) window.__waPlace(); }
     if ("bg" in e.data) { BG_IMG = e.data.bg || ""; BG_FROM = e.data.bgFrom || ""; applyBg(); BG_ERR = e.data.bgOk === false ? "저장 공간이 꽉 찼어요. 다른 방 사진을 지우고 다시 넣어 주세요." : ""; if (window.__waDraw) window.__waDraw(); }
     if (GOT) return;
@@ -286,8 +286,8 @@
     ss: ["써라운드", "https://cdn.jsdelivr.net/gh/fonts-archive/Cafe24Ssurround/Cafe24Ssurround.css", "Cafe24 Ssurround", 15],
     jua: ["주아체", "https://cdn.jsdelivr.net/npm/@fontsource/jua/index.css", "Jua", 17]
   };
-  var FT = "pretendard", PP = "", PN = "", PH = "off";
-  try { PP = sessionStorage.getItem("wa-pick-pos") || ""; PN = sessionStorage.getItem("wa-panel-pos") || ""; PH = sessionStorage.getItem("wa-pick-hide") || "off"; } catch (e) {}
+  var FT = "pretendard", PP = "", PNL = "", PH = "off";
+  try { PP = sessionStorage.getItem("wa-pick-pos") || ""; PNL = sessionStorage.getItem("wa-panel-pos") || ""; PH = sessionStorage.getItem("wa-pick-hide") || "off"; } catch (e) {}
   try { FT = sessionStorage.getItem("wa-ft") || "pretendard"; } catch (e) {}
   if (!FONTS[FT]) FT = "pretendard";
   var ftv = document.createElement("style");
@@ -433,7 +433,7 @@
     window.__waDraw = function () { if (panel.classList.contains("open")) draw(); };
     function placePanel() {
       try {
-        var q = PN ? JSON.parse(PN) : null;
+        var q = PNL ? JSON.parse(PNL) : null;
         if (!q || typeof q.x !== "number") { panel.style.left = ""; panel.style.top = ""; panel.style.right = ""; panel.style.bottom = ""; return; }
         var r = panel.getBoundingClientRect(), c = clampXY(q.x, q.y, r.width || 264, Math.min(r.height || 300, window.innerHeight));
         panel.style.left = c.x + "px"; panel.style.top = c.y + "px"; panel.style.right = "auto"; panel.style.bottom = "auto";
@@ -455,9 +455,9 @@
     panel.addEventListener("pointerup", function () {
       if (!pDrag) return;
       pDrag = null;
-      PN = JSON.stringify({ x: parseInt(panel.style.left, 10), y: parseInt(panel.style.top, 10) });
-      try { sessionStorage.setItem("wa-panel-pos", PN); } catch (e) {}
-      tell({ __wa: "set", pn: PN });
+      PNL = JSON.stringify({ x: parseInt(panel.style.left, 10), y: parseInt(panel.style.top, 10) });
+      try { sessionStorage.setItem("wa-panel-pos", PNL); } catch (e) {}
+      tell({ __wa: "set", pn: PNL });
     });
     function draw() {
       var p = picked(), h = '<div class="wa-pt" title="잡고 끌면 창이 움직여요">테마 고르기<span>⠿ 끌어서 이동</span></div><div class="wa-pg">';
@@ -725,7 +725,7 @@
     CBS + '[data-wa-name]::before{content:attr(data-wa-name);display:block;font-size:calc(var(--wa-fs,16px) - 2px);font-weight:700;font-style:normal;line-height:1.3;margin-bottom:3px;letter-spacing:-.2px;color:var(--wa-n0);-webkit-text-fill-color:var(--wa-n0);}' +
     [0,1,2,3,4,5,6,7,8,9].map(function (i) { return CBS + '[data-wa-nc="' + i + '"]::before{color:var(--wa-n' + i + ');-webkit-text-fill-color:var(--wa-n' + i + ');}'; }).join('') +
     UBS + '{min-width:96px!important;}' + CBS + '{min-width:64px!important;}' +
-    UBS + '[data-wa-time]::after{padding-right:22px!important;}' +
+    UBS + '[data-wa-time]::after{padding-right:15px!important;}' +
     /* 폰: 말풍선 여백·줄간격을 줄여 원래 앱 크기에 가깝게 */
     /* 아이폰 사파리가 프레임 안 글씨를 멋대로 키우는 것(자동 글자 확대) 막기 */
     'html,body{-webkit-text-size-adjust:100%!important;text-size-adjust:100%!important;}' +
@@ -849,6 +849,14 @@
   document.querySelectorAll(BUB).forEach(function (b) {
     BOOT[hsh((b.textContent || "").trim().slice(0, 300))] = 1;
   });
+  function fixSpaces(b) {
+    b.querySelectorAll("em").forEach(function (em) {
+      var nx = em.nextSibling, last = em.lastChild;
+      while (last && last.nodeType !== 3 && last.lastChild) last = last.lastChild;
+      if (nx && nx.nodeType === 3 && /^\s/.test(nx.nodeValue) && last && last.nodeType === 3 && /\s$/.test(last.nodeValue)) last.nodeValue = last.nodeValue.replace(/\s+$/, "");
+      if (nx && nx.nodeType === 3 && /^\s{2,}/.test(nx.nodeValue)) nx.nodeValue = nx.nodeValue.replace(/^\s+/, " ");
+    });
+  }
   function times() {
     var all = document.querySelectorAll(BUB),
       n = all.length,
@@ -865,11 +873,19 @@
         else if (!BOOT[key] && idx >= n - 2)
           b.setAttribute("data-wa-time", fmt(new Date()));
       }
+      try { fixSpaces(b); } catch (e) {}
       var t = b.getAttribute("data-wa-time");
       if (t && TM[key] !== t) {
         TM[key] = t;
         dirty = true;
       }
+    });
+    /* 시간 못 찾은 말풍선은 바로 다음(없으면 바로 앞) 말풍선 시간을 씀 */
+    var arr = Array.prototype.slice.call(all);
+    arr.forEach(function (b, i) {
+      if (b.hasAttribute("data-wa-time")) return;
+      for (var j = i + 1; j < arr.length; j++) { var t2 = arr[j].getAttribute("data-wa-time"); if (t2) { b.setAttribute("data-wa-time", t2); return; } }
+      for (var k2 = i - 1; k2 >= 0; k2--) { var t3 = arr[k2].getAttribute("data-wa-time"); if (t3) { b.setAttribute("data-wa-time", t3); return; } }
     });
     if (dirty) {
       var ks = Object.keys(TM);

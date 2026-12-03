@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.45.82
+// @version      1.45.83
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -48,7 +48,7 @@ const STYLES={
 // 이미 색이 정해진 아이템엔 색을 안 붙임
 function hasOwnColor(item){return /화이트|블랙|네이비|데님|청|트렌치|스트라이프|블루|버건디|브라운|옐로|핑크|하늘색|베이지|페어아일|스웨이드|코듀로이|가젤|밴드|삭스|그레이|체크|카키|그래픽|뉴발란스|실버/.test(item);}
 // 뽑힌 옷 뒤에 항상 붙는 문장
-const OUTFIT_RULE='. 크리스탈·김나영·미우미우 같은 세련된 성인 여성의 옷. 적힌 고급 브랜드 옷을 심플하게, 핏과 비율로 잘 입어 보이게. 무채색·네이비·카멜·크림 위주로 차분하게. 유치하거나 어려 보이는 차림(니삭스·흰 삭스, 체크 미니스커트, 셔츠에 넥타이, 럭비 셔츠, 카라 달린 니트 폴로·피케 셔츠, 레그워머, 그래픽·밴드 티, 크롭 스웨트셔츠, 원색, 귀여운 캐릭터 소품), 프릴·리본·레이스, 큰 로고, 펑퍼짐한 롱스커트, 아줌마 같은 조합은 금지. 부츠는 앞코가 둥글거나 각진 시크한 디자인만 쓰고, 앞코가 뾰족한 부츠는 금지. 메리제인(굽 낮은 것·높은 것 모두)과 귀여운 구두는 금지. 앞 여밈을 꼬거나 매듭·주름으로 모은 블라우스(트위스트·노트·드레이프 블라우스)는 금지. 셔츠·블라우스는 앞 여밈이 곧게 떨어지는 단정한 단추 여밈으로.';
+const OUTFIT_RULE='. 크리스탈·김나영·미우미우 같은 세련된 성인 여성의 옷. 적힌 고급 브랜드 옷을 심플하게, 핏과 비율로 잘 입어 보이게. 무채색·네이비·카멜·크림 위주로 차분하게. 유치하거나 어려 보이는 차림(니삭스·흰 삭스, 체크 미니스커트, 셔츠에 넥타이, 럭비 셔츠, 카라 달린 니트 폴로·피케 셔츠, 레그워머, 그래픽·밴드 티, 크롭 스웨트셔츠, 원색, 귀여운 캐릭터 소품), 프릴·리본·레이스, 큰 로고, 펑퍼짐한 롱스커트, 아줌마 같은 조합은 금지. 부츠는 앞코가 둥글거나 각진 시크한 디자인만 쓰고, 앞코가 뾰족한 부츠는 금지. 메리제인(굽 낮은 것·높은 것 모두)과 귀여운 구두는 금지. 앞 여밈을 꼬거나 매듭·주름으로 모은 블라우스(트위스트·노트·드레이프 블라우스)는 금지. 셔츠·블라우스는 앞 여밈이 곧게 떨어지는 단정한 단추 여밈으로. 니트·가디건·스웨터는 입히지 않는다(적힌 상의를 니트로 바꾸지 않는다).';
 
 // ===== 여주 드레스 (파티·행사·결혼식 등 격식 있는 장면에서만) =====
 // 심플하지만 고급스러운 하이엔드 브랜드 드레스. 하객 장면에서는 흰색 계열 제외, 본인 결혼식이면 베라 왕 웨딩드레스.
@@ -2564,6 +2564,36 @@ const ANCHOR={
   acc:['작은 진주 귀걸이','작은 다이아몬드 스터드 귀걸이','얇은 골드 드롭 귀걸이','얇은 골드 시계'],
 };
 const ANCHOR_RULE='. 대한민국 원탑 아나운서답게 단정하고 고급스러운 방송 의상. 몸에 잘 맞는 깔끔한 핏, 무릎 길이 펜슬 스커트나 슬랙스. 화려한 패턴, 큰 로고, 노출 심한 옷, 유치한 장식은 금지.';
+// ===== 카야 니트 금지 (Vivian 요청: 촌스러운 니트 다 빼기) — 모든 카야 옷 풀에서 니트·가디건·스웨터 제거 =====
+(function kayaNoKnit(){
+  const KNIT=/니트|가디건|카디건|스웨터/;
+  const R={
+    top:['더 로우 블랙 실크 블라우스','셀린느 화이트 코튼 셔츠','생로랑 블랙 실크 셔츠','토템 아이보리 실크 셔츠','더 로우 블랙 저지 롱슬리브 탑','셀린느 블랙 코튼 티셔츠','질 샌더 화이트 포플린 셔츠'],
+    pink:['미우미우 베이비 핑크 실크 셔츠','미우미우 더스티 핑크 포플린 셔츠','미우미우 파스텔 핑크 새틴 블라우스'],
+    chanel:['샤넬 아이보리 실크 블라우스','샤넬 블랙 실크 셔츠','샤넬 화이트 코튼 셔츠'],
+    home:['실크 라운지 셔츠','부드러운 코튼 롱슬리브','모달 티셔츠'],
+    homeBottom:['실크 라운지 팬츠','코튼 이지 팬츠'],
+    outer:['버버리 베이지 트렌치코트','토템 블랙 테일러드 블레이저'],
+    homeOuter:['실크 로브','코튼 셔츠 재킷']
+  };
+  const fix=(arr,fill)=>{if(!Array.isArray(arr)||arr.some(x=>typeof x!=='string'))return arr;const out=arr.filter(x=>!KNIT.test(x));if(out.length<3)fill.forEach(x=>{if(!out.includes(x))out.push(x)});arr.length=0;out.forEach(x=>arr.push(x));return arr;};
+  const walk=(o,kind)=>{if(!o||typeof o!=='object')return;if(Array.isArray(o)){o.forEach(x=>walk(x,kind));return;}
+    for(const k in o){const v=o[k];
+      if(Array.isArray(v)&&v.every(x=>typeof x==='string')){
+        if(/^(top|tops|pinkTop|plainTop)$/.test(k))fix(v,kind==='home'?R.home:kind==='chanel'?R.chanel:k==='pinkTop'?R.pink:R.top);
+        else if(/^(outer|pinkOuter|plainOuter)$/.test(k))fix(v,kind==='home'?R.homeOuter:R.outer);
+        else if(/^(bottom|bottoms)$/.test(k))fix(v,kind==='home'?R.homeBottom:[]);
+        else if(k==='sleep')fix(v,['실크 파자마 셋업','코튼 파자마 셋업']);
+      }else if(Array.isArray(v)&&v.length&&v.every(x=>Array.isArray(x))){
+        // [브랜드, 아이템] 형식: 니트 들어간 항목만 빼기 (최소 2개는 남김)
+        const keep=v.filter(x=>!KNIT.test(x.join(' ')));if(keep.length>=2){v.length=0;keep.forEach(x=>v.push(x));}
+      }else if(Array.isArray(v)&&v.every(x=>typeof x==='string')&&k==='softSets'){const keep=v.filter(x=>!KNIT.test(x));if(keep.length){v.length=0;keep.forEach(x=>v.push(x));}}
+      else walk(v,kind);}};
+  try{
+    walk(STYLES,'');walk(PINK,'');walk(GUDAL_KAYA_STYLES,'');walk(GUDAL_KAYA_HOME,'home');walk(KAYA_SEOLGI_HOME,'home');
+    walk(BSH_KAYA_MIU,'');walk(BSH_KAYA_CHANEL,'chanel');walk(ANCHOR,'');
+  }catch(e){console.warn('[Chat2Img-Codex] 카야 니트 제거 오류',e&&e.message);}
+})();
 function makeAnchorOutfit(){
   const parts=Math.random()<0.35?[rnd(ANCHOR.set)]:[rnd(ANCHOR.top),rnd(ANCHOR.bottom)];
   const o=rnd(ANCHOR.outer);if(parts.length===2&&o!=='없음')parts.push(o);

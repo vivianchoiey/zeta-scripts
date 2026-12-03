@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 왓츠앱 테마
 // @namespace    vivianchoiey-zeta-whatsapp
-// @version      1.8.2
+// @version      1.8.3
 // @description  제타 채팅방을 왓츠앱처럼 — 테마 10종(고르기·랜덤), 낙서 배경, 시간·읽음 표시, 엔터 전송
 // @match        https://zeta-ai.io/*
 // @match        https://frame.pingpong.ai/*
@@ -278,7 +278,7 @@
     pretendard: ["프리텐다드", "https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css", "Pretendard", 16],
     suit: ["SUIT", "https://cdn.jsdelivr.net/gh/sun-typeface/SUIT@2/fonts/static/woff2/SUIT.css", "SUIT", 16],
     wanted: ["원티드 산스", "https://cdn.jsdelivr.net/gh/wanteddev/wanted-sans@v1.0.3/packages/wanted-sans/fonts/webfonts/variable/split/WantedSansVariable.min.css", "Wanted Sans Variable", 16],
-    nsneo: ["나눔스퀘어 네오", "https://cdn.jsdelivr.net/gh/eunchurn/NanumSquareNeo@0.0.6/nanumsquareneo.css", "NanumSquareNeo", 15],
+    nsneo: ["나눔스퀘어 네오", "", "WA NanumSquareNeo", 15],
     gowun: ["고운돋움", "https://cdn.jsdelivr.net/npm/@fontsource/gowun-dodum/index.css", "Gowun Dodum", 17],
     gowunb: ["고운바탕", "https://cdn.jsdelivr.net/npm/@fontsource/gowun-batang/index.css", "Gowun Batang", 17],
     nsround: ["나눔스퀘어라운드", "https://cdn.jsdelivr.net/gh/innks/NanumSquareRound@master/nanumsquareround.min.css", "NanumSquareRound", 15],
@@ -292,9 +292,20 @@
   if (!FONTS[FT]) FT = "pretendard";
   var ftv = document.createElement("style");
   ftv.id = "wa-ft-var";
+  /* 나눔스퀘어 네오 원본 CSS는 보통 굵기가 300, 굵게가 500이라 그대로 쓰면 본문이 전부 굵게 나옴 → 400/700에 다시 연결 */
+  var NEO = "https://cdn.jsdelivr.net/gh/eunchurn/NanumSquareNeo@0.0.6/woff2/NanumSquareNeoTTF-";
+  var NEO_CSS = '@font-face{font-family:"WA NanumSquareNeo";font-weight:400;font-display:swap;src:url(' + NEO + 'bRg.woff2) format("woff2");}' +
+    '@font-face{font-family:"WA NanumSquareNeo";font-weight:700;font-display:swap;src:url(' + NEO + 'cBd.woff2) format("woff2");}' +
+    '@font-face{font-family:"WA NanumSquareNeo";font-weight:800;font-display:swap;src:url(' + NEO + 'dEb.woff2) format("woff2");}';
   function loadFont(k) {
     var id = "wa-font-" + k;
     if (document.getElementById(id)) return;
+    if (!FONTS[k][1]) {
+      var st = document.createElement("style");
+      st.id = id; st.textContent = k === "nsneo" ? NEO_CSS : "";
+      document.head.appendChild(st);
+      return;
+    }
     var l = document.createElement("link");
     l.rel = "stylesheet"; l.href = FONTS[k][1]; l.id = id;
     document.head.appendChild(l);

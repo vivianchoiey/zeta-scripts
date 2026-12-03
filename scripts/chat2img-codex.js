@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.45.87
+// @version      1.45.88
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -1064,7 +1064,30 @@ const SEOLGI_COLORS={
   denim:['진청','중청']
 };
 const SEOLGI_NEUTRALS=['화이트','오프화이트','크림','라이트 그레이','차콜','블랙','네이비','그레이'];
+// 설기 옷 브랜드 (Vivian이 고른 브랜드만): 브랜드 없는 아이템에 종류별로 어울리는 브랜드를 붙여서 밋밋하지 않게
+const SEOLGI_BRANDED=/벨스타프|폴로|더블탭스|WTAPS|네이버후드|칼하트|엔지니어드|그라피페이퍼|니들스|오라리|리얼맥코이|비즈빔|코모리|선스펠|르메르|더 로우|레이닝 챔프|뉴발란스|나이키|한로|로로피아나|데릭 로즈|짐머리|브룩스|올리비아/;
+const SEOLGI_BRAND_MAP=[
+  [/가죽|레더/,['리얼맥코이','벨스타프']],
+  [/패딩|다운/,['더블탭스','칼하트 WIP','네이버후드']],
+  [/트렌치|맥코트|롱코트|울 코트|숏코트|더플|브레스티드|코트/,['르메르','오라리','더 로우','코모리']],
+  [/블레이저/,['폴로 랄프로렌','코모리']],
+  [/바람막이|아노락|코치|플리스/,['더블탭스','네이버후드','칼하트 WIP']],
+  [/재킷|자켓|초어|커버올|트러커|바시티|셔츠 재킷/,['엔지니어드 가먼츠','비즈빔','칼하트 WIP','리얼맥코이','더블탭스']],
+  [/티셔츠|롱슬리브|헨리넥|라글란/,['선스펠','오라리','더블탭스','리얼맥코이']],
+  [/옥스퍼드|샴브레이|플란넬|오버셔츠|셔츠/,['폴로 랄프로렌','엔지니어드 가먼츠','코모리','오라리','비즈빔']],
+  [/맨투맨|스웨트|스웻|후디|후드|집업/,['네이버후드','더블탭스','오라리','레이닝 챔프']],
+  [/데님/,['리얼맥코이','비즈빔']],
+  [/카고|카펜터|베이커|퍼티그|나일론|워크 팬츠/,['더블탭스','칼하트 WIP','니들스','엔지니어드 가먼츠']],
+  [/치노|코듀로이/,['폴로 랄프로렌','엔지니어드 가먼츠','코모리']],
+  [/슬랙스|트라우저|울 팬츠|와이드 팬츠|팬츠/,['그라피페이퍼','르메르','더 로우','오라리']]
+];
+function seolgiBrand(item){if(SEOLGI_BRANDED.test(item))return '';for(const [re,b] of SEOLGI_BRAND_MAP)if(re.test(item))return rnd(b)+' ';return '';}
 function seolgiColor(item,slot,topColor){
+  const r=seolgiColorBase(item,slot,topColor);
+  if(r.color==='fixed'&&SEOLGI_BRANDED.test(r.text))return r;
+  return {color:r.color,text:seolgiBrand(item)+r.text};
+}
+function seolgiColorBase(item,slot,topColor){
   if(BRAND_RE.test(item))return {color:'fixed',text:item};
   // 이미 색이 특정된 옷에는 색을 다시 붙이지 않음.
   if(/화이트|오프화이트|아이보리|크림색|베이지|브라운|블랙|검정|흰색|그레이|차콜|네이비|올리브|버건디|코발트|세이지|연청|중청|진청|흑청|인디고|실버/.test(item))return {color:'fixed',text:item};
@@ -1173,7 +1196,7 @@ function makeSeolgiOutfit(scene){
   const parts=[top.text,bottom.text];
   let outer=sgCold?rnd(SEOLGI_STYLES.winter.outer):rnd(st.outer);
   if(outer!=='없음')parts.push(seolgiColor(outer,'outer',top.color).text);
-  parts.push(rnd(st.shoes));
+  {const sh=rnd(st.shoes);parts.push(/스니커즈|러너|러닝화/.test(sh)&&!SEOLGI_BRANDED.test(sh)?rnd(['뉴발란스','나이키'])+' '+sh:sh);}
   const acc=rnd(st.acc);if(acc!=='없음')parts.push(acc);
   const names={minimal:'미니멀',preppy:'영국 프레피',street:'모던 스트리트',date:'데이트룩',home:'홈웨어',summer:'여름 캐주얼',winter:'겨울 레이어드',active:'스포티'};
   return `${names[style]} — ${parts.join(', ')}`;

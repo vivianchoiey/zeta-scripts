@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.45.94
+// @version      1.45.95
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -2839,7 +2839,8 @@ window.fetch=function(input,init){
             const mo=pickMoaOutfit();
             add='\n\n최모아 의상 (대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): '+mo+MOA_RULE;
             console.log('[Chat2Img-Codex] 모아 의상:',mo);
-          }else if(p.slice(0,sceneIdx>=0?sceneIdx:p.length).includes('서담윤')){
+          }else if(p.slice(0,sceneIdx>=0?sceneIdx:p.length).includes('서담윤')&&(KAYA_TIGER_RE.test(stripRuleLines(sceneText))||DAMYOON_MISSION_RE.test(stripRuleLines(sceneText)))){
+            // 담윤 방: 임무·센터 장면만 임무복, 그 외엔 다른 방과 같은 카야 사복
             if(KAYA_TIGER_RE.test(stripRuleLines(sceneText))){
               add=KAYA_TIGER_DESC;
               console.log('[Chat2Img-Codex] 카야 백호 모습: 옷 랜덤 건너뜀');
@@ -2888,6 +2889,7 @@ window.fetch=function(input,init){
             const fh=pickFHair(sceneText,formal,anchor);
             if(sharedKayaBag)add+=' 가방은 최종 공통 가방 규칙을 따른다.';
             add+='\n유저(여주) 헤어: '+fh+F_HAIR_RULE;
+            if(p.slice(0,sceneIdx>=0?sceneIdx:p.length).includes('서담윤'))add+='\n최카야는 백호 수인이다: 머리 위 백호 귀(흰 털에 검은 줄무늬), 허리 뒤 꼬리뼈에서 한 줄기만 나오는 길고 굵은 백호 꼬리(흰 바탕에 검은 줄무늬, 끝은 검은색)가 옷 밖으로 나온다. 꼬리를 어깨나 등 뒤로 솟게 그리거나 두 개로 그리지 않는다.';
             if(kayaHomeKind==='home')add+='\n최카야는 지금 집 안에 있다. 위 옷 그대로 입히되 코트·재킷 같은 겉옷과 가방은 빼고, 신발 대신 맨발이나 양말로 그린다.';
             console.log('[Chat2Img-Codex] 여주 의상:',outfit,'/ 헤어:',fh);
           }

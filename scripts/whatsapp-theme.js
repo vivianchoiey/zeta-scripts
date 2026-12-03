@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 왓츠앱 테마
 // @namespace    vivianchoiey-zeta-whatsapp
-// @version      1.9.5
+// @version      1.9.6
 // @description  제타 채팅방을 왓츠앱처럼 — 테마 10종(고르기·랜덤), 낙서 배경, 시간·읽음 표시, 엔터 전송
 // @match        https://zeta-ai.io/*
 // @match        https://frame.pingpong.ai/*
@@ -360,7 +360,7 @@
       '#wa-iktitle{position:absolute;z-index:21;display:flex;flex-direction:column;justify-content:center;background:var(--wa-hb);pointer-events:none;overflow:hidden;}#wa-iktitle b{font-size:16px;font-weight:700;letter-spacing:-0.3px;line-height:1.25;color:var(--wa-tx);-webkit-text-fill-color:var(--wa-tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}#wa-iktitle span{font-size:12px;font-weight:400;line-height:1.25;color:var(--wa-sub);-webkit-text-fill-color:var(--wa-sub);}' +
       '[data-wa-avatar-img]{content:url("' + IK_AV + '")!important;display:block!important;}' +
       '[data-wa-name]::before{content:none!important;display:none!important;}[data-wa-av]{display:none!important;}' +
-      '#wa-pick{opacity:.22!important;transform:scale(.6)!important;box-shadow:none!important;animation:none!important;}' +
+      '#wa-pick{left:auto!important;right:0!important;width:16px!important;height:44px!important;border-radius:12px 0 0 12px!important;font-size:0!important;line-height:0!important;opacity:.75!important;transform:none!important;animation:none!important;box-shadow:-1px 1px 4px rgba(0,0,0,.18)!important;}#wa-pick::after{content:\"\";display:block;width:3px;height:18px;margin:auto;border-radius:2px;background:var(--wa-sub);}' +
       '#wa-ikcall{position:absolute;display:flex;align-items:center;gap:18px;color:var(--wa-tx);pointer-events:none;z-index:2;}';
     if (IK === "on") nbv.textContent += '[data-testid="chat-header-model"],[data-wa-snap],button[aria-label="Suggested replies"],' + HDRS.split(",").map(function (h) { return h + " img:not([data-wa-avatar-img])"; }).join(",") + '{display:none!important;}';
     if (!nbv.isConnected) document.head.appendChild(nbv);
@@ -590,6 +590,7 @@
       h += '<div class="wa-fsr"><span>이름 표시</span><button type="button" data-nm="on" class="' + (NM !== "off" ? "on" : "") + '">켬</button><button type="button" data-nm="off" class="' + (NM === "off" ? "on" : "") + '">끔</button></div>';
       h += '<div class="wa-fsr"><span>프사 표시</span><button type="button" data-pf="on" class="' + (PF === "on" ? "on" : "") + '">켬</button><button type="button" data-pf="off" class="' + (PF !== "on" ? "on" : "") + '">끔</button></div>';
       h += '<div class="wa-fsr"><span>아이콘</span><button type="button" data-ph="off" class="' + (PH !== "on" ? "on" : "") + '">보통</button><button type="button" data-ph="on" class="' + (PH === "on" ? "on" : "") + '">숨기기</button></div>';
+      h += '<div class="wa-bgh">숨기면 화면 오른쪽 끝에 작은 손잡이로 남아요. 손잡이를 누르면 이 창이 열려요.' + (IK === "on" ? " (일코 모드에서는 자동으로 손잡이가 돼요)" : "") + "</div>";
       h += '<div class="wa-fsr"><span>일코 모드</span><button type="button" data-ik="on" class="' + (IK === "on" ? "on" : "") + '">켬</button><button type="button" data-ik="off" class="' + (IK !== "on" ? "on" : "") + '">끔</button></div>';
       h += "</div></div>";
       panel.innerHTML = h;
@@ -706,7 +707,7 @@
     '#wa-pick-panel.open{display:block;}' +
     '#wa-pick-panel .wa-pt{font-weight:700;font-size:14px;margin:0 2px 10px;color:var(--wa-tx);cursor:move;touch-action:none;user-select:none;-webkit-user-select:none;display:flex;justify-content:space-between;align-items:center;}' +
     '#wa-pick-panel .wa-pt span{font-weight:400;font-size:11px;color:var(--wa-sub);}' +
-    '#wa-pick.wa-hid{opacity:.22;transform:scale(.6);box-shadow:none;animation:none!important;}#wa-pick.wa-hid:hover{opacity:.7;}' +
+    '#wa-pick.wa-hid{left:auto!important;right:0!important;width:16px!important;height:44px!important;border-radius:12px 0 0 12px!important;font-size:0!important;line-height:0!important;opacity:.75!important;transform:none!important;animation:none!important;box-shadow:-1px 1px 4px rgba(0,0,0,.18)!important;}#wa-pick.wa-hid::after{content:\"\";display:block;width:3px;height:18px;margin:auto;border-radius:2px;background:var(--wa-sub);}#wa-pick.wa-hid:hover{opacity:1!important;}' +
     '#wa-pick{touch-action:none;}' +
     '#wa-pick-panel .wa-pg{display:grid;grid-template-columns:repeat(5,1fr);gap:8px 6px;}' +
     '#wa-pick-panel button{border:0;background:none;padding:0;cursor:pointer;font:500 11px Pretendard,sans-serif;color:var(--wa-sub);display:flex;flex-direction:column;align-items:center;gap:4px;}' +

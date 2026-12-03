@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.45.75
+// @version      1.45.76
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -849,6 +849,30 @@ function minjinDirection(scene,kind,keepClothes){
 }
 
 const INHYEOK_NAME_RE=/서인혁|인혁/;
+// ===== 계절 통일 =====
+// 우선순위: 추가 지시의 #봄/#여름/#가을/#겨울 → 장면에서 가장 마지막에 나온 계절 단어 → 오늘 날짜(한국 기준)
+const SEASON_WORDS={
+  '겨울':/겨울|한겨울|눈이 (?:내|오|쌓)|눈 오는|눈발|함박눈|첫눈|눈사람|눈밭|영하|패딩|크리스마스|연말|입김|칼바람|찬바람|혹한|성탄/g,
+  '여름':/여름|한여름|무더위|폭염|더운 날|더워|열대야|장마|해수욕|에어컨 바람|땡볕|매미/g,
+  '봄':/봄날|봄바람|봄이|벚꽃|꽃샘추위|개나리|진달래|새학기/g,
+  '가을':/가을|단풍|낙엽|선선한|추석|은행잎|쌀쌀한 가을/g
+};
+const SEASON_TAG={'겨울':' (계절: 겨울, 추운 날, 영하의 날씨)','여름':' (계절: 여름, 더운 날, 무더위)','봄':' (계절: 봄)','가을':' (계절: 가을)'};
+const SEASON_DIR={
+  '겨울':'겨울이다. 밖에 있는 사람은 코트·패딩·두꺼운 니트·목도리 같은 겨울 옷을 입고 맨다리·반팔·샌들·얇은 소재는 쓰지 않는다. 실내에서는 겉옷을 벗어도 되지만 옷감은 겨울 소재(니트·울·두꺼운 코튼)로 그린다.',
+  '여름':'여름이다. 코트·패딩·목도리·두꺼운 니트·부츠는 쓰지 않는다. 반팔·린넨·얇은 셔츠·얇은 원피스·샌들처럼 가벼운 여름 옷으로 그린다.',
+  '봄':'봄이다. 가벼운 트렌치코트·재킷·카디건·얇은 니트 정도의 간절기 옷으로 그린다. 패딩·두꺼운 목도리·민소매만 입은 한여름 차림은 쓰지 않는다.',
+  '가을':'가을이다. 트렌치코트·재킷·가디건·니트 정도의 간절기 옷으로 그린다. 패딩·두꺼운 목도리·민소매만 입은 한여름 차림은 쓰지 않는다.'
+};
+function detectSeason(prompt,scene){
+  let season='',src='';
+  const m=String(prompt||'').match(/#(봄|여름|가을|겨울)(?![가-힣])/);
+  if(m){season=m[1];src='지시';}
+  if(!season){let best=-1;for(const k in SEASON_WORDS){const re=new RegExp(SEASON_WORDS[k].source,'g');let x,last=-1;while((x=re.exec(scene||'')))last=x.index;if(last>best){best=last;season=last>=0?k:season;}}if(best>=0)src='장면';else season='';}
+  if(!season){const mo=Number(new Date().toLocaleString('en-US',{timeZone:'Asia/Seoul',month:'numeric'}));season=mo<=2||mo===12?'겨울':mo<=5?'봄':mo<=8?'여름':'가을';src='날짜';}
+  return {season,src,tag:SEASON_TAG[season]};
+}
+
 const INHYEOK_STYLES={
   workwear:{name:'아메카지 워크웨어',
     top:['헨리넥 티셔츠','헤비 코튼 크루넥 티셔츠','샴브레이 셔츠','웨스턴 데님 셔츠','플란넬 체크 셔츠','와플 롱슬리브','포켓 티셔츠','크루넥 스웨트셔츠','피셔맨 니트','더블탭스(WTAPS) 크루넥 스웨트셔츠'],
@@ -2644,7 +2668,10 @@ window.fetch=function(input,init){
         const p=body.prompt;
         // 대화 부분(Scene description 이후)에서만 건너뛰기 단어를 찾음 — 고정 프롬프트에 있는 단어는 무시
         const sceneIdx=p.indexOf('Scene description:');
-        const sceneText=sceneIdx>=0?p.slice(sceneIdx):p;
+        let sceneText=sceneIdx>=0?p.slice(sceneIdx):p;
+        // 계절 통일: 이번 장면 계절을 한 번만 정하고, 모든 인물 의상 풀이 같은 계절을 보도록 장면 텍스트에 계절 표시를 붙임
+        const SEASON=detectSeason(p,stripRuleLines(sceneText));
+        if(SEASON.tag)sceneText+=SEASON.tag;
         const characterText=sceneIdx>=0?p.slice(0,sceneIdx):p;
         const off=p.includes(OFF_WORD)||p.includes('#옷지정');
         // 환자복·병원복은 '그 옷을 입은 사람'만 건너뜀. 남주가 환자인 병문안 장면에서 카야 옷까지 끄지 않는다.
@@ -2951,6 +2978,11 @@ window.fetch=function(input,init){
           const home=!!(kayaHomeKind||baekHomeKind||['home','sleep','swim','training'].includes(gudalMode));
           body.prompt+=globalKayaBagDirection(sceneText,sceneKind,FORMAL_RE.test(sceneText),off||skip,home);
           init={...init,body:JSON.stringify(body)};
+        }
+        if(!collage&&!daisukeRoom&&!p.includes('[계절 통일]')){
+          body.prompt+='\n\n[계절 통일 — 그림에 나오는 모든 인물에게 똑같이 적용] '+SEASON_DIR[SEASON.season]+' 위에서 정한 각 인물의 옷이 이 계절과 맞지 않으면 같은 브랜드·스타일 결을 유지한 채 계절에 맞는 옷으로 바꾼다. 한 그림 안에서 한 사람은 겨울옷, 다른 사람은 여름옷처럼 계절이 섞이지 않게 한다. 대화에 옷이 직접 나와 있으면 그 옷을 우선한다.';
+          init={...init,body:JSON.stringify(body)};
+          console.log('[Chat2Img-Codex] 계절 통일:',SEASON.season,'('+SEASON.src+')');
         }
         // 옷 랜덤이 꺼진 장면(#옷고정, 메이드복 등)에도 버킷햇 금지는 항상 붙임
         const nbX=/권이림|권지우|백준희|비타|권유진/.test(body.prompt)?NO_BUCKET_IRIM.replace('권이림의',/권유진/.test(body.prompt)?'권유진의':'권이림·권지우의').replace('(수영복·잠옷 제외)','(수영복·잠옷·축구 경기복·동화풍 반바지 제외)'):NO_BUCKET;

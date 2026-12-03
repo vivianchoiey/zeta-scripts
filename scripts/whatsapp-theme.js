@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 왓츠앱 테마
 // @namespace    vivianchoiey-zeta-whatsapp
-// @version      1.9.6
+// @version      1.9.7
 // @description  제타 채팅방을 왓츠앱처럼 — 테마 10종(고르기·랜덤), 낙서 배경, 시간·읽음 표시, 엔터 전송
 // @match        https://zeta-ai.io/*
 // @match        https://frame.pingpong.ai/*
@@ -47,9 +47,36 @@
       try { room = r ? localStorage.getItem("wa-bg-room:" + r) : null; all = localStorage.getItem("wa-bg-all"); p = localStorage.getItem(room ? "wa-bgp-room:" + r : "wa-bgp-all") || ""; } catch (err) {}
       return { bg: room || all || "", bgFrom: room ? "room" : all ? "all" : "", bgp: (room || all) ? p : "" };
     }
+    /* 일코 모드 상단바용 캐릭터 이름: 방 정보에서 캐릭터 이름을 받아 방별로 저장 */
+    var cnBusy = "";
+    function fetchCn() {
+      var r = roomId();
+      if (!r || cnBusy === r) return;
+      try { if (localStorage.getItem("wa-cn:" + r)) return; } catch (e) {}
+      cnBusy = r;
+      var toks = [];
+      function add(v) { var m = String(v || "").match(/eyJ[\w-]+\.[\w-]+\.[\w-]+/g); if (m) m.forEach(function (t) { if (toks.indexOf(t) < 0) toks.push(t); }); }
+      try { for (var i = 0; i < localStorage.length; i++) add(localStorage.getItem(localStorage.key(i))); } catch (e) {}
+      try { add(decodeURIComponent(document.cookie)); } catch (e) {}
+      var tries = toks.slice(0, 4).map(function (t) { return "Bearer " + t; }).concat([""]);
+      (function next(k) {
+        if (k >= tries.length) { cnBusy = ""; return; }
+        fetch("https://api.zeta-ai.io/v1/rooms/" + r, { headers: tries[k] ? { authorization: tries[k] } : {}, credentials: "include" }).then(function (res) {
+          if (!res.ok) throw 0;
+          return res.json();
+        }).then(function (j) {
+          var cs = (j && j.plot && j.plot.characters) || [], n = "";
+          for (var q = 0; q < cs.length && !n; q++) { var c = cs[q] || {}; n = c.name || c.displayName || c.nickname || ""; }
+          if (n) { try { localStorage.setItem("wa-cn:" + r, String(n).slice(0, 40)); } catch (e) {} }
+          cnBusy = "";
+        }).catch(function () { next(k + 1); });
+      })(0);
+    }
+    fetchCn();
+    setInterval(fetchCn, 4000);
     function stateMsg() {
       var b = bgState();
-      return { __wa: "state", pick: localStorage.getItem("wa-theme-pick") || "classic", last: localStorage.getItem("wa-theme-last"), fs: +localStorage.getItem("wa-fs") || 0, nb: localStorage.getItem("wa-nb") || "yellow", nm: localStorage.getItem("wa-nm") || "on", pf: localStorage.getItem("wa-pf") || "off", ik: localStorage.getItem("wa-ik") || "off", ft: localStorage.getItem("wa-ft") || "pretendard", pp: localStorage.getItem("wa-pick-pos") || "", pn: localStorage.getItem("wa-panel-pos") || "", ph: localStorage.getItem("wa-pick-hide") || "off", ext: localStorage.getItem("wa-ext") || "", cn: (document.title || "").replace(/\s*[-–|]\s*제타\s*$/, "").trim(), bg: b.bg, bgFrom: b.bgFrom, bgOk: true };
+      return { __wa: "state", pick: localStorage.getItem("wa-theme-pick") || "classic", last: localStorage.getItem("wa-theme-last"), fs: +localStorage.getItem("wa-fs") || 0, nb: localStorage.getItem("wa-nb") || "yellow", nm: localStorage.getItem("wa-nm") || "on", pf: localStorage.getItem("wa-pf") || "off", ik: localStorage.getItem("wa-ik") || "off", ft: localStorage.getItem("wa-ft") || "pretendard", pp: localStorage.getItem("wa-pick-pos") || "", pn: localStorage.getItem("wa-panel-pos") || "", ph: localStorage.getItem("wa-pick-hide") || "off", ext: localStorage.getItem("wa-ext") || "", cn: (roomId() && localStorage.getItem("wa-cn:" + roomId())) || "", bg: b.bg, bgFrom: b.bgFrom, bgOk: true };
     }
     window.addEventListener("message", function (e) {
       if (e.origin !== "https://frame.pingpong.ai" || !e.data || !e.data.__wa) return;
@@ -356,7 +383,7 @@
       : '[data-wa-av]{display:none!important;}';
     // 일코 모드: 제타 티 나는 것(zeta 표시·스냅샷·무료 추천답변 버튼·헤더 프사) 숨김
     /* 일코 모드: 상단바 플롯 제목 대신 캐릭터 이름 */
-    if (IK === "on") nbv.textContent += '[data-wa-avatar-name]{visibility:hidden!important;}' +
+    if (IK === "on") nbv.textContent += '[data-wa-avatar-name],[data-wa-ikhide]{visibility:hidden!important;}' +
       '#wa-iktitle{position:absolute;z-index:21;display:flex;flex-direction:column;justify-content:center;background:var(--wa-hb);pointer-events:none;overflow:hidden;}#wa-iktitle b{font-size:16px;font-weight:700;letter-spacing:-0.3px;line-height:1.25;color:var(--wa-tx);-webkit-text-fill-color:var(--wa-tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}#wa-iktitle span{font-size:12px;font-weight:400;line-height:1.25;color:var(--wa-sub);-webkit-text-fill-color:var(--wa-sub);}' +
       '[data-wa-avatar-img]{content:url("' + IK_AV + '")!important;display:block!important;}' +
       '[data-wa-name]::before{content:none!important;display:none!important;}[data-wa-av]{display:none!important;}' +
@@ -1162,6 +1189,13 @@
         if (cnt[n] > tc) { tc = cnt[n]; top = n; }
       });
       var nm = CN || top;
+      /* 원래 제목(플롯 이름) 글자 숨김: 버튼·우리가 넣은 것 빼고 글자가 있는 칸 전부 */
+      if (nm) h.querySelectorAll("h1,h2,h3,h4,p,span,strong,b,div").forEach(function (el) {
+        if (el.closest("button,a,#wa-iktitle,#wa-ikcall,[data-testid='chat-header-model']")) return;
+        var own = "";
+        el.childNodes.forEach(function (n) { if (n.nodeType === 3) own += n.nodeValue; });
+        if (own.trim()) el.setAttribute("data-wa-ikhide", "1");
+      });
       var avE = h.querySelector("[data-wa-avatar-img]"), bk = h.querySelector("[data-wa-back]");
       var ar = avE ? avE.getBoundingClientRect() : null, bkr = bk ? bk.getBoundingClientRect() : null;
       var L = ar && ar.width ? ar.right - hr.left + 10 : (bkr ? bkr.right - hr.left + 8 : 56);
@@ -1179,7 +1213,10 @@
         tt2.style.top = "0px";
         tt2.style.height = Math.round(hr.height) + "px";
       }
-    } else if (tt2) tt2.remove();
+    } else {
+      if (tt2) tt2.remove();
+      h.querySelectorAll("[data-wa-ikhide]").forEach(function (el) { el.removeAttribute("data-wa-ikhide"); });
+    }
     h.querySelectorAll("img").forEach(function (im) {
       if (
         im.closest('[data-testid="chat-header-model"]') ||

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.45.61
+// @version      1.45.62
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -844,6 +844,66 @@ function minjinDirection(scene,kind,keepClothes){
   };
   let outfit=build();for(let i=0;i<8&&outfit===last;i++)outfit=build();try{localStorage.setItem(key,outfit);}catch(_){}
   out+='\n[이민진 의상 — 대화에 이민진이 현재 입는 옷이 직접 지정되어 있으면 그 옷을 우선하고 아래 코디는 무시] '+outfit+'. 꾸미지 않은 무채색 위주의 차림, 옷은 단정하지만 어딘가 피곤하고 흐트러진 느낌. 볼캡, 버킷햇, 데님 재킷, 카라 티셔츠, 봄버 재킷, 큰 로고 금지.';
+  return out;
+}
+
+const INHYEOK_NAME_RE=/서인혁|인혁/;
+const INHYEOK_OUTFITS={
+  work:[
+    '띠어리 네이비 언컨스트럭티드 블레이저, 흰 크루넥 티셔츠, 아워레가시 블랙 치노, 커먼프로젝트 화이트 스니커즈',
+    '폴로 랄프로렌 라이트블루 옥스퍼드 셔츠(소매 걷고 단추 하나 풀림), 아워레가시 차콜 치노, 뉴발란스 990 그레이',
+    '엔지니어드 가먼츠 네이비 베드포드 재킷, 블랙 크루넥 니트, 리바이스 501 진청, 블랙 첼시 부츠',
+    '칼하트 WIP 블랙 디트로이트 재킷, 흰 롱슬리브 티셔츠, 블랙 카펜터 팬츠, 반스 올드스쿨 블랙',
+    'COS 차콜 오버셔츠, 그레이 헨리넥 티셔츠, 블랙 와이드 슬랙스, 뉴발란스 990 그레이',
+    '폴로 랄프로렌 네이비 케이블 니트, 흰 옥스퍼드 셔츠 레이어드, 베이지 치노, 브라운 로퍼'
+  ],
+  meeting:[
+    '띠어리 차콜 수트, 흰 셔츠(노타이, 첫 단추 풀고), 블랙 더비 슈즈',
+    '띠어리 네이비 수트 재킷에 블랙 터틀넥 니트, 네이비 슬랙스, 블랙 로퍼'
+  ],
+  top:['흰 크루넥 티셔츠','폴로 랄프로렌 라이트블루 옥스퍼드 셔츠','블랙 크루넥 니트','그레이 헨리넥 티셔츠','네이비 케이블 니트','블랙 롱슬리브 티셔츠'],
+  bottom:['리바이스 501 진청','아워레가시 블랙 치노','베이지 치노','블랙 와이드 슬랙스','블랙 카펜터 팬츠'],
+  outer:['엔지니어드 가먼츠 네이비 베드포드 재킷','칼하트 WIP 블랙 디트로이트 재킷','COS 차콜 오버셔츠','없음','없음'],
+  winterOuter:['아크테릭스 블랙 다운 재킷','블랙 숏 패딩','차콜 울 코트'],
+  shoes:['뉴발란스 990 그레이','반스 올드스쿨 블랙','커먼프로젝트 화이트 스니커즈','블랙 첼시 부츠'],
+  baseball:[
+    '사회인 야구팀 흰 유니폼 상의(등번호, 팀 이름 글자는 읽히지 않게), 블랙 언더셔츠, 그레이 야구 바지, 블랙 스타킹, 야구 스파이크, 팀 야구모자, 유격수 글러브',
+    '사회인 야구팀 네이비 유니폼 상의를 단추 풀어 걸침, 흰 언더셔츠, 흰 야구 바지, 야구 스파이크, 팀 야구모자'
+  ],
+  gym:['나이키 드라이핏 블랙 반팔 티셔츠, 블랙 운동 반바지, 나이키 운동화','그레이 민소매 티셔츠, 블랙 조거 팬츠, 운동화'],
+  home:['그레이 스웨트 셔츠, 그레이 스웨트 팬츠','흰 반팔 티셔츠, 블랙 트레이닝 바지','네이비 후드티, 그레이 스웨트 팬츠'],
+  sleep:['네이비 코튼 파자마','흰 반팔 티셔츠, 그레이 스웨트 팬츠'],
+};
+function inhyeokGroup(scene,kind){
+  const tail=stripRuleLines(scene||'').slice(-1800);
+  if(kind==='sleep')return 'sleep';
+  if(/야구장|사회인 야구|야구 경기|타석|수비|유격수|배팅|글러브|덕아웃|그라운드/.test(tail))return 'baseball';
+  if(/헬스장|웨이트|운동하|벤치프레스|데드리프트|스쿼트/.test(tail))return 'gym';
+  if(/클라이언트 미팅|투자|프레젠테이션|PT 발표|시사회|결혼식|장례식|격식/.test(tail))return 'meeting';
+  if(/회사|사무실|출근|퇴근|회의|촬영장|촬영 현장|편집실|제작|PD|야근|회식|미팅/.test(tail))return 'work';
+  const out=/밖에서|골목|길에서|집 앞|카페|식당|술집|데이트|외출|차 안|편의점|주말/.test(tail);
+  if(!out&&/집에서|집 안|방 안|침대|이불|소파|거실|부엌|씻고 나|샤워/.test(tail))return 'home';
+  return 'daily';
+}
+function inhyeokDirection(scene,kind,keepClothes){
+  let out='\n\n[서인혁 전용 인물 설정 — 서인혁이 실제 등장하는 경우에만 적용] 서인혁은 남자다. 얼굴·머리 모양·머리색은 캐릭터 참고 사진대로. 장면에 없는 인물을 추가하지 않는다. 최카야의 외형·의상·헤어는 기존 규칙과 현재 장면을 따른다.';
+  if(keepClothes||/맨몸|상의\s*탈의|알몸|탈의 중|목욕 중|샤워 중|속옷만/.test(stripRuleLines(scene)))return out;
+  const g=inhyeokGroup(scene,kind),hot=/한여름|무더위|폭염|더운 날|더운 여름/.test(scene),cold=/겨울|눈 오|눈이 내리|추운 날|영하/.test(scene);
+  const M=INHYEOK_OUTFITS;const key='chat2img_codex_last_inhyeok_'+g;let last='';try{last=localStorage.getItem(key)||'';}catch(_){}
+  const build=()=>{
+    if(g==='baseball')return rnd(M.baseball);
+    if(g==='gym')return rnd(M.gym);
+    if(g==='meeting'){let o=rnd(M.meeting);if(cold)o=rnd(M.winterOuter.filter(x=>/코트/.test(x)))+', '+o;return o;}
+    if(g==='work'){let o=rnd(M.work);if(cold)o=rnd(M.winterOuter)+', '+o;return o;}
+    if(g==='home')return rnd(M.home)+', 실내에서는 맨발';
+    if(g==='sleep')return rnd(M.sleep)+', 맨발';
+    const tops=hot?M.top.filter(x=>/티셔츠|옥스퍼드/.test(x)):M.top;
+    const parts=[rnd(tops),rnd(M.bottom)];
+    const o=cold?rnd(M.winterOuter):hot?'없음':rnd(M.outer);if(o!=='없음')parts.unshift(o);
+    parts.push(rnd(M.shoes));return parts.join(', ');
+  };
+  let outfit=build();for(let i=0;i<8&&outfit===last;i++)outfit=build();try{localStorage.setItem(key,outfit);}catch(_){}
+  out+='\n[서인혁 의상 — 대화에 서인혁이 현재 입는 옷이 직접 지정되어 있으면 그 옷을 우선하고 아래 코디는 무시] '+outfit+'. 35살 제작 PD다운 깔끔하고 편한 차림, 사회인 야구·웨이트로 다져진 탄탄한 어깨와 팔이 옷 위로 드러난다. '+(g==='baseball'?'야구 장면이라 야구모자는 허용.':'볼캡, 버킷햇, 큰 로고, 과한 액세서리 금지.')+' 베이지·브라운 수트 금지.';
   return out;
 }
 
@@ -2799,6 +2859,13 @@ window.fetch=function(input,init){
           body.prompt+=minjinDirection(sceneText,sceneKind,off||skip||daisukeRoom||(/환자복|병원복|병실|병원 침대|입원|응급실|중환자실/.test(skipScene)&&!kayaPatient));
           init={...init,body:JSON.stringify(body)};
           console.log('[Chat2Img-Codex] 이민진 의상 추가');
+        }
+        // 서인혁
+        const inhyeokRoom=body.characterName?INHYEOK_NAME_RE.test(body.characterName):INHYEOK_NAME_RE.test(characterText);
+        if(inhyeokRoom&&!(body.mode==='solo'&&body.soloTarget==='persona')){
+          body.prompt+=inhyeokDirection(sceneText,sceneKind,off||skip||daisukeRoom||(/환자복|병원복|병실|병원 침대|입원|응급실|중환자실/.test(skipScene)&&!kayaPatient));
+          init={...init,body:JSON.stringify(body)};
+          console.log('[Chat2Img-Codex] 서인혁 의상 추가');
         }
         // 이혁우
         const hyeokwooRoom=body.characterName?HYEOKWOO_NAME_RE.test(body.characterName):HYEOKWOO_NAME_RE.test(characterText);

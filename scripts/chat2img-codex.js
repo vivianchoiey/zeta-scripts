@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.46.2
+// @version      1.46.3
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -2264,6 +2264,8 @@ const J_SWIM_RULE='. 20살 대학생, 키 188cm. 근육을 과장하지 않는�
 
 // ===== 서담윤 전용 풀 (고정 프롬프트에 '서담윤'이 있을 때만 작동) =====
 // 담비 수인 A급 가이드, 190cm 넘는 장신. 임무·센터에서는 흰 전투복, 평소엔 체격이 커 보이는 오버핏 사복.
+// 담윤 방 카야: 기본은 임무복. 아래처럼 근무 밖인 게 분명한 장면만 사복
+const DAMYOON_OFF_RE=/퇴근|휴일|휴가|주말|비번|쉬는 날|데이트|외출|쇼핑|카페|술집|맛집|백화점|영화관|놀이공원|여행|집에서|집으로|집 안|숙소|자취방|사복/;
 const DAMYOON_MISSION_RE=/임무|작전|출동|센터|훈련|가이딩|게이트|토벌|현장|브리핑|전투|던전|순찰|대기실|의무실/;
 // 센터 근무(가이딩·브리핑·대기실 등)는 미니멀 기능복·정복, 출동·전투는 테크웨어·유틸리티
 const DAMYOON_CENTER_RE=/가이딩|브리핑|대기실|의무실|사무실|회의|센터/;
@@ -2701,7 +2703,7 @@ const F_SENT={
 };
 function makeSentinelOutfit(scene){
   const sc=scene||'';
-  const field=/출동|작전|전투|토벌|게이트|던전|현장|순찰|훈련/.test(sc)||!/가이딩|브리핑|대기실|의무실|사무실|회의|센터/.test(sc);
+  const field=/출동|작전|전투|토벌|게이트|던전|현장|순찰|훈련/.test(sc);
   const P=field?F_SENT.field:F_SENT.center;
   const parts=[rnd(P.base),rnd(P.outer)];
   const g=F_SENT.gear.slice().sort(()=>Math.random()-.5).slice(0,field?2:(Math.random()<.5?0:1));
@@ -2863,7 +2865,7 @@ window.fetch=function(input,init){
             const mo=pickMoaOutfit();
             add='\n\n최모아 의상 (대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): '+mo+MOA_RULE;
             console.log('[Chat2Img-Codex] 모아 의상:',mo);
-          }else if(damyoonRoom&&(KAYA_TIGER_RE.test(stripRuleLines(sceneText))||DAMYOON_MISSION_RE.test(stripRuleLines(sceneText)))){
+          }else if(damyoonRoom&&(KAYA_TIGER_RE.test(stripRuleLines(sceneText))||!DAMYOON_OFF_RE.test(stripRuleLines(sceneText)))){
             // 담윤 방: 임무·센터 장면만 임무복, 그 외엔 다른 방과 같은 카야 사복
             if(KAYA_TIGER_RE.test(stripRuleLines(sceneText))){
               add=KAYA_TIGER_DESC;

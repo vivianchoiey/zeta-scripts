@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.45.66
+// @version      1.45.67
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -923,7 +923,7 @@ function inhyeokGroup(scene,kind){
   return 'daily';
 }
 function inhyeokDirection(scene,kind,keepClothes){
-  let out='\n\n[서인혁 전용 인물 설정 — 서인혁이 실제 등장하는 경우에만 적용] 서인혁은 남자다. 얼굴·머리 모양·머리색은 캐릭터 참고 사진대로. 장면에 없는 인물을 추가하지 않는다. 최카야의 외형·의상·헤어는 기존 규칙과 현재 장면을 따른다.';
+  let out='\n\n[서인혁 전용 인물 설정 — 서인혁이 실제 등장하는 경우에만 적용] 서인혁은 남자다. 키 188cm. 얼굴·머리 모양·머리색은 캐릭터 참고 사진대로. 장면에 없는 인물을 추가하지 않는다. 최카야의 외형·의상·헤어는 기존 규칙과 현재 장면을 따른다.';
   if(keepClothes||/맨몸|상의\s*탈의|알몸|탈의 중|목욕 중|샤워 중|속옷만/.test(stripRuleLines(scene)))return out;
   const g=inhyeokGroup(scene,kind),hot=/한여름|무더위|폭염|더운 날|더운 여름|여름/.test(scene),cold=/겨울|눈 오|눈이 내리|추운 날|영하/.test(scene);
   const M=INHYEOK_OUTFITS;const key='chat2img_codex_last_inhyeok';let last='';try{last=localStorage.getItem(key)||'';}catch(_){}

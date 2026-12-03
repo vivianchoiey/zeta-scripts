@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 왓츠앱 테마
 // @namespace    vivianchoiey-zeta-whatsapp
-// @version      1.9.0
+// @version      1.9.1
 // @description  제타 채팅방을 왓츠앱처럼 — 테마 10종(고르기·랜덤), 낙서 배경, 시간·읽음 표시, 엔터 전송
 // @match        https://zeta-ai.io/*
 // @match        https://frame.pingpong.ai/*
@@ -507,7 +507,8 @@
       });
       h += "</div>";
       h += '<button type="button" data-k="random" class="wa-rnd ' + (p === "random" ? "on" : "") + '">🎲 들어올 때마다 랜덤' + (p === "random" ? " · 지금: " + THEMES[cur].n : "") + "</button>";
-      h += '<div class="wa-fsr"><span>배경 사진</span><button type="button" data-bg="room" class="' + (BG_FROM === "room" ? "on" : "") + '">이 방</button><button type="button" data-bg="all" class="' + (BG_FROM === "all" ? "on" : "") + '">전체</button><button type="button" data-bg="clear" class="' + (!BG_FROM ? "on" : "") + '">기본</button></div>' + (BG_ERR ? '<div class="wa-bgerr">' + BG_ERR + '</div>' : '');
+      h += '<div class="wa-ftt">배경 사진 넣기</div><div class="wa-bgr"><button type="button" data-bg="room" class="' + (BG_FROM === "room" ? "on" : "") + '">📷 이 방에만</button><button type="button" data-bg="all" class="' + (BG_FROM === "all" ? "on" : "") + '">📷 모든 방에</button><button type="button" data-bg="clear" class="' + (!BG_FROM ? "on" : "") + '">기본으로</button></div>';
+      h += '<div class="wa-bgh">' + (BG_FROM === "room" ? "✓ 이 방 배경 사진 적용 중" : BG_FROM === "all" ? "✓ 모든 방 배경 사진 적용 중" : "내 사진을 골라 채팅 배경으로 쓸 수 있어요") + "</div>" + (BG_ERR ? '<div class="wa-bgerr">' + BG_ERR + '</div>' : '');
       h += "</div>";
       /* 글씨 */
       h += '<div class="wa-pane' + (TAB === 1 ? " on" : "") + '"><div class="wa-ftg">';
@@ -784,6 +785,8 @@
     '#wa-pick-panel .wa-sw{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;}#wa-pick-panel .wa-sw button{min-width:20px!important;width:20px;height:20px!important;padding:0!important;border-radius:50%!important;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12);font-size:0!important;}' +
     '#wa-pick-panel .wa-sw button[data-uc=""]{width:auto;min-width:34px!important;border-radius:999px!important;font-size:10px!important;padding:0 6px!important;}' +
     '#wa-pick-panel .wa-sw button.on{box-shadow:0 0 0 2px var(--wa-gr);}' +
+    '#wa-pick-panel .wa-bgr{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px;margin-top:6px;}#wa-pick-panel .wa-bgr button{flex-direction:row;justify-content:center;height:32px;border-radius:10px;background:var(--wa-chip)!important;color:var(--wa-tx);font:600 12px Pretendard,sans-serif;}#wa-pick-panel .wa-bgr button.on{box-shadow:0 0 0 2px var(--wa-gr);}' +
+    '#wa-pick-panel .wa-bgh{margin:6px 4px 0;font:400 11px Pretendard,sans-serif;color:var(--wa-sub);}' +
     '#wa-pick-panel .wa-ftt{margin-top:12px;padding:0 4px;font:600 13px Pretendard,sans-serif;color:var(--wa-tx);}' +
     '#wa-pick-panel .wa-ftg{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px;}' +
     '#wa-pick-panel .wa-ftg button{flex-direction:row;justify-content:center;height:32px;padding:0 6px;border-radius:10px;background:var(--wa-chip)!important;color:var(--wa-tx);font-size:13px!important;font-weight:400!important;}' +

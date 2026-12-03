@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.45.74
+// @version      1.45.75
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -947,7 +947,7 @@ function inhyeokDirection(scene,kind,keepClothes){
     return S.name+' — '+p.join(', ');
   };
   let outfit=build();for(let i=0;i<8&&outfit===last;i++)outfit=build();try{localStorage.setItem(key,outfit);}catch(_){}
-  out+='\n[서인혁 의상 — 대화에 서인혁이 현재 입는 옷이 직접 지정되어 있으면 그 옷을 우선하고 아래 코디는 무시] '+outfit+'. 35살 제작 PD다운 옷 잘 입는 남자 차림, 사회인 야구·웨이트로 다져진 탄탄한 어깨와 팔이 옷 위로 드러난다. '+(g==='baseball'?'야구 장면이라 야구모자는 허용.':'볼캡, 버킷햇, 큰 로고 도배, 과한 액세서리 금지.')+' 베이지·브라운 수트 금지.';
+  out+='\n[서인혁 의상 — 대화에 서인혁이 현재 입는 옷이 직접 지정되어 있으면 그 옷을 우선하고 아래 코디는 무시] '+outfit+'. 35살 제작 PD다운 옷 잘 입는 남자 차림. 체형·비율은 참고 사진과 고정 프롬프트를 따르고 옷 때문에 몸을 키우거나 늘리지 않는다. '+(g==='baseball'?'야구 장면이라 야구모자는 허용.':'볼캡, 버킷햇, 큰 로고 도배, 과한 액세서리 금지.')+' 베이지·브라운 수트 금지.';
   return out;
 }
 

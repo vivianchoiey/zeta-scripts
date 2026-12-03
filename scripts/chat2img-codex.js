@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.46.5
+// @version      1.46.6
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -2301,8 +2301,16 @@ const DAMYOON_RULE='. 서담윤은 190cm가 넘는 장신에 넓은 어깨와 �
 const D_SLEEP_RULE='. 190cm가 넘는 장신, 넓은 어깨. 담비 귀와 꼬리는 원래대로 유지하고 꼬리는 옷 밖으로 나온다.';
 const D_SWIM_RULE='. 190cm가 넘는 장신, 넓은 어깨와 단단한 체격. 담비 귀와 꼬리는 원래대로 유지하고 꼬리는 수영복 밖으로 나온다.';
 function damyoonWithColor(c,item){if(BRAND_RE.test(item))return item;return /데님|청|레더|무톤/.test(item)?item:`${c} ${item}`;}
+const DAMYOON_SENT_FAV=[
+  '라이트그레이 집업 센터 재킷(어깨에 견장 패치), 블랙 하이넥 이너, 블랙 카고 팬츠, 블랙 레이스업 컴뱃 부츠, 다크브라운 가죽 장갑',
+  '라이트그레이 집업 센터 재킷(어깨에 견장 패치), 블랙 하이넥 이너, 블랙 카고 팬츠, 블랙 레이스업 컴뱃 부츠',
+  '블랙 집업 센터 재킷(어깨에 견장 패치), 차콜 하이넥 이너, 블랙 카고 팬츠, 블랙 레이스업 컴뱃 부츠, 블랙 가죽 장갑',
+  '블랙 하프집업 기능성 셔츠(소매를 걷음), 목에 건 센터 ID 카드 랜야드, 블랙 전술 벨트, 블랙 카고 팬츠, 블랙 레이스업 컴뱃 부츠',
+  '차콜 집업 센터 재킷(어깨에 견장 패치), 블랙 하이넥 이너, 블랙 카고 팬츠, 블랙 레이스업 컴뱃 부츠, 블랙 가죽 장갑'
+];
 function makeDamyoonOutfit(scene){
   const sc=scene||'';
+  if(Math.random()<0.6)return `센터 전투복 — ${rnd(DAMYOON_SENT_FAV)}`;
   return `센터 전투복 — ${rnd(DAMYOON_CENTER_RE.test(sc)&&!/출동|작전|전투|토벌|게이트|던전|현장|순찰|훈련/.test(sc)?DAMYOON_UNIFORM_CENTER:DAMYOON_UNIFORM)}`; // 사복 없음: 항상 전투복
   const c1=rnd(DAMYOON_COLORS);let c2=rnd(DAMYOON_COLORS);let g=0;while(c2===c1&&g++<5)c2=rnd(DAMYOON_COLORS);
   if(/집에서|집 안|집안|거실|침실|침대|소파|부엌|주방|방 안|숙소/.test(sc)&&!/외출|나가|카페|식당|데이트/.test(sc)){
@@ -2701,8 +2709,26 @@ const F_SENT={
   gear:['가슴 하네스 스트랩','허벅지 홀스터 스트랩','한쪽 귀에 무전 이어피스','목에 건 센터 ID 태그','블랙 전술 벨트'],
   gloves:['블랙 전술 장갑','블랙 레더 장갑','없음','없음']
 };
+// Vivian이 '제일 굿'이라고 한 결: 블랙 하프집업 기능성 셔츠 + 센터 ID 랜야드 + 전술 벨트 + 블랙 슬림 카고 + 블랙 레이스업 롱 컴뱃 부츠
+const KAYA_SENT_FAV={
+  top:['블랙 하프집업 슬림 기능성 셔츠(소매를 살짝 걷음)','차콜 하프집업 슬림 기능성 셔츠(소매를 살짝 걷음)','블랙 하이넥 슬림 기능성 롱슬리브'],
+  layer:['없음','없음','없음','라이트그레이 집업 센터 재킷(어깨에 견장 패치)을 열어 입음','블랙 집업 센터 재킷(어깨에 견장 패치)을 열어 입음'],
+  acc:['목에 건 센터 ID 카드 랜야드','목에 건 센터 ID 카드 랜야드','허벅지 홀스터 스트랩','한쪽 귀에 무전 이어피스'],
+  bottom:['블랙 슬림 카고 팬츠','블랙 슬림 카고 팬츠','차콜 슬림 카고 팬츠'],
+  gloves:['흰 전술 장갑','블랙 전술 장갑','없음'],
+  shoes:['블랙 레이스업 롱 컴뱃 부츠','블랙 레이스업 롱 컴뱃 부츠','블랙 레이스업 컴뱃 부츠']
+};
+function makeKayaSentFav(){
+  const F=KAYA_SENT_FAV,parts=[rnd(F.top)];
+  const l=rnd(F.layer);if(l!=='없음')parts.push(l);
+  parts.push(rnd(F.acc),'블랙 전술 벨트',rnd(F.bottom));
+  const g=rnd(F.gloves);if(g!=='없음')parts.push(g);
+  parts.push(rnd(F.shoes));
+  return parts.join(', ');
+}
 function makeSentinelOutfit(scene){
   const sc=scene||'';
+  if(Math.random()<0.6)return makeKayaSentFav();
   const field=/출동|작전|전투|토벌|게이트|던전|현장|순찰|훈련/.test(sc);
   const P=field?F_SENT.field:F_SENT.center;
   const parts=[rnd(P.base),rnd(P.outer)];

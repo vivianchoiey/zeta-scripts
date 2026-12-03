@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 왓츠앱 테마
 // @namespace    vivianchoiey-zeta-whatsapp
-// @version      1.9.7
+// @version      1.9.8
 // @description  제타 채팅방을 왓츠앱처럼 — 테마 10종(고르기·랜덤), 낙서 배경, 시간·읽음 표시, 엔터 전송
 // @match        https://zeta-ai.io/*
 // @match        https://frame.pingpong.ai/*
@@ -384,7 +384,7 @@
     // 일코 모드: 제타 티 나는 것(zeta 표시·스냅샷·무료 추천답변 버튼·헤더 프사) 숨김
     /* 일코 모드: 상단바 플롯 제목 대신 캐릭터 이름 */
     if (IK === "on") nbv.textContent += '[data-wa-avatar-name],[data-wa-ikhide]{visibility:hidden!important;}' +
-      '#wa-iktitle{position:absolute;z-index:21;display:flex;flex-direction:column;justify-content:center;background:var(--wa-hb);pointer-events:none;overflow:hidden;}#wa-iktitle b{font-size:16px;font-weight:700;letter-spacing:-0.3px;line-height:1.25;color:var(--wa-tx);-webkit-text-fill-color:var(--wa-tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}#wa-iktitle span{font-size:12px;font-weight:400;line-height:1.25;color:var(--wa-sub);-webkit-text-fill-color:var(--wa-sub);}' +
+      '#wa-iktitle{position:absolute;z-index:30;display:flex;flex-direction:column;justify-content:center;background:var(--wa-hb);pointer-events:none;overflow:hidden;}#wa-iktitle b{font-size:16px;font-weight:700;letter-spacing:-0.3px;line-height:1.25;color:var(--wa-tx);-webkit-text-fill-color:var(--wa-tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}#wa-iktitle span{font-size:12px;font-weight:400;line-height:1.25;color:var(--wa-sub);-webkit-text-fill-color:var(--wa-sub);}' +
       '[data-wa-avatar-img]{content:url("' + IK_AV + '")!important;display:block!important;}' +
       '[data-wa-name]::before{content:none!important;display:none!important;}[data-wa-av]{display:none!important;}' +
       '#wa-pick{left:auto!important;right:0!important;width:16px!important;height:44px!important;border-radius:12px 0 0 12px!important;font-size:0!important;line-height:0!important;opacity:.75!important;transform:none!important;animation:none!important;box-shadow:-1px 1px 4px rgba(0,0,0,.18)!important;}#wa-pick::after{content:\"\";display:block;width:3px;height:18px;margin:auto;border-radius:2px;background:var(--wa-sub);}' +
@@ -1191,10 +1191,16 @@
       var nm = CN || top;
       /* 원래 제목(플롯 이름) 글자 숨김: 버튼·우리가 넣은 것 빼고 글자가 있는 칸 전부 */
       if (nm) h.querySelectorAll("h1,h2,h3,h4,p,span,strong,b,div").forEach(function (el) {
-        if (el.closest("button,a,#wa-iktitle,#wa-ikcall,[data-testid='chat-header-model']")) return;
+        if (el.closest("[data-wa-back],[data-wa-menu],#wa-iktitle,#wa-ikcall,[data-testid='chat-header-model']")) return;
         var own = "";
         el.childNodes.forEach(function (n) { if (n.nodeType === 3) own += n.nodeValue; });
         if (own.trim()) el.setAttribute("data-wa-ikhide", "1");
+      });
+      if (nm) h.querySelectorAll("button,a").forEach(function (b) {
+        if (b.closest("[data-wa-back],[data-wa-menu],#wa-iktitle,#wa-ikcall,[data-testid='chat-header-model']") || b.hasAttribute("data-wa-back") || b.hasAttribute("data-wa-menu")) return;
+        var own = "";
+        b.childNodes.forEach(function (n) { if (n.nodeType === 3) own += n.nodeValue; });
+        if (own.trim()) b.setAttribute("data-wa-ikhide", "1");
       });
       var avE = h.querySelector("[data-wa-avatar-img]"), bk = h.querySelector("[data-wa-back]");
       var ar = avE ? avE.getBoundingClientRect() : null, bkr = bk ? bk.getBoundingClientRect() : null;

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.45.83
+// @version      1.45.84
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -3881,9 +3881,12 @@ ${scene}`].filter(Boolean).join('\n\n');}
     function minihomeCouple(room,charName,personaName){
       let map={};try{map=JSON.parse(localStorage.getItem('chat2img_minihome_map')||'{}')||{};}catch(_){}
       if(map[room])return map[room];
-      const c=String(charName||''),pz=String(personaName||'');
+      // 방 정보(API)를 못 받은 기기(아이패드 사파리 등)에서는 탭 제목("설기 - 제타")·추가 지시로 커플을 찾음
+      let c=String(charName||'');const pz=String(personaName||'');
+      if(!c){try{c=String(document.title||'').replace(/\s*[-|·]\s*제타.*$/,'').trim();}catch(_){}}
       if(/구달/.test(c)&&/모아/.test(pz))return 'moagudal';
       for(const [re,key] of MINIHOME_COUPLES)if(re.test(c))return key;
+      try{const extra=String(document.getElementById('chat2img-codex-root')?.shadowRoot?.getElementById('extraPrompt')?.value||'');for(const [re,key] of MINIHOME_COUPLES)if(re.test(extra))return key;}catch(_){}
       return '';
     }
     async function uploadToMinihome(imageUrl,room,charName,personaName,payload){

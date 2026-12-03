@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.45.92
+// @version      1.45.93
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -2160,7 +2160,9 @@ const F_SLEEP_RULE='. 부유하고 세련된 취향이라 잠옷도 고급스럽
 const F_SWIM_RULE='. 세련되고 고급스러운 리조트 룩. 과하게 노출이 심하거나 유치한 무늬, 큰 로고는 금지.';
 function makeFemaleSpecial(kind){
   if(kind==='sleep'){
-    const parts=[`${rnd(F_SLEEP.color)} ${rnd(F_SLEEP.item)}`];const e=rnd(F_SLEEP.extra);if(e!=='없음')parts.push(e);
+    const item=rnd(F_SLEEP.item);
+    const brand=rnd(/실크|새틴|나이트드레스|슬립/.test(item)?['올리비아 본 할레','라펠라','에레스(Eres)','카를라 페르니에','루냐','더 로우']:/모달|라운지/.test(item)?['에버제이','스킨(Skin)','한로','더 로우']:['데릭 로즈','슬리퍼(Sleeper)','폴로 랄프로렌','한로','올리비아 본 할레']);
+    const parts=[`${brand} ${rnd(F_SLEEP.color)} ${item}`];const e=rnd(F_SLEEP.extra);if(e!=='없음')parts.push(e);
     return `잠옷 — ${parts.join(', ')}`;
   }
   const parts=[`${rnd(F_SWIM.color)} ${rnd(F_SWIM.item)}`];

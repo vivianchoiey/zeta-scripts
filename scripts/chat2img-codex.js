@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.45.93
+// @version      1.45.94
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -2673,7 +2673,26 @@ const F_SENTINEL_UNIFORM=[
   '흰색 하이넥 전투 슈트 위 회색 경량 택티컬 베스트, 검정 전술 장갑, 컴뱃 부츠',
   '검정 하이넥 이너 위 흰색 센터 제복 재킷(어깨 계급장), 슬림 전투 팬츠, 롱 컴뱃 부츠',
 ];
-const F_SENTINEL_RULE='. S급 센티넬다운 세련되고 날렵한 전투복. 사복은 입히지 않는다. 백호 귀와 꼬리는 원래대로 유지하고 꼬리는 옷 밖으로 나온다.';
+const F_SENTINEL_RULE='. S급 센티넬다운 세련되고 날렵한 전투복. 사복은 입히지 않는다. 최카야는 백호 수인이다: 머리 위에 흰 털에 검은 줄무늬가 들어간 백호 귀, 허리 뒤 꼬리뼈에서 한 줄기만 나오는 길고 굵은 백호 꼬리(흰 바탕에 검은 줄무늬, 끝은 검은색). 꼬리는 옷 밖으로 나오고, 어깨나 등 뒤로 솟게 그리거나 두 개로 그리지 않는다. 구도상 안 보이면 억지로 보이게 하지 않는다.';
+// 담윤 방 카야 임무복: 이너·겉옷·장비·장갑·부츠를 따로 뽑아 조합
+const F_SENT={
+  base:['흰색 하이넥 전투 슈트(몸에 맞게 떨어지는 매끈한 소재)','검정 하이넥 전투 슈트(몸에 맞게 떨어지는 매끈한 소재)','흰색 하이넥 컴프레션 이너와 흰색 슬림 전투 팬츠','검정 하프집업 기능성 이너와 검정 슬림 전투 팬츠','흰색 롱슬리브 이너와 그레이 슬림 카고 전투 팬츠','검정 하이넥 이너와 흰색 슬림 전투 팬츠','차콜 하이넥 전투 슈트(무릎·팔꿈치 패드)','흰색 하이넥 전투 슈트(어깨와 옆구리에 검은 라인)'],
+  layer:['없음','없음','흰색 크롭 전술 재킷','회색 경량 택티컬 베스트','흰색 센터 제복 재킷(어깨 계급장)','검정 롱 전투 코트(허리 벨트)','흰색 경량 하드쉘 재킷','검정 레더 숄더 하네스','흰색 플레이트 캐리어','검정 크롭 봄버형 전술 재킷'],
+  gear:['허리 전술 벨트','허벅지 홀스터 스트랩','가슴을 가로지르는 하네스 스트랩과 은색 버클','목에 건 센터 ID 태그','한쪽 귀에 무전 이어피스','팔에 센터 문장 패치','허리 뒤 작은 파우치'],
+  gloves:['검정 전술 장갑','흰 전술 장갑','검정 핑거리스 전술 장갑','없음'],
+  boots:['컴뱃 부츠','롱 컴뱃 부츠','흰색 컴뱃 부츠','버클 달린 앵클 전투 부츠','니하이 전술 부츠']
+};
+function makeSentinelOutfit(){
+  const g=F_SENT.gear.slice().sort(()=>Math.random()-.5).slice(0,1+Math.floor(Math.random()*2));
+  const parts=[rnd(F_SENT.base)];const l=rnd(F_SENT.layer);if(l!=='없음')parts.push(l);
+  parts.push(...g);const gl=rnd(F_SENT.gloves);if(gl!=='없음')parts.push(gl);parts.push(rnd(F_SENT.boots));
+  return parts.join(', ');
+}
+// 담윤 방: 카야가 백호로, 담윤이 담비로 변한 장면
+const KAYA_TIGER_RE=/(?:카야|지호)[^.!?\n]{0,25}(?:백호로 (?:변|돌아)|백호(?:의)? 모습|본체화|본체로|호랑이로 (?:변|돌아)|수형화)|(?:백호로 (?:변|돌아)|백호(?:의)? 모습으로)[^.!?\n]{0,15}(?:카야|지호)/;
+const DAMBI_FORM_RE=/(?:담윤)[^.!?\n]{0,25}(?:담비로 (?:변|돌아)|담비(?:의)? 모습|본체화|본체로|수형화)|담비로 변한 담윤/;
+const KAYA_TIGER_DESC='\n\n최카야 백호 모습: 이번 장면의 최카야는 사람이 아니라 동물 백호로 변한 상태다. 사람 얼굴·사람 몸·옷은 그리지 않는다. 크고 아름다운 백호 — 새하얀 털에 선명한 검은 줄무늬, 굵고 긴 꼬리, 크고 둥근 앞발, 맑고 또렷한 눈. 위엄 있지만 사납게 이빨을 드러내지 않고, 장면 분위기에 맞는 표정. 다른 인물은 원래 모습 그대로.';
+const DAMBI_FORM_DESC='\n\n서담윤 담비 모습: 이번 장면의 서담윤은 사람이 아니라 동물 담비로 변한 상태다. 사람 얼굴·사람 몸·옷은 그리지 않는다. 날렵하고 길쭉한 몸, 윤기 나는 갈색 털에 목과 가슴은 노란빛, 길고 풍성한 꼬리, 동그란 귀와 까만 눈. 귀엽고 잘 놀라는 표정. 다른 인물은 원래 모습 그대로.';
 // =====================================================
 
 // 공통 인체 구조 검토: 의상·화풍·캐릭터 설정과 독립적으로 최종 생성 요청에 1회만 부착.
@@ -2821,9 +2840,14 @@ window.fetch=function(input,init){
             add='\n\n최모아 의상 (대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): '+mo+MOA_RULE;
             console.log('[Chat2Img-Codex] 모아 의상:',mo);
           }else if(p.slice(0,sceneIdx>=0?sceneIdx:p.length).includes('서담윤')){
-            const fu=rnd(F_SENTINEL_UNIFORM);
+            if(KAYA_TIGER_RE.test(stripRuleLines(sceneText))){
+              add=KAYA_TIGER_DESC;
+              console.log('[Chat2Img-Codex] 카야 백호 모습: 옷 랜덤 건너뜀');
+            }else{
+            const fu=makeSentinelOutfit();
             add='\n\n유저(여주) 의상 (대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): 임무복 — '+fu+F_SENTINEL_RULE;
             console.log('[Chat2Img-Codex] 여주 임무복:',fu);
+            }
           }else if(characterText.includes('정재이')&&characterText.includes('페르녹스')&&!JAEI_OFF_RE.test(sceneText)){
             const kp=makeKayaPilotOutfit(sceneText);
             add='\n\n최카야 의상 (대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): '+kp+KAYA_PILOT_RULE;
@@ -2927,6 +2951,9 @@ window.fetch=function(input,init){
             const dy=pickDamyoonOutfit(sceneIdx>=0?sceneText:'');
             add+='\n\n서담윤 의상 (대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): '+dy+DAMYOON_RULE;
             console.log('[Chat2Img-Codex] 서담윤 의상:',dy);
+          }else if(characterText.includes('서담윤')&&DAMBI_FORM_RE.test(stripRuleLines(sceneText))){
+            add+=DAMBI_FORM_DESC;
+            console.log('[Chat2Img-Codex] 서담윤 담비 모습');
           }
           // 윤이: 아메카지·프레피·캐주얼 랜덤 조합. 탈의·잠옷 등 장면은 건너뜀
           if(/(^|[^담])윤이/.test(characterText)&&!/맨몸|상의\s*탈의|알몸|탈의 중|목욕|샤워|속옷만|잠옷|파자마|수영복/.test(sceneText)){

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 왓츠앱 테마
 // @namespace    vivianchoiey-zeta-whatsapp
-// @version      1.9.1
+// @version      1.9.2
 // @description  제타 채팅방을 왓츠앱처럼 — 테마 10종(고르기·랜덤), 낙서 배경, 시간·읽음 표시, 엔터 전송
 // @match        https://zeta-ai.io/*
 // @match        https://frame.pingpong.ai/*
@@ -43,9 +43,9 @@
     // 배경 사진: 방마다 따로(wa-bg-room:방ID) 또는 전체(wa-bg-all). 사진은 프레임에서 줄여서 보내 줌
     function roomId() { var m = location.pathname.match(/\/rooms\/([\w-]+)/); return m ? m[1] : ""; }
     function bgState() {
-      var r = roomId(), room = null, all = null;
-      try { room = r ? localStorage.getItem("wa-bg-room:" + r) : null; all = localStorage.getItem("wa-bg-all"); } catch (err) {}
-      return { bg: room || all || "", bgFrom: room ? "room" : all ? "all" : "" };
+      var r = roomId(), room = null, all = null, p = "";
+      try { room = r ? localStorage.getItem("wa-bg-room:" + r) : null; all = localStorage.getItem("wa-bg-all"); p = localStorage.getItem(room ? "wa-bgp-room:" + r : "wa-bgp-all") || ""; } catch (err) {}
+      return { bg: room || all || "", bgFrom: room ? "room" : all ? "all" : "", bgp: (room || all) ? p : "" };
     }
     function stateMsg() {
       var b = bgState();
@@ -57,8 +57,8 @@
         if (e.data.__wa === "bg") {
           var key = e.data.scope === "all" ? "wa-bg-all" : "wa-bg-room:" + roomId(), saved = true;
           if (e.data.scope !== "all" && !roomId()) saved = false;
-          else if (e.data.data) { try { localStorage.setItem(key, e.data.data); } catch (qe) { saved = false; } }
-          else localStorage.removeItem(key);
+          else if (e.data.data) { try { localStorage.setItem(key, e.data.data); localStorage.setItem(key.replace("wa-bg-", "wa-bgp-"), e.data.p || ""); } catch (qe) { saved = false; } }
+          else { localStorage.removeItem(key); localStorage.removeItem(key.replace("wa-bg-", "wa-bgp-")); }
           var m = stateMsg(); m.bgOk = saved;
           e.source.postMessage(m, "https://frame.pingpong.ai");
           return;
@@ -249,7 +249,7 @@
     if (e.data.pn && e.data.pn !== PNL) { PNL = e.data.pn; }
     if (e.data.ext) { try { var ex1 = JSON.parse(e.data.ext); if (JSON.stringify(ex1) !== JSON.stringify(EXT)) { EXT = Object.assign({ lh: "normal", bw: "normal", uc: "" }, ex1); applyExt(); } } catch (er) {} }
     if (e.data.ph && e.data.ph !== PH) { PH = e.data.ph; if (window.__waPlace) window.__waPlace(); }
-    if ("bg" in e.data) { BG_IMG = e.data.bg || ""; BG_FROM = e.data.bgFrom || ""; applyBg(); BG_ERR = e.data.bgOk === false ? "저장 공간이 꽉 찼어요. 다른 방 사진을 지우고 다시 넣어 주세요." : ""; if (window.__waDraw) window.__waDraw(); }
+    if ("bg" in e.data) { BG_IMG = e.data.bg || ""; BG_FROM = e.data.bgFrom || ""; try { BG_P = Object.assign({ x: 50, y: 50, s: 100, d: 28, w: 0, h: 0 }, e.data.bgp ? JSON.parse(e.data.bgp) : {}); } catch (er) {} applyBg(); BG_ERR = e.data.bgOk === false ? "저장 공간이 꽉 찼어요. 다른 방 사진을 지우고 다시 넣어 주세요." : ""; if (window.__waDraw) window.__waDraw(); }
     if (GOT) return;
     GOT = true;
     var p = e.data.pick || "classic";
@@ -357,16 +357,62 @@
   }
   applyNb();
   /* 배경 사진 */
-  var BG_IMG = "", BG_FROM = "", BG_ERR = "";
+  var BG_IMG = "", BG_FROM = "", BG_ERR = "", BG_P = { x: 50, y: 50, s: 100, d: 28, w: 0, h: 0 };
   var bgv = document.createElement("style");
   bgv.id = "wa-bgimg";
+  /* 화면(가로 W, 세로 H)을 꽉 채우는 크기에 확대 비율을 곱함 */
+  function bgSize(P, W, H) {
+    if (!P.w || !P.h) return P.s === 100 ? "cover" : P.s + "% auto";
+    var k = Math.max(W / P.w, H / P.h) * P.s / 100;
+    return Math.round(P.w * k) + "px " + Math.round(P.h * k) + "px";
+  }
+  function bgCss(img, P, W, H) {
+    var veil = "color-mix(in srgb,var(--wa-bg) " + P.d + "%,transparent)";
+    return "background-image:linear-gradient(" + veil + "," + veil + '),url("' + img + '")!important;background-size:auto,' + bgSize(P, W, H) + "!important;background-position:0 0," + P.x + "% " + P.y + "%!important;background-repeat:no-repeat!important;";
+  }
   function applyBg() {
-    bgv.textContent = BG_IMG
-      ? 'html:root,html:root body{background-image:linear-gradient(color-mix(in srgb,var(--wa-bg) 28%,transparent),color-mix(in srgb,var(--wa-bg) 28%,transparent)),url("' + BG_IMG + '")!important;background-size:cover!important;background-position:center!important;background-repeat:no-repeat!important;background-attachment:fixed!important;}'
-      : "";
+    bgv.textContent = BG_IMG ? "html:root,html:root body{" + bgCss(BG_IMG, BG_P, window.innerWidth, window.innerHeight) + "background-attachment:fixed!important;}" : "";
     if (!bgv.isConnected) document.head.appendChild(bgv);
   }
   applyBg();
+  window.addEventListener("resize", function () { if (BG_IMG) applyBg(); });
+  /* 사진 고른 뒤 미리보기: 끌어서 위치, 크기·흐리기 조절, 설정/취소 */
+  function bgPreview(data, w, h, scope) {
+    var P = { x: 50, y: 50, s: 100, d: 28, w: w, h: h };
+    var o = document.createElement("div");
+    o.id = "wa-bgpv";
+    var W = window.innerWidth, H = window.innerHeight, bw = Math.min(260, W * 0.72), bh = bw * H / W;
+    if (bh > H * 0.55) { bh = H * 0.55; bw = bh * W / H; }
+    o.innerHTML = '<div class="wa-pvc"><div class="wa-pvt">배경 미리보기 · ' + (scope === "all" ? "모든 방" : "이 방") + '</div><div class="wa-pvb" style="width:' + bw + "px;height:" + bh + 'px"><i></i><b class="l">대화 미리보기</b><b class="r">이렇게 보여요</b><em>사진을 끌어서 위치를 맞추세요</em></div>' +
+      '<label>크기<input type="range" min="100" max="250" value="100" data-k="s"></label><label>흐리기<input type="range" min="0" max="70" value="28" data-k="d"></label>' +
+      '<div class="wa-pvg"><button type="button" data-a="no">취소</button><button type="button" data-a="ok">배경으로 설정</button></div></div>';
+    var box = o.querySelector(".wa-pvb");
+    function paint() { box.style.cssText += ";" + bgCss(data, P, bw, bh); }
+    paint();
+    var dg = null;
+    box.addEventListener("pointerdown", function (e) { dg = { x: e.clientX, y: e.clientY, ox: P.x, oy: P.y }; box.setPointerCapture && box.setPointerCapture(e.pointerId); e.preventDefault(); });
+    box.addEventListener("pointermove", function (e) {
+      if (!dg) return;
+      var sz = bgSize(P, bw, bh).split(" "), iw = parseFloat(sz[0]) || bw, ih = parseFloat(sz[1]) || bh;
+      var ex = Math.max(1, iw - bw), ey = Math.max(1, ih - bh);
+      P.x = Math.max(0, Math.min(100, dg.ox - (e.clientX - dg.x) / ex * 100));
+      P.y = Math.max(0, Math.min(100, dg.oy - (e.clientY - dg.y) / ey * 100));
+      paint();
+    });
+    box.addEventListener("pointerup", function () { dg = null; });
+    o.addEventListener("input", function (e) { var k = e.target.getAttribute("data-k"); if (k) { P[k] = +e.target.value; paint(); } });
+    o.addEventListener("click", function (e) {
+      var a = e.target.closest("button[data-a]");
+      if (!a) return;
+      if (a.getAttribute("data-a") === "ok") {
+        P.x = Math.round(P.x); P.y = Math.round(P.y);
+        BG_IMG = data; BG_FROM = scope; BG_P = P; applyBg();
+        try { window.parent.postMessage({ __wa: "bg", scope: scope, data: data, p: JSON.stringify(P) }, "*"); } catch (er) {}
+      }
+      o.remove();
+    });
+    document.body.appendChild(o);
+  }
   function pickBg(scope) {
     var inp = document.createElement("input");
     inp.type = "file";
@@ -385,8 +431,7 @@
         cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
         URL.revokeObjectURL(url);
         var data = cv.toDataURL("image/jpeg", 0.78);
-        BG_IMG = data; BG_FROM = scope; applyBg();
-        try { window.parent.postMessage({ __wa: "bg", scope: scope, data: data }, "*"); } catch (e) {}
+        bgPreview(data, cv.width, cv.height, scope);
       };
       img.onerror = function () { URL.revokeObjectURL(url); };
       img.src = url;
@@ -785,6 +830,15 @@
     '#wa-pick-panel .wa-sw{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;}#wa-pick-panel .wa-sw button{min-width:20px!important;width:20px;height:20px!important;padding:0!important;border-radius:50%!important;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12);font-size:0!important;}' +
     '#wa-pick-panel .wa-sw button[data-uc=""]{width:auto;min-width:34px!important;border-radius:999px!important;font-size:10px!important;padding:0 6px!important;}' +
     '#wa-pick-panel .wa-sw button.on{box-shadow:0 0 0 2px var(--wa-gr);}' +
+    '#wa-bgpv{position:fixed;inset:0;z-index:2147483600;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;}' +
+    '#wa-bgpv .wa-pvc{background:var(--wa-cb);color:var(--wa-tx);border-radius:18px;padding:14px;box-shadow:0 8px 30px rgba(0,0,0,.3);font:500 13px Pretendard,sans-serif;max-width:92vw;}' +
+    '#wa-bgpv .wa-pvt{font-weight:700;font-size:14px;margin-bottom:10px;}' +
+    '#wa-bgpv .wa-pvb{position:relative;margin:0 auto;border-radius:12px;overflow:hidden;background-color:var(--wa-bg);cursor:grab;touch-action:none;}' +
+    '#wa-bgpv .wa-pvb b{position:absolute;max-width:62%;padding:5px 8px;border-radius:10px;font:500 11px Pretendard,sans-serif;color:#111B21;}' +
+    '#wa-bgpv .wa-pvb b.l{top:14%;left:6%;background:var(--wa-cb);color:var(--wa-tx);}#wa-bgpv .wa-pvb b.r{top:30%;right:6%;background:var(--wa-ub);color:var(--wa-tx);}' +
+    '#wa-bgpv .wa-pvb em{position:absolute;left:0;right:0;bottom:8px;text-align:center;font:400 10px Pretendard,sans-serif;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6);font-style:normal;}' +
+    '#wa-bgpv label{display:flex;align-items:center;gap:8px;margin-top:10px;color:var(--wa-sub);}#wa-bgpv label input{flex:1;accent-color:var(--wa-gr);}' +
+    '#wa-bgpv .wa-pvg{display:flex;gap:6px;margin-top:12px;}#wa-bgpv .wa-pvg button{flex:1;border:0;border-radius:10px;height:36px;cursor:pointer;font:600 13px Pretendard,sans-serif;background:var(--wa-chip);color:var(--wa-tx);}#wa-bgpv .wa-pvg button[data-a="ok"]{background:var(--wa-gr);color:#fff;}' +
     '#wa-pick-panel .wa-bgr{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px;margin-top:6px;}#wa-pick-panel .wa-bgr button{flex-direction:row;justify-content:center;height:32px;border-radius:10px;background:var(--wa-chip)!important;color:var(--wa-tx);font:600 12px Pretendard,sans-serif;}#wa-pick-panel .wa-bgr button.on{box-shadow:0 0 0 2px var(--wa-gr);}' +
     '#wa-pick-panel .wa-bgh{margin:6px 4px 0;font:400 11px Pretendard,sans-serif;color:var(--wa-sub);}' +
     '#wa-pick-panel .wa-ftt{margin-top:12px;padding:0 4px;font:600 13px Pretendard,sans-serif;color:var(--wa-tx);}' +

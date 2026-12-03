@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 왓츠앱 테마
 // @namespace    vivianchoiey-zeta-whatsapp
-// @version      1.9.2
+// @version      1.9.3
 // @description  제타 채팅방을 왓츠앱처럼 — 테마 10종(고르기·랜덤), 낙서 배경, 시간·읽음 표시, 엔터 전송
 // @match        https://zeta-ai.io/*
 // @match        https://frame.pingpong.ai/*
@@ -351,6 +351,8 @@
       ? '[data-wa-av="me"]{display:block!important;order:9!important;flex:0 0 32px!important;width:32px!important;height:32px!important;margin:2px 8px 0 0!important;align-self:flex-start!important;}[data-wa-av="me"] img{width:32px!important;height:32px!important;border-radius:50%!important;object-fit:cover!important;display:block!important;}[data-wa-row]:has(>[data-wa-av="me"]){display:flex!important;flex-direction:row!important;justify-content:flex-end!important;align-items:flex-start!important;}[data-wa-row]:has(>[data-wa-av="me"]) ' + UBS + '{margin-right:6px!important;}[data-wa-av="1"]{display:block!important;flex:0 0 32px!important;width:32px!important;height:32px!important;margin:2px 0 0 8px!important;align-self:flex-start!important;}[data-wa-av="1"] img{width:32px!important;height:32px!important;border-radius:50%!important;object-fit:cover!important;display:block!important;}[data-wa-row]:has(>[data-wa-av="1"]){display:flex!important;flex-direction:row!important;align-items:flex-start!important;}[data-wa-row]:has(>[data-wa-av="1"]) ' + CBS + '{margin-left:6px!important;}'
       : '[data-wa-av]{display:none!important;}';
     // 일코 모드: 제타 티 나는 것(zeta 표시·스냅샷·무료 추천답변 버튼·헤더 프사) 숨김
+    /* 일코 모드: 상단바 플롯 제목 대신 캐릭터 이름 */
+    if (IK === "on") nbv.textContent += '[data-wa-avatar-name][data-wa-ik-name]{font-size:0!important;letter-spacing:0!important;}[data-wa-avatar-name][data-wa-ik-name]::after{content:attr(data-wa-ik-name);font-size:16px;font-weight:700;letter-spacing:-0.3px;color:var(--wa-tx);-webkit-text-fill-color:var(--wa-tx);}';
     if (IK === "on") nbv.textContent += '[data-testid="chat-header-model"],[data-wa-snap],button[aria-label="Suggested replies"],[data-wa-avatar-img],' + HDRS.split(",").map(function (h) { return h + " img"; }).join(",") + '{display:none!important;}';
     if (!nbv.isConnected) document.head.appendChild(nbv);
     try { sessionStorage.setItem("wa-ik", IK); sessionStorage.setItem("wa-nb", NB); sessionStorage.setItem("wa-nm", NM); sessionStorage.setItem("wa-pf", PF); } catch (e) {}
@@ -1241,6 +1243,17 @@
     if (h) {
       mark(h, HB);
       header(h);
+      /* 말풍선 이름표에서 제일 많이 나온 캐릭터 이름 → 일코 모드 상단바 제목 */
+      var tl = h.querySelector("[data-wa-avatar-name]");
+      if (tl) {
+        var cnt = {}, top = "", tc = 0;
+        document.querySelectorAll(CBS + "[data-wa-name]").forEach(function (x) {
+          var n = x.getAttribute("data-wa-name");
+          cnt[n] = (cnt[n] || 0) + 1;
+          if (cnt[n] > tc) { tc = cnt[n]; top = n; }
+        });
+        if (top && tl.getAttribute("data-wa-ik-name") !== top) tl.setAttribute("data-wa-ik-name", top);
+      }
       autoAvatar();
       var t = h;
       for (var i = 0; i < 4; i++) {

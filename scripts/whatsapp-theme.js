@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 왓츠앱 테마
 // @namespace    vivianchoiey-zeta-whatsapp
-// @version      1.9.4
+// @version      1.9.5
 // @description  제타 채팅방을 왓츠앱처럼 — 테마 10종(고르기·랜덤), 낙서 배경, 시간·읽음 표시, 엔터 전송
 // @match        https://zeta-ai.io/*
 // @match        https://frame.pingpong.ai/*
@@ -49,7 +49,7 @@
     }
     function stateMsg() {
       var b = bgState();
-      return { __wa: "state", pick: localStorage.getItem("wa-theme-pick") || "classic", last: localStorage.getItem("wa-theme-last"), fs: +localStorage.getItem("wa-fs") || 0, nb: localStorage.getItem("wa-nb") || "yellow", nm: localStorage.getItem("wa-nm") || "on", pf: localStorage.getItem("wa-pf") || "off", ik: localStorage.getItem("wa-ik") || "off", ft: localStorage.getItem("wa-ft") || "pretendard", pp: localStorage.getItem("wa-pick-pos") || "", pn: localStorage.getItem("wa-panel-pos") || "", ph: localStorage.getItem("wa-pick-hide") || "off", ext: localStorage.getItem("wa-ext") || "", bg: b.bg, bgFrom: b.bgFrom, bgOk: true };
+      return { __wa: "state", pick: localStorage.getItem("wa-theme-pick") || "classic", last: localStorage.getItem("wa-theme-last"), fs: +localStorage.getItem("wa-fs") || 0, nb: localStorage.getItem("wa-nb") || "yellow", nm: localStorage.getItem("wa-nm") || "on", pf: localStorage.getItem("wa-pf") || "off", ik: localStorage.getItem("wa-ik") || "off", ft: localStorage.getItem("wa-ft") || "pretendard", pp: localStorage.getItem("wa-pick-pos") || "", pn: localStorage.getItem("wa-panel-pos") || "", ph: localStorage.getItem("wa-pick-hide") || "off", ext: localStorage.getItem("wa-ext") || "", cn: (document.title || "").replace(/\s*[-–|]\s*제타\s*$/, "").trim(), bg: b.bg, bgFrom: b.bgFrom, bgOk: true };
     }
     window.addEventListener("message", function (e) {
       if (e.origin !== "https://frame.pingpong.ai" || !e.data || !e.data.__wa) return;
@@ -247,6 +247,7 @@
     if (e.data.ft && e.data.ft !== FT && FONTS[e.data.ft]) { FT = e.data.ft; applyFt(); }
     if (e.data.pp && e.data.pp !== PP) { PP = e.data.pp; if (window.__waPlace) window.__waPlace(); }
     if (e.data.pn && e.data.pn !== PNL) { PNL = e.data.pn; }
+    if (typeof e.data.cn === "string" && e.data.cn && !/^제타$/.test(e.data.cn)) CN = e.data.cn;
     if (e.data.ext) { try { var ex1 = JSON.parse(e.data.ext); if (JSON.stringify(ex1) !== JSON.stringify(EXT)) { EXT = Object.assign({ lh: "normal", bw: "normal", uc: "" }, ex1); applyExt(); } } catch (er) {} }
     if (e.data.ph && e.data.ph !== PH) { PH = e.data.ph; if (window.__waPlace) window.__waPlace(); }
     if ("bg" in e.data) { BG_IMG = e.data.bg || ""; BG_FROM = e.data.bgFrom || ""; try { BG_P = Object.assign({ x: 50, y: 50, s: 100, d: 28, w: 0, h: 0 }, e.data.bgp ? JSON.parse(e.data.bgp) : {}); } catch (er) {} applyBg(); BG_ERR = e.data.bgOk === false ? "저장 공간이 꽉 찼어요. 다른 방 사진을 지우고 다시 넣어 주세요." : ""; if (window.__waDraw) window.__waDraw(); }
@@ -262,6 +263,8 @@
     }
   });
   tell({ __wa: "get" });
+  /* 바깥 페이지 제목(캐릭터 이름)이 늦게 바뀌는 경우가 있어서 몇 번 더 물어봄 */
+  [2000, 5000, 10000].forEach(function (ms) { setTimeout(function () { tell({ __wa: "get" }); }, ms); });
   var FS = 16;
   var FS0 = window.innerWidth <= 600 ? 14 : 16;
   FS = FS0;
@@ -288,7 +291,7 @@
     ss: ["써라운드", "https://cdn.jsdelivr.net/gh/fonts-archive/Cafe24Ssurround/Cafe24Ssurround.css", "Cafe24 Ssurround", 15],
     jua: ["주아체", "https://cdn.jsdelivr.net/npm/@fontsource/jua/index.css", "Jua", 17]
   };
-  var FT = "pretendard", PP = "", PNL = "", PH = "off";
+  var FT = "pretendard", PP = "", PNL = "", PH = "off", CN = "";
   /* 줄 간격·말풍선 너비·내 말풍선 색 */
   var EXT = { lh: "normal", bw: "normal", uc: "" };
   var UCS = [["", "테마 기본"], ["#D9FDD3", "연두"], ["#FFD9E5", "핑크"], ["#D3E9FB", "하늘"], ["#FFF1A8", "레몬"], ["#E2D9FA", "라벤더"], ["#FFDCCF", "피치"]];
@@ -353,7 +356,8 @@
       : '[data-wa-av]{display:none!important;}';
     // 일코 모드: 제타 티 나는 것(zeta 표시·스냅샷·무료 추천답변 버튼·헤더 프사) 숨김
     /* 일코 모드: 상단바 플롯 제목 대신 캐릭터 이름 */
-    if (IK === "on") nbv.textContent += '[data-wa-avatar-name][data-wa-ik-name]{font-size:0!important;letter-spacing:0!important;line-height:1.2!important;}[data-wa-avatar-name][data-wa-ik-name]::before{content:attr(data-wa-ik-name);display:block;font-size:16px;font-weight:700;letter-spacing:-0.3px;color:var(--wa-tx);-webkit-text-fill-color:var(--wa-tx);}[data-wa-avatar-name][data-wa-ik-name]::after{content:"온라인";display:block;margin-top:1px;font-size:12px;font-weight:400;color:var(--wa-sub);-webkit-text-fill-color:var(--wa-sub);}' +
+    if (IK === "on") nbv.textContent += '[data-wa-avatar-name]{visibility:hidden!important;}' +
+      '#wa-iktitle{position:absolute;z-index:21;display:flex;flex-direction:column;justify-content:center;background:var(--wa-hb);pointer-events:none;overflow:hidden;}#wa-iktitle b{font-size:16px;font-weight:700;letter-spacing:-0.3px;line-height:1.25;color:var(--wa-tx);-webkit-text-fill-color:var(--wa-tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}#wa-iktitle span{font-size:12px;font-weight:400;line-height:1.25;color:var(--wa-sub);-webkit-text-fill-color:var(--wa-sub);}' +
       '[data-wa-avatar-img]{content:url("' + IK_AV + '")!important;display:block!important;}' +
       '[data-wa-name]::before{content:none!important;display:none!important;}[data-wa-av]{display:none!important;}' +
       '#wa-pick{opacity:.22!important;transform:scale(.6)!important;box-shadow:none!important;animation:none!important;}' +
@@ -1148,6 +1152,33 @@
       ck.style.right = Math.round(hr.right - mr2.left + 8) + "px";
       ck.style.top = Math.round(mr2.top - hr.top + (mr2.height - 24) / 2) + "px";
     } else if (ck) ck.remove();
+    var tt2 = h.querySelector("#wa-iktitle");
+    if (IK === "on") {
+      var cnt = {}, top = "", tc = 0;
+      document.querySelectorAll(CBS + "[data-wa-name]").forEach(function (x) {
+        var n = x.getAttribute("data-wa-name");
+        cnt[n] = (cnt[n] || 0) + 1;
+        if (cnt[n] > tc) { tc = cnt[n]; top = n; }
+      });
+      var nm = CN || top;
+      var avE = h.querySelector("[data-wa-avatar-img]"), bk = h.querySelector("[data-wa-back]");
+      var ar = avE ? avE.getBoundingClientRect() : null, bkr = bk ? bk.getBoundingClientRect() : null;
+      var L = ar && ar.width ? ar.right - hr.left + 10 : (bkr ? bkr.right - hr.left + 8 : 56);
+      var R = ck ? ck.getBoundingClientRect().left - hr.left - 8 : (mb ? mb.getBoundingClientRect().left - hr.left - 8 : hr.width - 60);
+      if (nm) {
+        if (!tt2) {
+          tt2 = document.createElement("div");
+          tt2.id = "wa-iktitle";
+          if (getComputedStyle(h).position === "static") h.style.position = "relative";
+          h.appendChild(tt2);
+        }
+        if (tt2.getAttribute("data-n") !== nm) { tt2.setAttribute("data-n", nm); tt2.innerHTML = "<b></b><span>온라인</span>"; tt2.firstChild.textContent = nm; }
+        tt2.style.left = Math.round(L) + "px";
+        tt2.style.width = Math.max(40, Math.round(R - L)) + "px";
+        tt2.style.top = "0px";
+        tt2.style.height = Math.round(hr.height) + "px";
+      }
+    } else if (tt2) tt2.remove();
     h.querySelectorAll("img").forEach(function (im) {
       if (
         im.closest('[data-testid="chat-header-model"]') ||
@@ -1278,17 +1309,6 @@
     if (h) {
       mark(h, HB);
       header(h);
-      /* 말풍선 이름표에서 제일 많이 나온 캐릭터 이름 → 일코 모드 상단바 제목 */
-      var tl = h.querySelector("[data-wa-avatar-name]");
-      if (tl) {
-        var cnt = {}, top = "", tc = 0;
-        document.querySelectorAll(CBS + "[data-wa-name]").forEach(function (x) {
-          var n = x.getAttribute("data-wa-name");
-          cnt[n] = (cnt[n] || 0) + 1;
-          if (cnt[n] > tc) { tc = cnt[n]; top = n; }
-        });
-        if (top && tl.getAttribute("data-wa-ik-name") !== top) tl.setAttribute("data-wa-ik-name", top);
-      }
       autoAvatar();
       var t = h;
       for (var i = 0; i < 4; i++) {

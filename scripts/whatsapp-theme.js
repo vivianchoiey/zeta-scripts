@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 왓츠앱 테마
 // @namespace    vivianchoiey-zeta-whatsapp
-// @version      1.8.0
+// @version      1.8.1
 // @description  제타 채팅방을 왓츠앱처럼 — 테마 10종(고르기·랜덤), 낙서 배경, 시간·읽음 표시, 엔터 전송
 // @match        https://zeta-ai.io/*
 // @match        https://frame.pingpong.ai/*
@@ -49,7 +49,7 @@
     }
     function stateMsg() {
       var b = bgState();
-      return { __wa: "state", pick: localStorage.getItem("wa-theme-pick") || "classic", last: localStorage.getItem("wa-theme-last"), fs: +localStorage.getItem("wa-fs") || 0, nb: localStorage.getItem("wa-nb") || "yellow", nm: localStorage.getItem("wa-nm") || "on", pf: localStorage.getItem("wa-pf") || "off", ik: localStorage.getItem("wa-ik") || "off", ft: localStorage.getItem("wa-ft") || "pretendard", bg: b.bg, bgFrom: b.bgFrom, bgOk: true };
+      return { __wa: "state", pick: localStorage.getItem("wa-theme-pick") || "classic", last: localStorage.getItem("wa-theme-last"), fs: +localStorage.getItem("wa-fs") || 0, nb: localStorage.getItem("wa-nb") || "yellow", nm: localStorage.getItem("wa-nm") || "on", pf: localStorage.getItem("wa-pf") || "off", ik: localStorage.getItem("wa-ik") || "off", ft: localStorage.getItem("wa-ft") || "pretendard", pp: localStorage.getItem("wa-pick-pos") || "", pn: localStorage.getItem("wa-panel-pos") || "", ph: localStorage.getItem("wa-pick-hide") || "off", bg: b.bg, bgFrom: b.bgFrom, bgOk: true };
     }
     window.addEventListener("message", function (e) {
       if (e.origin !== "https://frame.pingpong.ai" || !e.data || !e.data.__wa) return;
@@ -72,6 +72,9 @@
           if (e.data.pf) localStorage.setItem("wa-pf", e.data.pf);
           if (e.data.ik) localStorage.setItem("wa-ik", e.data.ik);
           if (e.data.ft) localStorage.setItem("wa-ft", e.data.ft);
+          if (e.data.pp) localStorage.setItem("wa-pick-pos", e.data.pp);
+          if (e.data.pn) localStorage.setItem("wa-panel-pos", e.data.pn);
+          if (e.data.ph) localStorage.setItem("wa-pick-hide", e.data.ph);
         }
         e.source.postMessage(stateMsg(), "https://frame.pingpong.ai");
       } catch (err) {}
@@ -241,6 +244,9 @@
     if (e.data.pf && e.data.pf !== PF) { PF = e.data.pf; applyNb(); }
     if (e.data.ik && e.data.ik !== IK) { IK = e.data.ik; applyNb(); }
     if (e.data.ft && e.data.ft !== FT && FONTS[e.data.ft]) { FT = e.data.ft; applyFt(); }
+    if (e.data.pp && e.data.pp !== PP) { PP = e.data.pp; if (window.__waPlace) window.__waPlace(); }
+    if (e.data.pn && e.data.pn !== PN) { PN = e.data.pn; }
+    if (e.data.ph && e.data.ph !== PH) { PH = e.data.ph; if (window.__waPlace) window.__waPlace(); }
     if ("bg" in e.data) { BG_IMG = e.data.bg || ""; BG_FROM = e.data.bgFrom || ""; applyBg(); BG_ERR = e.data.bgOk === false ? "저장 공간이 꽉 찼어요. 다른 방 사진을 지우고 다시 넣어 주세요." : ""; if (window.__waDraw) window.__waDraw(); }
     if (GOT) return;
     GOT = true;
@@ -280,7 +286,8 @@
     ss: ["써라운드", "https://cdn.jsdelivr.net/gh/fonts-archive/Cafe24Ssurround/Cafe24Ssurround.css", "Cafe24 Ssurround", 15],
     jua: ["주아체", "https://cdn.jsdelivr.net/npm/@fontsource/jua/index.css", "Jua", 17]
   };
-  var FT = "pretendard";
+  var FT = "pretendard", PP = "", PN = "", PH = "off";
+  try { PP = sessionStorage.getItem("wa-pick-pos") || ""; PN = sessionStorage.getItem("wa-panel-pos") || ""; PH = sessionStorage.getItem("wa-pick-hide") || "off"; } catch (e) {}
   try { FT = sessionStorage.getItem("wa-ft") || "pretendard"; } catch (e) {}
   if (!FONTS[FT]) FT = "pretendard";
   var ftv = document.createElement("style");
@@ -382,12 +389,19 @@
     b.title = "왓츠앱 테마 고르기";
     b.textContent = "🌿";
     /* 드래그로 위치 옮기기 (놓은 위치는 기억) */
-    try {
-      var sp = JSON.parse(localStorage.getItem("wa-pick-pos") || "null");
-      if (sp && typeof sp.x === "number" && typeof sp.y === "number") {
-        b.style.left = sp.x + "px"; b.style.top = sp.y + "px"; b.style.right = "auto"; b.style.bottom = "auto";
-      }
-    } catch (e) {}
+    function clampXY(x, y, w, h) { return { x: Math.max(0, Math.min(window.innerWidth - w, x)), y: Math.max(0, Math.min(window.innerHeight - h, y)) }; }
+    function place() {
+      try {
+        var sp = PP ? JSON.parse(PP) : null;
+        if (sp && typeof sp.x === "number" && typeof sp.y === "number") {
+          var c = clampXY(sp.x, sp.y, 32, 32);
+          b.style.left = c.x + "px"; b.style.top = c.y + "px"; b.style.right = "auto"; b.style.bottom = "auto";
+        }
+      } catch (e) {}
+      b.classList.toggle("wa-hid", PH === "on");
+    }
+    window.__waPlace = place;
+    place();
     var dragMoved = false, dragOff = null;
     b.addEventListener("pointerdown", function (e) {
       var r = b.getBoundingClientRect();
@@ -405,7 +419,9 @@
     });
     b.addEventListener("pointerup", function () {
       if (dragMoved) {
-        try { localStorage.setItem("wa-pick-pos", JSON.stringify({ x: parseInt(b.style.left, 10), y: parseInt(b.style.top, 10) })); } catch (e) {}
+        PP = JSON.stringify({ x: parseInt(b.style.left, 10), y: parseInt(b.style.top, 10) });
+        try { sessionStorage.setItem("wa-pick-pos", PP); } catch (e) {}
+        tell({ __wa: "set", pp: PP });
       }
       dragOff = null;
     });
@@ -415,8 +431,36 @@
     var panel = document.createElement("div");
     panel.id = "wa-pick-panel";
     window.__waDraw = function () { if (panel.classList.contains("open")) draw(); };
+    function placePanel() {
+      try {
+        var q = PN ? JSON.parse(PN) : null;
+        if (!q || typeof q.x !== "number") { panel.style.left = ""; panel.style.top = ""; panel.style.right = ""; panel.style.bottom = ""; return; }
+        var r = panel.getBoundingClientRect(), c = clampXY(q.x, q.y, r.width || 264, Math.min(r.height || 300, window.innerHeight));
+        panel.style.left = c.x + "px"; panel.style.top = c.y + "px"; panel.style.right = "auto"; panel.style.bottom = "auto";
+      } catch (e) {}
+    }
+    var pDrag = null;
+    panel.addEventListener("pointerdown", function (e) {
+      if (!e.target.closest(".wa-pt")) return;
+      var r = panel.getBoundingClientRect();
+      pDrag = { dx: e.clientX - r.left, dy: e.clientY - r.top, w: r.width, h: r.height };
+      panel.setPointerCapture && panel.setPointerCapture(e.pointerId);
+      e.preventDefault();
+    });
+    panel.addEventListener("pointermove", function (e) {
+      if (!pDrag) return;
+      var c = clampXY(e.clientX - pDrag.dx, e.clientY - pDrag.dy, pDrag.w, Math.min(pDrag.h, 60));
+      panel.style.left = c.x + "px"; panel.style.top = c.y + "px"; panel.style.right = "auto"; panel.style.bottom = "auto";
+    });
+    panel.addEventListener("pointerup", function () {
+      if (!pDrag) return;
+      pDrag = null;
+      PN = JSON.stringify({ x: parseInt(panel.style.left, 10), y: parseInt(panel.style.top, 10) });
+      try { sessionStorage.setItem("wa-panel-pos", PN); } catch (e) {}
+      tell({ __wa: "set", pn: PN });
+    });
     function draw() {
-      var p = picked(), h = '<div class="wa-pt">테마 고르기</div><div class="wa-pg">';
+      var p = picked(), h = '<div class="wa-pt" title="잡고 끌면 창이 움직여요">테마 고르기<span>⠿ 끌어서 이동</span></div><div class="wa-pg">';
       KEYS.forEach(function (k) {
         var t = THEMES[k];
         h += '<button type="button" data-k="' + k + '" class="' + (p === k ? "on" : "") + '"><i style="background:' + t.bg + '"><s style="background:' + t.ub + '"></s><u style="background:' + t.cb + '"></u></i>' + t.n + "</button>";
@@ -432,6 +476,7 @@
       h += '<div class="wa-fsr"><span>이름 표시</span><button type="button" data-nm="on" class="' + (NM !== "off" ? "on" : "") + '">켬</button><button type="button" data-nm="off" class="' + (NM === "off" ? "on" : "") + '">끔</button></div>';
       h += '<div class="wa-fsr"><span>프사 표시</span><button type="button" data-pf="on" class="' + (PF === "on" ? "on" : "") + '">켬</button><button type="button" data-pf="off" class="' + (PF !== "on" ? "on" : "") + '">끔</button></div>';
       h += '<div class="wa-fsr"><span>배경 사진</span><button type="button" data-bg="room" class="' + (BG_FROM === "room" ? "on" : "") + '">이 방</button><button type="button" data-bg="all" class="' + (BG_FROM === "all" ? "on" : "") + '">전체</button><button type="button" data-bg="clear" class="' + (!BG_FROM ? "on" : "") + '">기본</button></div>' + (BG_ERR ? '<div class="wa-bgerr">' + BG_ERR + '</div>' : '');
+      h += '<div class="wa-fsr"><span>아이콘</span><button type="button" data-ph="off" class="' + (PH !== "on" ? "on" : "") + '">보통</button><button type="button" data-ph="on" class="' + (PH === "on" ? "on" : "") + '">숨기기</button></div>';
       h += '<div class="wa-fsr"><span>일코 모드</span><button type="button" data-ik="on" class="' + (IK === "on" ? "on" : "") + '">켬</button><button type="button" data-ik="off" class="' + (IK !== "on" ? "on" : "") + '">끔</button></div>';
       h += '<button type="button" data-k="random" class="wa-rnd ' + (p === "random" ? "on" : "") + '">🎲 들어올 때마다 랜덤' + (p === "random" ? " · 지금: " + THEMES[cur].n : "") + "</button>";
       panel.innerHTML = h;
@@ -444,6 +489,15 @@
           if (!BG_FROM) return;
           try { window.parent.postMessage({ __wa: "bg", scope: BG_FROM === "all" ? "all" : "room", data: null }, "*"); } catch (er) {}
         } else pickBg(sc);
+        return;
+      }
+      var phb = e.target.closest("button[data-ph]");
+      if (phb) {
+        PH = phb.getAttribute("data-ph");
+        try { sessionStorage.setItem("wa-pick-hide", PH); } catch (er) {}
+        place();
+        tell({ __wa: "set", ph: PH });
+        draw();
         return;
       }
       var ftb = e.target.closest("button[data-ft]");
@@ -508,6 +562,7 @@
       e.stopPropagation();
       draw();
       panel.classList.toggle("open");
+      if (panel.classList.contains("open")) placePanel();
     });
     document.addEventListener("click", function (e) {
       var path = e.composedPath ? e.composedPath() : [];
@@ -523,7 +578,10 @@
     '@media (prefers-reduced-motion:reduce){#wa-pick{animation:none;}}' +
     '#wa-pick-panel{position:fixed;z-index:2147483001;right:calc(50vw - 240px - 54px);bottom:64px;width:264px;background:var(--wa-cb)!important;color:var(--wa-tx);border-radius:16px;box-shadow:0 6px 24px rgba(0,0,0,.22);padding:14px;display:none;font-family:Pretendard,-apple-system,sans-serif;max-height:calc(100vh - 90px);overflow-y:auto;}' +
     '#wa-pick-panel.open{display:block;}' +
-    '#wa-pick-panel .wa-pt{font-weight:700;font-size:14px;margin:0 2px 10px;color:var(--wa-tx);}' +
+    '#wa-pick-panel .wa-pt{font-weight:700;font-size:14px;margin:0 2px 10px;color:var(--wa-tx);cursor:move;touch-action:none;user-select:none;-webkit-user-select:none;display:flex;justify-content:space-between;align-items:center;}' +
+    '#wa-pick-panel .wa-pt span{font-weight:400;font-size:11px;color:var(--wa-sub);}' +
+    '#wa-pick.wa-hid{opacity:.22;transform:scale(.6);box-shadow:none;animation:none!important;}#wa-pick.wa-hid:hover{opacity:.7;}' +
+    '#wa-pick{touch-action:none;}' +
     '#wa-pick-panel .wa-pg{display:grid;grid-template-columns:repeat(5,1fr);gap:8px 6px;}' +
     '#wa-pick-panel button{border:0;background:none;padding:0;cursor:pointer;font:500 11px Pretendard,sans-serif;color:var(--wa-sub);display:flex;flex-direction:column;align-items:center;gap:4px;}' +
     '#wa-pick-panel button i{display:block;width:40px;height:40px;border-radius:12px;position:relative;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08);}' +
@@ -659,7 +717,7 @@
     '#wa-pick-panel .wa-ftg button.on{box-shadow:0 0 0 2px var(--wa-gr);font-weight:700!important;}' +
     '#wa-pick-panel .wa-fsr span{flex:1;}#wa-pick-panel .wa-fsr b{min-width:22px;text-align:center;font-weight:700;color:var(--wa-tx);}' +
     '#wa-pick-panel .wa-fsr button{flex-direction:row;min-width:32px;height:28px;padding:0 8px;border-radius:999px;background:var(--wa-btn)!important;color:var(--wa-tx);font:700 13px Pretendard,sans-serif;justify-content:center;}' +
-    '#wa-pick-panel .wa-fsr button[data-bg].on,#wa-pick-panel .wa-fsr button[data-ik].on,#wa-pick-panel .wa-fsr button[data-pf].on,#wa-pick-panel .wa-fsr button[data-nm].on,#wa-pick-panel .wa-fsr button[data-nb].on{box-shadow:0 0 0 2px var(--wa-gr);}#wa-pick-panel .wa-fsr+.wa-fsr{margin-top:8px;}#wa-pick-panel .wa-bgerr{margin:6px 4px 0;font:500 11px Pretendard,sans-serif;color:#D93025;}' +
+    '#wa-pick-panel .wa-fsr button[data-bg].on,#wa-pick-panel .wa-fsr button[data-ik].on,#wa-pick-panel .wa-fsr button[data-pf].on,#wa-pick-panel .wa-fsr button[data-nm].on,#wa-pick-panel .wa-fsr button[data-nb].on,#wa-pick-panel .wa-fsr button[data-ph].on{box-shadow:0 0 0 2px var(--wa-gr);}#wa-pick-panel .wa-fsr+.wa-fsr{margin-top:8px;}#wa-pick-panel .wa-bgerr{margin:6px 4px 0;font:500 11px Pretendard,sans-serif;color:#D93025;}' +
     /* 지문(기울임)과 대사 구분 강화: 지문은 회색·얇게·기울임 확실히, 대사는 진하게 */
     BUB + ' em,' + BUB + ' em *{font-style:italic!important;font-synthesis:style!important;font-weight:400!important;color:var(--wa-sub)!important;-webkit-text-fill-color:var(--wa-sub)!important;}' +
     '[data-sentry-component="NarratorBubble"] *{font-size:calc(var(--wa-fs,16px) - 1px)!important;}' +

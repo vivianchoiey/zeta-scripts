@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 왓츠앱 테마
 // @namespace    vivianchoiey-zeta-whatsapp
-// @version      1.7.9
+// @version      1.8.0
 // @description  제타 채팅방을 왓츠앱처럼 — 테마 10종(고르기·랜덤), 낙서 배경, 시간·읽음 표시, 엔터 전송
 // @match        https://zeta-ai.io/*
 // @match        https://frame.pingpong.ai/*
@@ -49,7 +49,7 @@
     }
     function stateMsg() {
       var b = bgState();
-      return { __wa: "state", pick: localStorage.getItem("wa-theme-pick") || "classic", last: localStorage.getItem("wa-theme-last"), fs: +localStorage.getItem("wa-fs") || 0, nb: localStorage.getItem("wa-nb") || "yellow", nm: localStorage.getItem("wa-nm") || "on", pf: localStorage.getItem("wa-pf") || "off", ik: localStorage.getItem("wa-ik") || "off", bg: b.bg, bgFrom: b.bgFrom, bgOk: true };
+      return { __wa: "state", pick: localStorage.getItem("wa-theme-pick") || "classic", last: localStorage.getItem("wa-theme-last"), fs: +localStorage.getItem("wa-fs") || 0, nb: localStorage.getItem("wa-nb") || "yellow", nm: localStorage.getItem("wa-nm") || "on", pf: localStorage.getItem("wa-pf") || "off", ik: localStorage.getItem("wa-ik") || "off", ft: localStorage.getItem("wa-ft") || "pretendard", bg: b.bg, bgFrom: b.bgFrom, bgOk: true };
     }
     window.addEventListener("message", function (e) {
       if (e.origin !== "https://frame.pingpong.ai" || !e.data || !e.data.__wa) return;
@@ -71,6 +71,7 @@
           if (e.data.nm) localStorage.setItem("wa-nm", e.data.nm);
           if (e.data.pf) localStorage.setItem("wa-pf", e.data.pf);
           if (e.data.ik) localStorage.setItem("wa-ik", e.data.ik);
+          if (e.data.ft) localStorage.setItem("wa-ft", e.data.ft);
         }
         e.source.postMessage(stateMsg(), "https://frame.pingpong.ai");
       } catch (err) {}
@@ -239,6 +240,7 @@
     if (e.data.nm && e.data.nm !== NM) { NM = e.data.nm; applyNb(); }
     if (e.data.pf && e.data.pf !== PF) { PF = e.data.pf; applyNb(); }
     if (e.data.ik && e.data.ik !== IK) { IK = e.data.ik; applyNb(); }
+    if (e.data.ft && e.data.ft !== FT && FONTS[e.data.ft]) { FT = e.data.ft; applyFt(); }
     if ("bg" in e.data) { BG_IMG = e.data.bg || ""; BG_FROM = e.data.bgFrom || ""; applyBg(); BG_ERR = e.data.bgOk === false ? "저장 공간이 꽉 찼어요. 다른 방 사진을 지우고 다시 넣어 주세요." : ""; if (window.__waDraw) window.__waDraw(); }
     if (GOT) return;
     GOT = true;
@@ -265,6 +267,39 @@
     try { sessionStorage.setItem("wa-fs", FS); } catch (e) {}
   }
   applyFs();
+  /* 글씨체: [이름, 폰트 CSS 주소, 폰트 이름, 추천 크기(PC)] — 폰은 추천 크기에서 1px 작게 */
+  var FONTS = {
+    pretendard: ["프리텐다드", "https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css", "Pretendard", 16],
+    suit: ["SUIT", "https://cdn.jsdelivr.net/gh/sun-typeface/SUIT@2/fonts/static/woff2/SUIT.css", "SUIT", 16],
+    wanted: ["원티드 산스", "https://cdn.jsdelivr.net/gh/wanteddev/wanted-sans@v1.0.3/packages/wanted-sans/fonts/webfonts/variable/split/WantedSansVariable.min.css", "Wanted Sans Variable", 16],
+    nsneo: ["나눔스퀘어 네오", "https://cdn.jsdelivr.net/gh/eunchurn/NanumSquareNeo@0.0.6/nanumsquareneo.css", "NanumSquareNeo", 15],
+    gowun: ["고운돋움", "https://cdn.jsdelivr.net/npm/@fontsource/gowun-dodum/index.css", "Gowun Dodum", 17],
+    gowunb: ["고운바탕", "https://cdn.jsdelivr.net/npm/@fontsource/gowun-batang/index.css", "Gowun Batang", 17],
+    nsround: ["나눔스퀘어라운드", "https://cdn.jsdelivr.net/gh/innks/NanumSquareRound@master/nanumsquareround.min.css", "NanumSquareRound", 15],
+    ssair: ["써라운드 에어", "https://cdn.jsdelivr.net/gh/fonts-archive/Cafe24SsurroundAir/Cafe24SsurroundAir.css", "Cafe24 Ssurround Air", 15],
+    ss: ["써라운드", "https://cdn.jsdelivr.net/gh/fonts-archive/Cafe24Ssurround/Cafe24Ssurround.css", "Cafe24 Ssurround", 15],
+    jua: ["주아체", "https://cdn.jsdelivr.net/npm/@fontsource/jua/index.css", "Jua", 17]
+  };
+  var FT = "pretendard";
+  try { FT = sessionStorage.getItem("wa-ft") || "pretendard"; } catch (e) {}
+  if (!FONTS[FT]) FT = "pretendard";
+  var ftv = document.createElement("style");
+  ftv.id = "wa-ft-var";
+  function loadFont(k) {
+    var id = "wa-font-" + k;
+    if (document.getElementById(id)) return;
+    var l = document.createElement("link");
+    l.rel = "stylesheet"; l.href = FONTS[k][1]; l.id = id;
+    document.head.appendChild(l);
+  }
+  function applyFt() {
+    if (!FONTS[FT]) FT = "pretendard";
+    loadFont(FT);
+    ftv.textContent = ":root{--wa-ff:\"" + FONTS[FT][2] + "\";}";
+    if (!ftv.isConnected) document.head.appendChild(ftv);
+    try { sessionStorage.setItem("wa-ft", FT); } catch (e) {}
+  }
+  applyFt();
   /* 내레이션 칸: 노랑(기본) / 투명 */
   var NB = "yellow", NM = "on", PF = "off", IK = "off";
   try { NB = sessionStorage.getItem("wa-nb") || "yellow"; NM = sessionStorage.getItem("wa-nm") || "on"; PF = sessionStorage.getItem("wa-pf") || "off"; IK = sessionStorage.getItem("wa-ik") || "off"; } catch (e) {}
@@ -387,6 +422,12 @@
         h += '<button type="button" data-k="' + k + '" class="' + (p === k ? "on" : "") + '"><i style="background:' + t.bg + '"><s style="background:' + t.ub + '"></s><u style="background:' + t.cb + '"></u></i>' + t.n + "</button>";
       });
       h += '</div><div class="wa-fsr"><span>글자 크기</span><button type="button" data-fs="-1" aria-label="글자 작게">A−</button><b>' + FS + '</b><button type="button" data-fs="1" aria-label="글자 크게">A+</button></div>';
+      h += '<div class="wa-ftt">글씨체</div><div class="wa-ftg">';
+      Object.keys(FONTS).forEach(function (k) {
+        loadFont(k);
+        h += '<button type="button" data-ft="' + k + '" class="' + (FT === k ? "on" : "") + '" style="font-family:\'' + FONTS[k][2] + '\',sans-serif!important">' + FONTS[k][0] + "</button>";
+      });
+      h += "</div>";
       h += '<div class="wa-fsr"><span>내레이션 칸</span><button type="button" data-nb="yellow" class="' + (NB !== "clear" ? "on" : "") + '">노랑</button><button type="button" data-nb="clear" class="' + (NB === "clear" ? "on" : "") + '">투명</button></div>';
       h += '<div class="wa-fsr"><span>이름 표시</span><button type="button" data-nm="on" class="' + (NM !== "off" ? "on" : "") + '">켬</button><button type="button" data-nm="off" class="' + (NM === "off" ? "on" : "") + '">끔</button></div>';
       h += '<div class="wa-fsr"><span>프사 표시</span><button type="button" data-pf="on" class="' + (PF === "on" ? "on" : "") + '">켬</button><button type="button" data-pf="off" class="' + (PF !== "on" ? "on" : "") + '">끔</button></div>';
@@ -403,6 +444,16 @@
           if (!BG_FROM) return;
           try { window.parent.postMessage({ __wa: "bg", scope: BG_FROM === "all" ? "all" : "room", data: null }, "*"); } catch (er) {}
         } else pickBg(sc);
+        return;
+      }
+      var ftb = e.target.closest("button[data-ft]");
+      if (ftb) {
+        FT = ftb.getAttribute("data-ft");
+        applyFt();
+        FS = FONTS[FT][3] - (window.innerWidth <= 600 ? 1 : 0);
+        applyFs();
+        tell({ __wa: "set", ft: FT, fs: FS });
+        draw();
         return;
       }
       var ikb = e.target.closest("button[data-ik]");
@@ -470,7 +521,7 @@
     '@keyframes waPickBob{0%,100%{transform:translateY(0) rotate(0deg);}50%{transform:translateY(-4px) rotate(8deg);}}' +
     '#wa-pick{animation:waPickBob 2.4s ease-in-out infinite;}' +
     '@media (prefers-reduced-motion:reduce){#wa-pick{animation:none;}}' +
-    '#wa-pick-panel{position:fixed;z-index:2147483001;right:calc(50vw - 240px - 54px);bottom:64px;width:264px;background:var(--wa-cb)!important;color:var(--wa-tx);border-radius:16px;box-shadow:0 6px 24px rgba(0,0,0,.22);padding:14px;display:none;font-family:Pretendard,-apple-system,sans-serif;}' +
+    '#wa-pick-panel{position:fixed;z-index:2147483001;right:calc(50vw - 240px - 54px);bottom:64px;width:264px;background:var(--wa-cb)!important;color:var(--wa-tx);border-radius:16px;box-shadow:0 6px 24px rgba(0,0,0,.22);padding:14px;display:none;font-family:Pretendard,-apple-system,sans-serif;max-height:calc(100vh - 90px);overflow-y:auto;}' +
     '#wa-pick-panel.open{display:block;}' +
     '#wa-pick-panel .wa-pt{font-weight:700;font-size:14px;margin:0 2px 10px;color:var(--wa-tx);}' +
     '#wa-pick-panel .wa-pg{display:grid;grid-template-columns:repeat(5,1fr);gap:8px 6px;}' +
@@ -496,7 +547,7 @@
     BG +
     "!important;background-image:var(--wa-doodle)!important;background-size:520px 520px!important;background-position:0 0!important;background-repeat:repeat!important;background-attachment:fixed!important;color:" +
     TX +
-    '!important;}body *{font-family:Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif!important;}:is(' +
+    '!important;}body *{font-family:var(--wa-ff,Pretendard),Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif!important;}:is(' +
     TXTS +
     "),:is(" +
     TXTS +
@@ -602,6 +653,10 @@
     '[data-sentry-component="LastMessageControlBar"] button:has(.caption1) .caption1{color:' + TX + '!important;-webkit-text-fill-color:' + TX + '!important;}';
   var FSCSS =
     '#wa-pick-panel .wa-fsr{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;padding:6px 6px 6px 10px;border-radius:999px;background:var(--wa-chip);font:600 13px Pretendard,sans-serif;color:var(--wa-tx);}' +
+    '#wa-pick-panel .wa-ftt{margin-top:12px;padding:0 4px;font:600 13px Pretendard,sans-serif;color:var(--wa-tx);}' +
+    '#wa-pick-panel .wa-ftg{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px;}' +
+    '#wa-pick-panel .wa-ftg button{flex-direction:row;justify-content:center;height:32px;padding:0 6px;border-radius:10px;background:var(--wa-chip)!important;color:var(--wa-tx);font-size:13px!important;font-weight:400!important;}' +
+    '#wa-pick-panel .wa-ftg button.on{box-shadow:0 0 0 2px var(--wa-gr);font-weight:700!important;}' +
     '#wa-pick-panel .wa-fsr span{flex:1;}#wa-pick-panel .wa-fsr b{min-width:22px;text-align:center;font-weight:700;color:var(--wa-tx);}' +
     '#wa-pick-panel .wa-fsr button{flex-direction:row;min-width:32px;height:28px;padding:0 8px;border-radius:999px;background:var(--wa-btn)!important;color:var(--wa-tx);font:700 13px Pretendard,sans-serif;justify-content:center;}' +
     '#wa-pick-panel .wa-fsr button[data-bg].on,#wa-pick-panel .wa-fsr button[data-ik].on,#wa-pick-panel .wa-fsr button[data-pf].on,#wa-pick-panel .wa-fsr button[data-nm].on,#wa-pick-panel .wa-fsr button[data-nb].on{box-shadow:0 0 0 2px var(--wa-gr);}#wa-pick-panel .wa-fsr+.wa-fsr{margin-top:8px;}#wa-pick-panel .wa-bgerr{margin:6px 4px 0;font:500 11px Pretendard,sans-serif;color:#D93025;}' +

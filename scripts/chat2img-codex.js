@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.45.81
+// @version      1.45.82
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -2412,6 +2412,15 @@ const RL_HOME_BOTTOM=['폴로 랄프로렌 그레이 스웻 팬츠','폴로 랄�
   ['minimal','date','winter','street'].forEach(k=>{add(SEOLGI_STYLES[k].outer,[...BEL_WAX,...BEL_LEATHER]);add(SEOLGI_STYLES[k].top,BEL_TOP);});
   ['preppy','minimal','date'].forEach(k=>{add(SEOLGI_STYLES[k].outer,RL_OUT.filter(x=>!/블레이저|트위드/.test(x)));add(SEOLGI_STYLES[k].top,RL_TOP.filter(x=>!/셔츠/.test(x)));});
   add(SEOLGI_STYLES.home.top,RL_HOME_TOP);add(SEOLGI_STYLES.home.bottom,RL_HOME_BOTTOM);
+  // 설기 니트 금지 (Vivian 요청): 니트·가디건·스웨터 계열 상의·겉옷은 전부 빼고 코튼 상의로 채움
+  const KNIT=/니트|가디건|카디건|스웨터|크리켓/;
+  const NOKNIT_TOP=['헤비 코튼 롱슬리브 티셔츠','옥스퍼드 셔츠','두꺼운 코튼 셔츠','헨리넥 롱슬리브','탄탄한 크루넥 맨투맨','코튼 오버셔츠','샴브레이 셔츠','플란넬 체크 셔츠'];
+  Object.keys(SEOLGI_STYLES).forEach(k=>{const st=SEOLGI_STYLES[k];
+    if(Array.isArray(st.top)){st.top=st.top.filter(x=>!KNIT.test(x));if(st.top.length<6)NOKNIT_TOP.forEach(x=>{if(!st.top.includes(x))st.top.push(x)});if(k==='summer')st.top=st.top.filter(x=>!/롱슬리브|맨투맨|플란넬|두꺼운/.test(x));}
+    if(Array.isArray(st.outer))st.outer=st.outer.filter(x=>!KNIT.test(x));});
+  for(let i=SEOLGI_JP_OUT.length-1;i>=0;i--)if(KNIT.test(SEOLGI_JP_OUT[i]))SEOLGI_JP_OUT.splice(i,1);
+  ['tops','bottoms','outer'].forEach(f=>{const a=SEOLGI_BRAND_HOME[f];for(let i=a.length-1;i>=0;i--)if(KNIT.test(a[i][1]))a.splice(i,1);});
+  for(let i=SEOLGI_BRAND_HOME.pajamaSets.length-1;i>=0;i--)if(KNIT.test(SEOLGI_BRAND_HOME.pajamaSets[i].join(' ')))SEOLGI_BRAND_HOME.pajamaSets.splice(i,1);
   // 윤이
   add(YUNI_STYLES['아메카지'].outer,BEL_WAX);add(YUNI_STYLES['아메카지'].top,BEL_TOP);
   add(YUNI_STYLES['프레피'].outer,RL_OUT);add(YUNI_STYLES['프레피'].top,RL_TOP);add(YUNI_STYLES['프레피'].bottom,RL_BOTTOM);

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.45.85
+// @version      1.45.86
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -3334,17 +3334,19 @@ const coreBoot=(async()=>{
       els.modeSolo.checked=config.mode==='solo'; els.modeScene.checked=config.mode!=='solo'; els.genre.value=config.genre; els.stylePreset.value=config.stylePreset; els.sizeHint.value=config.sizeHint; els.qualityHint.value=config.qualityHint; els.extraPrompt.value=config.extraPrompt;
     }
 
-    // 창 크기: 버튼 누를 때마다 100% → 85% → 70% → 55% 순서로 바뀌고, 기기마다 기억함 (폰·아이패드는 처음에 70%)
+    // 창 크기: 버튼 누를 때마다 100% → 85% → 70% → 55% → 45% → 35% 순서로 바뀌고, 기기마다 기억함 (폰·아이패드는 처음에 70%)
     (()=>{
       const KEY='chat2img-codex-panel-zoom';
-      const STEPS=[100,85,70,55];
+      const STEPS=[100,85,70,55,45,35];
       const btn=shadow.getElementById('sizeBtn');
       const touch=matchMedia('(pointer:coarse)').matches;
       let z=parseInt(localStorage.getItem(KEY)||'',10);
       if(!STEPS.includes(z))z=touch?70:100;
       const apply=()=>{els.panel.style.zoom=String(z/100);if(btn)btn.textContent=z+'%'};
       apply();
-      if(btn)btn.addEventListener('click',e=>{e.stopPropagation();z=STEPS[(STEPS.indexOf(z)+1)%STEPS.length];try{localStorage.setItem(KEY,String(z))}catch(_){}apply()});
+      // 크기를 바꿀 때 창 위치를 다시 맞춤 (zoom이 left/top 좌표까지 늘리거나 줄여서, 55%→100%로 돌아갈 때 창이 화면 밖으로 날아가 사라지던 문제)
+      if(btn)btn.addEventListener('click',e=>{e.stopPropagation();const r0=els.panel.getBoundingClientRect();const moved=!!els.panel.style.left;z=STEPS[(STEPS.indexOf(z)+1)%STEPS.length];try{localStorage.setItem(KEY,String(z))}catch(_){}apply();
+        if(moved){try{applyPanelPosition({x:r0.left,y:r0.top});const r=els.panel.getBoundingClientRect();writeStore(PANEL_STORE,{x:r.left,y:r.top});}catch(_){}}});
     })();
     function setOpen(open){ state.open=!!open; els.panel.classList.toggle('hidden',!state.open); }
     function toggle(){ setOpen(!state.open); }

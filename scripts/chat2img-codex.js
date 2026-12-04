@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.48.6
+// @version      1.48.7
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -1287,6 +1287,10 @@ const KAYA_SEOLGI_HOME={
   robes:[['라펠라(La Perla)','실크 로브'],['올리비아 본 할레(Olivia von Halle)','간결한 실크 로브'],['루냐(Lunya)','실크 로브']]
 };
 const KAYA_SEOLGI_LAST='chat2img_codex_last_kaya_seolgi_home';
+// 집 안 장면인지 (카야·현수 등 공통)
+const HOME_OUT_RE=/결혼식|시상식|연회|갈라 행사|공식 행사|레드카펫|집(?:에서|을) (?:나와|나서|나갔|나가)|현관을 나서|집 밖에서|외출 중|카페에서|레스토랑에서|식당에서|쇼핑몰에서|공원에서|길거리에서|회사에서|공방에서|직장에서|학교에서|호텔에서|호텔 객실/;
+const HOME_IN_RE=/집에서|집 안|집안|집에(?:서| 도착| 돌아| 들어| 있| 오| 온| 왔)|(?:설기|카야|현수|현냥이)(?:의)? 집|우리 집|거실|침실|소파|부엌|주방|자취방|식탁|침대|이불|안방|홈웨어|실내복|집옷|가스레인지|인덕션|싱크대|냄비|라면을? 끓|베란다|현관/;
+function isHomeScene(sc){return !HOME_OUT_RE.test(sc||'')&&HOME_IN_RE.test(sc||'');}
 function kayaSeolgiHomeKind(profile,scene,body){
   if(body.mode==='solo'&&body.soloTarget!=='persona')return null;
   // 모든 방 공통(예전엔 설기 방만): 카야가 집에 있으면 실내복, 잘 때는 잠옷
@@ -1295,8 +1299,7 @@ function kayaSeolgiHomeKind(profile,scene,body){
   const sc=stripRuleLines(scene);
   if(/맨몸|알몸|상의\s*탈의|탈의 중|목욕 중|샤워 중|속옷만|상체 노출/.test(sc))return null;
   if(specialScene(sc)==='swim')return null;
-  if(/결혼식|시상식|연회|갈라 행사|공식 행사|레드카펫|집(?:에서|을) (?:나와|나서|나갔|나가)|현관을 나서|집 밖에서|외출 중|카페에서|레스토랑에서|식당에서|쇼핑몰에서|공원에서|길거리에서|회사에서|공방에서|직장에서|학교에서|호텔에서|호텔 객실/.test(sc))return null;
-  if(!/집에서|집 안|집안|집에(?:서| 도착| 돌아| 들어| 있| 오| 온| 왔)|(?:설기|카야)(?:의)? 집|우리 집|거실|침실|소파|부엌|주방|자취방|식탁|침대|이불|안방|홈웨어|실내복|집옷/.test(sc))return null;
+  if(!isHomeScene(sc))return null;
   return specialScene(sc)==='sleep'||/잠들|잠을 자|취침|밤에 침대|기상 직후/.test(sc)?'sleep':'home';
 }
 function makeKayaSeolgiHome(kind){
@@ -2436,7 +2439,7 @@ function makeHyunsuOutfit(scene){
     const parts=[rnd(HYUNSU_SLEEP)];const e=rnd(['맨발','흰 양말','없음']);if(e!=='없음')parts.push(e);
     return `잠옷 — ${parts.join(', ')}`;
   }
-  if(/집에서|집 안|집안|거실|침실|침대|소파|부엌|주방|방 안|자취방/.test(sc)&&!/외출|나가|카페|식당|데이트|회사|출근/.test(sc)){
+  if(isHomeScene(sc)){
     const winter=/겨울|눈 오|눈이|추워|추운|영하|크리스마스|연말|입김/.test(sc)&&Math.random()<0.35;
     const parts=[rnd(HYUNSU_HOME.top),rnd(winter?HYUNSU_HOME.winterBottom:HYUNSU_HOME.bottom)];
     const e=rnd(HYUNSU_HOME.extra);if(e!=='없음')parts.push(e);

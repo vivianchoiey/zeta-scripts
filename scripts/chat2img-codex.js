@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.46.8
+// @version      1.46.9
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -3011,7 +3011,7 @@ window.fetch=function(input,init){
           // 서담윤: 임무·센터면 흰 전투복, 평소엔 오버핏 사복, 집에서는 편한 차림
           if(damyoonRoom&&!/맨몸|상의\s*탈의|알몸|탈의 중|목욕|샤워|속옷만|잠옷|파자마|수영복|본체화|본체로/.test(sceneText)){
             const dy=pickDamyoonOutfit(sceneIdx>=0?sceneText:'');
-            add+='\n\n서담윤 의상 (대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): '+dy+DAMYOON_RULE;
+            add+='\n\n서담윤 의상 (반드시 지킨다. 서담윤은 장소·계절·상황과 상관없이 항상 아래 센터 전투복을 입는다. 대화에 니트·셔츠·코트 같은 사복이 나와도, 집·카페·라운지 장면이어도 사복으로 바꾸지 않는다): '+dy+DAMYOON_RULE+' 서담윤에게 니트, 스웨터, 맨투맨, 셔츠, 슬랙스, 청바지, 코트, 가디건, 갈색·베이지 사복 차림은 금지.';
             console.log('[Chat2Img-Codex] 서담윤 의상:',dy);
           }else if(damyoonRoom&&DAMBI_FORM_RE.test(stripRuleLines(sceneText))){
             add+=DAMBI_FORM_DESC;

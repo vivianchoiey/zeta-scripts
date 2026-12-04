@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.49.7
+// @version      1.49.8
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -3120,7 +3120,7 @@ window.fetch=function(input,init){
             console.log('[Chat2Img-Codex] 선우현 의상:',wh);
           }
           // 이든(EDEN-5409): 은발 휴머노이드, 모노톤 브랜드
-          if((EDEN_RE.test(characterText)||EDEN_RE.test(body.characterName||''))&&EDEN_BODY_RE.test(characterText+'\n'+stripRuleLines(sceneText))){
+          if((EDEN_RE.test(characterText)||EDEN_RE.test(body.characterName||''))&&(EDEN_BODY_RE.test(stripRuleLines(sceneText))||/지금[^\n]{0,30}(?:본체|언박싱)/.test(characterText))){
             add+=EDEN_BODY_DESC+EDEN_RULE.replace(/ 옷은 은발[^.]*\.[^.]*\.[^.]*금지\./,'');
             console.log('[Chat2Img-Codex] 이든 로봇 본체 모습');
           }else if((EDEN_RE.test(characterText)||EDEN_RE.test(body.characterName||''))&&!/맨몸|상의\s*탈의|알몸|탈의 중|목욕|샤워|속옷만|수영복/.test(sceneText)){

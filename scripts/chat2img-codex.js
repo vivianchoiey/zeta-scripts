@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.48.5
+// @version      1.48.6
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -1244,20 +1244,20 @@ function seolgiDirection(outfit){
 // 설기·최카야 방 전용 브랜드 홈웨어. 브랜드 미학을 참고한 코디이며 특정 판매 상품을 의미하지 않음.
 const KAYA_SEOLGI_HOME={
   tops:[
-    ['더 로우','코튼 크루넥 반팔 티셔츠'],['더 로우','부드러운 코튼 긴팔 티셔츠'],['토템','리브 코튼 롱슬리브'],['토템','미니멀 스트라이프 니트'],
-    ['로로피아나','얇은 캐시미어 크루넥 니트'],['로로피아나','실크 캐시미어 니트 폴로'],['랄프로렌','가벼운 케이블 니트'],['폴로 랄프로렌','코튼 크루넥 맨투맨'],
+    ['더 로우','코튼 크루넥 반팔 티셔츠'],['더 로우','부드러운 코튼 긴팔 티셔츠'],['토템','리브 코튼 롱슬리브'],
+    ['폴로 랄프로렌','코튼 크루넥 맨투맨'],
     ['스킨(Skin)','부드러운 모달 라운지 티셔츠'],['에버제이(Eberjey)','모달 롱슬리브 라운지 티셔츠'],['바를리(Varley)','미니멀 하프집업 스웨트셔츠'],
-    ['룰루레몬','소프트 저지 롱슬리브'],['아워레가시','얇은 코튼 니트'],['막스마라','실크 혼방 라운지 니트'],['한로(HANRO)','코튼 실크 혼방 라운지 상의'],['질 샌더','미니멀 코튼 티셔츠']
+    ['룰루레몬','소프트 저지 롱슬리브'],['한로(HANRO)','코튼 실크 혼방 라운지 상의'],['질 샌더','미니멀 코튼 티셔츠']
   ],
   bottoms:[
-    ['더 로우','여유 있는 코튼 와이드 팬츠'],['토템','부드러운 리브 니트 스트레이트 팬츠'],['로로피아나','캐시미어 라운지 팬츠'],
+    ['더 로우','여유 있는 코튼 와이드 팬츠'],['로로피아나','캐시미어 라운지 팬츠'],
     ['스킨(Skin)','모달 와이드 라운지 팬츠'],['에버제이(Eberjey)','부드러운 저지 라운지 팬츠'],['바를리(Varley)','스트레이트 스웨트팬츠'],
     ['룰루레몬','소프트 와이드 스웨트팬츠'],['폴로 랄프로렌','코튼 조거 팬츠'],['한로(HANRO)','모달 스트레이트 라운지 팬츠'],['막스마라','실크 혼방 와이드 라운지 팬츠'],
-    ['더 로우','부드러운 니트 이지 팬츠'],['토템','밴딩 코튼 스트레이트 팬츠']
+    ['토템','밴딩 코튼 스트레이트 팬츠']
   ],
   outer:[
-    ['로로피아나','얇은 캐시미어 가디건'],['더 로우','부드러운 오픈 프런트 니트 가디건'],['스킨(Skin)','가벼운 모달 로브'],
-    ['토템','미니멀 니트 가디건'],['바를리(Varley)','가벼운 집업 니트'],['한로(HANRO)','부드러운 코튼 로브']
+    ['스킨(Skin)','가벼운 모달 로브'],
+    ['한로(HANRO)','부드러운 코튼 로브']
   ],
   silkDress:[
     ['올리비아 본 할레(Olivia von Halle)','실크 바이어스컷 슬립 미디 원피스'],['올리비아 본 할레(Olivia von Halle)','가느다란 스트랩의 실크 새틴 롱 나이트드레스'],
@@ -1289,8 +1289,9 @@ const KAYA_SEOLGI_HOME={
 const KAYA_SEOLGI_LAST='chat2img_codex_last_kaya_seolgi_home';
 function kayaSeolgiHomeKind(profile,scene,body){
   if(body.mode==='solo'&&body.soloTarget!=='persona')return null;
-  if(!SEOLGI_NAME_RE.test(profile+' '+scene)||!/카야|\bKaya\b/i.test(profile+' '+scene))return null;
-  if(/다이스케|담윤|권지우|최모아|페르녹스|반드시 군복|사복을 입지 않는다|사복은 절대 금지/.test(profile)||VITA_ROOM(profile+' '+scene)||KAYA_ANIMAL_RE.test(scene))return null;
+  // 모든 방 공통(예전엔 설기 방만): 카야가 집에 있으면 실내복, 잘 때는 잠옷
+  if(!/카야|\bKaya\b/i.test(profile+' '+scene))return null;
+  if(/다이스케|담윤|권지우|최모아|권승재|페르녹스|반드시 군복|사복을 입지 않는다|사복은 절대 금지/.test(profile)||VITA_ROOM(profile+' '+scene)||KAYA_ANIMAL_RE.test(scene))return null;
   const sc=stripRuleLines(scene);
   if(/맨몸|알몸|상의\s*탈의|탈의 중|목욕 중|샤워 중|속옷만|상체 노출/.test(sc))return null;
   if(specialScene(sc)==='swim')return null;
@@ -2998,8 +2999,8 @@ window.fetch=function(input,init){
               const fh=pickFHair(sceneText,false,false);
               add+='\n유저(여주) 헤어: '+fh+F_HAIR_RULE;
             }else add=baekKayaDirection(sceneText);
-          }else if(kayaHomeKind==='sleep'){
-            add=kayaSeolgiHomeDirection(kayaHomeKind);
+          }else if(kayaHomeKind){
+            add=kayaSeolgiHomeDirection(kayaHomeKind,'최카야');
             const fh=pickFHair(sceneText,false,false);
             add+='\n유저(여주) 헤어: '+fh+F_HAIR_RULE;
           }else{

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.50.1
+// @version      1.50.2
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -3991,7 +3991,7 @@ const coreBoot=(async()=>{
         if(r&&r.ok){const j=await r.json();const plot=j&&j.plot||{};
           ROOM_PROF.char=cleanHighResolutionImageUrl((plot.characters||[]).map(c=>c&&c.imageUrl).find(Boolean)||plot.imageUrl||'');
           ROOM_PROF.persona=cleanHighResolutionImageUrl((plot.chatProfiles||[]).map(c=>c&&c.imageUrl).find(Boolean)||'');
-          ROOM_PROF.charName=String((plot.characters||[]).map(c=>c&&(c.name||c.displayName||c.nickname)).find(x=>typeof x==='string'&&x.trim())||'').slice(0,100);
+          ROOM_PROF.plotName=String(plot.name||plot.title||'').slice(0,100);ROOM_PROF.charName=String((plot.characters||[]).map(c=>c&&(c.name||c.displayName||c.nickname)).find(x=>typeof x==='string'&&x.trim())||'').slice(0,100);
           ROOM_PROF.personaName=String((plot.chatProfiles||[]).map(c=>c&&(c.name||c.displayName||c.nickname)).find(x=>typeof x==='string'&&x.trim())||'').slice(0,100);
           ROOM_PROF.room=room;
           // 방별 동기화가 시도를 끝낸 뒤에 받아졌으면 비어 있는 칸만 채움
@@ -4007,13 +4007,16 @@ const coreBoot=(async()=>{
     function syncRoomExtra(){
       const room=roomIdNow();if(!room)return;
       if(roomExtra.room===room)return;
+      if(roomExtra.seen!==room){roomExtra.seen=room;roomExtra.t0=Date.now();}
       let saved=null;try{saved=localStorage.getItem(ROOM_EXTRA_STORE+room);}catch(_){}
       if(saved!==null){els.extraPrompt.value=saved;roomExtra.room=room;saveConfig();return;}
-      if(ROOM_PROF.room!==room)return; // 캐릭터 이름 받을 때까지 대기
-      const nm=ROOM_PROF.charName||'';
-      const R=SUIN_ROOMS.find(r=>r.full.test(nm)||r.given.test(nm));
-      if(R&&SUIN_PRESETS[R.key]){els.extraPrompt.value=SUIN_PRESETS[R.key];try{localStorage.setItem(ROOM_EXTRA_STORE+room,els.extraPrompt.value);}catch(_){}saveConfig();console.log('[Chat2Img-Codex] '+R.label+' 방 고정 프롬프트 자동 입력');}
-      roomExtra.room=room;
+      // 캐릭터 이름: 제타 방 정보 → 방 제목 → 화면 제목·상단 글자 순서로 확인
+      const prof=ROOM_PROF.room===room?[ROOM_PROF.charName,ROOM_PROF.plotName].join(' '):'';
+      let page='';try{page=document.title+' '+Array.from(document.querySelectorAll('h1,h2,header')).map(e=>(e.innerText||'').slice(0,120)).join(' ');}catch(_){}
+      const nm=prof+' '+page;
+      const R=SUIN_ROOMS.find(r=>r.full.test(nm))||(prof?SUIN_ROOMS.find(r=>r.given.test(prof)):null);
+      if(R&&SUIN_PRESETS[R.key]){els.extraPrompt.value=SUIN_PRESETS[R.key];try{localStorage.setItem(ROOM_EXTRA_STORE+room,els.extraPrompt.value);}catch(_){}saveConfig();console.log('[Chat2Img-Codex] '+R.label+' 방 고정 프롬프트 자동 입력');roomExtra.room=room;return;}
+      if(Date.now()-roomExtra.t0>15000){console.log('[Chat2Img-Codex] 추가 지시 자동 입력 대상 아님:',nm.slice(0,80));roomExtra.room=room;}
     }
     els.extraPrompt.addEventListener('input',()=>{const room=roomIdNow();if(room&&roomExtra.room===room){try{localStorage.setItem(ROOM_EXTRA_STORE+room,els.extraPrompt.value);}catch(_){}}});
     setInterval(syncRoomExtra,800);

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.50.2
+// @version      1.50.3
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -3766,7 +3766,7 @@ const coreBoot=(async()=>{
         </section>
 
         <section class="view" data-view="history">
-          <div class="row" style="justify-content:space-between;margin-bottom:9px"><span class="mini" id="historyLabel">최근 생성 이미지</span><div class="row" style="gap:4px"><button class="btn ghost" id="refreshHistory">새로고침</button><button class="btn ghost" id="clearHistory">이력 비우기</button></div></div>
+          <div class="row" style="justify-content:space-between;margin-bottom:9px"><span class="mini" id="historyLabel">최근 생성 이미지</span><div class="row" style="gap:4px"><button class="btn ghost" id="backfillMinihome">미니홈피에 올리기</button><button class="btn ghost" id="refreshHistory">새로고침</button><button class="btn ghost" id="clearHistory">이력 비우기</button></div></div>
           <div id="historyList"></div>
           <div class="card" style="margin-top:10px"><button class="btn secondary full" id="legacyHistoryToggle">미분류 이력 · 기존 이미지 등록</button><div id="legacyHistoryPanel" class="hidden" style="margin-top:8px"><div class="mini" id="legacyHistoryStatus"></div><div id="legacyHistoryList"></div></div></div>
         </section>
@@ -4377,11 +4377,7 @@ ${scene}`].filter(Boolean).join('\n\n');}
       try{const extra=String(document.getElementById('chat2img-codex-root')?.shadowRoot?.getElementById('extraPrompt')?.value||'');for(const [re,key] of MINIHOME_COUPLES)if(re.test(extra))return key;}catch(_){}
       return '';
     }
-    async function uploadToMinihome(imageUrl,room,charName,personaName,payload){
-      try{
-        if(localStorage.getItem('chat2img_minihome_auto')==='0')return;
-        const couple=minihomeCouple(room,charName,personaName);
-        if(!couple){console.log('[Chat2Img-Codex] 미니홈피: 이 방 커플을 못 찾아서 업로드 안 함',charName);return;}
+    async function ingestToMinihome(imageUrl,couple,cat){
         const blob=await (await fetch(imageUrl)).blob();
         const bmp=await createImageBitmap(blob);
         const sc=Math.min(1,2048/Math.max(bmp.width,bmp.height));
@@ -4390,10 +4386,18 @@ ${scene}`].filter(Boolean).join('\n\n');}
         let out=await new Promise(r=>cv.toBlob(r,'image/webp',0.86));
         if(!out||out.type!=='image/webp')out=await new Promise(r=>cv.toBlob(r,'image/jpeg',0.88));
         const b64=await new Promise((r,j)=>{const fr=new FileReader();fr.onload=()=>r(String(fr.result).split(',')[1]);fr.onerror=j;fr.readAsDataURL(out);});
-        const cat=payload&&payload.mode==='solo'?(payload.soloTarget==='persona'?'kaya':'gudal'):'couple';
         const res=await fetch(MINIHOME+'/api/ingest',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({couple,cat,type:out.type,data:b64,w:cv.width,h:cv.height,name:'codex-'+Date.now()+(out.type==='image/webp'?'.webp':'.jpg'),source:'codex'})});
         const j=await res.json().catch(()=>({}));
         if(!res.ok)throw new Error(j.error||('HTTP '+res.status));
+        return j;
+    }
+    async function uploadToMinihome(imageUrl,room,charName,personaName,payload){
+      try{
+        if(localStorage.getItem('chat2img_minihome_auto')==='0')return;
+        const couple=minihomeCouple(room,charName,personaName);
+        if(!couple){console.log('[Chat2Img-Codex] 미니홈피: 이 방 커플을 못 찾아서 업로드 안 함',charName);return;}
+        const cat=payload&&payload.mode==='solo'?(payload.soloTarget==='persona'?'kaya':'gudal'):'couple';
+        const j=await ingestToMinihome(imageUrl,couple,cat);
         console.log('[Chat2Img-Codex] 미니홈피 업로드',j.duplicate?'(이미 있음)':'완료',couple,cat);
         try{els.resultMeta.textContent+=j.duplicate?' · 미니홈피에 이미 있음':' · 미니홈피 업로드됨('+couple+')';}catch(_){}
       }catch(e){console.warn('[Chat2Img-Codex] 미니홈피 업로드 실패',e);try{els.resultMeta.textContent+=' · 미니홈피 업로드 실패';}catch(_){}}
@@ -4450,6 +4454,27 @@ ${scene}`].filter(Boolean).join('\n\n');}
     els.saveImage.addEventListener('click',()=>{if(!state.result?.imageUrl)return;downloadUrl(state.result.imageUrl,state.result.filename||'codex-image.png').catch(e=>setStatus(els.resultStatus,'err',e?.message||String(e)));});
     shadow.getElementById('refreshHistory').addEventListener('click',()=>fetchServerHistory(false));
     // 구형 서버의 전역 /history/clear는 절대 호출하지 않는다.
+    // 이 방에서 예전에 만든 그림을 전부 미니홈피로 (이미 있는 건 서버가 건너뜀)
+    shadow.getElementById('backfillMinihome')?.addEventListener('click',async e=>{
+      const btn=e.currentTarget;const room=historyRoomId(roomIdNow());if(!room||btn.disabled)return;
+      const label=shadow.getElementById('historyLabel');const say=t=>{if(label)label.textContent=t;};
+      const couple=minihomeCouple(room,ROOM_PROF.room===room?ROOM_PROF.charName:'',ROOM_PROF.room===room?ROOM_PROF.personaName:'');
+      if(!couple){say('미니홈피: 이 방 커플을 못 찾았어요');return;}
+      btn.disabled=true;
+      try{
+        say('이 방 이력 모으는 중…');
+        let items=[],before=0,guard=0;
+        for(;;){const d=await requestHistory(60,before,room);const all=d.items.filter(x=>x&&typeof x==='object'&&historyItemKey(x));const scoped=historyRoomId(d.roomId||d.room_id)===room;items.push(...all.filter(x=>scoped||historyItemRoom(x)===room));const last=all[all.length-1];if(!d.hasMore||!last||!last.createdAt||++guard>30)break;before=last.createdAt;}
+        items=mergeRoomHistory(items,loadHistory(room));
+        let ok=0,dup=0,fail=0;
+        for(let k=0;k<items.length;k++){
+          say(`미니홈피(${couple})에 올리는 중… ${k+1}/${items.length}`);
+          try{const j=await ingestToMinihome(historyImageUrl(items[k]),couple,'couple');if(j.duplicate)dup++;else ok++;}catch(err){fail++;console.warn('[Chat2Img-Codex] 미니홈피 올리기 실패',err);}
+        }
+        say(`미니홈피(${couple}) 완료 · 새로 ${ok}개 · 이미 있음 ${dup}개`+(fail?` · 실패 ${fail}개`:''));
+      }catch(err){say('미니홈피 올리기 실패 · '+(err?.message||err));}
+      finally{btn.disabled=false;}
+    });
     els.clearHistory.addEventListener('click',()=>{syncHistoryRoom();if(!state.history.length||state.historyLoading)return;
       if(!confirm('이 기기에 저장된 현재 채팅방 이력만 비울까요?\n맥 서버의 원본 이미지와 다른 채팅방 이력은 삭제하지 않습니다. 서버 이력은 다시 조회될 수 있습니다.'))return;
       state.history=[];state.historyHasMore=false;state.historyTotal=0;saveHistory();renderHistory();});

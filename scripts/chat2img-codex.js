@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.47.5
+// @version      1.47.6
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -2448,7 +2448,7 @@ function makeHyunsuOutfit(scene){
   parts.push(...acc);
   return parts.join(', ');
 }
-const HYUNSU_CAT_RE=/현수[^.!?\n]{0,25}(?:고양이로 (?:변|돌아)|고양이(?:의)? 모습|본체화|본체로|수형화)|(?:고양이로 (?:변|돌아)|고양이(?:의)? 모습으로)[^.!?\n]{0,15}현수|고양이로 변한 현수/;
+const HYUNSU_CAT_RE=/(?:현수|현냥이)[^.!?\n]{0,25}(?:고양이로 (?:변|돌아)|고양이(?:의)? 모습|본체화|본체로|수형화)|(?:고양이로 (?:변|돌아)|고양이(?:의)? 모습으로)[^.!?\n]{0,15}(?:현수|현냥이)|고양이로 변한 (?:현수|현냥이)/;
 const HYUNSU_CAT_DESC='\n\n현수 고양이 모습: 이번 장면의 현수는 사람이 아니라 동물 검은 고양이로 변한 상태다. 사람 얼굴·사람 몸·옷은 그리지 않는다. 세상에서 제일 귀엽게, 새끼 고양이처럼 아주아주 귀엽게 그린다 — 동글동글한 얼굴과 통통한 볼, 얼굴에 비해 크고 동그랗게 반짝이는 회색 눈(눈 속에 하이라이트), 짧고 작은 주둥이, 작은 분홍 코, 작고 통통한 몸, 짧은 다리와 동그란 앞발에 분홍 젤리, 솜털처럼 보송보송하고 윤기 나는 새까만 털, 쫑긋한 작은 귀, 가늘고 긴 꼬리. 새침하고 무심한 척하는 표정이어도 하나도 무섭지 않고 귀엽기만 하다. 기분은 귀와 꼬리로 드러난다(놀라면 털과 꼬리가 펑 부풀고, 기분 좋으면 꼬리를 세우고 끝을 살랑거린다). 날카로운 성묘 얼굴, 가늘게 찢어진 눈, 이빨을 드러낸 사나운 표정은 금지. 다른 인물은 원래 모습 그대로.';
 const LAST_HYUNSU_KEY='chat2img_codex_last_hyunsu';
 function pickHyunsuOutfit(scene){
@@ -3068,10 +3068,10 @@ window.fetch=function(input,init){
             console.log('[Chat2Img-Codex] 선우현 의상:',wh);
           }
           // 현수: 검은 고양이 수인, 스트릿·티셔츠+청바지·셔츠+슬랙스 브랜드 조합
-          if(/현수/.test(characterText)&&HYUNSU_CAT_RE.test(stripRuleLines(sceneText))){
+          if((/현수|현냥이/.test(characterText)||/현수|현냥이/.test(body.characterName||''))&&HYUNSU_CAT_RE.test(stripRuleLines(sceneText))){
             add+=HYUNSU_CAT_DESC;
             console.log('[Chat2Img-Codex] 현수 고양이 모습');
-          }else if(/현수/.test(characterText)&&!/맨몸|상의\s*탈의|알몸|탈의 중|목욕|샤워|속옷만|수영복/.test(sceneText)){
+          }else if((/현수|현냥이/.test(characterText)||/현수|현냥이/.test(body.characterName||''))&&!/맨몸|상의\s*탈의|알몸|탈의 중|목욕|샤워|속옷만|수영복/.test(sceneText)){
             const hs=pickHyunsuOutfit(sceneIdx>=0?sceneText:'');
             add+='\n\n현수 의상 (대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): '+hs+HYUNSU_RULE;
             console.log('[Chat2Img-Codex] 현수 의상:',hs);
@@ -4074,7 +4074,7 @@ ${scene}`].filter(Boolean).join('\n\n');}
     // ===== 생성된 그림 → 커플 미니홈피 자동 업로드 =====
     // 끄기: localStorage 'chat2img_minihome_auto'='0'. 방별로 커플 직접 지정: localStorage 'chat2img_minihome_map' = {"방ID":"yujin"}
     const MINIHOME='https://couple-minihome.vercel.app';
-    const MINIHOME_COUPLES=[[/권유진/,'yujin'],[/구달/,'gudal'],[/계지훈/,'jihoon'],[/윤이/,'yuni'],[/설기/,'seolgi'],[/권승재/,'seungjae'],[/무겸/,'mugyeom'],[/진혁/,'jinhyeok'],[/다이스케/,'daisuke'],[/이지수/,'jisu'],[/담윤/,'damyoon'],[/선우현/,'woohyun'],[/정재이/,'bunam'],[/권도형/,'dohyung'],[/서정우/,'jeongwoo'],[/권이림/,'irim'],[/백수현/,'suhyeon'],[/혁우/,'hyeokwoo'],[/이민진|민진/,'minjin'],[/서인혁|인혁/,'inhyeok'],[/현수/,'hyunsu']];
+    const MINIHOME_COUPLES=[[/권유진/,'yujin'],[/구달/,'gudal'],[/계지훈/,'jihoon'],[/윤이/,'yuni'],[/설기/,'seolgi'],[/권승재/,'seungjae'],[/무겸/,'mugyeom'],[/진혁/,'jinhyeok'],[/다이스케/,'daisuke'],[/이지수/,'jisu'],[/담윤/,'damyoon'],[/선우현/,'woohyun'],[/정재이/,'bunam'],[/권도형/,'dohyung'],[/서정우/,'jeongwoo'],[/권이림/,'irim'],[/백수현/,'suhyeon'],[/혁우/,'hyeokwoo'],[/이민진|민진/,'minjin'],[/서인혁|인혁/,'inhyeok'],[/현수|현냥이/,'hyunsu']];
     function minihomeCouple(room,charName,personaName){
       let map={};try{map=JSON.parse(localStorage.getItem('chat2img_minihome_map')||'{}')||{};}catch(_){}
       if(map[room])return map[room];

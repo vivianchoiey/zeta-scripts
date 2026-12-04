@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         제타 왓츠앱 테마
 // @namespace    vivianchoiey-zeta-whatsapp
-// @version      1.9.8
-// @description  제타 채팅방을 왓츠앱처럼 — 테마 10종(고르기·랜덤), 낙서 배경, 시간·읽음 표시, 엔터 전송
+// @version      1.9.9
+// @description  제타 채팅방을 왓츠앱처럼 — 테마 10종(🌿로 고르기·랜덤), 글자 크기 조절, 낙서 배경, 시간·읽음 표시, 엔터 전송, 채팅방 밖 화면도 테마
 // @match        https://zeta-ai.io/*
 // @match        https://frame.pingpong.ai/*
 // @run-at       document-idle
@@ -10,6 +10,7 @@
 // @updateURL    https://zeta-whatsapp-theme.vercel.app/zeta-whatsapp.user.js
 // @downloadURL  https://zeta-whatsapp-theme.vercel.app/zeta-whatsapp.user.js
 // ==/UserScript==
+
 
 // 왓츠앱 테마 (제타) — 유저스크립트 본체
 // 2026-11부터 제타 채팅방은 frame.pingpong.ai 프레임 안에서 그려짐 → 바깥 화면은 프레임을 화면 전체로 펼치고, 테마는 프레임 안에서 칠함
@@ -116,7 +117,10 @@
     pc.textContent =
       P + ',' + P + 'body{background-color:var(--wa-bg)!important;background-image:none!important;color:var(--wa-tx)!important;}' +
       'html.wa-room body,html.wa-room body *:not(iframe):not(iframe *){color:var(--wa-tx)!important;-webkit-text-fill-color:var(--wa-tx)!important;}' +
-      P + ':is([class*="bg-gray-main"],[class*="bg-black"],[class*="bg-[#1"]){background-color:transparent!important;}' +
+      // 겹쳐 뜨는 화면(설정집 편집 등)은 바탕이 불투명해야 뒤 화면이 안 비침 → 투명 대신 테마 바탕색으로 칠함
+      P + ':is([class~="bg-gray-main"],[class~="bg-black"],[class*=" bg-[#1"],[class^="bg-[#1"],[class*=" bg-gray-main/"],[class^="bg-gray-main/"]){background-color:var(--wa-bg)!important;}' +
+      P + ':is([class~="bg-black/40"],[class~="bg-black/50"],[class~="bg-black/60"],[class~="bg-black/70"],[class~="bg-black/80"],[class~="bg-black/90"]){background-color:rgba(0,0,0,.35)!important;}' +
+      P + ':is([class*="bg-black/"]):not(:is([class~="bg-black/40"],[class~="bg-black/50"],[class~="bg-black/60"],[class~="bg-black/70"],[class~="bg-black/80"],[class~="bg-black/90"])){background-color:transparent!important;}' +
       P + ':is([class*="bg-gray-sub"],[class*="bg-gray-9"],[class*="bg-gray-8"],[class*="bg-gray-7"],[class*="bg-[#2"]){background-color:var(--wa-cb)!important;}' +
       'header,[class*="sticky"][class*="top-0"],[class*="fixed"][class*="top-0"]{background-color:var(--wa-hb)!important;color:var(--wa-tx)!important;}' +
       'header *,[class*="sticky"][class*="top-0"] *,[class*="fixed"][class*="top-0"] *{color:var(--wa-tx)!important;-webkit-text-fill-color:var(--wa-tx)!important;}' +

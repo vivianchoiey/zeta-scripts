@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.48.2
+// @version      1.48.3
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -1540,8 +1540,7 @@ function fitShoes(shoes,list,bottom,outer){
   if(!FLAT_RE.test(shoes))return shoes;
   const ok=/스커트|원피스/.test(bottom||'')&&!/블레이저|라이더|가죽 재킷|롱 코트|오버코트|왁스 재킷/.test(outer||'')&&Math.random()<0.35;
   if(ok)return shoes;
-  let alt=list.filter(x=>!FLAT_RE.test(x));
-  const noHeel=alt.filter(x=>!/힐|펌프스|뮬/.test(x));if(noHeel.length&&Math.random()<0.7)alt=noHeel;
+  const alt=list.filter(x=>!FLAT_RE.test(x));
   return alt.length?rnd(alt):shoes;
 }
 function makeOutfit(){
@@ -1551,10 +1550,7 @@ function makeOutfit(){
   const bottom=rnd(st.bottom);
   const isDress=/원피스/.test(bottom);
   const outer=rnd(st.outer);
-  // 힐은 너무 자주 나와서 60%는 플랫·로퍼·부츠로 다시 뽑음
-  let sh0=rnd(st.shoes);const HEEL=/힐|펌프스|뮬/;
-  if(HEEL.test(sh0)&&Math.random()<0.6){const flat=st.shoes.filter(x=>!HEEL.test(x));if(flat.length)sh0=rnd(flat);}
-  const shoes=fitShoes(sh0,st.shoes,bottom,outer);
+  const shoes=fitShoes(rnd(st.shoes),st.shoes,bottom,outer);
   let parts=[];
   if(isDress){parts.push(withColor(c1,bottom));}
   else{parts.push(withColor(c1,rnd(st.top)),withColor(c2,bottom));}

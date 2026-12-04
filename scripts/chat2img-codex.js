@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.47.0
+// @version      1.47.1
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -2439,6 +2439,8 @@ function makeHyunsuOutfit(scene){
   parts.push(...acc);
   return parts.join(', ');
 }
+const HYUNSU_CAT_RE=/현수[^.!?\n]{0,25}(?:고양이로 (?:변|돌아)|고양이(?:의)? 모습|본체화|본체로|수형화)|(?:고양이로 (?:변|돌아)|고양이(?:의)? 모습으로)[^.!?\n]{0,15}현수|고양이로 변한 현수/;
+const HYUNSU_CAT_DESC='\n\n현수 고양이 모습: 이번 장면의 현수는 사람이 아니라 동물 검은 고양이로 변한 상태다. 사람 얼굴·사람 몸·옷은 그리지 않는다. 아주 귀엽게 그린다 — 윤기 나는 새까만 털, 동그랗고 큰 회색 눈, 쫑긋한 검은 귀, 분홍 코와 젤리, 가늘고 긴 검은 꼬리, 날씬하고 말랑한 몸. 새침하고 무심한 표정이지만 귀엽기만 하다. 기분은 귀와 꼬리로 드러난다(놀라면 털과 꼬리가 부풀고, 기분 좋으면 꼬리를 세우고 끝을 살랑거린다). 사납게 이빨을 드러낸 표정은 금지. 다른 인물은 원래 모습 그대로.';
 const LAST_HYUNSU_KEY='chat2img_codex_last_hyunsu';
 function pickHyunsuOutfit(scene){
   let last='';try{last=localStorage.getItem(LAST_HYUNSU_KEY)||'';}catch(e){}
@@ -3057,7 +3059,10 @@ window.fetch=function(input,init){
             console.log('[Chat2Img-Codex] 선우현 의상:',wh);
           }
           // 현수: 검은 고양이 수인, 스트릿·티셔츠+청바지·셔츠+슬랙스 브랜드 조합
-          if(/현수/.test(characterText)&&!/맨몸|상의\s*탈의|알몸|탈의 중|목욕|샤워|속옷만|잠옷|파자마|수영복/.test(sceneText)){
+          if(/현수/.test(characterText)&&HYUNSU_CAT_RE.test(stripRuleLines(sceneText))){
+            add+=HYUNSU_CAT_DESC;
+            console.log('[Chat2Img-Codex] 현수 고양이 모습');
+          }else if(/현수/.test(characterText)&&!/맨몸|상의\s*탈의|알몸|탈의 중|목욕|샤워|속옷만|잠옷|파자마|수영복/.test(sceneText)){
             const hs=pickHyunsuOutfit(sceneIdx>=0?sceneText:'');
             add+='\n\n현수 의상 (대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): '+hs+HYUNSU_RULE;
             console.log('[Chat2Img-Codex] 현수 의상:',hs);

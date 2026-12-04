@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.48.8
+// @version      1.49.0
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -2467,6 +2467,46 @@ function pickHyunsuOutfit(scene){
   try{localStorage.setItem(LAST_HYUNSU_KEY,pick);}catch(e){}
   return pick;
 }
+// ===== 이든(EDEN-5409) 전용 풀 — 은발 감정형 휴머노이드, 188cm. 모노톤 미니멀·테크 럭셔리, 전부 브랜드 =====
+const EDEN_RE=/\[이든\]|EDEN|에덴|(?:^|[^가-힣])이든(?![가-힣])|이든(?=이|은|는|의|을|를|과|와|에게|아|씨)/;
+const EDEN_CASUAL={
+  top:['질 샌더 화이트 코튼 오버핏 셔츠','질 샌더 블랙 크루넥 반팔 티','질 샌더 오프화이트 롱슬리브 티','르메르 화이트 오버핏 셔츠','르메르 그레이 반팔 티','더 로우 블랙 코튼 반팔 티','더 로우 화이트 크루넥 반팔 티','아크테릭스 베일런스 블랙 모크넥 긴팔','아크테릭스 베일런스 그레이 크루넥 긴팔','이세이 미야케 옴므 플리세 블랙 하이넥 상의','이세이 미야케 옴므 플리세 그레이 셔츠','메종 마르지엘라 화이트 반팔 티','아크네 스튜디오 블랙 오버핏 셔츠','프라다 블랙 리나일론 셔츠','우영미 화이트 오버핏 셔츠','스튜디오 니콜슨 블랙 헤비 코튼 티','아워레가시 그레이 박스 반팔 티','오라리 아이보리 헤비 코튼 티','질 샌더 블랙 모크넥 긴팔 티','르메르 블랙 반팔 셔츠','더 로우 그레이 롱슬리브 티','아크테릭스 베일런스 화이트 반팔 티','메종 마르지엘라 블랙 롱슬리브 티','아크네 스튜디오 화이트 오버핏 셔츠','우영미 블랙 반팔 티','프라다 화이트 코튼 셔츠'],
+  bottom:['질 샌더 블랙 와이드 울 트라우저','질 샌더 그레이 테이퍼드 팬츠','르메르 블랙 투턱 와이드 팬츠','르메르 차콜 트위스트 팬츠','더 로우 블랙 스트레이트 팬츠','아크테릭스 베일런스 블랙 테크 팬츠','아크테릭스 베일런스 그레이 슬림 테크 팬츠','이세이 미야케 옴므 플리세 블랙 와이드 팬츠','아크네 스튜디오 1996 블랙 데님','아워레가시 서드 컷 블랙 데님','메종 마르지엘라 그레이 와이드 데님','우영미 블랙 와이드 슬랙스','스튜디오 니콜슨 오프화이트 와이드 팬츠','프라다 블랙 리나일론 팬츠','더 로우 그레이 와이드 울 팬츠','질 샌더 오프화이트 와이드 팬츠','르메르 아이보리 투턱 팬츠','아크네 스튜디오 그레이 테일러드 팬츠','메종 마르지엘라 블랙 와이드 울 팬츠','우영미 그레이 와이드 슬랙스'],
+  outer:['질 샌더 블랙 싱글 울 코트','질 샌더 그레이 오버사이즈 울 코트','르메르 블랙 맥코트','더 로우 블랙 캐시미어 코트','아크테릭스 베일런스 블랙 셸 재킷','아크테릭스 베일런스 그레이 셸 코트','프라다 블랙 리나일론 재킷','메종 마르지엘라 블랙 레더 바이커 재킷','아크네 스튜디오 블랙 레더 재킷','우영미 블랙 오버사이즈 블레이저','르메르 그레이 오버사이즈 블레이저','아크네 스튜디오 그레이 오버사이즈 울 코트','몽클레르 블랙 미니멀 다운 재킷','없음','없음','없음','없음','없음'],
+  shoes:['질 샌더 블랙 레더 더비','르메르 블랙 가죽 로퍼','더 로우 블랙 레더 첼시 부츠','메종 마르지엘라 화이트 레플리카 스니커즈','커먼프로젝트 화이트 아킬레스 로우','아크테릭스 블랙 노반 스니커즈','살로몬 XT-6 블랙','프라다 블랙 브러시드 레더 더비','처치스 블랙 샤논 더비','릭 오웬스 블랙 레더 부츠','질 샌더 블랙 레더 로퍼','더 로우 블랙 레더 더비','뉴발란스 990v6 그레이','아식스 젤-카야노 14 실버'],
+};
+const EDEN_ACC=['실버 메탈 시계','얇은 실버 반지','한쪽 귀에 작은 실버 피어싱','얇은 실버 체인 목걸이','블랙 레더 장갑'];
+const EDEN_HOME={
+  top:['더 로우 화이트 코튼 반팔 티','질 샌더 그레이 롱슬리브 티','스튜디오 니콜슨 오프화이트 반팔 티','아크테릭스 베일런스 블랙 긴팔','폴로 랄프로렌 그레이 크루넥 맨투맨','아페쎄 네이비 맨투맨','오라리 아이보리 스웻셔츠'],
+  bottom:['스튜디오 니콜슨 그레이 스웻 팬츠','오라리 아이보리 스웻 팬츠','나이키 블랙 스웻 쇼츠(허리끈)','더 로우 그레이 코튼 이지 팬츠','질 샌더 블랙 이지 팬츠'],
+  extra:['맨발','맨발','흰 양말','없음'],
+};
+const EDEN_SLEEP=['폴로 랄프로렌 네이비 파자마 세트','폴로 랄프로렌 그레이 체크 플란넬 파자마 세트','데릭 로즈 화이트 코튼 파자마 세트','데릭 로즈 하늘색 깅엄 파자마 세트','무인양품 화이트 오가닉 코튼 파자마 세트','무인양품 그레이 더블 거즈 파자마 세트','한로 블랙 코튼 파자마 세트','썬스펠 그레이 라운지 셋업','유니클로 크림 달·별 프린트 파자마 세트'];
+const EDEN_RULE='. 이든은 188cm의 은발 감정형 휴머노이드(안드로이드) 남자로, 겉모습은 인간과 똑같다(기계 부품·이음새·발광 장치·로봇 관절은 그리지 않는다). 최카야보다 머리 하나 가까이 크고 어깨가 확실히 넓다. 옷은 모노톤으로 무심하게 세련되게 입는다. 니트, 가디건, 큰 로고, 코치 재킷·봄버 재킷, 알록달록한 조합은 금지.'+'\n표정: 이든과 최카야의 표정은 대화와 지문에 적힌 감정·반응을 그대로 따른다. 이든은 평소 무심하고 까칠하지만 당황·설렘·질투·부끄러움이 오면 귀 끝과 볼이 붉어지고 표정이 또렷하게 바뀐다. 참고 사진 표정을 따라 하거나 무표정으로 고정하지 않는다.';
+function makeEdenOutfit(scene){
+  const sc=scene||'';
+  if(HYUNSU_SLEEP_RE.test(sc)){const parts=[rnd(EDEN_SLEEP)];const e=rnd(['맨발','흰 양말','없음']);if(e!=='없음')parts.push(e);return `잠옷 — ${parts.join(', ')}`;}
+  if(isHomeScene(sc)){
+    const parts=[rnd(EDEN_HOME.top),rnd(EDEN_HOME.bottom)];const e=rnd(EDEN_HOME.extra);if(e!=='없음')parts.push(e);
+    return `집 편한 차림 — ${parts.join(', ')}`;
+  }
+  const season=/여름|더운|더워|폭염|바다|해변|반팔|장마/.test(sc)?'summer':/겨울|눈 오|눈이|추워|추운|영하|패딩|크리스마스|연말|입김/.test(sc)?'winter':'mid';
+  let outer=rnd(EDEN_CASUAL.outer);
+  if(season==='summer')outer='없음';
+  else if(season==='winter'&&(outer==='없음'||/블레이저|셸 재킷|리나일론 재킷/.test(outer)))outer=rnd(['질 샌더 블랙 싱글 울 코트','질 샌더 그레이 오버사이즈 울 코트','더 로우 블랙 캐시미어 코트','아크네 스튜디오 그레이 오버사이즈 울 코트','몽클레르 블랙 미니멀 다운 재킷']);
+  const parts=[rnd(EDEN_CASUAL.top),rnd(EDEN_CASUAL.bottom)];
+  if(outer!=='없음')parts.push(outer);
+  parts.push(rnd(EDEN_CASUAL.shoes));
+  parts.push(...EDEN_ACC.slice().sort(()=>Math.random()-.5).slice(0,Math.floor(Math.random()*3)));
+  return parts.join(', ');
+}
+const LAST_EDEN_KEY='chat2img_codex_last_eden';
+function pickEdenOutfit(scene){
+  let last='';try{last=localStorage.getItem(LAST_EDEN_KEY)||'';}catch(e){}
+  let pick=makeEdenOutfit(scene);let g=0;while(pick===last&&g++<5)pick=makeEdenOutfit(scene);
+  try{localStorage.setItem(LAST_EDEN_KEY,pick);}catch(e){}
+  return pick;
+}
 // ===== 권도형 전용 풀 (고정 프롬프트에 '권도형'이 있을 때만 작동) =====
 // 32살 회사원, 188cm 넓은 어깨. 정장 위주(회사·업무·기본값), 쉬는 날은 폴로 랄프로렌풍 클래식 프레피, 집에서는 편한 차림.
 const DOHYUNG_SUIT={
@@ -3076,6 +3116,12 @@ window.fetch=function(input,init){
             const wh=pickWoohyunOutfit(sceneIdx>=0?sceneText:'');
             add+='\n\n선우현 의상 (대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): '+wh+WOOHYUN_RULE;
             console.log('[Chat2Img-Codex] 선우현 의상:',wh);
+          }
+          // 이든(EDEN-5409): 은발 휴머노이드, 모노톤 브랜드
+          if((EDEN_RE.test(characterText)||EDEN_RE.test(body.characterName||''))&&!/맨몸|상의\s*탈의|알몸|탈의 중|목욕|샤워|속옷만|수영복/.test(sceneText)){
+            const ed=pickEdenOutfit(sceneIdx>=0?stripRuleLines(sceneText):'');
+            add+='\n\n이든 의상 (대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): '+ed+EDEN_RULE;
+            console.log('[Chat2Img-Codex] 이든 의상:',ed);
           }
           // 현수: 검은 고양이 수인, 스트릿·티셔츠+청바지·셔츠+슬랙스 브랜드 조합
           if((/현수|현냥이/.test(characterText)||/현수|현냥이/.test(body.characterName||''))&&HYUNSU_CAT_RE.test(stripRuleLines(sceneText))){
@@ -4084,7 +4130,7 @@ ${scene}`].filter(Boolean).join('\n\n');}
     // ===== 생성된 그림 → 커플 미니홈피 자동 업로드 =====
     // 끄기: localStorage 'chat2img_minihome_auto'='0'. 방별로 커플 직접 지정: localStorage 'chat2img_minihome_map' = {"방ID":"yujin"}
     const MINIHOME='https://couple-minihome.vercel.app';
-    const MINIHOME_COUPLES=[[/권유진/,'yujin'],[/구달/,'gudal'],[/계지훈/,'jihoon'],[/윤이/,'yuni'],[/설기/,'seolgi'],[/권승재/,'seungjae'],[/무겸/,'mugyeom'],[/진혁/,'jinhyeok'],[/다이스케/,'daisuke'],[/이지수/,'jisu'],[/담윤/,'damyoon'],[/선우현/,'woohyun'],[/정재이/,'bunam'],[/권도형/,'dohyung'],[/서정우/,'jeongwoo'],[/권이림/,'irim'],[/백수현/,'suhyeon'],[/혁우/,'hyeokwoo'],[/이민진|민진/,'minjin'],[/서인혁|인혁/,'inhyeok'],[/현수|현냥이/,'hyunsu']];
+    const MINIHOME_COUPLES=[[/권유진/,'yujin'],[/구달/,'gudal'],[/계지훈/,'jihoon'],[/윤이/,'yuni'],[/설기/,'seolgi'],[/권승재/,'seungjae'],[/무겸/,'mugyeom'],[/진혁/,'jinhyeok'],[/다이스케/,'daisuke'],[/이지수/,'jisu'],[/담윤/,'damyoon'],[/선우현/,'woohyun'],[/정재이/,'bunam'],[/권도형/,'dohyung'],[/서정우/,'jeongwoo'],[/권이림/,'irim'],[/백수현/,'suhyeon'],[/혁우/,'hyeokwoo'],[/이민진|민진/,'minjin'],[/서인혁|인혁/,'inhyeok'],[/현수|현냥이/,'hyunsu'],[/\[이든\]|EDEN|에덴|(?:^|[^가-힣])이든(?![가-힣])/,'eden']];
     function minihomeCouple(room,charName,personaName){
       let map={};try{map=JSON.parse(localStorage.getItem('chat2img_minihome_map')||'{}')||{};}catch(_){}
       if(map[room])return map[room];

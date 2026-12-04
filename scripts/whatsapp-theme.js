@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 왓츠앱 테마
 // @namespace    vivianchoiey-zeta-whatsapp
-// @version      1.9.9
+// @version      1.9.10
 // @description  제타 채팅방을 왓츠앱처럼 — 테마 10종(🌿로 고르기·랜덤), 글자 크기 조절, 낙서 배경, 시간·읽음 표시, 엔터 전송, 채팅방 밖 화면도 테마
 // @match        https://zeta-ai.io/*
 // @match        https://frame.pingpong.ai/*
@@ -923,7 +923,11 @@
     '[role="dialog"] :is([class*="text-white/"],[class*="text-gray"]){color:var(--wa-sub)!important;-webkit-text-fill-color:var(--wa-sub)!important;}' +
     '[role="dialog"] :is([class*="border-white"],[class*="border-gray"]){border-color:var(--wa-line)!important;}' +
     '[role="dialog"] :is(input,textarea){background-color:var(--wa-btn)!important;color:' + TX + '!important;-webkit-text-fill-color:' + TX + '!important;}';
-  s.textContent += EXTRA + PICKCSS + MORE + FSCSS;
+  /* '>'로 친 인용 대사 옆 작대기: 원래 반투명 흰색이라 밝은 테마에선 안 보였음 → 테마 회색으로 */
+  var QUOTE =
+    'blockquote{border-left:3px solid var(--wa-sub)!important;border-left-color:var(--wa-sub)!important;padding-left:10px!important;margin-left:0!important;}' +
+    '[data-wa-quote]{border-left-color:var(--wa-sub)!important;border-left-style:solid!important;}';
+  s.textContent += EXTRA + PICKCSS + MORE + FSCSS + QUOTE;
   document.head.appendChild(s);
   function mark(el, c) {
     el.style.setProperty("background", c, "important");
@@ -1352,7 +1356,15 @@
       }
     }
   }
+  /* 말풍선 안에서 왼쪽 테두리가 있는 칸(> 인용 대사)을 찾아 표시 → 작대기를 테마 회색으로 */
+  function quotes() {
+    document.querySelectorAll('[data-sentry-component="ChatBubbleContainer"] *:not([data-wa-qc])').forEach(function (e) {
+      e.setAttribute("data-wa-qc", "1");
+      if (e.tagName === "BLOCKQUOTE" || parseFloat(getComputedStyle(e).borderLeftWidth) > 0) e.setAttribute("data-wa-quote", "1");
+    });
+  }
   function paint() {
+    try { quotes(); } catch (e) {}
     var h = document.querySelector(HDRS);
     if (h) {
       mark(h, HB);

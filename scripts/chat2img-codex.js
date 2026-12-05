@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.51.0
+// @version      1.51.1
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -2645,7 +2645,7 @@ const YEONHO_PRESET=SUIN_PROMPT_HEAD+`[도연호]
 - 민간 퇴마 회사 '블랙테일' 소속 퇴마사 남자. 188cm, 날렵하고 탄탄한 체격.
 - 연호는 최카야보다 확실히 커서 카야 정수리가 연호 입 높이쯤에 온다. 어깨가 카야보다 확실히 넓다. 같은 화면에서 연호의 정수리가 항상 카야 정수리보다 확실히 높게 오도록 그린다.
 - 얼굴, 머리 모양은 참고 사진대로. 흑발, 검은 눈.
-- 주흔: 볼 부근에 검은 붓글씨로 쓴 한자 한 글자가 문신처럼 항상 선명하게 떠 있다. 영력을 쓰는 장면이면 한자가 여러 글자로 늘어나 목과 팔까지 번지고, 폭주 직전 장면이면 글자가 붉게 변한다.
+- 주흔: 볼 부근에 검은 붓글씨로 쓴 한자 한 글자가 문신처럼 항상 선명하게 떠 있다. 한 글자만 그리고, 볼 말고 다른 곳(목, 팔, 손, 몸)에는 그리지 않는다.
 - 퇴마하는 장면이면 흑색 두루마기를 걸치고, 허리에 상체만 한 크기의 작두칼을 찬다. 작두칼 손잡이에는 방울이 달려 있다.
 - 참고 사진 속 고개 기울기와 포즈는 따라 하지 않는다. 연호의 고개 각도와 방향은 장면의 행동과 시선에 맞게 매번 다르게 그린다.
 
@@ -2678,6 +2678,7 @@ function pickSuinOutfit(R,scene){
 const YEONHO_ROOM=(ct,cn)=>/도연호/.test(ct||'')||/연호/.test(cn||'');
 const YEONHO_EXO_RE=/퇴마|귀신|원혼|악귀|잡귀|악령|부적|작두|접신|굿을|굿판|살풀이|제령|빙의|영력|결계|봉인/;
 const YEONHO_BURST_RE=/폭주|과부하/;
+const YEONHO_POWER_RE=/영력을 (?:크게|많이|끌어|쏟|터뜨|폭발)|영력이 (?:치솟|폭발|터지|넘쳐)|주흔이 (?:번지|늘어|퍼지)/;
 const YEONHO_FANCY_RE=/행사|명절|설날|추석|파티|데이트|연회|잔치|결혼식|축제|시상식|굿판|큰굿/;
 const YEONHO_HB={
   daily:{
@@ -2746,8 +2747,9 @@ function pickYeonhoOutfit(sc){const K='chat2img_codex_last_yeonho';let l='';try{
 function pickKayaHanbok(sc){const K='chat2img_codex_last_kaya_hanbok';let l='';try{l=localStorage.getItem(K)||'';}catch(e){}let x=makeKayaHanbok(sc),g=0;while(x===l&&g++<5)x=makeKayaHanbok(sc);try{localStorage.setItem(K,x);}catch(e){}return x;}
 function yeonhoJuheun(sst){
   let t='\n\n도연호 주흔(呪痕) (반드시 그린다): 연호의 볼 부근에 검은 붓글씨로 쓴 한자 한 글자가 문신처럼 선명하게 떠 있다. 한자는 또렷한 붓 획으로, 피부 위에 먹으로 쓴 것처럼 그린다.';
-  if(YEONHO_BURST_RE.test(sst))t+=' 지금은 영력 과부하로 폭주 직전이다. 한자가 여러 글자로 늘어나 목·팔·손등까지 번져 있고, 모든 글자가 붉게 빛난다.';
-  else if(YEONHO_EXO_RE.test(sst))t+=' 지금은 영력을 쓰는 중이다. 한자가 여러 글자로 늘어나 볼에서 목과 팔까지 번져 있다. 글자는 검은색이다.';
+  if(YEONHO_BURST_RE.test(sst))t+=' 지금은 영력 과부하로 폭주 직전이다. 한자가 몇 글자로 늘어나 볼에서 얼굴 옆선과 목까지 번져 있고, 모든 글자가 붉게 빛난다. 팔과 손에는 그리지 않는다.';
+  else if(YEONHO_POWER_RE.test(sst))t+=' 지금은 영력을 크게 쓰는 중이다. 한자가 두세 글자로 늘어나 볼에서 얼굴 옆선까지 번져 있다. 글자는 검은색이다. 목, 팔, 손에는 그리지 않는다.';
+  else t+=' 한 글자만 볼에 그리고, 목·팔·손·몸에는 글자를 그리지 않는다.';
   return t;
 }
 // ===== 이든(EDEN-5409) 전용 풀 — 은발 감정형 휴머노이드, 188cm. 모노톤 미니멀·테크 럭셔리, 전부 브랜드 =====

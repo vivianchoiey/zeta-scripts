@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.53.3
+// @version      1.54.0
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -3879,6 +3879,14 @@ const coreBoot=(async()=>{
           </div>
 
           <div class="card">
+            <div class="sectionTitle">자동 그리기 <span class="mini">(이 방만)</span></div>
+            <label class="row" style="gap:6px;cursor:pointer"><input type="checkbox" id="autoOn"> <span>이 방에서 대화하다 그릴 만한 장면이 나오면 알아서 그리기</span></label>
+            <div class="row" style="gap:10px;margin-top:6px;flex-wrap:wrap"><label class="mini">긁어올 턴 <input id="autoTurns" type="number" min="1" max="10" style="width:46px"></label><label class="mini">최소 간격(턴) <input id="autoGap" type="number" min="1" max="50" style="width:46px"></label><label class="mini">하루 최대 <input id="autoCap" type="number" min="1" max="100" style="width:46px"></label></div>
+            <div class="hint" style="margin-top:4px">내 메시지에 📸를 넣으면 간격·하루 최대와 상관없이 그 장면을 바로 그려요. 그린 그림은 미니홈피에 자동으로 올라가요.</div>
+            <div id="autoStatus" class="hint" style="margin-top:2px"></div>
+          </div>
+
+          <div class="card">
             <div class="sectionTitle">연결 설정</div>
             <div class="serverLine"><input id="baseUrl" type="text" placeholder="http://127.0.0.1:5198"><button class="btn secondary" id="checkStatus">상태</button></div>
             <div class="hint">PC: http://127.0.0.1:5198 · Tailscale: https://내PC.ts.net/chat2img-codex</div>
@@ -3913,7 +3921,7 @@ const coreBoot=(async()=>{
       fab:$('fab'),panel:$('panel'),close:$('close'),baseUrl:$('baseUrl'),checkStatus:$('checkStatus'),statusBox:$('statusBox'),
       pickRange:$('pickRange'),clearScene:$('clearScene'),scene:$('scene'),conversationStatus:$('conversationStatus'),
       modeScene:$('modeScene'),modeSolo:$('modeSolo'),soloTarget:$('soloTarget'),soloTargetWrap:$('soloTargetWrap'),genre:$('genre'),stylePreset:$('stylePreset'),sizeHint:$('sizeHint'),qualityHint:$('qualityHint'),extraPrompt:$('extraPrompt'),
-      generate:$('generate'),runStatus:$('runStatus'),resultEmpty:$('resultEmpty'),resultContent:$('resultContent'),resultImg:$('resultImg'),resultMeta:$('resultMeta'),resultStatus:$('resultStatus'),saveImage:$('saveImage'),backCreate:$('backCreate'),
+      generate:$('generate'),autoOn:$('autoOn'),autoTurns:$('autoTurns'),autoGap:$('autoGap'),autoCap:$('autoCap'),autoStatus:$('autoStatus'),runStatus:$('runStatus'),resultEmpty:$('resultEmpty'),resultContent:$('resultContent'),resultImg:$('resultImg'),resultMeta:$('resultMeta'),resultStatus:$('resultStatus'),saveImage:$('saveImage'),backCreate:$('backCreate'),
       historyList:$('historyList'),clearHistory:$('clearHistory'),rangeBanner:$('rangeBanner'),rangeBannerText:$('rangeBannerText'),rangeCancel:$('rangeCancel'),
       charThumb:$('charThumb'),personaThumb:$('personaThumb'),styleThumb:$('styleThumb'),charMeta:$('charMeta'),personaMeta:$('personaMeta'),styleMeta:$('styleMeta'),
       charPlaceholder:$('charPlaceholder'),personaPlaceholder:$('personaPlaceholder'),stylePlaceholder:$('stylePlaceholder'),charUse:$('charUse'),personaUse:$('personaUse'),styleUse:$('styleUse'),charUrl:$('charUrl'),personaUrl:$('personaUrl'),loadProfiles:$('loadProfiles'),
@@ -4535,15 +4543,88 @@ ${scene}`].filter(Boolean).join('\n\n');}
         const j=await ingestToMinihome(imageUrl,couple,cat);
         console.log('[Chat2Img-Codex] 미니홈피 업로드',j.duplicate?'(이미 있음)':'완료',couple,cat);
         try{els.resultMeta.textContent+=j.duplicate?' · 미니홈피에 이미 있음':' · 미니홈피 업로드됨('+couple+')';}catch(_){}
+        return j;
       }catch(e){console.warn('[Chat2Img-Codex] 미니홈피 업로드 실패',e);try{els.resultMeta.textContent+=' · 미니홈피 업로드 실패';}catch(_){}}
+      return null;
     }
 
-    async function generate(){
-      if(state.loading)return;let prompt='';try{saveConfig();prompt=buildPrompt();state.loading=true;els.generate.disabled=true;setStatus(els.runStatus,'','Codex 이미지 생성 중...');
+    async function generate(opts={}){
+      if(state.loading)return false;let prompt='';try{saveConfig();prompt=buildPrompt();state.loading=true;els.generate.disabled=true;setStatus(els.runStatus,'','Codex 이미지 생성 중...');
         const generationRoom=historyRoomId(roomIdNow());const characterName=historyRoomId(ROOM_PROF.room)===generationRoom?ROOM_PROF.charName:'';const personaName=historyRoomId(ROOM_PROF.room)===generationRoom?ROOM_PROF.personaName:'';const payload={prompt,roomId:generationRoom,characterName,personaName,mode:els.modeSolo.checked?'solo':'scene',soloTarget:els.soloTarget.value,sizeHint:els.sizeHint.value,qualityHint:els.qualityHint.value,refs:gatherRefs()};const res=await fetch(`${bridgeBase()}/generate`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});const data=await res.json().catch(()=>({ok:false,error:`HTTP ${res.status}`}));if(!res.ok||!data.ok)throw new Error(data.error||`HTTP ${res.status}`);
-        const imageUrl=joinBridge(data.imageUrl);state.result={...data,imageUrl,createdAt:Date.now()};uploadToMinihome(imageUrl,generationRoom,characterName,personaName,payload);els.resultImg.src=imageUrl+'?t='+Date.now();els.resultEmpty.classList.add('hidden');els.resultContent.classList.remove('hidden');els.resultMeta.textContent=`완료 · ${(Number(data.elapsedMs||0)/1000).toFixed(1)}초${data.filename?' · '+data.filename:''}`;const details=[];if(data.warning)details.push(`warning: ${data.warning}`);setStatus(els.resultStatus,details.length?'':'ok',details.join('\n\n')||'이미지 생성 완료');addHistory(data,generationRoom);setStatus(els.runStatus,'ok','이미지 생성 완료');switchTab('result');
-      }catch(e){setStatus(els.runStatus,'err',e?.message||String(e));switchTab('create');}finally{state.loading=false;els.generate.disabled=false;}
+        const imageUrl=joinBridge(data.imageUrl);state.result={...data,imageUrl,createdAt:Date.now()};const upP=uploadToMinihome(imageUrl,generationRoom,characterName,personaName,payload);els.resultImg.src=imageUrl+'?t='+Date.now();els.resultEmpty.classList.add('hidden');els.resultContent.classList.remove('hidden');els.resultMeta.textContent=`완료 · ${(Number(data.elapsedMs||0)/1000).toFixed(1)}초${data.filename?' · '+data.filename:''}`;const details=[];if(data.warning)details.push(`warning: ${data.warning}`);setStatus(els.resultStatus,details.length?'':'ok',details.join('\n\n')||'이미지 생성 완료');addHistory(data,generationRoom);setStatus(els.runStatus,'ok','이미지 생성 완료');
+        if(opts.auto){try{opts.onDone&&opts.onDone({imageUrl,historyId:data.id,room:generationRoom,upP});}catch(_){}}else switchTab('result');
+        return true;
+      }catch(e){setStatus(els.runStatus,'err',e?.message||String(e));if(!opts.auto)switchTab('create');else console.warn('[Chat2Img-Codex] 자동 그리기 실패',e);return false;}finally{state.loading=false;els.generate.disabled=false;}
     }
+
+    // ===== 자동 그리기: 대화하다 그릴 만한 장면이 나오면 최근 N턴을 긁어 알아서 그린다 =====
+    const AUTO_ROOMS_KEY='chat2img_auto_rooms',AUTO_CFG_KEY='chat2img_auto_cfg',AUTO_DAY_KEY='chat2img_auto_day',AUTO_ANCHOR_KEY='chat2img_auto_anchor';
+    const autoCfg=()=>{let c={};try{c=JSON.parse(localStorage.getItem(AUTO_CFG_KEY)||'{}')||{};}catch(_){}return{turns:Math.min(10,Math.max(1,+c.turns||3)),gap:Math.min(50,Math.max(1,+c.gap||8)),cap:Math.min(100,Math.max(1,+c.cap||10))};};
+    const autoRooms=()=>{try{return JSON.parse(localStorage.getItem(AUTO_ROOMS_KEY)||'{}')||{};}catch(_){return{};}};
+    function autoDay(){const d=new Date().toLocaleDateString('sv-SE');let o={};try{o=JSON.parse(localStorage.getItem(AUTO_DAY_KEY)||'{}')||{};}catch(_){}if(o.d!==d)o={d,n:0};return o;}
+    function autoSyncUI(){const room=roomIdNow(),c=autoCfg();els.autoOn.checked=!!(room&&autoRooms()[room]);els.autoOn.disabled=!room;els.autoTurns.value=c.turns;els.autoGap.value=c.gap;els.autoCap.value=c.cap;els.autoStatus.textContent=room?(els.autoOn.checked?`켜짐 · 오늘 자동으로 ${autoDay().n}장 그림`:'꺼짐'):'채팅방에 들어가면 켤 수 있어요';}
+    els.autoOn.addEventListener('change',()=>{const room=roomIdNow();if(!room)return;const r=autoRooms();if(els.autoOn.checked)r[room]=1;else delete r[room];localStorage.setItem(AUTO_ROOMS_KEY,JSON.stringify(r));AUTO.room='';autoSyncUI();});
+    for(const id of ['autoTurns','autoGap','autoCap'])els[id].addEventListener('change',()=>{localStorage.setItem(AUTO_CFG_KEY,JSON.stringify({turns:+els.autoTurns.value,gap:+els.autoGap.value,cap:+els.autoCap.value}));autoSyncUI();});
+    function autoScore(text){
+      const t=String(text||'');let n=0;
+      if(/도착했|들어섰|들어갔|나섰|나왔다|향했|자리를 옮|올라탔|내렸다|문을 열고/.test(t))n+=2;
+      if(/아침이|새벽|밤이 |저녁이|다음 날|이튿날|며칠 뒤|해가 (?:지|뜨)/.test(t))n+=1;
+      if(/안았|안아|끌어안|입을 맞|입맞|키스|손을 잡|손잡|깍지|업었|업혀|품에|포옹|이마에 입|볼에 입/.test(t))n+=2;
+      if(/울었|울음|눈물|흐느|고백|좋아해|사랑해|소리쳤|화를 내|웃음이 터|크게 웃|폭소/.test(t))n+=2;
+      if(/갈아입|차려입|옷을 입|한복|드레스|정장/.test(t))n+=1;
+      if(/데이트|선물|퇴마|악귀|귀신이|축제|생일|기념일|여행|공연|불꽃/.test(t))n+=2;
+      return n;
+    }
+    const AUTO={room:'',sig:'',since:0,done:'',lastTurn:-999,busy:false};
+    function recText(r){return String(r?.text||htmlToTxtPreserve(r?.innerHTML||'')||'');}
+    function autoToast(info,anchor){
+      try{document.getElementById('c2i-auto-toast')?.remove();}catch(_){}
+      const d=document.createElement('div');d.id='c2i-auto-toast';
+      d.style.cssText='position:fixed;right:14px;bottom:90px;z-index:2147483646;background:#fff;border:1px solid #ddd;border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.18);padding:8px;display:flex;gap:8px;align-items:center;font:13px/1.35 -apple-system,BlinkMacSystemFont,sans-serif;color:#222;max-width:300px';
+      d.innerHTML='<img style="width:64px;height:64px;object-fit:cover;border-radius:8px;flex:none"><div style="display:flex;flex-direction:column;gap:6px"><b>📸 자동으로 그렸어</b><div style="display:flex;gap:6px"><button data-a="go" style="border:1px solid #ccc;background:#f6f6f6;border-radius:7px;padding:3px 8px;cursor:pointer">장면 보기</button><button data-a="del" style="border:1px solid #e2b4b4;background:#fff3f3;border-radius:7px;padding:3px 8px;cursor:pointer">🗑 지우기</button></div></div>';
+      d.querySelector('img').src=info.imageUrl+'?t='+Date.now();
+      let timer=setTimeout(()=>d.remove(),7000);d.addEventListener('mouseenter',()=>clearTimeout(timer));d.addEventListener('mouseleave',()=>{timer=setTimeout(()=>d.remove(),3000);});
+      d.addEventListener('click',async e=>{const a=e.target?.dataset?.a;if(!a)return;
+        if(a==='go'){autoJump(anchor);}
+        if(a==='del'){e.target.textContent='지우는 중…';try{syncHistoryRoom();state.history=state.history.filter(x=>x.id!==info.historyId);saveHistory();renderHistory();}catch(_){}
+          try{const j=await info.upP;if(j&&j.id&&!j.duplicate){await fetch(MINIHOME+'/api/trash',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:j.id})});}}catch(err){console.warn('[Chat2Img-Codex] 미니홈피 휴지통 이동 실패',err);}
+          d.remove();}
+      });
+      document.body.appendChild(d);
+    }
+    function autoJump(anchor){
+      const key=String(anchor||'').replace(/\s+/g,' ').trim().slice(0,40);if(!key)return;
+      const units=collectUnits();const u=units.find(x=>String(x.innerText||'').replace(/\s+/g,' ').includes(key));
+      if(!u){alert('그 장면을 화면에서 못 찾았어요. 위로 스크롤해서 대화를 더 불러온 뒤 다시 눌러주세요.');return;}
+      u.scrollIntoView({behavior:'smooth',block:'start'});u.style.outline='3px solid #f2b705';u.style.outlineOffset='3px';setTimeout(()=>{u.style.outline='';u.style.outlineOffset='';},4000);
+    }
+    async function autoTick(){
+      const room=roomIdNow();
+      if(!room||!autoRooms()[room]||AUTO.busy||state.loading){if(room!==AUTO.room){AUTO.room=room;AUTO.done='';AUTO.sig='';}return;}
+      let turns;try{turns=groupTurns(await allConversationRecords());}catch(_){return;}
+      if(!turns.length)return;
+      const last=turns[turns.length-1],resp=last.responses.map(recText).join('\n');
+      const sig=turns.length+'|'+recordKey(last.user)+'|'+resp.length;
+      if(room!==AUTO.room){AUTO.room=room;AUTO.done=sig;AUTO.sig=sig;AUTO.lastTurn=turns.length;autoSyncUI();return;} // 방에 들어온 순간의 대화는 건드리지 않음
+      if(sig!==AUTO.sig){AUTO.sig=sig;AUTO.since=Date.now();return;}
+      if(sig===AUTO.done||Date.now()-AUTO.since<5000||!resp.trim())return; // 답장이 다 써질 때까지 기다림
+      AUTO.done=sig;
+      const c=autoCfg(),day=autoDay(),photo=/📸/.test(recText(last.user));
+      const score=autoScore(resp);
+      if(!photo&&(score<3||turns.length-AUTO.lastTurn<c.gap||day.n>=c.cap))return;
+      const pick=turns.slice(-c.turns),recs=[];for(const t of pick){recs.push(t.user,...t.responses);}
+      const text=recs.map(renderRecord).filter(Boolean).join('\n\n').replace(/📸/g,'').trim();if(!text)return;
+      const anchor=recText(pick[0].user)||recText(recs[0]);
+      AUTO.busy=true;AUTO.lastTurn=turns.length;
+      try{
+        els.scene.value=text+'\n\n(위 대화 중 맨 마지막 답장에 나온 장면을 그린다.)';saveConfig();
+        console.log('[Chat2Img-Codex] 자동 그리기 시작',photo?'(📸)':'(점수 '+score+')');
+        const ok=await generate({auto:true,onDone:info=>{autoToast(info,anchor);try{const m=JSON.parse(localStorage.getItem(AUTO_ANCHOR_KEY)||'{}');m[info.historyId]=anchor.slice(0,80);localStorage.setItem(AUTO_ANCHOR_KEY,JSON.stringify(m));}catch(_){}}});
+        if(ok){const d=autoDay();d.n++;localStorage.setItem(AUTO_DAY_KEY,JSON.stringify(d));}
+      }finally{AUTO.busy=false;autoSyncUI();}
+    }
+    setInterval(()=>{autoTick().catch(e=>console.warn('[Chat2Img-Codex] 자동 그리기 확인 실패',e));},2500);
+    setInterval(()=>{if(AUTO.room!==roomIdNow())autoSyncUI();},1500);
 
     hydrate();switchTab(state.activeTab);setOpen(true);renderHistory();if(state.result){};
     const historyRoomWatch=setInterval(()=>{if(syncHistoryRoom()&&state.activeTab==='history'){renderHistory();fetchServerHistory(false);}},700);

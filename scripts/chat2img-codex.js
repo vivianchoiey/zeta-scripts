@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.54.2
+// @version      1.54.3
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -4562,7 +4562,7 @@ ${scene}`].filter(Boolean).join('\n\n');}
     const autoCfg=()=>{let c={};try{c=JSON.parse(localStorage.getItem(AUTO_CFG_KEY)||'{}')||{};}catch(_){}return{turns:Math.min(10,Math.max(1,+c.turns||3)),gap:Math.min(50,Math.max(1,+c.gap||1)),cap:Math.min(300,Math.max(1,+c.cap||100))};};
     const autoRooms=()=>{try{return JSON.parse(localStorage.getItem(AUTO_ROOMS_KEY)||'{}')||{};}catch(_){return{};}};
     function autoDay(){const d=new Date().toLocaleDateString('sv-SE');let o={};try{o=JSON.parse(localStorage.getItem(AUTO_DAY_KEY)||'{}')||{};}catch(_){}if(o.d!==d)o={d,n:0};return o;}
-    function autoSyncUI(){const room=roomIdNow(),c=autoCfg();els.autoOn.checked=!!(room&&autoRooms()[room]);els.autoOn.disabled=!room;els.autoTurns.value=c.turns;els.autoGap.value=c.gap;els.autoCap.value=c.cap;els.autoStatus.textContent=room?(els.autoOn.checked?`켜짐 · 오늘 자동으로 ${autoDay().n}장 그림`:'꺼짐'):'채팅방에 들어가면 켤 수 있어요';}
+    function autoSyncUI(){const room=roomIdNow(),c=autoCfg();els.autoOn.checked=!!(room&&autoRooms()[room]);els.autoOn.disabled=!room;els.autoTurns.value=c.turns;els.autoGap.value=c.gap;els.autoCap.value=c.cap;els.autoStatus.textContent=room?(els.autoOn.checked?`켜짐 · 오늘 자동으로 ${autoDay().n}장 그림`:'꺼짐'):'채팅방에 들어가면 켤 수 있어요';autoPill(els.autoStatus.textContent);}
     els.autoOn.addEventListener('change',()=>{const room=roomIdNow();if(!room)return;const r=autoRooms();if(els.autoOn.checked)r[room]=1;else delete r[room];localStorage.setItem(AUTO_ROOMS_KEY,JSON.stringify(r));AUTO.room='';autoSyncUI();});
     for(const id of ['autoTurns','autoGap','autoCap'])els[id].addEventListener('change',()=>{localStorage.setItem(AUTO_CFG_KEY,JSON.stringify({turns:+els.autoTurns.value,gap:+els.autoGap.value,cap:+els.autoCap.value}));autoSyncUI();});
     function autoScore(text){
@@ -4576,7 +4576,24 @@ ${scene}`].filter(Boolean).join('\n\n');}
       return n;
     }
     const AUTO={room:'',sig:'',since:0,done:'',lastTurn:-999,busy:false};
-    function autoNote(t){try{els.autoStatus.textContent=t;}catch(_){}console.log('[Chat2Img-Codex] 자동 그리기:',t);}
+    function autoPill(t){
+      const room=roomIdNow(),on=!!(room&&autoRooms()[room]);let p=document.getElementById('c2i-auto-pill');
+      if(!on){if(p)p.remove();return;}
+      if(!p){p=document.createElement('div');p.id='c2i-auto-pill';p.style.cssText='position:fixed;left:12px;bottom:12px;z-index:2147483645;background:rgba(255,255,255,.95);border:1px solid #ddd;border-radius:999px;padding:4px 10px;font:12px/1.4 -apple-system,BlinkMacSystemFont,sans-serif;color:#333;box-shadow:0 2px 10px rgba(0,0,0,.12);max-width:70vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none';document.body.appendChild(p);}
+      if(t!==undefined)p.textContent='📸 자동 그리기 · '+t;
+    }
+    function autoNote(t){try{els.autoStatus.textContent=t;}catch(_){}autoPill(t);console.log('[Chat2Img-Codex] 자동 그리기:',t);}
+    function frameAsk(type,extra,resType,timeout=3500){
+      const f=[...document.querySelectorAll('iframe')].find(x=>/frame\.pingpong\.ai/.test(x.src||''));if(!f)return Promise.resolve(null);
+      const id='c2i'+Date.now()+Math.random().toString(36).slice(2,6);
+      return new Promise(res=>{const h=e=>{if(e.origin==='https://frame.pingpong.ai'&&e.data&&e.data.type===resType&&e.data.id===id){window.removeEventListener('message',h);res(e.data);}};window.addEventListener('message',h);try{f.contentWindow.postMessage({type,id,...extra},'https://frame.pingpong.ai');}catch(_){}setTimeout(()=>{window.removeEventListener('message',h);res(null);},timeout);});
+    }
+    async function autoRecords(){
+      const r=await frameAsk('c2i-frame-records',{max:80},'c2i-frame-records-result');
+      if(r&&Array.isArray(r.records)&&r.records.length)return r.records;
+      if(r)return [];
+      return await allConversationRecords();
+    }
     function recText(r){return String(r?.text||htmlToTxtPreserve(r?.innerHTML||'')||'');}
     function autoToast(info,anchor){
       try{document.getElementById('c2i-auto-toast')?.remove();}catch(_){}
@@ -4593,8 +4610,10 @@ ${scene}`].filter(Boolean).join('\n\n');}
       });
       document.body.appendChild(d);
     }
-    function autoJump(anchor){
+    async function autoJump(anchor){
       const key=String(anchor||'').replace(/\s+/g,' ').trim().slice(0,40);if(!key)return;
+      const fr=await frameAsk('c2i-frame-scroll',{text:key},'c2i-frame-scroll-result');
+      if(fr){if(!fr.ok)alert('그 장면을 화면에서 못 찾았어요. 위로 스크롤해서 대화를 더 불러온 뒤 다시 눌러주세요.');return;}
       const units=collectUnits();const u=units.find(x=>String(x.innerText||'').replace(/\s+/g,' ').includes(key));
       if(!u){alert('그 장면을 화면에서 못 찾았어요. 위로 스크롤해서 대화를 더 불러온 뒤 다시 눌러주세요.');return;}
       u.scrollIntoView({behavior:'smooth',block:'start'});u.style.outline='3px solid #f2b705';u.style.outlineOffset='3px';setTimeout(()=>{u.style.outline='';u.style.outlineOffset='';},4000);
@@ -4602,12 +4621,12 @@ ${scene}`].filter(Boolean).join('\n\n');}
     async function autoTick(){
       const room=roomIdNow();
       if(!room||!autoRooms()[room]||AUTO.busy||state.loading){if(room!==AUTO.room){AUTO.room=room;AUTO.done='';AUTO.sig='';}return;}
-      let turns;try{turns=groupTurns(await allConversationRecords());}catch(e){autoNote('대화를 못 읽었어요: '+(e?.message||e));return;}
-      if(!turns.length){autoNote('대화를 못 읽었어요 (말풍선을 못 찾음)');return;}
+      let turns;try{turns=groupTurns(await autoRecords());}catch(e){autoNote('대화를 못 읽었어요: '+(e?.message||e));return;}
+      if(!turns.length){autoNote('대화를 못 읽었어요 (말풍선을 못 찾음 · 프로필 다리 스크립트가 켜져 있는지 확인)');return;}
       const last=turns[turns.length-1],resp=last.responses.map(recText).join('\n');
       const sig=turns.length+'|'+recordKey(last.user)+'|'+resp.length;
       if(room!==AUTO.room){AUTO.room=room;AUTO.done=sig;AUTO.sig=sig;AUTO.lastTurn=-999;autoSyncUI();autoNote('켜짐 · 다음 답장부터 확인해요');return;} // 방에 들어온 순간의 대화는 건드리지 않음
-      if(sig!==AUTO.sig){AUTO.sig=sig;AUTO.since=Date.now();return;}
+      if(sig!==AUTO.sig){AUTO.sig=sig;AUTO.since=Date.now();if(AUTO.done&&sig!==AUTO.done)autoNote('새 답장 감지 · 답장이 다 써지길 기다리는 중…');return;}
       if(sig===AUTO.done||Date.now()-AUTO.since<5000||!resp.trim())return; // 답장이 다 써질 때까지 기다림
       AUTO.done=sig;
       const c=autoCfg(),day=autoDay(),photo=/📸/.test(recText(last.user));
@@ -4625,7 +4644,7 @@ ${scene}`].filter(Boolean).join('\n\n');}
         els.scene.value=text+'\n\n(위 대화 중 맨 마지막 답장에 나온 장면을 그린다.)';saveConfig();
         console.log('[Chat2Img-Codex] 자동 그리기 시작',photo?'(📸)':'(점수 '+score+')');
         const ok=await generate({auto:true,onDone:info=>{autoToast(info,anchor);try{const m=JSON.parse(localStorage.getItem(AUTO_ANCHOR_KEY)||'{}');m[info.historyId]=anchor.slice(0,80);localStorage.setItem(AUTO_ANCHOR_KEY,JSON.stringify(m));}catch(_){}}});
-        if(ok){const d=autoDay();d.n++;localStorage.setItem(AUTO_DAY_KEY,JSON.stringify(d));}
+        if(ok){const d=autoDay();d.n++;localStorage.setItem(AUTO_DAY_KEY,JSON.stringify(d));autoNote(`그림 완료 · 오늘 ${d.n}장 · 다음 답장 기다리는 중`);}else autoNote('그리기 실패 · 맥 코냅샷 서버가 켜져 있는지 확인 (코냅샷 창 아래 빨간 글씨 참고)');
       }finally{AUTO.busy=false;}
     }
     setInterval(()=>{autoTick().catch(e=>console.warn('[Chat2Img-Codex] 자동 그리기 확인 실패',e));},2500);

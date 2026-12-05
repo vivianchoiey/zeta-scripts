@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         코냅샷 프로필 다리 (채팅 프레임 → 바깥)
 // @namespace    vivianchoiey-frame-profile-bridge
-// @version      1.1.3
+// @version      1.2.0
 // @description  채팅이 frame.pingpong.ai 프레임 안에 있어서 코냅샷이 실제 말풍선 프사를 못 봄 → 프레임 안에서 지금 방에 보이는 캐릭터·유저 프사를 찾아 바깥 화면(코냅샷)에 알려줌
 // @match        https://frame.pingpong.ai/*
 // @run-at       document-idle
@@ -35,6 +35,30 @@
     try{window.parent.postMessage({type:'c2i-frame-profiles',char,persona},'https://zeta-ai.io');}catch(e){}
   };
   setInterval(scan,2000);setTimeout(scan,800);
+  // 코냅샷 자동 그리기: 바깥 화면이 대화 기록을 달라고 하면 프레임 안 말풍선을 순서대로 읽어서 보내줌 (읽기만 함)
+  const ROW_SEL='[data-sentry-component="LeftTextContent"],[data-sentry-component="RightTextContent"],[data-sentry-component="NarratorBubble"],[data-sentry-component="InfoBoxContentView"]';
+  const rowsNow=()=>{const all=[...document.querySelectorAll(ROW_SEL)];return all.filter(el=>!all.some(o=>o!==el&&o.contains(el)));};
+  const recOf=row=>{
+    const c=row.getAttribute('data-sentry-component')||'';
+    const type=/^Right/.test(c)?'user':/^Left/.test(c)?'ai':/InfoBox/.test(c)?'status':'narration';
+    const bub=row.querySelector('[data-sentry-component="ChatBubbleContainer"]')||row;
+    const name=(row.querySelector('img[alt]')||{}).alt||'';
+    const text=String(bub.innerText||'').replace(/\n{3,}/g,'\n\n').trim();
+    return {type,name,text};
+  };
+  window.addEventListener('message',e=>{try{
+    if(e.origin!=='https://zeta-ai.io'||!e.data)return;
+    if(e.data.type==='c2i-frame-records'){
+      const recs=rowsNow().map(recOf).filter(r=>r.text).slice(-(e.data.max||80));
+      e.source.postMessage({type:'c2i-frame-records-result',id:e.data.id,records:recs},'https://zeta-ai.io');
+    }
+    if(e.data.type==='c2i-frame-scroll'){
+      const key=String(e.data.text||'').replace(/\s+/g,' ').trim().slice(0,40);
+      const row=key&&rowsNow().find(r=>String(r.innerText||'').replace(/\s+/g,' ').includes(key));
+      if(row){row.scrollIntoView({behavior:'smooth',block:'start'});row.style.outline='3px solid #f2b705';row.style.outlineOffset='3px';setTimeout(()=>{row.style.outline='';row.style.outlineOffset='';},4000);}
+      e.source.postMessage({type:'c2i-frame-scroll-result',id:e.data.id,ok:!!row},'https://zeta-ai.io');
+    }
+  }catch(_){}});
   // 점검용: 바깥 제타 화면이 선택자를 물어보면 프레임 안 요소 상태를 알려줌 (읽기만 함)
   window.addEventListener('message',e=>{try{
     if(e.origin!=='https://zeta-ai.io'||!e.data||e.data.type!=='zs-frame-diag')return;

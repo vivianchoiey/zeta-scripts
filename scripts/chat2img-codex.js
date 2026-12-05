@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.54.1
+// @version      1.54.2
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -3880,9 +3880,9 @@ const coreBoot=(async()=>{
 
           <div class="card">
             <div class="sectionTitle">자동 그리기 <span class="mini">(이 방만)</span></div>
-            <label class="row" style="gap:6px;cursor:pointer"><input type="checkbox" id="autoOn"> <span>이 방에서 대화하다 그릴 만한 장면이 나오면 알아서 그리기</span></label>
-            <div class="row" style="gap:10px;margin-top:6px;flex-wrap:wrap"><label class="mini">긁어올 턴 <input id="autoTurns" type="number" min="1" max="10" style="width:46px"></label><label class="mini">최소 간격(턴) <input id="autoGap" type="number" min="1" max="50" style="width:46px"></label><label class="mini">하루 최대 <input id="autoCap" type="number" min="1" max="100" style="width:46px"></label></div>
-            <div class="hint" style="margin-top:4px">내 메시지에 📸를 넣으면 간격·하루 최대와 상관없이 그 장면을 바로 그려요. 그린 그림은 미니홈피에 자동으로 올라가요.</div>
+            <label class="row" style="gap:6px;cursor:pointer"><input type="checkbox" id="autoOn"> <span>이 방에서 답장이 올 때마다 알아서 그리기</span></label>
+            <div class="row" style="gap:10px;margin-top:6px;flex-wrap:wrap"><label class="mini">긁어올 턴 <input id="autoTurns" type="number" min="1" max="10" style="width:46px"></label><label class="mini">몇 턴마다 <input id="autoGap" type="number" min="1" max="50" style="width:46px"></label><label class="mini">하루 최대 <input id="autoCap" type="number" min="1" max="300" style="width:52px"></label></div>
+            <div class="hint" style="margin-top:4px">내 메시지에 📸를 넣으면 몇 턴마다·하루 최대와 상관없이 바로 그려요. 그린 그림은 미니홈피에 자동으로 올라가요.</div>
             <div id="autoStatus" class="hint" style="margin-top:2px"></div>
           </div>
 
@@ -4558,8 +4558,8 @@ ${scene}`].filter(Boolean).join('\n\n');}
     }
 
     // ===== 자동 그리기: 대화하다 그릴 만한 장면이 나오면 최근 N턴을 긁어 알아서 그린다 =====
-    const AUTO_ROOMS_KEY='chat2img_auto_rooms',AUTO_CFG_KEY='chat2img_auto_cfg',AUTO_DAY_KEY='chat2img_auto_day',AUTO_ANCHOR_KEY='chat2img_auto_anchor';
-    const autoCfg=()=>{let c={};try{c=JSON.parse(localStorage.getItem(AUTO_CFG_KEY)||'{}')||{};}catch(_){}return{turns:Math.min(10,Math.max(1,+c.turns||3)),gap:Math.min(50,Math.max(1,+c.gap||8)),cap:Math.min(100,Math.max(1,+c.cap||10))};};
+    const AUTO_ROOMS_KEY='chat2img_auto_rooms',AUTO_CFG_KEY='chat2img_auto_cfg_v2',AUTO_DAY_KEY='chat2img_auto_day',AUTO_ANCHOR_KEY='chat2img_auto_anchor';
+    const autoCfg=()=>{let c={};try{c=JSON.parse(localStorage.getItem(AUTO_CFG_KEY)||'{}')||{};}catch(_){}return{turns:Math.min(10,Math.max(1,+c.turns||3)),gap:Math.min(50,Math.max(1,+c.gap||1)),cap:Math.min(300,Math.max(1,+c.cap||100))};};
     const autoRooms=()=>{try{return JSON.parse(localStorage.getItem(AUTO_ROOMS_KEY)||'{}')||{};}catch(_){return{};}};
     function autoDay(){const d=new Date().toLocaleDateString('sv-SE');let o={};try{o=JSON.parse(localStorage.getItem(AUTO_DAY_KEY)||'{}')||{};}catch(_){}if(o.d!==d)o={d,n:0};return o;}
     function autoSyncUI(){const room=roomIdNow(),c=autoCfg();els.autoOn.checked=!!(room&&autoRooms()[room]);els.autoOn.disabled=!room;els.autoTurns.value=c.turns;els.autoGap.value=c.gap;els.autoCap.value=c.cap;els.autoStatus.textContent=room?(els.autoOn.checked?`켜짐 · 오늘 자동으로 ${autoDay().n}장 그림`:'꺼짐'):'채팅방에 들어가면 켤 수 있어요';}
@@ -4613,11 +4613,10 @@ ${scene}`].filter(Boolean).join('\n\n');}
       const c=autoCfg(),day=autoDay(),photo=/📸/.test(recText(last.user));
       const score=autoScore(resp);
       if(!photo){
-        if(score<2){autoNote(`마지막 답장: 그릴 만한 장면 점수 ${score}/2 → 안 그림 (📸 넣으면 바로 그려요)`);return;}
-        if(turns.length-AUTO.lastTurn<c.gap){autoNote(`마지막 답장: 점수 ${score} · 지난 자동 그림 뒤 ${turns.length-AUTO.lastTurn}턴째 (간격 ${c.gap}턴) → 안 그림`);return;}
+        if(turns.length-AUTO.lastTurn<c.gap){autoNote(`지난 그림 뒤 ${turns.length-AUTO.lastTurn}턴째 (${c.gap}턴마다 그리게 설정됨) → 이번엔 안 그림`);return;}
         if(day.n>=c.cap){autoNote(`오늘 하루 최대 ${c.cap}장을 다 그렸어요`);return;}
       }
-      autoNote(photo?'📸 표시 → 그리는 중…':`점수 ${score} → 그리는 중…`);
+      autoNote('새 답장 → 그리는 중…');
       const pick=turns.slice(-c.turns),recs=[];for(const t of pick){recs.push(t.user,...t.responses);}
       const text=recs.map(renderRecord).filter(Boolean).join('\n\n').replace(/📸/g,'').trim();if(!text)return;
       const anchor=recText(pick[0].user)||recText(recs[0]);

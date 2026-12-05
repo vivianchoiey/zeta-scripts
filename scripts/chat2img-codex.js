@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.54.3
+// @version      1.55.0
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -4579,8 +4579,11 @@ ${scene}`].filter(Boolean).join('\n\n');}
     function autoPill(t){
       const room=roomIdNow(),on=!!(room&&autoRooms()[room]);let p=document.getElementById('c2i-auto-pill');
       if(!on){if(p)p.remove();return;}
-      if(!p){p=document.createElement('div');p.id='c2i-auto-pill';p.style.cssText='position:fixed;left:12px;bottom:12px;z-index:2147483645;background:rgba(255,255,255,.95);border:1px solid #ddd;border-radius:999px;padding:4px 10px;font:12px/1.4 -apple-system,BlinkMacSystemFont,sans-serif;color:#333;box-shadow:0 2px 10px rgba(0,0,0,.12);max-width:70vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none';document.body.appendChild(p);}
-      if(t!==undefined)p.textContent='📸 자동 그리기 · '+t;
+      if(!p){p=document.createElement('div');p.id='c2i-auto-pill';p.style.cssText='position:fixed;left:12px;bottom:12px;z-index:2147483645;background:rgba(255,255,255,.95);border:1px solid #ddd;border-radius:999px;padding:4px 6px 4px 10px;font:12px/1.4 -apple-system,BlinkMacSystemFont,sans-serif;color:#333;box-shadow:0 2px 10px rgba(0,0,0,.12);max-width:80vw;display:flex;gap:6px;align-items:center';
+        p.innerHTML='<span data-t style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span><button data-re type="button" style="flex:none;border:1px solid #b9c8e6;background:#f2f6ff;border-radius:999px;padding:1px 8px;font:inherit;cursor:pointer">🔄 다시</button>';
+        p.querySelector('[data-re]').addEventListener('click',()=>autoRedo());document.body.appendChild(p);}
+      if(t!==undefined)p.querySelector('[data-t]').textContent='📸 자동 그리기 · '+t;
+      p.querySelector('[data-re]').style.display=AUTO.last?'':'none';
     }
     function autoNote(t){try{els.autoStatus.textContent=t;}catch(_){}autoPill(t);console.log('[Chat2Img-Codex] 자동 그리기:',t);}
     function frameAsk(type,extra,resType,timeout=3500){
@@ -4599,16 +4602,30 @@ ${scene}`].filter(Boolean).join('\n\n');}
       try{document.getElementById('c2i-auto-toast')?.remove();}catch(_){}
       const d=document.createElement('div');d.id='c2i-auto-toast';
       d.style.cssText='position:fixed;right:14px;bottom:90px;z-index:2147483646;background:#fff;border:1px solid #ddd;border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.18);padding:8px;display:flex;gap:8px;align-items:center;font:13px/1.35 -apple-system,BlinkMacSystemFont,sans-serif;color:#222;max-width:300px';
-      d.innerHTML='<img style="width:64px;height:64px;object-fit:cover;border-radius:8px;flex:none"><div style="display:flex;flex-direction:column;gap:6px"><b>📸 자동으로 그렸어</b><div style="display:flex;gap:6px"><button data-a="go" style="border:1px solid #ccc;background:#f6f6f6;border-radius:7px;padding:3px 8px;cursor:pointer">장면 보기</button><button data-a="del" style="border:1px solid #e2b4b4;background:#fff3f3;border-radius:7px;padding:3px 8px;cursor:pointer">🗑 지우기</button></div></div>';
+      d.innerHTML='<img style="width:64px;height:64px;object-fit:cover;border-radius:8px;flex:none"><div style="display:flex;flex-direction:column;gap:6px"><b>📸 자동으로 그렸어</b><div style="display:flex;gap:6px"><button data-a="go" style="border:1px solid #ccc;background:#f6f6f6;border-radius:7px;padding:3px 8px;cursor:pointer">장면 보기</button><button data-a="re" style="border:1px solid #b9c8e6;background:#f2f6ff;border-radius:7px;padding:3px 8px;cursor:pointer">🔄 다시</button><button data-a="del" style="border:1px solid #e2b4b4;background:#fff3f3;border-radius:7px;padding:3px 8px;cursor:pointer">🗑 지우기</button></div></div>';
       d.querySelector('img').src=info.imageUrl+'?t='+Date.now();
       let timer=setTimeout(()=>d.remove(),7000);d.addEventListener('mouseenter',()=>clearTimeout(timer));d.addEventListener('mouseleave',()=>{timer=setTimeout(()=>d.remove(),3000);});
       d.addEventListener('click',async e=>{const a=e.target?.dataset?.a;if(!a)return;
         if(a==='go'){autoJump(anchor);}
-        if(a==='del'){e.target.textContent='지우는 중…';try{syncHistoryRoom();state.history=state.history.filter(x=>x.id!==info.historyId);saveHistory();renderHistory();}catch(_){}
-          try{const j=await info.upP;if(j&&j.id&&!j.duplicate){await fetch(MINIHOME+'/api/trash',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:j.id})});}}catch(err){console.warn('[Chat2Img-Codex] 미니홈피 휴지통 이동 실패',err);}
-          d.remove();}
+        if(a==='re'){d.remove();autoRedo();return;}
+        if(a==='del'){e.target.textContent='지우는 중…';await autoTrash(info);if(AUTO.last&&AUTO.last.info===info)AUTO.last.info=null;d.remove();}
       });
       document.body.appendChild(d);
+    }
+    async function autoTrash(info){
+      try{syncHistoryRoom();state.history=state.history.filter(x=>x.id!==info.historyId);saveHistory();renderHistory();}catch(_){}
+      try{const j=await info.upP;if(j&&j.id&&!j.duplicate)await fetch(MINIHOME+'/api/trash',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:j.id})});}catch(err){console.warn('[Chat2Img-Codex] 미니홈피 휴지통 이동 실패',err);}
+    }
+    // 🔄 다시 그리기: 방금 자동 그림은 휴지통으로 보내고 같은 장면(같은 턴 범위)으로 다시 그림
+    async function autoRedo(){
+      const L=AUTO.last;if(!L||AUTO.busy||state.loading){autoNote(AUTO.busy||state.loading?'지금 그리는 중이라 끝나고 다시 눌러주세요':'다시 그릴 그림이 없어요');return;}
+      AUTO.busy=true;autoNote('🔄 같은 장면 다시 그리는 중…');
+      try{
+        if(L.info)autoTrash(L.info);
+        els.scene.value=L.text;saveConfig();
+        const ok=await generate({auto:true,onDone:info=>{AUTO.last={...L,info};autoToast(info,L.anchor);}});
+        autoNote(ok?'다시 그리기 완료 · 다음 답장 기다리는 중':'다시 그리기 실패 · 맥 코냅샷 서버 확인');
+      }finally{AUTO.busy=false;}
     }
     async function autoJump(anchor){
       const key=String(anchor||'').replace(/\s+/g,' ').trim().slice(0,40);if(!key)return;
@@ -4625,7 +4642,7 @@ ${scene}`].filter(Boolean).join('\n\n');}
       if(!turns.length){autoNote('대화를 못 읽었어요 (말풍선을 못 찾음 · 프로필 다리 스크립트가 켜져 있는지 확인)');return;}
       const last=turns[turns.length-1],resp=last.responses.map(recText).join('\n');
       const sig=turns.length+'|'+recordKey(last.user)+'|'+resp.length;
-      if(room!==AUTO.room){AUTO.room=room;AUTO.done=sig;AUTO.sig=sig;AUTO.lastTurn=-999;autoSyncUI();autoNote('켜짐 · 다음 답장부터 확인해요');return;} // 방에 들어온 순간의 대화는 건드리지 않음
+      if(room!==AUTO.room){AUTO.room=room;AUTO.done=sig;AUTO.sig=sig;AUTO.lastTurn=-999;AUTO.last=null;autoSyncUI();autoNote('켜짐 · 다음 답장부터 확인해요');return;} // 방에 들어온 순간의 대화는 건드리지 않음
       if(sig!==AUTO.sig){AUTO.sig=sig;AUTO.since=Date.now();if(AUTO.done&&sig!==AUTO.done)autoNote('새 답장 감지 · 답장이 다 써지길 기다리는 중…');return;}
       if(sig===AUTO.done||Date.now()-AUTO.since<5000||!resp.trim())return; // 답장이 다 써질 때까지 기다림
       AUTO.done=sig;
@@ -4641,9 +4658,10 @@ ${scene}`].filter(Boolean).join('\n\n');}
       const anchor=recText(pick[0].user)||recText(recs[0]);
       AUTO.busy=true;AUTO.lastTurn=turns.length;
       try{
-        els.scene.value=text+'\n\n(위 대화 중 맨 마지막 답장에 나온 장면을 그린다.)';saveConfig();
+        const sceneText=text+'\n\n(위 대화 중 맨 마지막 답장에 나온 장면을 그린다.)';
+        els.scene.value=sceneText;saveConfig();AUTO.last={text:sceneText,anchor,info:null};
         console.log('[Chat2Img-Codex] 자동 그리기 시작',photo?'(📸)':'(점수 '+score+')');
-        const ok=await generate({auto:true,onDone:info=>{autoToast(info,anchor);try{const m=JSON.parse(localStorage.getItem(AUTO_ANCHOR_KEY)||'{}');m[info.historyId]=anchor.slice(0,80);localStorage.setItem(AUTO_ANCHOR_KEY,JSON.stringify(m));}catch(_){}}});
+        const ok=await generate({auto:true,onDone:info=>{AUTO.last={text:sceneText,anchor,info};autoToast(info,anchor);try{const m=JSON.parse(localStorage.getItem(AUTO_ANCHOR_KEY)||'{}');m[info.historyId]=anchor.slice(0,80);localStorage.setItem(AUTO_ANCHOR_KEY,JSON.stringify(m));}catch(_){}}});
         if(ok){const d=autoDay();d.n++;localStorage.setItem(AUTO_DAY_KEY,JSON.stringify(d));autoNote(`그림 완료 · 오늘 ${d.n}장 · 다음 답장 기다리는 중`);}else autoNote('그리기 실패 · 맥 코냅샷 서버가 켜져 있는지 확인 (코냅샷 창 아래 빨간 글씨 참고)');
       }finally{AUTO.busy=false;}
     }

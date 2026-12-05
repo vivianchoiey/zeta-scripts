@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.51.2
+// @version      1.52.0
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -2651,7 +2651,7 @@ const YEONHO_PRESET=SUIN_PROMPT_HEAD+`[도연호]
 
 [의상]
 - 연호와 카야 둘 다 현대 사복(티셔츠, 후드, 청바지, 셔츠, 코트, 패딩, 운동화)은 입지 않고 항상 한복을 입는다. 한복은 화보처럼 멋있고 세련되게, 원단 결과 광택이 살아 있게 그린다. 한복에 롱부츠를 매치하는 것도 좋다.
-- 카야는 무당 집안 출신 퇴마사. 퇴마하는 장면이면 손에 부적을 든다.`+suinPromptTail(false).replace('- 의상은 함께 붙여넣은 대화 내용의 장소, 계절, 시간대, 상황을 보고 그 장면에 가장 자연스러운 옷으로 새로 정해서 그린다.','- 한복의 종류와 색은 함께 붙여넣은 대화 내용의 장소, 계절, 시간대, 상황을 보고 그 장면에 가장 자연스럽게 새로 정해서 그린다.');
+- 카야는 무당 집안 출신 퇴마사. 퇴마하는 장면이면 손에 부적을 든다.`+suinPromptTail(false).replace('- 의상은 함께 붙여넣은 대화 내용의 장소, 계절, 시간대, 상황을 보고 그 장면에 가장 자연스러운 옷으로 새로 정해서 그린다. 의상이 대화에 직접 언급되어 있으면 그 의상을 우선한다. 매번 같은 옷으로 고정하지 않는다.','- 한복은 함께 붙여넣은 의상 설명에 적힌 형태, 색, 원단, 장식을 빠짐없이 그대로 그린다. 기본형 저고리와 바지로 단순하게 바꾸지 않는다. 의상이 대화에 직접 언급되어 있으면 그 의상을 우선한다.');
 function makeSuinOutfit(R,scene){
   const sc=scene||'';
   if(HYUNSU_SLEEP_RE.test(sc)){const parts=[rnd(R.SLEEP)];const e=rnd(['맨발','흰 양말','없음']);if(e!=='없음')parts.push(e);return `잠옷 — ${parts.join(', ')}`;}
@@ -2681,31 +2681,49 @@ const YEONHO_EXO_RE=/퇴마\s*(?:중|현장|의식)|퇴마(?:를|하러|하는|�
 const YEONHO_BURST_RE=/폭주|과부하/;
 const YEONHO_POWER_RE=/영력을 (?:크게|많이|끌어|쏟|터뜨|폭발)|영력이 (?:치솟|폭발|터지|넘쳐)|주흔이 (?:번지|늘어|퍼지)/;
 const YEONHO_FANCY_RE=/행사|명절|설날|추석|파티|데이트|연회|잔치|결혼식|축제|시상식|굿판|큰굿/;
+// 한복 브랜드 이름은 그림 AI가 잘 모르므로, 옷의 생김새(형태·원단·색·장식)를 글로 조합한다
 const YEONHO_HB={
-  daily:{
-    top:['리슬 먹색 클래식 저고리','리슬 흑색 오각깃 저고리','차이킴 쪽빛 겹저고리','차이킴 먹색 모시 적삼','한복더단 흑색 저고리','한복더단 감색 저고리','차이 김영진 먹색 비단 저고리','차이킴 백색 모시 저고리','한복더단 회청색 저고리','차이 김영진 자주색 비단 저고리'],
-    bottom:['리슬 흑색 한복 바지(발목 대님)','차이킴 먹색 한복 바지','한복더단 흑색 한복 바지','한복더단 회색 한복 바지','차이 김영진 감색 비단 바지'],
-    outer:['리슬 본 두루마기 롱 양면 블랙','리슬 신 오각깃 두루마기 코트 네이비','리슬 블랙 소창의','차이킴 쪽빛 답호','차이킴 먹색 철릭','한복더단 흑색 철릭','한복더단 감색 철릭','서담화 먹색 노방 도포','차이킴 백색 모시 철릭','한복더단 회청색 철릭','숙현한복 쪽빛 두루마기','서담화 자주 노방 도포'],
-  },
-  fancy:['한복더단 흑색 철릭에 금사 광다회 허리띠','블랙 시스루 노방 무사 철릭','서담화 먹색 겹노방 도포에 금사 광다회','숙현한복 감색 금박 두루마기','차이 김영진 흑색 비단 도포에 진홍 안감','서담화 흑색 노방 철릭에 금박 흉배','한복더단 진홍 철릭에 흑색 답호'],
-  summerOuter:['차이킴 쪽빛 답호','한복더단 흑색 모시 철릭','서담화 먹색 노방 도포'],
-  winterOuter:['리슬 본 두루마기 롱 양면 블랙','숙현한복 흑색 누비 두루마기','흑색 모피 깃을 단 비단 두루마기','한복더단 흑색 누비 철릭'],
-  shoes:['블랙 롱 레더 부츠','블랙 승마 부츠','블랙 레이스업 롱 부츠','블랙 롱 레더 부츠','블랙 가죽 태사혜','흰 버선에 흑혜'],
-  acc:['광다회 허리띠','흑옥 염주 팔찌','은 가락지','선추 달린 합죽선'],
-  home:['흰 모시 적삼에 먹색 한복 바지','먹색 무명 저고리에 흑색 한복 바지','흰 무명 저고리에 회색 한복 바지'],
-  sleep:['흰 무명 속적삼과 속바지 잠옷','먹색 무명 적삼과 바지 잠옷'],
+  outer:[
+    ['철릭','허리 아래로 잔주름이 넓게 퍼지며 발목까지 떨어지는 무관의 옷'],
+    ['도포','등 뒤 뒷자락이 갈라져 길게 흘러내리고 소매가 넓은 옷'],
+    ['두루마기','발목까지 곧게 떨어지는 롱코트 같은 옷'],
+    ['답호','소매 없이 길게 떨어지는 옷, 긴소매 철릭 위에 겹쳐 입음'],
+    ['전복','소매 없이 옆이 길게 트인 무관의 옷, 저고리 위에 겹쳐 입음'],
+    ['창의','소매가 넓고 옆트임이 깊은 옷'],
+  ],
+  color:['흑색','먹색','감색','쪽빛','짙은 자주색','회청색','백색','짙은 진홍색','흑청색'],
+  fabric:['은은한 광택이 도는 비단','묵직하게 떨어지는 공단','두세 겹 겹친 얇은 노방','결이 살아 있는 모시','무늬가 짜여 들어간 양단'],
+  detail:['깃과 소매 끝에 금박으로 찍은 구름무늬','가슴과 등판에 은사로 수놓은 학 문양','옷 전체에 은은하게 깔린 금박 당초문','진홍색 안감(움직일 때 붉게 비침)','장식 없이 원단의 광택과 주름선만 살린 마감','소매 끝과 밑단에 두른 흑색 선','등판 가운데 금사로 수놓은 범 문양'],
+  belt:['금실로 짠 광다회','길게 늘어뜨린 흑색 세조대','은장식이 박힌 흑색 가죽 띠','없음(앞을 여밈)'],
+  inner:['백색 비단 저고리와 흑색 바지','먹색 공단 저고리와 흑색 바지','아이보리 모시 저고리와 먹색 바지','흑색 비단 저고리와 흑색 바지','쪽빛 저고리와 흑색 바지'],
+  legs:['롱부츠 안에 넣어 입음','대님으로 묶음'],
+  shoes:['광택 나는 블랙 롱 레더 부츠','블랙 승마 부츠','끈을 무릎까지 묶은 블랙 레이스업 롱부츠','블랙 롱 레더 부츠','검은 가죽 태사혜','흰 버선에 흑혜'],
+  acc:['검지에 은 가락지','손목에 흑옥 염주 팔찌','손에 선추가 달린 합죽선','머리에 흑립(검은 갓)','귀에 작은 흑옥 귀걸이'],
+  winter:['어깨에 흑색 모피 목도리를 둘렀다','안에 누빔을 덧대 두툼하다','흑색 가죽 장갑을 꼈다'],
+  exo:['발목까지 떨어지는 흑색 비단 두루마기, 깃과 소매 끝에 은사로 수놓은 부적 문양','발목까지 떨어지는 흑색 공단 두루마기, 안감은 진홍색','발목까지 떨어지는 흑색 두루마기, 장식 없이 묵직한 원단에 흑색 세조대를 맴','발목까지 떨어지는 흑색 노방 겹 두루마기, 밑단이 바람에 펄럭임'],
+  home:['흰 모시 적삼과 먹색 비단 바지, 앞섶을 느슨하게 풀어 둔 편한 차림','먹색 무명 저고리와 흑색 바지, 소매를 걷어 올린 편한 차림','백색 비단 저고리 위에 먹색 배자를 걸친 편한 차림'],
+  sleep:['흰 무명 속적삼과 속바지 잠옷','먹색 비단 적삼과 바지 잠옷'],
 };
 const KAYA_HB={
-  daily:{
-    top:['차이킴 흑색 겹저고리','리슬 먹색 클래식 저고리','하플리 아이보리 장저고리','차이킴 쪽빛 모시 적삼','혜온 흑색 짧은 저고리','차이 김영진 흑색 비단 저고리','하플리 먹색 장저고리','하플리 쪽빛 장저고리','차이 김영진 진홍 비단 저고리','차이킴 백색 겹저고리'],
-    bottom:['혜온 흑색 허리치마','하플리 먹색 허리치마','때때롯살롱 흑색 랩 허리치마','차이킴 먹색 철릭 원피스','리슬 20세기 원피스 블랙','차이킴 백색 모시 철릭 원피스','서담화 먹색 겹노방 치마','서담화 쪽빛 겹노방 치마','혜온 백색 허리치마','차이킴 진홍 허리치마'],
-    outer:['리슬 트위드 배자 조끼','리슬 블랙 소창의','차이킴 쪽빛 답호','리슬 본 두루마기 롱 양면 블랙','없음','없음'],
-  },
-  fancy:['서담화 겹노방 당의에 스란치마','숙현한복 흑색 금박 당의에 금박 스란치마','베틀한복 금박 장저고리에 허리치마','차이 김영진 흑색 비단 당의에 진홍 치마','서담화 쪽빛 노방 원삼','차이킴 먹색 철릭 원피스에 금박 배자','숙현한복 아이보리 금박 당의에 흑색 치마'],
-  winterOuter:['흑색 털 배자','리슬 본 두루마기 롱 양면 블랙','숙현한복 흑색 누비 두루마기'],
-  shoes:['블랙 롱부츠(앞코 둥근 것)','블랙 승마 부츠','블랙 앵클 레이스업 부츠','블랙 롱부츠(앞코 둥근 것)','버선에 흑색 당혜','흑색 가죽 꽃신'],
-  acc:['노리개','리슬 원석 한복 반지','은비녀','진주 떨잠','붉은 매듭 부적 주머니'],
-  home:['흰 모시 적삼에 먹색 속치마','아이보리 무명 저고리에 흑색 허리치마','흰 무명 적삼에 회색 단속곳 바지'],
+  sil:[
+    ['짧은 저고리','가슴 위로 올려 입은 풍성한 치마'],
+    ['엉덩이를 덮는 긴 장저고리','허리에 두른 허리치마'],
+    ['무릎 아래까지 오고 옆이 트인 당의','치맛단에 넓은 금박 띠를 두른 스란치마'],
+    ['저고리(위에 짧은 배자를 겹침)','발목까지 오는 치마'],
+    ['철릭 원피스(허리 아래 잔주름이 넓게 퍼짐)',''],
+    ['짧은 저고리','얇은 노방을 여러 겹 겹쳐 색이 은은하게 섞이는 긴 치마'],
+    ['깃이 깊게 파인 긴 저고리','허리에 넓은 띠를 맨 랩 스타일 긴 치마'],
+  ],
+  pair:[['흑색','흑색'],['백색','흑색'],['아이보리','먹색'],['쪽빛','흑색'],['진홍색','흑색'],['흑색','진홍색'],['회청색','백색'],['먹색','먹색'],['연회색','흑색'],['짙은 자주색','먹색'],['흑색','쪽빛'],['백색','백색']],
+  fabric:['은은한 광택이 도는 비단','매끈한 공단','얇게 비치는 노방','결이 살아 있는 모시','무늬가 짜여 들어간 양단'],
+  detail:['깃과 고름의 금박 당초문','소매 끝과 치맛단의 금박','가슴에 은사로 수놓은 작은 꽃 자수','치마 전체에 은은하게 깔린 금박 구름무늬','장식 없이 원단 광택만 살린 마감','길게 늘어뜨린 고름'],
+  outer:['어깨에 흑색 비단 소창의를 걸쳤다','소매 없는 쪽빛 답호를 겹쳐 입었다','흑색 비단 두루마기를 코트처럼 걸쳤다','','',''],
+  shoes:['앞코가 둥근 블랙 롱 레더 부츠','블랙 승마 부츠','블랙 앵클 레이스업 부츠','앞코가 둥근 블랙 롱 레더 부츠','버선에 흑색 당혜','흑색 가죽 꽃신'],
+  hair:['머리에 은비녀','머리에 금 떨잠','머리에 진주 뒤꽂이','긴 머리를 흑색 비단 댕기로 묶음','머리 장식 없음'],
+  norigae:['허리에 옥 노리개','허리에 삼작 노리개','허리에 붉은 매듭 노리개','없음'],
+  jewel:['진주 귀걸이','검지에 원석 가락지','작은 금 귀걸이','없음'],
+  winter:['털 깃을 단 배자를 걸쳤다','흑색 비단 두루마기를 걸치고 털 목도리를 둘렀다','우단(벨벳) 원단 저고리라 두툼하다'],
+  home:['흰 모시 적삼에 먹색 속치마, 머리를 느슨하게 묶은 편한 차림','아이보리 무명 저고리에 흑색 허리치마를 맨 편한 차림','흰 무명 적삼에 회색 단속곳 바지를 입은 편한 차림'],
   sleep:['흰 무명 속적삼과 속바지 잠옷','아이보리 모시 속적삼과 속치마 잠옷'],
 };
 const YEONHO_RULE='. 도연호는 188cm, 최카야는 170cm. 연호는 카야보다 확실히 커서 카야 정수리가 연호 입 높이쯤에 오고 어깨가 카야보다 확실히 넓다. 흑발, 검은 눈, 날렵하고 탄탄한 체격. 두 사람 다 현대 사복(티셔츠, 후드, 청바지, 셔츠, 코트, 패딩, 운동화)은 입지 않고 한복만 입는다. 한복은 화보처럼 멋있고 세련되게, 원단 결과 광택이 살아 있게 그린다. 참고 사진 속 옷차림은 따라 그리지 않는다.';
@@ -2715,34 +2733,32 @@ function makeYeonhoOutfit(scene){
   const sc=scene||'',H=YEONHO_HB;
   if(HYUNSU_SLEEP_RE.test(sc))return '잠옷 — '+rnd(H.sleep)+', 맨발';
   if(isHomeScene(sc)&&!YEONHO_EXO_RE.test(sc))return '집 편한 한복 — '+rnd(H.home)+', '+rnd(['맨발','흰 버선']);
-  const season=yeonhoSeason(sc);const parts=[];
+  const season=yeonhoSeason(sc),parts=['안에 입은 옷: '+rnd(H.inner)];
   if(YEONHO_EXO_RE.test(sc)){
-    parts.push(rnd(H.daily.top),rnd(H.daily.bottom),'흑색 두루마기','허리에 상체만 한 크기의 작두칼(손잡이에 방울)');
-  }else if(YEONHO_FANCY_RE.test(sc)||Math.random()<.25){
-    parts.push(rnd(H.fancy));if(season==='winter')parts.push(rnd(H.winterOuter));
+    parts.push('겉옷: '+rnd(H.exo),'허리: 상체만 한 크기의 작두칼(손잡이에 방울)을 참');
   }else{
-    let o=season==='summer'?rnd(H.summerOuter):season==='winter'?rnd(H.winterOuter):rnd(H.daily.outer);
-    parts.push(rnd(H.daily.top),rnd(H.daily.bottom),o);
+    const [kind,shape]=rnd(H.outer);
+    parts.push(`겉옷: ${rnd(H.color)} ${kind} (${shape}) — 원단은 ${rnd(H.fabric)}`,'장식: '+rnd(H.detail));
+    const bt=rnd(H.belt);if(!/없음/.test(bt))parts.push('허리띠: '+bt);
   }
-  parts.push(rnd(H.shoes));
-  parts.push(...H.acc.slice().sort(()=>Math.random()-.5).slice(0,Math.floor(Math.random()*2)));
-  return parts.join(', ');
+  const sh=rnd(H.shoes);parts.push('바지 밑단: '+(/부츠/.test(sh)?rnd(H.legs):'대님으로 묶음'),'신발: '+sh);
+  if(season==='winter')parts.push(rnd(H.winter));
+  const ac=H.acc.slice().sort(()=>Math.random()-.5).slice(0,Math.floor(Math.random()*3));if(ac.length)parts.push('소품: '+ac.join(', '));
+  return parts.join(' / ');
 }
 function makeKayaHanbok(scene){
   const sc=scene||'',H=KAYA_HB;
   if(HYUNSU_SLEEP_RE.test(sc))return '잠옷 — '+rnd(H.sleep)+', 맨발';
   if(isHomeScene(sc)&&!YEONHO_EXO_RE.test(sc))return '집 편한 한복 — '+rnd(H.home)+', '+rnd(['맨발','흰 버선']);
-  const season=yeonhoSeason(sc);const parts=[];
-  if(YEONHO_FANCY_RE.test(sc)&&!YEONHO_EXO_RE.test(sc)||Math.random()<.25){parts.push(rnd(H.fancy));}
-  else{
-    const b=rnd(H.daily.bottom);if(!/원피스/.test(b))parts.push(rnd(H.daily.top));parts.push(b);
-    const o=season!=='mid'?'없음':rnd(H.daily.outer);if(o!=='없음')parts.push(o);
-  }
-  if(season==='winter')parts.push(rnd(H.winterOuter));
-  parts.push(rnd(H.shoes));
-  parts.push(...H.acc.slice().sort(()=>Math.random()-.5).slice(0,1+Math.floor(Math.random()*2)));
-  if(YEONHO_EXO_RE.test(sc))parts.push('손에 붉은 글씨로 쓴 노란 부적');
-  return parts.join(', ');
+  const season=yeonhoSeason(sc),[top,bot]=rnd(H.sil),[c1,c2]=rnd(H.pair),fab=rnd(H.fabric),parts=[];
+  if(bot)parts.push(`상의: ${c1} ${top}`,`치마: ${c2} ${bot}`);else parts.push(`원피스: ${c1} ${top}`);
+  parts.push('원단: '+fab,'장식: '+rnd(H.detail));
+  if(season==='winter')parts.push(rnd(H.winter));else if(season!=='summer'){const o=rnd(H.outer);if(o)parts.push(o);}
+  parts.push('신발: '+rnd(H.shoes));
+  const hr=rnd(H.hair);if(!/없음/.test(hr))parts.push(hr);
+  const ac=[rnd(H.norigae),rnd(H.jewel)].filter(x=>x!=='없음');if(ac.length)parts.push('소품: '+ac.join(', '));
+  if(YEONHO_EXO_RE.test(sc))parts.push(rnd(['손에 붉은 글씨로 쓴 노란 부적','한 손에 부적, 다른 손에 오색 천이 달린 무구 방울','손가락 사이에 노란 부적 여러 장']));
+  return parts.join(' / ');
 }
 function pickYeonhoOutfit(sc){const K='chat2img_codex_last_yeonho';let l='';try{l=localStorage.getItem(K)||'';}catch(e){}let x=makeYeonhoOutfit(sc),g=0;while(x===l&&g++<5)x=makeYeonhoOutfit(sc);try{localStorage.setItem(K,x);}catch(e){}return x;}
 function pickKayaHanbok(sc){const K='chat2img_codex_last_kaya_hanbok';let l='';try{l=localStorage.getItem(K)||'';}catch(e){}let x=makeKayaHanbok(sc),g=0;while(x===l&&g++<5)x=makeKayaHanbok(sc);try{localStorage.setItem(K,x);}catch(e){}return x;}

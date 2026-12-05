@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.54.0
+// @version      1.54.1
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -4567,15 +4567,16 @@ ${scene}`].filter(Boolean).join('\n\n');}
     for(const id of ['autoTurns','autoGap','autoCap'])els[id].addEventListener('change',()=>{localStorage.setItem(AUTO_CFG_KEY,JSON.stringify({turns:+els.autoTurns.value,gap:+els.autoGap.value,cap:+els.autoCap.value}));autoSyncUI();});
     function autoScore(text){
       const t=String(text||'');let n=0;
-      if(/도착했|들어섰|들어갔|나섰|나왔다|향했|자리를 옮|올라탔|내렸다|문을 열고/.test(t))n+=2;
-      if(/아침이|새벽|밤이 |저녁이|다음 날|이튿날|며칠 뒤|해가 (?:지|뜨)/.test(t))n+=1;
-      if(/안았|안아|끌어안|입을 맞|입맞|키스|손을 잡|손잡|깍지|업었|업혀|품에|포옹|이마에 입|볼에 입/.test(t))n+=2;
-      if(/울었|울음|눈물|흐느|고백|좋아해|사랑해|소리쳤|화를 내|웃음이 터|크게 웃|폭소/.test(t))n+=2;
-      if(/갈아입|차려입|옷을 입|한복|드레스|정장/.test(t))n+=1;
-      if(/데이트|선물|퇴마|악귀|귀신이|축제|생일|기념일|여행|공연|불꽃/.test(t))n+=2;
+      if(/도착했|들어섰|들어갔|나섰|나왔다|향했|자리를 옮|올라탔|내렸다|문을 열|앞장|걸어가|뛰어가|따라나|골목|거리로|차에 타|운전석|조수석/.test(t))n+=2;
+      if(/아침이|새벽|밤이 |저녁이|다음 날|이튿날|며칠 뒤|해가 (?:지|뜨)|노을|비가 (?:내|쏟)|눈이 (?:내|오)/.test(t))n+=1;
+      if(/안았|안아|끌어안|입을 맞|입맞|키스|손을 잡|손잡|손목을 (?:잡|붙)|깍지|업었|업혀|품에|포옹|이마에 입|볼에 입|쓰다듬|어깨를 (?:감|끌)|기대|얼굴을 (?:감싸|붙잡)|눈을 맞/.test(t))n+=2;
+      if(/울었|울음|눈물|흐느|고백|좋아해|사랑해|소리쳤|화를 내|웃음이 터|크게 웃|폭소|얼굴이 (?:붉|빨개)|귀가 빨개|놀라서|당황/.test(t))n+=2;
+      if(/갈아입|차려입|옷을 입|한복|드레스|정장|두루마기|잠옷/.test(t))n+=1;
+      if(/데이트|선물|퇴마|악귀|귀신|원혼|부적|작두|결계|축제|생일|기념일|여행|공연|불꽃|식당|카페|바다|산책/.test(t))n+=2;
       return n;
     }
     const AUTO={room:'',sig:'',since:0,done:'',lastTurn:-999,busy:false};
+    function autoNote(t){try{els.autoStatus.textContent=t;}catch(_){}console.log('[Chat2Img-Codex] 자동 그리기:',t);}
     function recText(r){return String(r?.text||htmlToTxtPreserve(r?.innerHTML||'')||'');}
     function autoToast(info,anchor){
       try{document.getElementById('c2i-auto-toast')?.remove();}catch(_){}
@@ -4601,17 +4602,22 @@ ${scene}`].filter(Boolean).join('\n\n');}
     async function autoTick(){
       const room=roomIdNow();
       if(!room||!autoRooms()[room]||AUTO.busy||state.loading){if(room!==AUTO.room){AUTO.room=room;AUTO.done='';AUTO.sig='';}return;}
-      let turns;try{turns=groupTurns(await allConversationRecords());}catch(_){return;}
-      if(!turns.length)return;
+      let turns;try{turns=groupTurns(await allConversationRecords());}catch(e){autoNote('대화를 못 읽었어요: '+(e?.message||e));return;}
+      if(!turns.length){autoNote('대화를 못 읽었어요 (말풍선을 못 찾음)');return;}
       const last=turns[turns.length-1],resp=last.responses.map(recText).join('\n');
       const sig=turns.length+'|'+recordKey(last.user)+'|'+resp.length;
-      if(room!==AUTO.room){AUTO.room=room;AUTO.done=sig;AUTO.sig=sig;AUTO.lastTurn=turns.length;autoSyncUI();return;} // 방에 들어온 순간의 대화는 건드리지 않음
+      if(room!==AUTO.room){AUTO.room=room;AUTO.done=sig;AUTO.sig=sig;AUTO.lastTurn=-999;autoSyncUI();autoNote('켜짐 · 다음 답장부터 확인해요');return;} // 방에 들어온 순간의 대화는 건드리지 않음
       if(sig!==AUTO.sig){AUTO.sig=sig;AUTO.since=Date.now();return;}
       if(sig===AUTO.done||Date.now()-AUTO.since<5000||!resp.trim())return; // 답장이 다 써질 때까지 기다림
       AUTO.done=sig;
       const c=autoCfg(),day=autoDay(),photo=/📸/.test(recText(last.user));
       const score=autoScore(resp);
-      if(!photo&&(score<3||turns.length-AUTO.lastTurn<c.gap||day.n>=c.cap))return;
+      if(!photo){
+        if(score<2){autoNote(`마지막 답장: 그릴 만한 장면 점수 ${score}/2 → 안 그림 (📸 넣으면 바로 그려요)`);return;}
+        if(turns.length-AUTO.lastTurn<c.gap){autoNote(`마지막 답장: 점수 ${score} · 지난 자동 그림 뒤 ${turns.length-AUTO.lastTurn}턴째 (간격 ${c.gap}턴) → 안 그림`);return;}
+        if(day.n>=c.cap){autoNote(`오늘 하루 최대 ${c.cap}장을 다 그렸어요`);return;}
+      }
+      autoNote(photo?'📸 표시 → 그리는 중…':`점수 ${score} → 그리는 중…`);
       const pick=turns.slice(-c.turns),recs=[];for(const t of pick){recs.push(t.user,...t.responses);}
       const text=recs.map(renderRecord).filter(Boolean).join('\n\n').replace(/📸/g,'').trim();if(!text)return;
       const anchor=recText(pick[0].user)||recText(recs[0]);
@@ -4621,7 +4627,7 @@ ${scene}`].filter(Boolean).join('\n\n');}
         console.log('[Chat2Img-Codex] 자동 그리기 시작',photo?'(📸)':'(점수 '+score+')');
         const ok=await generate({auto:true,onDone:info=>{autoToast(info,anchor);try{const m=JSON.parse(localStorage.getItem(AUTO_ANCHOR_KEY)||'{}');m[info.historyId]=anchor.slice(0,80);localStorage.setItem(AUTO_ANCHOR_KEY,JSON.stringify(m));}catch(_){}}});
         if(ok){const d=autoDay();d.n++;localStorage.setItem(AUTO_DAY_KEY,JSON.stringify(d));}
-      }finally{AUTO.busy=false;autoSyncUI();}
+      }finally{AUTO.busy=false;}
     }
     setInterval(()=>{autoTick().catch(e=>console.warn('[Chat2Img-Codex] 자동 그리기 확인 실패',e));},2500);
     setInterval(()=>{if(AUTO.room!==roomIdNow())autoSyncUI();},1500);

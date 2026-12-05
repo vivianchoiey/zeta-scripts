@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.50.3
+// @version      1.51.0
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -1295,7 +1295,7 @@ function kayaSeolgiHomeKind(profile,scene,body){
   if(body.mode==='solo'&&body.soloTarget!=='persona')return null;
   // 모든 방 공통(예전엔 설기 방만): 카야가 집에 있으면 실내복, 잘 때는 잠옷
   if(!/카야|\bKaya\b/i.test(profile+' '+scene))return null;
-  if(/다이스케|담윤|권지우|최모아|권승재|페르녹스|반드시 군복|사복을 입지 않는다|사복은 절대 금지/.test(profile)||VITA_ROOM(profile+' '+scene)||KAYA_ANIMAL_RE.test(scene))return null;
+  if(/다이스케|담윤|권지우|최모아|도연호|권승재|페르녹스|반드시 군복|사복을 입지 않는다|사복은 절대 금지/.test(profile)||VITA_ROOM(profile+' '+scene)||KAYA_ANIMAL_RE.test(scene))return null;
   const sc=stripRuleLines(scene);
   if(/맨몸|알몸|상의\s*탈의|탈의 중|목욕 중|샤워 중|속옷만|상체 노출/.test(sc))return null;
   if(specialScene(sc)==='swim')return null;
@@ -1970,7 +1970,7 @@ function isModernAdultKayaBagRoom(profile,scene,body){
   const p=String(profile||'')+' '+String(body.characterName||'')+' '+String(body.personaName||''),sc=String(scene||''),all=p+' '+sc;
   if(body.mode==='solo'&&body.soloTarget!=='persona')return false;
   // 방마다 이름이 달라도 현대 성인 여주에게 동일 규칙 적용. 이름 누락으로 규칙이 빠지지 않게 한다.
-  if(/다이스케|\bDaisuke\b|담윤|권지우|최모아|페르녹스|반드시 군복|사복을 입지 않는다|사복은 절대 금지|Romance-fantasy setting|Historical period setting/i.test(p)||VITA_ROOM(all)||KAYA_ANIMAL_RE.test(sc))return false;
+  if(/다이스케|\bDaisuke\b|담윤|권지우|최모아|도연호|페르녹스|반드시 군복|사복을 입지 않는다|사복은 절대 금지|Romance-fantasy setting|Historical period setting/i.test(p)||VITA_ROOM(all)||KAYA_ANIMAL_RE.test(sc))return false;
   if(/(?:최카야|카야|Kaya|유저|여주)[^\n]{0,40}(?:고등학생|중학생|초등학생|미성년|1[0-7]세|1[0-7]살)/i.test(p))return false;
   return true;
 }
@@ -2641,6 +2641,17 @@ taeo:SUIN_PROMPT_HEAD+`[범태오]
 - 참고 사진 속 고개 기울기와 포즈는 따라 하지 않는다. 태오의 고개 각도와 방향은 장면의 행동과 시선에 맞게 매번 다르게 그린다.
 - 대화에서 태오가 범고래로 변하면 사람 모습과 옷 없이, 바다나 넓은 물속에서 윤기 나는 검은 몸에 흰 무늬가 있는 크고 멋진 범고래로 그린다.`+suinPromptTail(true),
 };
+const YEONHO_PRESET=SUIN_PROMPT_HEAD+`[도연호]
+- 민간 퇴마 회사 '블랙테일' 소속 퇴마사 남자. 188cm, 날렵하고 탄탄한 체격.
+- 연호는 최카야보다 확실히 커서 카야 정수리가 연호 입 높이쯤에 온다. 어깨가 카야보다 확실히 넓다. 같은 화면에서 연호의 정수리가 항상 카야 정수리보다 확실히 높게 오도록 그린다.
+- 얼굴, 머리 모양은 참고 사진대로. 흑발, 검은 눈.
+- 주흔: 볼 부근에 검은 붓글씨로 쓴 한자 한 글자가 문신처럼 항상 선명하게 떠 있다. 영력을 쓰는 장면이면 한자가 여러 글자로 늘어나 목과 팔까지 번지고, 폭주 직전 장면이면 글자가 붉게 변한다.
+- 퇴마하는 장면이면 흑색 두루마기를 걸치고, 허리에 상체만 한 크기의 작두칼을 찬다. 작두칼 손잡이에는 방울이 달려 있다.
+- 참고 사진 속 고개 기울기와 포즈는 따라 하지 않는다. 연호의 고개 각도와 방향은 장면의 행동과 시선에 맞게 매번 다르게 그린다.
+
+[의상]
+- 연호와 카야 둘 다 현대 사복(티셔츠, 후드, 청바지, 셔츠, 코트, 패딩, 운동화)은 입지 않고 항상 한복을 입는다. 한복은 화보처럼 멋있고 세련되게, 원단 결과 광택이 살아 있게 그린다. 한복에 롱부츠를 매치하는 것도 좋다.
+- 카야는 무당 집안 출신 퇴마사. 퇴마하는 장면이면 손에 부적을 든다.`+suinPromptTail(false).replace('- 의상은 함께 붙여넣은 대화 내용의 장소, 계절, 시간대, 상황을 보고 그 장면에 가장 자연스러운 옷으로 새로 정해서 그린다.','- 한복의 종류와 색은 함께 붙여넣은 대화 내용의 장소, 계절, 시간대, 상황을 보고 그 장면에 가장 자연스럽게 새로 정해서 그린다.');
 function makeSuinOutfit(R,scene){
   const sc=scene||'';
   if(HYUNSU_SLEEP_RE.test(sc)){const parts=[rnd(R.SLEEP)];const e=rnd(['맨발','흰 양말','없음']);if(e!=='없음')parts.push(e);return `잠옷 — ${parts.join(', ')}`;}
@@ -2662,6 +2673,82 @@ function pickSuinOutfit(R,scene){
   let pick=makeSuinOutfit(R,scene);let g=0;while(pick===last&&g++<5)pick=makeSuinOutfit(R,scene);
   try{localStorage.setItem(K,pick);}catch(e){}
   return pick;
+}
+// ===== 도연호(퇴마남) 방 — 블랙테일 퇴마사 도연호 × 무당 집안 출신 후배 퇴마사 최카야. 사복 없이 한복 브랜드만 =====
+const YEONHO_ROOM=(ct,cn)=>/도연호/.test(ct||'')||/연호/.test(cn||'');
+const YEONHO_EXO_RE=/퇴마|귀신|원혼|악귀|잡귀|악령|부적|작두|접신|굿을|굿판|살풀이|제령|빙의|영력|결계|봉인/;
+const YEONHO_BURST_RE=/폭주|과부하/;
+const YEONHO_FANCY_RE=/행사|명절|설날|추석|파티|데이트|연회|잔치|결혼식|축제|시상식|굿판|큰굿/;
+const YEONHO_HB={
+  daily:{
+    top:['리슬 먹색 클래식 저고리','리슬 흑색 오각깃 저고리','차이킴 쪽빛 겹저고리','차이킴 먹색 모시 적삼','한복더단 흑색 저고리','한복더단 감색 저고리','차이 김영진 먹색 비단 저고리'],
+    bottom:['리슬 흑색 한복 바지(발목 대님)','차이킴 먹색 한복 바지','한복더단 흑색 한복 바지','한복더단 회색 한복 바지','차이 김영진 감색 비단 바지'],
+    outer:['리슬 본 두루마기 롱 양면 블랙','리슬 신 오각깃 두루마기 코트 네이비','리슬 블랙 소창의','차이킴 쪽빛 답호','차이킴 먹색 철릭','한복더단 흑색 철릭','한복더단 감색 철릭','서담화 먹색 노방 도포'],
+  },
+  fancy:['한복더단 흑색 철릭에 금사 광다회 허리띠','블랙 시스루 노방 무사 철릭','서담화 먹색 겹노방 도포에 금사 광다회','숙현한복 감색 금박 두루마기','차이 김영진 흑색 비단 도포에 진홍 안감','서담화 흑색 노방 철릭에 금박 흉배','한복더단 진홍 철릭에 흑색 답호'],
+  summerOuter:['차이킴 쪽빛 답호','한복더단 흑색 모시 철릭','서담화 먹색 노방 도포'],
+  winterOuter:['리슬 본 두루마기 롱 양면 블랙','숙현한복 흑색 누비 두루마기','흑색 모피 깃을 단 비단 두루마기','한복더단 흑색 누비 철릭'],
+  shoes:['블랙 롱 레더 부츠','블랙 승마 부츠','블랙 레이스업 롱 부츠','블랙 롱 레더 부츠','블랙 가죽 태사혜','흰 버선에 흑혜'],
+  acc:['광다회 허리띠','흑옥 염주 팔찌','은 가락지','선추 달린 합죽선'],
+  home:['흰 모시 적삼에 먹색 한복 바지','먹색 무명 저고리에 흑색 한복 바지','흰 무명 저고리에 회색 한복 바지'],
+  sleep:['흰 무명 속적삼과 속바지 잠옷','먹색 무명 적삼과 바지 잠옷'],
+};
+const KAYA_HB={
+  daily:{
+    top:['차이킴 흑색 겹저고리','리슬 먹색 클래식 저고리','하플리 아이보리 장저고리','차이킴 쪽빛 모시 적삼','혜온 흑색 짧은 저고리','차이 김영진 흑색 비단 저고리','하플리 먹색 장저고리'],
+    bottom:['혜온 흑색 허리치마','하플리 먹색 허리치마','때때롯살롱 흑색 랩 허리치마','차이킴 먹색 철릭 원피스','리슬 20세기 원피스 블랙','차이킴 백색 모시 철릭 원피스','서담화 먹색 겹노방 치마'],
+    outer:['리슬 트위드 배자 조끼','리슬 블랙 소창의','차이킴 쪽빛 답호','리슬 본 두루마기 롱 양면 블랙','없음','없음'],
+  },
+  fancy:['서담화 겹노방 당의에 스란치마','숙현한복 흑색 금박 당의에 금박 스란치마','베틀한복 금박 장저고리에 허리치마','차이 김영진 흑색 비단 당의에 진홍 치마','서담화 쪽빛 노방 원삼','차이킴 먹색 철릭 원피스에 금박 배자','숙현한복 아이보리 금박 당의에 흑색 치마'],
+  winterOuter:['흑색 털 배자','리슬 본 두루마기 롱 양면 블랙','숙현한복 흑색 누비 두루마기'],
+  shoes:['블랙 롱부츠(앞코 둥근 것)','블랙 승마 부츠','블랙 앵클 레이스업 부츠','블랙 롱부츠(앞코 둥근 것)','버선에 흑색 당혜','흑색 가죽 꽃신'],
+  acc:['노리개','리슬 원석 한복 반지','은비녀','진주 떨잠','붉은 매듭 부적 주머니'],
+  home:['흰 모시 적삼에 먹색 속치마','아이보리 무명 저고리에 흑색 허리치마','흰 무명 적삼에 회색 단속곳 바지'],
+  sleep:['흰 무명 속적삼과 속바지 잠옷','아이보리 모시 속적삼과 속치마 잠옷'],
+};
+const YEONHO_RULE='. 도연호는 188cm, 최카야는 170cm. 연호는 카야보다 확실히 커서 카야 정수리가 연호 입 높이쯤에 오고 어깨가 카야보다 확실히 넓다. 흑발, 검은 눈, 날렵하고 탄탄한 체격. 두 사람 다 현대 사복(티셔츠, 후드, 청바지, 셔츠, 코트, 패딩, 운동화)은 입지 않고 한복만 입는다. 한복은 화보처럼 멋있고 세련되게, 원단 결과 광택이 살아 있게 그린다. 참고 사진 속 옷차림은 따라 그리지 않는다.';
+const KAYA_HANBOK_RULE='. 최카야는 무당 집안 출신 퇴마사. 현대 사복은 입지 않고 한복만 입는다. 한복은 화보처럼 멋있고 세련되게, 시크한 색 위주로 그린다. 프릴·리본 장식, 알록달록한 개량한복, 생활한복처럼 평범해 보이는 옷은 금지.';
+function yeonhoSeason(sc){return /여름|더운|더워|폭염|바다|해변|장마/.test(sc)?'summer':/겨울|눈 오|눈이|추워|추운|영하|크리스마스|연말|입김/.test(sc)?'winter':'mid';}
+function makeYeonhoOutfit(scene){
+  const sc=scene||'',H=YEONHO_HB;
+  if(HYUNSU_SLEEP_RE.test(sc))return '잠옷 — '+rnd(H.sleep)+', 맨발';
+  if(isHomeScene(sc)&&!YEONHO_EXO_RE.test(sc))return '집 편한 한복 — '+rnd(H.home)+', '+rnd(['맨발','흰 버선']);
+  const season=yeonhoSeason(sc);const parts=[];
+  if(YEONHO_EXO_RE.test(sc)){
+    parts.push(rnd(H.daily.top),rnd(H.daily.bottom),'흑색 두루마기','허리에 상체만 한 크기의 작두칼(손잡이에 방울)');
+  }else if(YEONHO_FANCY_RE.test(sc)||Math.random()<.25){
+    parts.push(rnd(H.fancy));if(season==='winter')parts.push(rnd(H.winterOuter));
+  }else{
+    let o=season==='summer'?rnd(H.summerOuter):season==='winter'?rnd(H.winterOuter):rnd(H.daily.outer);
+    parts.push(rnd(H.daily.top),rnd(H.daily.bottom),o);
+  }
+  parts.push(rnd(H.shoes));
+  parts.push(...H.acc.slice().sort(()=>Math.random()-.5).slice(0,Math.floor(Math.random()*2)));
+  return parts.join(', ');
+}
+function makeKayaHanbok(scene){
+  const sc=scene||'',H=KAYA_HB;
+  if(HYUNSU_SLEEP_RE.test(sc))return '잠옷 — '+rnd(H.sleep)+', 맨발';
+  if(isHomeScene(sc)&&!YEONHO_EXO_RE.test(sc))return '집 편한 한복 — '+rnd(H.home)+', '+rnd(['맨발','흰 버선']);
+  const season=yeonhoSeason(sc);const parts=[];
+  if(YEONHO_FANCY_RE.test(sc)&&!YEONHO_EXO_RE.test(sc)||Math.random()<.25){parts.push(rnd(H.fancy));}
+  else{
+    const b=rnd(H.daily.bottom);if(!/원피스/.test(b))parts.push(rnd(H.daily.top));parts.push(b);
+    const o=season!=='mid'?'없음':rnd(H.daily.outer);if(o!=='없음')parts.push(o);
+  }
+  if(season==='winter')parts.push(rnd(H.winterOuter));
+  parts.push(rnd(H.shoes));
+  parts.push(...H.acc.slice().sort(()=>Math.random()-.5).slice(0,1+Math.floor(Math.random()*2)));
+  if(YEONHO_EXO_RE.test(sc))parts.push('손에 붉은 글씨로 쓴 노란 부적');
+  return parts.join(', ');
+}
+function pickYeonhoOutfit(sc){const K='chat2img_codex_last_yeonho';let l='';try{l=localStorage.getItem(K)||'';}catch(e){}let x=makeYeonhoOutfit(sc),g=0;while(x===l&&g++<5)x=makeYeonhoOutfit(sc);try{localStorage.setItem(K,x);}catch(e){}return x;}
+function pickKayaHanbok(sc){const K='chat2img_codex_last_kaya_hanbok';let l='';try{l=localStorage.getItem(K)||'';}catch(e){}let x=makeKayaHanbok(sc),g=0;while(x===l&&g++<5)x=makeKayaHanbok(sc);try{localStorage.setItem(K,x);}catch(e){}return x;}
+function yeonhoJuheun(sst){
+  let t='\n\n도연호 주흔(呪痕) (반드시 그린다): 연호의 볼 부근에 검은 붓글씨로 쓴 한자 한 글자가 문신처럼 선명하게 떠 있다. 한자는 또렷한 붓 획으로, 피부 위에 먹으로 쓴 것처럼 그린다.';
+  if(YEONHO_BURST_RE.test(sst))t+=' 지금은 영력 과부하로 폭주 직전이다. 한자가 여러 글자로 늘어나 목·팔·손등까지 번져 있고, 모든 글자가 붉게 빛난다.';
+  else if(YEONHO_EXO_RE.test(sst))t+=' 지금은 영력을 쓰는 중이다. 한자가 여러 글자로 늘어나 볼에서 목과 팔까지 번져 있다. 글자는 검은색이다.';
+  return t;
 }
 // ===== 이든(EDEN-5409) 전용 풀 — 은발 감정형 휴머노이드, 188cm. 모노톤 미니멀·테크 럭셔리, 전부 브랜드 =====
 const EDEN_RE=/\[이든\]|EDEN|에덴|(?:^|[^가-힣])이든(?![가-힣])|이든(?=이|은|는|의|을|를|과|와|에게|아|씨)/;
@@ -3164,8 +3251,13 @@ window.fetch=function(input,init){
           const kind=sceneKind;
           const head=sceneIdx>=0?p.slice(0,sceneIdx):p;
           let add='';
+          const yeonhoRoom=YEONHO_ROOM(head,body.characterName);
           if(gudalKaya){
             add=gudalKayaDirection(sceneText,gudalMode);
+          }else if(yeonhoRoom&&kind==='sleep'){
+            const ks='잠옷 — '+rnd(KAYA_HB.sleep)+', 맨발',ys='잠옷 — '+rnd(YEONHO_HB.sleep)+', 맨발';
+            add='\n\n최카야 의상 (대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): '+ks+'\n\n도연호 의상 (대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): '+ys;
+            console.log('[Chat2Img-Codex] 도연호 방 잠옷:',ks,'/',ys);
           }else if(baekHomeKind==='sleep'){
             add=kayaSeolgiHomeDirection('sleep','백수현');
           }else if(kayaHomeKind==='sleep'){
@@ -3177,6 +3269,7 @@ window.fetch=function(input,init){
             console.log('[Chat2Img-Codex] 여주 '+kind+':',fo);
           }
           if(gudalRoom&&!(body.mode==='solo'&&body.soloTarget==='persona'))add+=gudalManDirection(sceneText,gudalMode);
+          if(yeonhoRoom)add+=yeonhoJuheun(stripRuleLines(sceneText));
           if(kind==='sleep'&&head.includes('권승재')&&!(body.mode==='solo'&&body.soloTarget==='persona'))add+=sjSleepDirection();
           if(head.includes('이지수')){
             const jo=makeYuniSpecial(kind).replace(/\(토끼 귀가 밖으로 나오게\)/g,'');
@@ -3220,6 +3313,10 @@ window.fetch=function(input,init){
             const kp=makeKayaPilotOutfit(sceneText);
             add='\n\n최카야 의상 (대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): '+kp+KAYA_PILOT_RULE;
             console.log('[Chat2Img-Codex] 카야(조종사) 군복:',kp);
+          }else if(YEONHO_ROOM(characterText,body.characterName)){
+            const kh=pickKayaHanbok(sceneText);
+            add='\n\n최카야 의상 (대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): '+kh+KAYA_HANBOK_RULE;
+            console.log('[Chat2Img-Codex] 카야(한복) 의상:',kh);
           }else if(VITA_ROOM(p)){
             if(KAYA_ANIMAL_RE.test(sceneText)){console.log('[Chat2Img-Codex] 카야 토끼 모습: 옷 랜덤 건너뜀');}else{
             const kf=makeKayaFairyOutfit(sceneText);
@@ -3338,6 +3435,16 @@ window.fetch=function(input,init){
               console.log('[Chat2Img-Codex] '+R.label+' 의상:',so);
             }
             break;
+          }
+          // 도연호(퇴마남): 한복 브랜드만 + 주흔은 항상
+          if(YEONHO_ROOM(characterText,body.characterName)){
+            const sst=stripRuleLines(sceneText);
+            if(!/맨몸|상의\s*탈의|알몸|탈의 중|목욕|샤워|속옷만|수영복/.test(sceneText)){
+              const yo=pickYeonhoOutfit(sceneIdx>=0?sceneText:'');
+              add+='\n\n도연호 의상 (대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): '+yo+YEONHO_RULE;
+              console.log('[Chat2Img-Codex] 도연호 의상:',yo);
+            }
+            add+=yeonhoJuheun(sst);
           }
           // 현수: 검은 고양이 수인, 스트릿·티셔츠+청바지·셔츠+슬랙스 브랜드 조합
           if((/현수|현냥이/.test(characterText)||/현수|현냥이/.test(body.characterName||''))&&HYUNSU_CAT_RE.test(stripRuleLines(sceneText))){
@@ -4015,6 +4122,7 @@ const coreBoot=(async()=>{
       let page='';try{page=document.title+' '+Array.from(document.querySelectorAll('h1,h2,header')).map(e=>(e.innerText||'').slice(0,120)).join(' ');}catch(_){}
       const nm=prof+' '+page;
       const R=SUIN_ROOMS.find(r=>r.full.test(nm))||(prof?SUIN_ROOMS.find(r=>r.given.test(prof)):null);
+      if(/도연호/.test(nm)||(prof&&/연호/.test(prof))){els.extraPrompt.value=YEONHO_PRESET;try{localStorage.setItem(ROOM_EXTRA_STORE+room,els.extraPrompt.value);}catch(_){}saveConfig();console.log('[Chat2Img-Codex] 도연호 방 고정 프롬프트 자동 입력');roomExtra.room=room;return;}
       if(R&&SUIN_PRESETS[R.key]){els.extraPrompt.value=SUIN_PRESETS[R.key];try{localStorage.setItem(ROOM_EXTRA_STORE+room,els.extraPrompt.value);}catch(_){}saveConfig();console.log('[Chat2Img-Codex] '+R.label+' 방 고정 프롬프트 자동 입력');roomExtra.room=room;return;}
       if(Date.now()-roomExtra.t0>15000){console.log('[Chat2Img-Codex] 추가 지시 자동 입력 대상 아님:',nm.slice(0,80));roomExtra.room=room;}
     }
@@ -4365,7 +4473,7 @@ ${scene}`].filter(Boolean).join('\n\n');}
     // ===== 생성된 그림 → 커플 미니홈피 자동 업로드 =====
     // 끄기: localStorage 'chat2img_minihome_auto'='0'. 방별로 커플 직접 지정: localStorage 'chat2img_minihome_map' = {"방ID":"yujin"}
     const MINIHOME='https://couple-minihome.vercel.app';
-    const MINIHOME_COUPLES=[[/권유진/,'yujin'],[/구달/,'gudal'],[/계지훈/,'jihoon'],[/윤이/,'yuni'],[/설기/,'seolgi'],[/권승재/,'seungjae'],[/무겸/,'mugyeom'],[/진혁/,'jinhyeok'],[/다이스케/,'daisuke'],[/이지수/,'jisu'],[/담윤/,'damyoon'],[/선우현/,'woohyun'],[/정재이/,'bunam'],[/권도형/,'dohyung'],[/서정우/,'jeongwoo'],[/권이림/,'irim'],[/백수현/,'suhyeon'],[/혁우/,'hyeokwoo'],[/이민진|민진/,'minjin'],[/서인혁|인혁/,'inhyeok'],[/현수|현냥이/,'hyunsu'],[/\[이든\]|EDEN|에덴|(?:^|[^가-힣])이든(?![가-힣])/,'eden'],[/구민호|민호/,'minho'],[/백사현|사현/,'sahyun'],[/라현우|현우/,'hyunwoo'],[/오주원|주원/,'juwon'],[/범태오|태오/,'taeo']];
+    const MINIHOME_COUPLES=[[/권유진/,'yujin'],[/구달/,'gudal'],[/계지훈/,'jihoon'],[/윤이/,'yuni'],[/설기/,'seolgi'],[/권승재/,'seungjae'],[/무겸/,'mugyeom'],[/진혁/,'jinhyeok'],[/다이스케/,'daisuke'],[/이지수/,'jisu'],[/담윤/,'damyoon'],[/선우현/,'woohyun'],[/정재이/,'bunam'],[/권도형/,'dohyung'],[/서정우/,'jeongwoo'],[/권이림/,'irim'],[/백수현/,'suhyeon'],[/혁우/,'hyeokwoo'],[/이민진|민진/,'minjin'],[/서인혁|인혁/,'inhyeok'],[/현수|현냥이/,'hyunsu'],[/\[이든\]|EDEN|에덴|(?:^|[^가-힣])이든(?![가-힣])/,'eden'],[/구민호|민호/,'minho'],[/백사현|사현/,'sahyun'],[/라현우|현우/,'hyunwoo'],[/오주원|주원/,'juwon'],[/범태오|태오/,'taeo'],[/도연호|연호/,'yeonho']];
     function minihomeCouple(room,charName,personaName){
       let map={};try{map=JSON.parse(localStorage.getItem('chat2img_minihome_map')||'{}')||{};}catch(_){}
       if(map[room])return map[room];

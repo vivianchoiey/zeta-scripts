@@ -2756,9 +2756,9 @@ function makeKayaHanbok(scene){
   if(HYUNSU_SLEEP_RE.test(sc))return '잠옷 — '+rnd(H.sleep)+', 맨발';
   if(isHomeScene(sc)&&!YEONHO_EXO_RE.test(sc))return '집 편한 한복 — '+rnd(H.home)+', '+rnd(['맨발','흰 버선']);
   const season=yeonhoSeason(sc),[top,bot]=rnd(H.sil),[c1,c2]=rnd(H.pair),fab=rnd(H.fabric),parts=[];
-  if(bot)parts.push(`상의: ${c1} ${top}`,`치마: ${c2} ${bot}`);else parts.push(`원피스: ${c1} ${top}`);
+  if(bot)parts.push(`상의: ${c1} ${top}`,`하의: ${c2} ${bot}`);else parts.push(`원피스: ${c1} ${top}`);
   parts.push('원단: '+fab,'장식: '+rnd(H.detail));
-  if(season==='winter')parts.push(rnd(H.winter));else if(season!=='summer'){const o=rnd(H.outer);if(o)parts.push(o);}
+  if(season==='winter')parts.push(rnd(H.winter));else if(season!=='summer'&&!/답호/.test(top)){const o=rnd(H.outer);if(o)parts.push(o);}
   parts.push('신발: '+rnd(H.shoes));
   parts.push(rnd(H.hair));
   const ac=[rnd(H.norigae),rnd(H.jewel)].filter(x=>x!=='없음');if(ac.length)parts.push('소품: '+ac.join(', '));

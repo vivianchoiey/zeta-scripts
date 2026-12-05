@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.53.2
+// @version      1.53.3
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -2759,7 +2759,10 @@ function makeKayaHanbok(scene){
   if(bot)parts.push(`상의: ${c1} ${top}`,`하의: ${c2} ${bot}`);else parts.push(`원피스: ${c1} ${top}`);
   parts.push('원단: '+fab,'장식: '+rnd(H.detail));
   if(season==='winter')parts.push(rnd(H.winter));else if(season!=='summer'&&!/답호/.test(top)){const o=rnd(H.outer);if(o)parts.push(o);}
-  parts.push('신발: '+rnd(H.shoes));
+  const ksh=rnd(H.shoes);let sock='';
+  // 루즈삭스: 로퍼·더비·첼시·앵클·8홀처럼 발목이 드러나는 신발 + 치마·원피스일 때만, 절반 정도 확률
+  if(!/바지/.test(bot||'')&&/로퍼|더비|첼시|앵클|8홀|퍼들/.test(ksh)&&Math.random()<.55)sock=', '+rnd(['흰색 루즈삭스','검은색 루즈삭스','아이보리 루즈삭스'])+'를 발목에 주름지게 내려 신음';
+  parts.push('신발: '+ksh+sock);
   parts.push(rnd(H.hair));
   const ac=[rnd(H.norigae),rnd(H.jewel)].filter(x=>x!=='없음');if(ac.length)parts.push('소품: '+ac.join(', '));
   if(YEONHO_EXO_RE.test(sc))parts.push(rnd(['손에 붉은 글씨로 쓴 노란 부적','한 손에 부적, 다른 손에 오색 천이 달린 무구 방울','손가락 사이에 노란 부적 여러 장']));

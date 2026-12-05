@@ -1305,11 +1305,16 @@
       cnt[k] = (cnt[k] || 0) + 1;
       if (cnt[k] > bc) { bc = cnt[k]; best2 = u; }
     }
+    var first = null;
+    for (var j = 0; j < imgs.length && !first; j++) {
+      var u2 = imgs[j].currentSrc || imgs[j].src || "";
+      if (!imgs[j].hasAttribute("data-wa-avatar-img") && /\/profile-image\//i.test(u2)) first = u2;
+    }
     if (roomKey && hav[roomKey]) src = hav[roomKey];
     else if (best2) {
       src = best2;
       if (roomKey && bc >= 2) { hav[roomKey] = best2; try { localStorage.setItem(HAVK, JSON.stringify(hav)); } catch (e) {} }
-    }
+    } else src = first;
     if (!src) return;
     var avL = (br ? br.right - hr.left : 8) + 10;
     var avT = br

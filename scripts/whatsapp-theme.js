@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 왓츠앱 테마
 // @namespace    vivianchoiey-zeta-whatsapp
-// @version      1.9.10
+// @version      1.9.11
 // @description  제타 채팅방을 왓츠앱처럼 — 테마 10종(🌿로 고르기·랜덤), 글자 크기 조절, 낙서 배경, 시간·읽음 표시, 엔터 전송, 채팅방 밖 화면도 테마
 // @match        https://zeta-ai.io/*
 // @match        https://frame.pingpong.ai/*
@@ -1284,16 +1284,31 @@
       back = bl;
     }
     var br = back ? back.getBoundingClientRect() : null;
+    // 헤더 프사: 화면에 보이는 첫 프사를 쓰면 스크롤·새 메시지마다 바뀌므로,
+    // 상대(왼쪽) 말풍선에 가장 많이 나온 프사를 골라 방마다 고정한다. 내 프사(오른쪽)는 제외.
     var src = null;
+    var roomKey = (location.pathname.match(/\/rooms\/([0-9a-f-]{20,})/i) || [])[1] || "";
+    var HAVK = "wa_header_avatar_v1";
+    var hav = {};
+    try { hav = JSON.parse(localStorage.getItem(HAVK) || "{}") || {}; } catch (e) {}
+    var cnt = {}, best2 = null, bc = 0;
     var imgs = document.querySelectorAll("img");
     for (var i = 0; i < imgs.length; i++) {
       var im = imgs[i];
       if (im.hasAttribute("data-wa-avatar-img")) continue;
       var u = im.currentSrc || im.src || "";
-      if (/\/profile-image\//i.test(u)) {
-        src = u;
-        break;
-      }
+      if (!/\/profile-image\//i.test(u)) continue;
+      if (h.contains(im)) continue;
+      var row = im.closest('[class*="self-end"],[data-sentry-component="RightTextContent"]');
+      if (row) continue;
+      var k = u.split("?")[0];
+      cnt[k] = (cnt[k] || 0) + 1;
+      if (cnt[k] > bc) { bc = cnt[k]; best2 = u; }
+    }
+    if (roomKey && hav[roomKey]) src = hav[roomKey];
+    else if (best2) {
+      src = best2;
+      if (roomKey && bc >= 2) { hav[roomKey] = best2; try { localStorage.setItem(HAVK, JSON.stringify(hav)); } catch (e) {} }
     }
     if (!src) return;
     var avL = (br ? br.right - hr.left : 8) + 10;

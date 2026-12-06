@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.57.4
+// @version      1.57.5
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -4606,13 +4606,23 @@ ${scene}`].filter(Boolean).join('\n\n');}
         el.addEventListener('pointermove',mv);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
       });
     }
+    function autoShort(t){
+      t=String(t||'');let n=0;try{n=autoDay().n||0;}catch(_){}
+      if(/실패|못 읽었/.test(t))return ['#E24B4A','실패'];
+      if(/그리는 중…/.test(t)&&!/지금 그리는 중이라/.test(t))return ['#378ADD','그리는 중'];
+      if(/확인 중|감지|써지길/.test(t))return ['#BA7517','확인 중'];
+      if(/최대/.test(t))return ['#888780','오늘 끝'];
+      if(/지금 그리는 중이라/.test(t))return ['#378ADD','그리는 중'];
+      if(/다시 그릴 그림이 없/.test(t))return ['#888780','그림 없음'];
+      return ['#639922','대기 '+n+'장'];
+    }
     function autoPill(t){
       const room=roomIdNow(),on=!!(room&&autoRooms()[room]);let p=document.getElementById('c2i-auto-pill');
       if(!on){if(p)p.remove();return;}
-      if(!p){p=document.createElement('div');p.id='c2i-auto-pill';p.style.cssText='position:fixed;left:12px;bottom:12px;z-index:2147483645;background:rgba(255,255,255,.95);border:1px solid #ddd;border-radius:999px;padding:4px 6px 4px 10px;font:12px/1.4 -apple-system,BlinkMacSystemFont,sans-serif;color:#333;box-shadow:0 2px 10px rgba(0,0,0,.12);max-width:80vw;display:flex;gap:6px;align-items:center';
-        p.innerHTML='<span data-t style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span><button data-re type="button" style="flex:none;border:1px solid #b9c8e6;background:#f2f6ff;border-radius:999px;padding:1px 8px;font:inherit;cursor:pointer">🔄 다시</button>';
+      if(!p){p=document.createElement('div');p.id='c2i-auto-pill';p.style.cssText='position:fixed;left:12px;bottom:12px;z-index:2147483645;background:rgba(255,255,255,.96);border:1px solid #ddd;border-radius:999px;padding:4px 6px 4px 9px;font:12px/1.4 -apple-system,BlinkMacSystemFont,sans-serif;color:#333;box-shadow:0 2px 10px rgba(0,0,0,.12);display:flex;gap:6px;align-items:center;white-space:nowrap';
+        p.innerHTML='<span data-d style="width:8px;height:8px;border-radius:50%;flex:none;background:#639922"></span><span data-t></span><button data-re type="button" title="같은 장면 다시 그리기" style="flex:none;border:1px solid #b9c8e6;background:#f2f6ff;border-radius:999px;padding:0 7px;font:inherit;cursor:pointer">🔄</button>';
         p.querySelector('[data-re]').addEventListener('click',()=>autoRedo());document.body.appendChild(p);autoApplyPos(p,'pill');autoDraggable(p,'pill');}
-      if(t!==undefined)p.querySelector('[data-t]').textContent='📸 자동 그리기 · '+t;
+      if(t!==undefined){const [c,w]=autoShort(t);p.querySelector('[data-d]').style.background=c;p.querySelector('[data-t]').textContent=w;p.title='📸 자동 그리기 · '+t;p.style.paddingRight=AUTO.last?'6px':'10px';}
       p.querySelector('[data-re]').style.display=AUTO.last?'':'none';
     }
     function autoNote(t){try{els.autoStatus.textContent=t;}catch(_){}autoPill(t);console.log('[Chat2Img-Codex] 자동 그리기:',t);}

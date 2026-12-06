@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.59.4
+// @version      1.59.5
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -4645,10 +4645,10 @@ ${scene}`].filter(Boolean).join('\n\n');}
       if(/실패|못 읽었/.test(t))return ['#E24B4A','실패'];
       if(/그리는 중…/.test(t)&&!/지금 그리는 중이라/.test(t))return ['#378ADD','그리는 중'];
       if(/확인 중|감지|써지길/.test(t))return ['#BA7517','확인 중'];
-      if(/최대/.test(t))return ['#888780','오늘 끝'];
+      
       if(/지금 그리는 중이라/.test(t))return ['#378ADD','그리는 중'];
       if(/다시 그릴 그림이 없/.test(t))return ['#888780','그림 없음'];
-      return ['#639922','대기 '+n+'장'];
+      return ['#639922','대기'];
     }
     function autoPill(t){
       const room=roomIdNow(),on=!!(room&&autoRooms()[room]);let p=document.getElementById('c2i-auto-pill');
@@ -4730,15 +4730,16 @@ ${scene}`].filter(Boolean).join('\n\n');}
       if(!turns.length){autoNote('대화를 못 읽었어요 (말풍선을 못 찾음 · 프로필 다리 스크립트가 켜져 있는지 확인)');return;}
       const last=turns[turns.length-1],resp=last.responses.map(recText).join('\n');
       const sig=turns.length+'|'+recordKey(last.user)+'|'+resp.length;
-      if(room!==AUTO.room){AUTO.room=room;AUTO.done=sig;AUTO.sig=sig;AUTO.lastTurn=-999;AUTO.last=null;autoSyncUI();autoNote('켜짐 · 다음 답장부터 확인해요');return;} // 방에 들어온 순간의 대화는 건드리지 않음
+      if(room!==AUTO.room){AUTO.room=room;AUTO.done=sig;AUTO.sig=sig;AUTO.lastTurn=-999;AUTO.lastKey='';AUTO.last=null;autoSyncUI();autoNote('켜짐 · 다음 답장부터 확인해요');return;} // 방에 들어온 순간의 대화는 건드리지 않음
       if(sig!==AUTO.sig){AUTO.sig=sig;AUTO.since=Date.now();if(AUTO.done&&sig!==AUTO.done)autoNote('새 답장 감지 · 답장이 다 써지길 기다리는 중…');return;}
       if(sig===AUTO.done||Date.now()-AUTO.since<5000||!resp.trim())return; // 답장이 다 써질 때까지 기다림
       AUTO.done=sig;
       const c=autoCfg(),day=autoDay(),photo=/📸/.test(recText(last.user));
       const score=autoScore(resp);
       if(!photo){
-        if(turns.length-AUTO.lastTurn<c.gap){autoNote(`지난 그림 뒤 ${turns.length-AUTO.lastTurn}턴째 (${c.gap}턴마다 그리게 설정됨) → 이번엔 안 그림`);return;}
-        if(day.n>=c.cap){autoNote(`오늘 하루 최대 ${c.cap}장을 다 그렸어요`);return;}
+        // 대화가 길면 읽어오는 말풍선 수(최근 80개)가 고정돼 턴 수로는 간격을 못 셈 → 지난번 그린 턴의 유저 말풍선 위치로 셈
+        let since=999;if(AUTO.lastKey){for(let i=turns.length-1;i>=0;i--){if(recordKey(turns[i].user)===AUTO.lastKey){since=turns.length-1-i;break;}}}
+        if(since<c.gap){autoNote(`지난 그림 뒤 ${since}턴째 (${c.gap}턴마다 그리게 설정됨) → 이번엔 안 그림`);return;}
       }
       AUTO.busy=true;autoNote('새 답장 → 그릴지 확인 중…');
       const go=photo?true:await autoAsk(6);AUTO.busy=false;
@@ -4747,13 +4748,13 @@ ${scene}`].filter(Boolean).join('\n\n');}
       const pick=turns.slice(-c.turns),recs=[];for(const t of pick){recs.push(t.user,...t.responses);}
       const text=recs.map(renderRecord).filter(Boolean).join('\n\n').replace(/📸/g,'').trim();if(!text)return;
       const anchor=recText(pick[0].user)||recText(recs[0]);
-      AUTO.busy=true;AUTO.lastTurn=turns.length;
+      AUTO.busy=true;AUTO.lastTurn=turns.length;AUTO.lastKey=recordKey(last.user);
       try{
         const sceneText=text+'\n\n(위 대화 중 맨 마지막 답장에 나온 장면을 그린다.)';
         els.scene.value=sceneText;saveConfig();AUTO.last={text:sceneText,anchor,info:null};
         console.log('[Chat2Img-Codex] 자동 그리기 시작',photo?'(📸)':'(점수 '+score+')');
         const ok=await generate({auto:true,onDone:info=>{AUTO.last={text:sceneText,anchor,info};autoToast(info,anchor);try{const m=JSON.parse(localStorage.getItem(AUTO_ANCHOR_KEY)||'{}');m[info.historyId]=anchor.slice(0,80);localStorage.setItem(AUTO_ANCHOR_KEY,JSON.stringify(m));}catch(_){}}});
-        if(ok){const d=autoDay();d.n++;localStorage.setItem(AUTO_DAY_KEY,JSON.stringify(d));autoNote(`그림 완료 · 오늘 ${d.n}장 · 다음 답장 기다리는 중`);}else autoNote('그리기 실패 · '+String(state.lastErr||'이유 모름').slice(0,200));
+        if(ok){const d=autoDay();d.n++;localStorage.setItem(AUTO_DAY_KEY,JSON.stringify(d));autoNote('그림 완료 · 다음 답장 기다리는 중');}else autoNote('그리기 실패 · '+String(state.lastErr||'이유 모름').slice(0,200));
       }finally{AUTO.busy=false;}
     }
     setInterval(()=>{autoTick().catch(e=>console.warn('[Chat2Img-Codex] 자동 그리기 확인 실패',e));},2500);

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.58.5
+// @version      1.58.7
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -1296,7 +1296,7 @@ const KAYA_SEOLGI_HOME={
 };
 const KAYA_SEOLGI_LAST='chat2img_codex_last_kaya_seolgi_home';
 // 집 안 장면인지 (카야·현수 등 공통)
-const HOME_OUT_RE=/결혼식|시상식|연회|갈라 행사|공식 행사|레드카펫|집(?:에서|을) (?:나와|나서|나갔|나가)|현관을 나서|집 밖에서|외출 중|카페에서|레스토랑에서|식당에서|쇼핑몰에서|공원에서|길거리에서|회사에서|공방에서|직장에서|학교에서|호텔에서|호텔 객실/;
+const HOME_OUT_RE=/결혼식|시상식|연회|갈라 행사|공식 행사|레드카펫|집(?:에서|을) (?:나와|나서|나갔|나가)|현관을 나서|집 밖에서|외출 중|카페에서|레스토랑에서|식당에서|쇼핑몰에서|공원에서|길거리에서|회사에서|공방에서|직장에서|학교에서|호텔에서|호텔 객실|차 안|차안|차에서|차에 (?:타|탔|올라)|운전|조수석|운전석|뒷좌석|안전벨트|핸들|시동|주차장|도로|고속도로|신호등|드라이브|택시|버스|지하철|기차|비행기|공항|편의점|마트에서|거리에서|길에서|밖에서/;
 const HOME_IN_RE=/집에서|집 안|집안|집에(?:서| 도착| 돌아| 들어| 있| 오| 온| 왔)|(?:설기|카야|현수|현냥이|미로|민호|사현|현우|주원|태오)(?:의)? 집|우리 집|거실|침실|소파|부엌|주방|자취방|식탁|침대|이불|안방|홈웨어|실내복|집옷|가스레인지|인덕션|싱크대|냄비|라면을? 끓|베란다|현관/;
 function isHomeScene(sc){return !HOME_OUT_RE.test(sc||'')&&HOME_IN_RE.test(sc||'');}
 function kayaSeolgiHomeKind(profile,scene,body){
@@ -2927,6 +2927,8 @@ const RL_HOME_BOTTOM=['폴로 랄프로렌 그레이 스웻 팬츠','폴로 랄�
   // 선우현 (가죽 라이더 금지 규칙 유지 → 왁스·퀼팅만)
   add(WOOHYUN_OUT.outer,[...BEL_WAX,'폴로 랄프로렌 네이비 케이블 카디건','폴로 랄프로렌 헤링본 트위드 재킷']);add(WOOHYUN_OUT.top,[...RL_TOP,...BEL_TOP]);add(WOOHYUN_OUT.bottom,RL_BOTTOM);
   add(WOOHYUN_HOME.top,RL_HOME_TOP);add(WOOHYUN_HOME.bottom,RL_HOME_BOTTOM);
+  // 이든 (모노톤이라 블랙 벨스타프만, 니트 제외)
+  add(EDEN_CASUAL.outer,['벨스타프 트라이얼마스터 블랙 왁스 재킷','벨스타프 로드마스터 블랙 왁스 재킷','벨스타프 블랙 퀼팅 재킷',...BEL_LEATHER]);
 })();
 // ===== 서정우 전용 풀 (고정 프롬프트에 '서정우'가 있을 때만 작동) =====
 // 31살 SF 소설가, 집에서 작업. 공유 같은 부드러운 꾸안꾸(르메르·오라리·아워레가시) + 벨스타프 + 폴로 랄프로렌.

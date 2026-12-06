@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.55.0
+// @version      1.55.1
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -4576,12 +4576,28 @@ ${scene}`].filter(Boolean).join('\n\n');}
       return n;
     }
     const AUTO={room:'',sig:'',since:0,done:'',lastTurn:-999,busy:false};
+    // 알림창·현황 표시를 끌어서 옮기기 (위치는 기기별로 기억). 살짝 누르는 건 클릭으로 그대로 동작
+    const AUTO_POS_KEY='chat2img_auto_pos';
+    function autoPos(k){try{return (JSON.parse(localStorage.getItem(AUTO_POS_KEY)||'{}')||{})[k]||null;}catch(_){return null;}}
+    function autoApplyPos(el,k){const p=autoPos(k);if(!p)return;const w=innerWidth,h=innerHeight;el.style.left=Math.min(Math.max(0,p.x*w),w-60)+'px';el.style.top=Math.min(Math.max(0,p.y*h),h-30)+'px';el.style.right='auto';el.style.bottom='auto';}
+    function autoDraggable(el,k){
+      el.style.touchAction='none';el.style.cursor='grab';
+      el.addEventListener('pointerdown',e=>{
+        if(e.button!==0)return;const r=el.getBoundingClientRect(),sx=e.clientX,sy=e.clientY,ox=sx-r.left,oy=sy-r.top;let moved=false;
+        const mv=ev=>{const dx=ev.clientX-sx,dy=ev.clientY-sy;if(!moved&&Math.hypot(dx,dy)<6)return;if(!moved){moved=true;try{el.setPointerCapture(e.pointerId);}catch(_){}el.style.cursor='grabbing';}
+          const x=Math.min(Math.max(0,ev.clientX-ox),innerWidth-r.width),y=Math.min(Math.max(0,ev.clientY-oy),innerHeight-r.height);el.style.left=x+'px';el.style.top=y+'px';el.style.right='auto';el.style.bottom='auto';ev.preventDefault();};
+        const up=ev=>{el.removeEventListener('pointermove',mv);el.removeEventListener('pointerup',up);el.removeEventListener('pointercancel',up);el.style.cursor='grab';
+          if(moved){const rr=el.getBoundingClientRect();let all={};try{all=JSON.parse(localStorage.getItem(AUTO_POS_KEY)||'{}')||{};}catch(_){}all[k]={x:rr.left/innerWidth,y:rr.top/innerHeight};localStorage.setItem(AUTO_POS_KEY,JSON.stringify(all));
+            const stop=c=>{c.stopPropagation();c.preventDefault();el.removeEventListener('click',stop,true);};el.addEventListener('click',stop,true);setTimeout(()=>el.removeEventListener('click',stop,true),50);}};
+        el.addEventListener('pointermove',mv);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
+      });
+    }
     function autoPill(t){
       const room=roomIdNow(),on=!!(room&&autoRooms()[room]);let p=document.getElementById('c2i-auto-pill');
       if(!on){if(p)p.remove();return;}
       if(!p){p=document.createElement('div');p.id='c2i-auto-pill';p.style.cssText='position:fixed;left:12px;bottom:12px;z-index:2147483645;background:rgba(255,255,255,.95);border:1px solid #ddd;border-radius:999px;padding:4px 6px 4px 10px;font:12px/1.4 -apple-system,BlinkMacSystemFont,sans-serif;color:#333;box-shadow:0 2px 10px rgba(0,0,0,.12);max-width:80vw;display:flex;gap:6px;align-items:center';
         p.innerHTML='<span data-t style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span><button data-re type="button" style="flex:none;border:1px solid #b9c8e6;background:#f2f6ff;border-radius:999px;padding:1px 8px;font:inherit;cursor:pointer">🔄 다시</button>';
-        p.querySelector('[data-re]').addEventListener('click',()=>autoRedo());document.body.appendChild(p);}
+        p.querySelector('[data-re]').addEventListener('click',()=>autoRedo());document.body.appendChild(p);autoApplyPos(p,'pill');autoDraggable(p,'pill');}
       if(t!==undefined)p.querySelector('[data-t]').textContent='📸 자동 그리기 · '+t;
       p.querySelector('[data-re]').style.display=AUTO.last?'':'none';
     }
@@ -4610,7 +4626,7 @@ ${scene}`].filter(Boolean).join('\n\n');}
         if(a==='re'){d.remove();autoRedo();return;}
         if(a==='del'){e.target.textContent='지우는 중…';await autoTrash(info);if(AUTO.last&&AUTO.last.info===info)AUTO.last.info=null;d.remove();}
       });
-      document.body.appendChild(d);
+      document.body.appendChild(d);autoApplyPos(d,'toast');autoDraggable(d,'toast');
     }
     async function autoTrash(info){
       try{syncHistoryRoom();state.history=state.history.filter(x=>x.id!==info.historyId);saveHistory();renderHistory();}catch(_){}

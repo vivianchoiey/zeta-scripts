@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.58.7
+// @version      1.59.0
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -286,6 +286,22 @@ function makeJaeiOutfit(scene){
   parts.push(...JAEI_MIL.extra.slice().sort(()=>Math.random()-.5).slice(0,Math.floor(Math.random()*3)));
   return {text:`군복 — ${parts.join(', ')}`,rule:JAEI_MIL_RULE};
 }
+// 같은 정재이·페르녹스 프롬프트라도 카야가 '군의관'인 방은 군의관 근무복
+const KAYA_MEDIC={
+  suit:['흰 의무 가운 안에 블랙 모크넥과 블랙 슬림 카고 팬츠','흰 의무 가운 안에 올리브 슬림 컴뱃 셔츠와 크라이 G3 컴뱃 팬츠(울프 그레이)','블랙 슬림 수술복(스크럽) 상하의','세이지 그린 스크럽 상의와 블랙 슬림 카고 팬츠','블랙 크롭 롱슬리브와 크라이 G3 컴뱃 팬츠(멀티캠 블랙)','허리선을 높게 블랙 벨트로 조인 올리브 슬림 전투복 상하의(소매를 걷음)'],
+  outer:['알파 인더스트리 올리브 크롭 MA-1','알파 인더스트리 블랙 크롭 MA-1','벨스타프 트라이얼마스터 블랙 왁스 재킷(허리를 벨트로 잡은 여성 핏)','어깨에 걸친 블랙 소프트쉘 재킷','없음','없음','없음'],
+  extra:['목에 건 청진기','허리에 찬 블랙 메디컬 파우치','팔에 찬 흰 의무 완장(글자 없음)','머리에 올린 에비에이터 선글라스','얇은 은 체인 군번줄','손에 든 의료용 태블릿'],
+};
+function makeKayaMedicOutfit(scene){
+  const sc=scene||'';const treat=/치료|수술|의무실|의무동|진료|검진|붕대|봉합|처치|상처|부상/.test(sc);
+  let suit=rnd(KAYA_MEDIC.suit);if(treat)suit=rnd(KAYA_MEDIC.suit.filter(x=>/가운|스크럽|수술복/.test(x)));
+  const winter=/겨울|눈 오|눈이|추워|추운|영하/.test(sc);
+  let outer=rnd(KAYA_MEDIC.outer);if(winter&&!treat)outer='시어링 칼라 B-3 브라운 레더 재킷';if(treat||/가운/.test(suit))outer='없음';
+  const parts=[suit];if(outer!=='없음')parts.push(outer);parts.push(rnd(KAYA_PILOT.shoes));
+  if(treat)parts.push('파란 니트릴 의료 장갑','목에 건 청진기');else parts.push(...KAYA_MEDIC.extra.slice().sort(()=>Math.random()-.5).slice(0,Math.floor(Math.random()*3)));
+  return `군의관 근무복 — ${parts.join(', ')} / 헤어 — ${rnd(KAYA_PILOT.hair)}`;
+}
+const KAYA_MEDIC_RULE='. 최카야는 페르녹스 606부대 군의관(대위), 170cm 성인 여성. 근무복은 패션 화보 속 밀리터리 스트리트 룩처럼 핏 좋고 세련된 근미래 군의관 차림으로 그린다. 블랙·올리브·흰색 톤 위주. 카야는 다리가 길고 늘씬한 모델 비율이다. 허리선을 높게 잡고, 엉덩이부터 발끝까지의 다리 길이가 상체보다 확실히 길게 그린다. 계급장과 의무 표식의 글자는 읽히지 않게 작게. 헐렁하고 촌스러운 녹색 작업복, 간호사 모자, 높은 굽, 짧은 다리 비율 금지.';
 function makeKayaPilotOutfit(scene){
   const sc=scene||'';const fly=/조종석|비행 중|운항|이륙|착륙/.test(sc);
   let suit=rnd(KAYA_PILOT.suit);if(fly)suit=rnd(KAYA_PILOT.suit.filter(x=>!/묶고|크롭 탑/.test(x)));
@@ -3351,8 +3367,8 @@ window.fetch=function(input,init){
             console.log('[Chat2Img-Codex] 여주 임무복:',fu);
             }
           }else if(characterText.includes('정재이')&&characterText.includes('페르녹스')){ // 카야는 이 방에서 사복 없이 항상 조종사 근무복
-            const kp=makeKayaPilotOutfit(sceneText);
-            add='\n\n최카야 의상 (대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): '+kp+KAYA_PILOT_RULE;
+            const medic=characterText.includes('군의관');const kp=medic?makeKayaMedicOutfit(sceneText):makeKayaPilotOutfit(sceneText);
+            add='\n\n최카야 의상 (대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): '+kp+(medic?KAYA_MEDIC_RULE:KAYA_PILOT_RULE);
             console.log('[Chat2Img-Codex] 카야(조종사) 군복:',kp);
           }else if(YEONHO_ROOM(characterText,body.characterName)){
             const kh=pickKayaHanbok(sceneText);

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 왓츠앱 테마
 // @namespace    vivianchoiey-zeta-whatsapp
-// @version      1.9.16
+// @version      1.9.17
 // @description  제타 채팅방을 왓츠앱처럼 — 테마 10종(🌿로 고르기·랜덤), 글자 크기 조절, 낙서 배경, 시간·읽음 표시, 엔터 전송, 채팅방 밖 화면도 테마
 // @match        https://zeta-ai.io/*
 // @match        https://frame.pingpong.ai/*
@@ -224,9 +224,7 @@
         if (!r.height || r.top < innerHeight * 0.6) continue; /* 화면 아래쪽 버튼만 */
         (b.closest('button,[role="button"]') || b).setAttribute("data-wa-del", "1");
       }
-    } catch (e) { window.__waDelErr = String(e); }
-    /* DEBUG-DEL2 */
-    try { if (/선택\s*해제/.test(D.body.innerText || "")) { var dd = D.getElementById("wa-dbg") || D.body.appendChild(Object.assign(D.createElement("pre"), { id: "wa-dbg" })); dd.style.cssText = "position:fixed;top:60px;left:4px;right:4px;z-index:2147483647;background:#fff;color:#000;font:11px monospace;white-space:pre-wrap;border:2px solid red;padding:4px;pointer-events:none"; var x2 = D.evaluate("//text()[contains(normalize-space(.),'대화 삭제') or contains(.,'대화삭제')]", D.body, null, 7, null), o2 = ["err=" + window.__waDelErr + " n=" + x2.snapshotLength + " tagged=" + D.querySelectorAll("[data-wa-del]").length]; for (var q = 0; q < x2.snapshotLength; q++) { var pe = x2.snapshotItem(q).parentElement, rr = pe.getBoundingClientRect(); o2.push(pe.tagName + " top=" + Math.round(rr.top) + " h=" + Math.round(rr.height) + " hdr=" + !!pe.closest('header,[data-sentry-component="Header"],[data-sentry-component="ChatRoomHeader"]') + " ih=" + innerHeight); } dd.textContent = o2.join("\n"); } } catch (e) {}
+    } catch (e) {}
   }
   var lay = D.createElement("style");
   lay.id = "wa-frame-layout";
@@ -891,8 +889,8 @@
     /* 메시지 수정 칸: 불투명 크림 바탕 + 테마 초록 테두리 (뒤 무늬가 안 비치게) */
     '[data-wa-edit]{background:color-mix(in srgb,var(--wa-btn) 94%,#F3E2B8)!important;background-image:none!important;border:2px solid var(--wa-gr)!important;border-radius:12px!important;}' +
     '[data-wa-edit] textarea{background:transparent!important;color:' + TX + '!important;-webkit-text-fill-color:' + TX + '!important;}' +
-    '[data-wa-del]{opacity:1!important;display:flex!important;align-items:center!important;justify-content:center!important;padding:0 28px!important;margin-left:auto!important;margin-right:auto!important;width:fit-content!important;min-width:200px!important;background:var(--wa-gr)!important;background-color:var(--wa-gr)!important;border:0!important;border-radius:999px!important;min-height:44px!important;box-shadow:0 1px 2px rgba(0,0,0,.12)!important;}' +
-    '[data-wa-del],[data-wa-del] *{color:#fff!important;-webkit-text-fill-color:#fff!important;}';
+    ':is(#zeta,html) [data-wa-del][data-wa-del]{opacity:1!important;display:flex!important;align-items:center!important;justify-content:center!important;padding:0 28px!important;margin-left:auto!important;margin-right:auto!important;width:fit-content!important;min-width:200px!important;background:var(--wa-gr)!important;background-color:var(--wa-gr)!important;border:0!important;border-radius:999px!important;min-height:44px!important;box-shadow:0 1px 2px rgba(0,0,0,.12)!important;}' +
+    ':is(#zeta,html) [data-wa-del][data-wa-del],:is(#zeta,html) [data-wa-del][data-wa-del] *{color:#fff!important;-webkit-text-fill-color:#fff!important;}';
   var FSCSS =
     '#wa-pick-panel .wa-fsr{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;padding:6px 6px 6px 10px;border-radius:999px;background:var(--wa-chip);font:600 13px Pretendard,sans-serif;color:var(--wa-tx);}' +
     '#wa-pick-panel .wa-tabs{display:flex;gap:4px;background:var(--wa-chip);border-radius:999px;padding:3px;margin:0 0 10px;}' +

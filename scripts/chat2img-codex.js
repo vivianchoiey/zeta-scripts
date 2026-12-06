@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.59.12
+// @version      1.59.13
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -300,7 +300,7 @@ const KAYA_MEDIC={
 };
 function makeKayaMedicOutfit(scene){
   const sc=scene||'';if(JAEI_POOL_RE.test(sc))return `수영장 차림 — ${rnd(KAYA_POOL)} / 헤어 — ${rnd(KAYA_MEDIC.hair)}`;const treat=/치료|수술|의무실|의무동|진료|검진|붕대|봉합|처치|상처|부상/.test(sc);
-  let suit=rnd(KAYA_MEDIC.suit);if(treat)suit=rnd(KAYA_MEDIC.suit.filter(x=>/가운|스크럽|수술복/.test(x)));
+  let suit=treat?rnd(KAYA_MEDIC.suit.filter(x=>/가운|스크럽|수술복/.test(x))):rnd(KAYA_MEDIC.suit.filter(x=>!/가운|스크럽|수술복/.test(x))); // 가운·스크럽은 치료 장면에서만
   const winter=/겨울|눈 오|눈이|추워|추운|영하/.test(sc);
   let outer=rnd(KAYA_MEDIC.outer);if(winter&&!treat)outer='시어링 칼라 B-3 브라운 레더 재킷';if(treat||/가운/.test(suit))outer='없음';
   const parts=[suit];if(outer!=='없음')parts.push(outer);parts.push(rnd(KAYA_PILOT.shoes));

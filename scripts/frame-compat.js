@@ -93,6 +93,8 @@
     pick.style.setProperty('background','transparent','important');hoisted=pick;
   }
   setInterval(function(){try{hoist()}catch(e){}},1200);
+  // 테마가 다시 칠해지면(설기 떡집 맛·무늬 바꾸기 등) 배경도 새로 옮겨 칠함
+  window.__zfcRehoist=function(){try{if(hoisted)hoisted.style.removeProperty('background');hoisted=null;D.body.removeAttribute('data-zfc-bg');setTimeout(function(){try{hoist()}catch(e){}},80);setTimeout(function(){try{hoist()}catch(e){}},400);}catch(e){}};
   var q=0;function go(){if(q)return;q=1;requestAnimationFrame(function(){q=0;try{run();cloneMain();}catch(e){}});}
   var start=function(){go();new MutationObserver(go).observe(D.documentElement,{childList:true,subtree:true});};
   if(D.body)start();else D.addEventListener('DOMContentLoaded',start,{once:true});

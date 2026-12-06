@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.60.2
+// @version      1.60.3
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -304,7 +304,7 @@ const KAYA_MEDIC={
   extra:['허리에 찬 블랙 메디컬 파우치','팔에 찬 흰 의무 완장(글자 없음)','얇은 은 체인 군번줄','손에 든 의료용 태블릿','목에 내려 건 {c} 넥 게이터'],
 };
 function makeKayaMedicOutfit(scene){
-  const sc=scene||'';if(JAEI_POOL_RE.test(sc))return `수영장 차림 — ${rnd(KAYA_POOL)} / 헤어 — ${rnd(KAYA_MEDIC.hair)}`;const treat=/치료|수술|의무실|의무동|진료|검진|붕대|봉합|처치|상처|부상/.test(sc);
+  const sc=scene||'';if(JAEI_POOL_RE.test(sc))return `수영장 차림 — ${rnd(KAYA_POOL)} / 헤어 — ${rnd(KAYA_MEDIC.hair)}`;const social=/회식|술자리|술잔|건배|맥주|소주|와인|칵테일|식당|식사|밥 먹|고기|카페|파티|축제|데이트|놀러|휴가|퇴근|쉬는 날|라운지|노래방|네컷|부스|오락/.test(sc);const treat=!social&&/치료|수술|의무실|의무동|진료|검진|붕대|봉합|처치|상처|부상/.test(sc); // 회식·밥·노는 장면은 앞 대화에 치료 얘기가 있어도 가운·장갑 안 입힘
   let suit=treat?rnd(KAYA_MEDIC.suit.filter(x=>/가운|스크럽|수술복/.test(x))):rnd(KAYA_MEDIC.suit.filter(x=>!/가운|스크럽|수술복/.test(x))); // 가운·스크럽은 치료 장면에서만
   const winter=/겨울|눈 오|눈이|추워|추운|영하/.test(sc);
   let outer=rnd(KAYA_MEDIC.outer);if(treat||/가운/.test(suit))outer='없음';

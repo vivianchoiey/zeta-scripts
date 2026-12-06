@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.57.6
+// @version      1.58.0
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -249,10 +249,11 @@ function makeJeongwonOutfit(scene){
 // 근무·주둔지는 군복 랜덤, 휴가·지구·비번·데이트는 사복
 const JAEI_OFF_RE=/휴가|비번|쉬는 날|레이오버|지구에|지구로|지구에서|서울|시내|데이트|술집|바에서|카페|식당|레스토랑|호텔|여행|외출|사복|쇼핑|영화/;
 const JAEI_MIL={
-  top:['몸에 붙는 검정 반팔 티셔츠','검정 민소매 티셔츠','카모 컴뱃셔츠(소매를 팔꿈치까지 걷음)','국방색 긴팔 티셔츠','카모 컴뱃셔츠'],
-  outer:['국방색 전술 조끼','소매를 걷은 카모 필드 재킷','국방색 플리스 재킷','없음','없음'],
-  bottom:['카모 전투복 바지','국방색 전투복 바지'],
-  extra:['검정 전술 장갑','허리에 찬 권총집','어깨에 멘 소총','검정 전술 선글라스','없음','없음'],
+  top:['크라이 프리시전 G3 컴뱃셔츠(멀티캠 블랙, 소매를 팔꿈치까지 걷음)','크라이 프리시전 G3 컴뱃셔츠(레인저 그린, 소매를 걷음)','크라이 프리시전 G3 컴뱃셔츠(멀티캠 블랙)','몸에 붙는 블랙 롱슬리브 모크넥','몸에 붙는 블랙 민소매 탱크톱','몸에 붙는 올리브 롱슬리브 티셔츠','몸에 붙는 블랙 반팔 티셔츠'],
+  outer:['가볍게 비운 블랙 플레이트 캐리어','아크테릭스 LEAF 블랙 알파 재킷','알파 인더스트리 블랙 MA-1 봄버 재킷','소매를 걷은 멀티캠 블랙 필드 재킷','울프 그레이 소프트쉘 전술 재킷','없음','없음'],
+  bottom:['크라이 프리시전 G3 컴뱃 팬츠(멀티캠 블랙)','크라이 프리시전 G3 컴뱃 팬츠(울프 그레이)','크라이 프리시전 G3 컴뱃 팬츠(레인저 그린)','아크로님 블랙 카고 조거 팬츠','무릎 패드가 달린 블랙 전술 팬츠'],
+  shoes:['살로몬 XA 포스 블랙 부츠','가르몬트 T8 택티컬 부츠(코요테)','블랙 정글 부츠','블랙 레이스업 전투화'],
+  extra:['코브라 버클 블랙 전술 벨트','허벅지에 찬 블랙 레그 홀스터','지샥 머드마스터 블랙 시계','블랙 랜돌프 에비에이터 선글라스','검정 전술 장갑'],
 };
 const JAEI_CIV={
   top:['검정 크루넥 티셔츠','화이트 헨리넥 티셔츠','차콜 와플 니트 티셔츠','폴로 랄프로렌 네이비 케이블 니트','올리브 워크 셔츠(단추 몇 개 풀림)','아워레가시 블랙 크루넥 니트'],
@@ -260,14 +261,16 @@ const JAEI_CIV={
   outer:['벨스타프 트라이얼마스터 블랙 왁스 재킷','블랙 가죽 라이더 재킷','브라운 스웨이드 재킷','네이비 울 피코트','차콜 울 오버코트','없음'],
   shoes:['블랙 가죽 부츠','레드윙 아이리시 세터 브라운 부츠','블랙 첼시 부츠','화이트 스니커즈'],
 };
-const JAEI_MIL_RULE='. 정재이는 페르녹스 606부대 수색팀 팀장, 193cm의 크고 두꺼운 군인 체격. 현실 군복을 바탕으로 한 단정한 근미래 전투복. 목에는 은색 군번줄 1개. 계급장·패치의 글자와 숫자는 읽히지 않게 작게. 과한 SF 갑옷·네온 장비 금지.';
+const JAEI_MIL_RULE='. 정재이는 페르녹스 606부대 수색팀 팀장, 193cm의 크고 두꺼운 군인 체격. 근무복은 패션 화보 속 테크웨어·밀리터리 스트리트 룩처럼 핏 좋고 세련되게 그린다. 블랙·올리브·울프 그레이 톤 위주. 목에는 은색 군번줄 1개. 계급장·패치의 글자와 숫자는 읽히지 않게 작게. 촌스러운 녹색 얼룩무늬 위아래 세트, 과한 SF 갑옷·네온 장비 금지.';
 const JAEI_CIV_RULE='. 정재이는 193cm의 크고 두꺼운 군인 체격. 비번·휴가 사복은 꾸미지 않은 듯 거칠고 남자다운 차림. 목에는 은색 군번줄 1개를 그대로 건다. 큰 로고, 볼캡, 운동복 세트, 촌스러운 패턴은 금지.';
 const KAYA_PILOT={
-  suit:['국방색 원피스형 조종사 비행복을 지퍼 끝까지 올려 입음','국방색 원피스형 조종사 비행복 상의를 허리에 묶고 국방색 반팔 티셔츠','국방색 원피스형 조종사 비행복(소매를 걷음)','국방색 원피스형 조종사 비행복 위에 국방색 비행 재킷'],
-  extra:['비행 장갑','목에 건 헤드셋','손에 든 비행 헬멧','없음','없음'],
+  suit:['허리를 블랙 벨트로 조인 블랙 크롭 핏 비행복','허리를 블랙 벨트로 조인 올리브 크롭 핏 비행복','블랙 비행복 상의를 허리에 묶고 블랙 골지 민소매','올리브 비행복 상의를 허리에 묶고 블랙 크롭 롱슬리브','올리브 비행복 상의를 허리에 묶고 화이트 골지 민소매','소매를 걷은 블랙 슬림 비행복','지퍼를 가슴까지 내린 올리브 슬림 비행복, 안에 블랙 크롭 탑'],
+  outer:['알파 인더스트리 올리브 크롭 MA-1','알파 인더스트리 블랙 크롭 MA-1','어깨에 걸친 오버사이즈 CWU-45P 세이지 비행 재킷','없음','없음'],
+  shoes:['닥터마틴 1460 블랙 8홀 부츠','살로몬 XT-6 블랙 스니커즈','굽 낮은 블랙 레이스업 컴뱃 부츠','닥터마틴 1460 블랙 스무스 광택 부츠'],
+  extra:['목에 건 비행 헤드셋','머리에 올린 에비에이터 선글라스','허벅지에 감은 블랙 레그 포켓 스트랩','얇은 은 체인 군번줄','손에 든 비행 헬멧','검정 반장갑'],
   hair:['긴 흑발 생머리를 풀어 내림','긴 흑발을 낮게 하나로 묶음','긴 흑발 반묶음','긴 흑발을 한쪽 어깨로 넘김','긴 흑발을 단정하게 올려 묶음'],
 };
-const KAYA_PILOT_RULE='. 최카야는 페르녹스 수송선 수석 조종사(대위), 170cm 성인 여성. 근무 중 군복은 단정한 근미래 조종사 비행복. 계급장 글자는 읽히지 않게 작게.';
+const KAYA_PILOT_RULE='. 최카야는 페르녹스 수송선 수석 조종사(대위), 170cm 성인 여성. 근무복은 패션 화보 속 밀리터리 스트리트 룩처럼 핏 좋고 세련된 근미래 조종사 차림으로 그린다. 블랙·올리브 톤 위주. 계급장 글자는 읽히지 않게 작게. 헐렁하고 촌스러운 녹색 작업복, 높은 굽 금지.';
 function makeJaeiOutfit(scene){
   const sc=scene||'';
   if(JAEI_OFF_RE.test(sc)){
@@ -277,14 +280,19 @@ function makeJaeiOutfit(scene){
     return {text:`비번 사복 — ${parts.join(', ')}`,rule:JAEI_CIV_RULE};
   }
   let top=rnd(JAEI_MIL.top),outer=rnd(JAEI_MIL.outer);
-  if(/막사|쉬는|휴식|식사|침대|야전 침대/.test(sc)&&outer==='국방색 전술 조끼')outer='없음';
-  if(/작전|수색|출동|전투|교전|정찰/.test(sc))outer='국방색 전술 조끼';
-  const parts=[top,rnd(JAEI_MIL.bottom)];if(outer!=='없음')parts.push(outer);parts.push('검정 전투화','목에 건 은색 군번줄');const e=rnd(JAEI_MIL.extra);if(e!=='없음')parts.push(e);
+  if(/막사|쉬는|휴식|식사|침대|야전 침대/.test(sc)&&/플레이트 캐리어/.test(outer))outer='없음';
+  if(/작전|수색|출동|전투|교전|정찰/.test(sc))outer='가볍게 비운 블랙 플레이트 캐리어';
+  const parts=[top,rnd(JAEI_MIL.bottom)];if(outer!=='없음')parts.push(outer);parts.push(rnd(JAEI_MIL.shoes),'목에 건 은색 군번줄');
+  parts.push(...JAEI_MIL.extra.slice().sort(()=>Math.random()-.5).slice(0,Math.floor(Math.random()*3)));
   return {text:`군복 — ${parts.join(', ')}`,rule:JAEI_MIL_RULE};
 }
 function makeKayaPilotOutfit(scene){
-  const sc=scene||'';let suit=rnd(KAYA_PILOT.suit);if(/조종석|비행 중|운항|이륙|착륙/.test(sc))suit=KAYA_PILOT.suit[0];
-  const parts=[suit,'검정 군화'];const e=/조종석|비행 중|이륙|착륙/.test(sc)?'비행 장갑':rnd(KAYA_PILOT.extra);if(e!=='없음')parts.push(e);
+  const sc=scene||'';const fly=/조종석|비행 중|운항|이륙|착륙/.test(sc);
+  let suit=rnd(KAYA_PILOT.suit);if(fly)suit=rnd(KAYA_PILOT.suit.filter(x=>!/묶고|크롭 탑/.test(x)));
+  const winter=/겨울|눈 오|눈이|추워|추운|영하/.test(sc);
+  let outer=rnd(KAYA_PILOT.outer);if(winter)outer='시어링 칼라 B-3 브라운 레더 비행 재킷';if(fly)outer='없음';
+  const parts=[suit];if(outer!=='없음')parts.push(outer);parts.push(rnd(KAYA_PILOT.shoes));
+  if(fly)parts.push('검정 비행 장갑','목에 건 비행 헤드셋');else parts.push(...KAYA_PILOT.extra.slice().sort(()=>Math.random()-.5).slice(0,Math.floor(Math.random()*3)));
   return `군복 — ${parts.join(', ')} / 헤어 — ${rnd(KAYA_PILOT.hair)}`;
 }
 // ===== 권승재 수트 랜덤 (고정 프롬프트에 '권승재'가 있을 때만 작동) =====

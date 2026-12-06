@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         설기 떡집 랜덤 테마
 // @namespace    seolgi-ttokjip
-// @version      2.3.0
+// @version      2.3.1
 // @description  제타 채팅 테마 — 설기 떡 맛 10종 중 하나가 랜덤으로 적용. 들어갈 때마다 사이트에서 최신 테마를 불러와서 자동으로 업데이트돼요. (2026-11 제타 채팅창 구조 변경 대응)
 // @match        https://zeta-ai.io/*
 // @match        https://www.zeta-ai.io/*
@@ -162,7 +162,41 @@
   };
   s.onload = () => { window.__seolgiLoading = 0; s.remove(); fixDots(); fixEditDel(); };
   s.onerror = () => { window.__seolgiLoading = 0; s.remove(); say("설기 테마를 불러오지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요"); };
-  (document.head || document.documentElement).appendChild(s);
+  const LSg = (k, d) => { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } };
+  const LSs = (k, v) => { try { if (v == null || v === "") localStorage.removeItem(k); else localStorage.setItem(k, String(v)); } catch (e) {} };
+  const go = () => (document.head || document.documentElement).appendChild(s);
+  // 다시 불러오기 (맛·무늬 바꿀 때): 끄고 새로 넣음
+  window.__sgReloadCore = (done) => {
+    try { if (window.__seolgiTtokjip) window.__seolgiTtokjip.off(); } catch (e) {}
+    const r = document.createElement("script"); r.src = SRC + "?v=" + Date.now();
+    r.onload = r.onerror = () => { r.remove(); if (done) done(); };
+    (document.head || document.documentElement).appendChild(r);
+  };
+  if (location.hostname !== "frame.pingpong.ai") {
+    // 바깥 화면(zeta-ai.io): 설정은 여기에 저장 (채팅 프레임 안 저장소는 새로고침하면 지워질 수 있음)
+    const state = () => ({ cur: window.__seolgiTtokjip ? window.__seolgiTtokjip.flavor : "", fix: LSg("sg-flavor", ""), pat: LSg("sg-pat", "on"), fs: +LSg("sg-fs", 0) || 0 });
+    const tell = (w) => { try { w.postMessage({ __sg: "state", st: state() }, "*"); } catch (e) {} };
+    window.addEventListener("message", (e) => {
+      const m = e.data; if (!m || !m.__sg || !e.source) return;
+      if (m.__sg === "get") { let n = 0; const iv = setInterval(() => { if (window.__seolgiTtokjip || ++n > 30) { clearInterval(iv); tell(e.source); } }, 100); }
+      if (m.__sg === "set") {
+        const p = m.st || {}, before = state();
+        if ("fix" in p) LSs("sg-flavor", p.fix);
+        if ("pat" in p) LSs("sg-pat", p.pat === "on" ? "" : p.pat);
+        if ("fs" in p) LSs("sg-fs", p.fs || "");
+        const cur = p.cur || before.cur, pat = "pat" in p ? p.pat : before.pat;
+        if (cur !== before.cur || pat !== before.pat) { window.__sgForce = cur; window.__sgPat = pat; window.__sgReloadCore(); }
+      }
+    });
+    go();
+  } else {
+    // 채팅 프레임 안: 바깥 화면에서 지금 맛·설정을 받아와서 같은 맛으로 칠함 (안·밖 색이 따로 놀지 않게)
+    let started = 0;
+    const start = (st) => { if (started) return; started = 1; if (st) { window.__sgST = st; if (st.cur) window.__sgForce = st.cur; window.__sgPat = st.pat || "on"; } go(); };
+    window.addEventListener("message", (e) => { const m = e.data; if (m && m.__sg === "state") { if (!started) start(m.st); else window.__sgST = m.st; } });
+    try { window.parent.postMessage({ __sg: "get" }, "*"); } catch (e) {}
+    setTimeout(() => start(null), 3500);
+  }
 })();
 
 // ── 떡 버튼 패널: 맛 고르기(고정/랜덤) · 글자 크기 · 배경 무늬 · 말풍선 시간 (채팅방 안에서만)
@@ -172,12 +206,14 @@
   var D = document;
   var BUB = '[data-sentry-component="ChatBubbleContainer"]';
   var LS = { get: function (k, d) { try { var v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } }, set: function (k, v) { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} } };
-  var SRC = "https://seolgi-ttokjip.vercel.app/seolgi-core.js";
+  /* 설정은 바깥 화면(zeta-ai.io)에 저장 → 프레임은 받아온 값(__sgST)을 씀 */
+  function ST() { return window.__sgST || { cur: "", fix: LS.get("sg-flavor", ""), pat: LS.get("sg-pat", "on"), fs: +LS.get("sg-fs", 0) || 0 }; }
+  function save(p) { var s = ST(); for (var k in p) s[k] = p[k]; window.__sgST = s; try { if (window.parent !== window) window.parent.postMessage({ __sg: "set", st: p }, "*"); } catch (e) {} if (window.parent === window) { if ("fix" in p) LS.set("sg-flavor", p.fix || null); if ("pat" in p) LS.set("sg-pat", p.pat === "on" ? null : p.pat); if ("fs" in p) LS.set("sg-fs", p.fs ? String(p.fs) : null); } }
   /* 글자 크기 */
   var fsSt = D.createElement("style"); fsSt.id = "sg-fs-style";
   function applyFs() {
-    var fs = +LS.get("sg-fs", 0);
-    fsSt.textContent = fs ? ':is(' + BUB + ',[data-sentry-component="NarratorBubble"]) :not(svg):not(svg *){font-size:' + fs + 'px!important;line-height:1.6!important}' : "";
+    var fs = +ST().fs || 0;
+    fsSt.textContent = fs ? 'html body :is(' + BUB + ',[data-sentry-component="NarratorBubble"]) :not(svg):not(svg *):not(#sg_x):not(#sg_y):not(#sg_z){font-size:' + fs + 'px!important;line-height:1.6!important}' : "";
     if (!fsSt.isConnected) (D.head || D.documentElement).appendChild(fsSt);
   }
   applyFs();
@@ -319,11 +355,9 @@
     }
   }
   /* 맛 바꾸기: 저장 → 테마 본체를 껐다가 다시 불러옴 */
-  function reloadCore() {
-    try { if (window.__seolgiTtokjip) window.__seolgiTtokjip.off(); } catch (e) {}
-    var s = D.createElement("script"); s.src = SRC + "?v=" + Date.now();
-    s.onload = s.onerror = function () { s.remove(); setTimeout(paint, 300); };
-    (D.head || D.documentElement).appendChild(s);
+  function reloadCore(flavor, pat) {
+    window.__sgForce = flavor; window.__sgPat = pat;
+    if (window.__sgReloadCore) window.__sgReloadCore(function () { setTimeout(paint, 200); });
   }
   /* 패널 */
   var css = D.createElement("style"); css.id = "sg-panel-style";
@@ -341,7 +375,7 @@
   var fab, pan;
   function paint() {
     if (!pan) return;
-    var F = window.__seolgiFlavors || [], cur = window.__seolgiTtokjip ? window.__seolgiTtokjip.flavor : "", fix = LS.get("sg-flavor", ""), fs = +LS.get("sg-fs", 0) || 16, pat = LS.get("sg-pat", "on");
+    var s = ST(), F = window.__seolgiFlavors || [], cur = window.__seolgiTtokjip ? window.__seolgiTtokjip.flavor : "", fix = s.fix || "", fs = +s.fs || 16, pat = s.pat || "on";
     var h = "<h4>설기 맛 고르기</h4><div class=sw>";
     F.forEach(function (f, i) { h += '<button type=button data-f="' + i + '" class="' + (f.name === cur ? "on" : "") + '"><i style="background:' + f.main + '"></i>' + f.name.replace("설기", "") + "</button>"; });
     h += "</div>";
@@ -361,13 +395,15 @@
     pan.addEventListener("click", function (e) {
       var b = e.target.closest("button"); if (!b) return;
       var F = window.__seolgiFlavors || [];
-      if (b.dataset.f != null) { var f = F[+b.dataset.f]; if (!f) return; LS.set("sg-flavor", f.name); reloadCore(); return; }
-      if (b.dataset.m === "rnd") { LS.set("sg-flavor", null); paint(); return; }
-      if (b.dataset.m === "fix") { if (window.__seolgiTtokjip) LS.set("sg-flavor", window.__seolgiTtokjip.flavor); paint(); return; }
-      if (b.dataset.fs) { var v = Math.max(13, Math.min(22, (+LS.get("sg-fs", 0) || 16) + (+b.dataset.fs))); LS.set("sg-fs", String(v)); applyFs(); paint(); return; }
-      if (b.dataset.p) { LS.set("sg-pat", b.dataset.p); reloadCore(); return; }
+      e.stopPropagation();
+      var cur = window.__seolgiTtokjip ? window.__seolgiTtokjip.flavor : "", s = ST();
+      if (b.dataset.f != null) { var f = F[+b.dataset.f]; if (!f) return; save({ fix: f.name, cur: f.name }); reloadCore(f.name, s.pat || "on"); return; }
+      if (b.dataset.m === "rnd") { save({ fix: "" }); paint(); return; }
+      if (b.dataset.m === "fix") { save({ fix: cur, cur: cur }); paint(); return; }
+      if (b.dataset.fs) { var v = Math.max(13, Math.min(22, (+s.fs || 16) + (+b.dataset.fs))); save({ fs: v }); applyFs(); paint(); return; }
+      if (b.dataset.p) { save({ pat: b.dataset.p, cur: cur }); reloadCore(cur, b.dataset.p); paint(); return; }
     });
-    D.addEventListener("click", function (e) { if (pan.classList.contains("open") && !pan.contains(e.target) && e.target !== fab) pan.classList.remove("open"); }, true);
+    D.addEventListener("click", function (e) { if (pan.classList.contains("open") && !e.composedPath().some(function (n) { return n === pan || n === fab; })) pan.classList.remove("open"); }, true);
   }
   var q = 0;
   function tick() { q = 0; try { build(); } catch (e) {} try { times(); } catch (e) {} if (!fsSt.isConnected) applyFs(); if (!tSt.isConnected) (D.head || D.documentElement).appendChild(tSt); }

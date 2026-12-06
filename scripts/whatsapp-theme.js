@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 왓츠앱 테마
 // @namespace    vivianchoiey-zeta-whatsapp
-// @version      1.9.11
+// @version      1.9.12
 // @description  제타 채팅방을 왓츠앱처럼 — 테마 10종(🌿로 고르기·랜덤), 글자 크기 조절, 낙서 배경, 시간·읽음 표시, 엔터 전송, 채팅방 밖 화면도 테마
 // @match        https://zeta-ai.io/*
 // @match        https://frame.pingpong.ai/*
@@ -206,6 +206,14 @@
     if (dock) tag(dock, "ChatComposer");
     var edit = D.querySelector('button[aria-label="Edit message"]');
     if (edit && edit.parentElement) tag(edit.parentElement.parentElement, "LastMessageControlBar");
+    /* 메시지 수정 칸: 입력창·팝업이 아닌 textarea → 버튼(X·*·체크)까지 감싸는 상자에 표시 */
+    D.querySelectorAll("textarea").forEach(function (ta) {
+      if (ta.closest('[data-testid="chat-bottom-dock"],[role="dialog"],#wa-pick-panel,#chat2img-codex-root')) return;
+      if (!ta.closest('[role="log"]')) return;
+      var p = ta.parentElement, k = 0;
+      while (p && k++ < 6 && p.querySelectorAll("button").length < 2) p = p.parentElement;
+      if (p && !p.hasAttribute("data-wa-edit")) p.setAttribute("data-wa-edit", "1");
+    });
   }
   var lay = D.createElement("style");
   lay.id = "wa-frame-layout";
@@ -866,7 +874,10 @@
     /* 마지막 답변 아래 줄(스냅샷·수정·리롤) */
     '[data-sentry-component="LastMessageControlBar"] button:has(.caption1){background:var(--wa-btn)!important;border:0!important;box-shadow:0 1px 1px rgba(0,0,0,.10)!important;}' +
     '[data-sentry-component="LastMessageControlBar"] button:has(.caption1) *{color:var(--wa-sub)!important;-webkit-text-fill-color:var(--wa-sub)!important;}' +
-    '[data-sentry-component="LastMessageControlBar"] button:has(.caption1) .caption1{color:' + TX + '!important;-webkit-text-fill-color:' + TX + '!important;}';
+    '[data-sentry-component="LastMessageControlBar"] button:has(.caption1) .caption1{color:' + TX + '!important;-webkit-text-fill-color:' + TX + '!important;}' +
+    /* 메시지 수정 칸: 불투명 크림 바탕 + 테마 초록 테두리 (뒤 무늬가 안 비치게) */
+    '[data-wa-edit]{background:color-mix(in srgb,var(--wa-btn) 94%,#F3E2B8)!important;background-image:none!important;border:2px solid var(--wa-gr)!important;border-radius:12px!important;}' +
+    '[data-wa-edit] textarea{background:transparent!important;color:' + TX + '!important;-webkit-text-fill-color:' + TX + '!important;}';
   var FSCSS =
     '#wa-pick-panel .wa-fsr{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;padding:6px 6px 6px 10px;border-radius:999px;background:var(--wa-chip);font:600 13px Pretendard,sans-serif;color:var(--wa-tx);}' +
     '#wa-pick-panel .wa-tabs{display:flex;gap:4px;background:var(--wa-chip);border-radius:999px;padding:3px;margin:0 0 10px;}' +

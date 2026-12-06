@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.57.0
+// @version      1.57.1
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -2460,6 +2460,7 @@ function makeHyunsuOutfit(scene){
 }
 const HYUNSU_CAT_RE=/(?:현수|현냥이)[^.!?\n]{0,25}(?:고양이로 (?:변|돌아)|고양이(?:의)? 모습|본체화|본체로|수형화)|(?:고양이로 (?:변|돌아)|고양이(?:의)? 모습으로)[^.!?\n]{0,15}(?:현수|현냥이)|고양이로 변한 (?:현수|현냥이)/;
 const MIRO_CAT_RE=/미로[^.!?\n]{0,25}(?:고양이로 (?:변|돌아)|고양이(?:의)? 모습|본체화|본체로|수형화)|(?:고양이로 (?:변|돌아)|고양이(?:의)? 모습으로)[^.!?\n]{0,15}미로|고양이로 변한 미로/;
+const MIRO_CAT_DESC='\n\n미로 고양이 모습: 이번 장면의 미로는 사람이 아니라 동물 검은 고양이로 변한 상태다. 사람 얼굴·사람 몸·옷은 그리지 않는다. 다리와 몸통이 길쭉하고 날씬한 어린 검은 고양이로, 몸 비율은 실제 고양이처럼 자연스럽게 그린다. 털은 윤기 나는 새까만 단모이고, 털결을 따라 흰 광택 하이라이트가 반짝인다. 눈은 크고 촉촉하게 반짝이는 회색 눈(눈 속에 하이라이트), 작은 분홍 코. 만화처럼 단순하게 뭉개거나 짧고 통통한 공 모양으로 그리지 않고, 털결과 광택이 살아 있는 섬세한 반실사 일러스트로 그린다. 새침한 표정이어도 사납지 않고 예쁘고 귀엽다. 날카롭게 찢어진 눈, 이빨을 드러낸 사나운 표정은 그리지 않는다. 기분은 귀와 꼬리로 드러난다.';
 const HYUNSU_CAT_DESC='\n\n현수 고양이 모습: 이번 장면의 현수는 사람이 아니라 동물 검은 고양이로 변한 상태다. 사람 얼굴·사람 몸·옷은 그리지 않는다. 세상에서 제일 귀엽게, 새끼 고양이처럼 아주아주 귀엽게 그린다 — 동글동글한 얼굴과 통통한 볼, 얼굴에 비해 크고 동그랗게 반짝이는 회색 눈(눈 속에 하이라이트), 짧고 작은 주둥이, 작은 분홍 코, 작고 통통한 몸, 짧은 다리와 동그란 앞발에 분홍 젤리, 솜털처럼 보송보송하고 윤기 나는 새까만 털, 쫑긋한 작은 귀, 가늘고 긴 꼬리. 새침하고 무심한 척하는 표정이어도 하나도 무섭지 않고 귀엽기만 하다. 기분은 귀와 꼬리로 드러난다(놀라면 털과 꼬리가 펑 부풀고, 기분 좋으면 꼬리를 세우고 끝을 살랑거린다). 날카로운 성묘 얼굴, 가늘게 찢어진 눈, 이빨을 드러낸 사나운 표정은 금지. 다른 인물은 원래 모습 그대로.';
 const LAST_HYUNSU_KEY='chat2img_codex_last_hyunsu';
 function pickHyunsuOutfit(scene){
@@ -3487,7 +3488,7 @@ window.fetch=function(input,init){
           const miroRoom=/(?:^|[^흥])미로(?![운웠워])/.test(body.characterName||'')||/\[미로\]/.test(characterText);
           if(miroRoom&&!/현수|현냥이/.test(body.characterName||'')){
             if(MIRO_CAT_RE.test(stripRuleLines(sceneText))){
-              add+=HYUNSU_CAT_DESC.replace(/현수/g,'미로');
+              add+=MIRO_CAT_DESC;
               console.log('[Chat2Img-Codex] 미로 고양이 모습');
             }else if(!/맨몸|상의\s*탈의|알몸|탈의 중|목욕|샤워|속옷만|수영복/.test(sceneText)){
               const ms=pickHyunsuOutfit(sceneIdx>=0?sceneText:'');

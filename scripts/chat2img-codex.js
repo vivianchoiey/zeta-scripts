@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.55.1
+// @version      1.56.0
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -4628,6 +4628,20 @@ ${scene}`].filter(Boolean).join('\n\n');}
       });
       document.body.appendChild(d);autoApplyPos(d,'toast');autoDraggable(d,'toast');
     }
+    // 그리기 전 확인창: 몇 초 기다렸다가 아무것도 안 누르면 그대로 그림. [안 그리기]를 누르면 이번 답장은 건너뜀
+    function autoAsk(sec=6){
+      return new Promise(res=>{
+        try{document.getElementById('c2i-auto-toast')?.remove();}catch(_){}
+        const d=document.createElement('div');d.id='c2i-auto-toast';
+        d.style.cssText='position:fixed;right:14px;bottom:90px;z-index:2147483646;background:#fff;border:1px solid #ddd;border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.18);padding:9px 10px;display:flex;flex-direction:column;gap:7px;font:13px/1.35 -apple-system,BlinkMacSystemFont,sans-serif;color:#222;max-width:300px';
+        d.innerHTML='<b data-c></b><div style="display:flex;gap:6px"><button data-a="yes" style="border:1px solid #9cc79c;background:#eef8ee;border-radius:7px;padding:3px 10px;cursor:pointer">✓ 지금 그리기</button><button data-a="no" style="border:1px solid #e2b4b4;background:#fff3f3;border-radius:7px;padding:3px 10px;cursor:pointer">✕ 이번엔 안 그리기</button></div>';
+        let left=sec,done=false;const c=d.querySelector('[data-c]');const paint=()=>{c.textContent=`📸 ${left}초 뒤 이 장면을 그려요`;};paint();
+        const fin=v=>{if(done)return;done=true;clearInterval(iv);d.remove();res(v);};
+        const iv=setInterval(()=>{left--;if(left<=0)fin(true);else paint();},1000);
+        d.addEventListener('click',e=>{const a=e.target?.dataset?.a;if(a==='yes')fin(true);if(a==='no')fin(false);});
+        document.body.appendChild(d);autoApplyPos(d,'toast');autoDraggable(d,'toast');
+      });
+    }
     async function autoTrash(info){
       try{syncHistoryRoom();state.history=state.history.filter(x=>x.id!==info.historyId);saveHistory();renderHistory();}catch(_){}
       try{const j=await info.upP;if(j&&j.id&&!j.duplicate)await fetch(MINIHOME+'/api/trash',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:j.id})});}catch(err){console.warn('[Chat2Img-Codex] 미니홈피 휴지통 이동 실패',err);}
@@ -4668,6 +4682,9 @@ ${scene}`].filter(Boolean).join('\n\n');}
         if(turns.length-AUTO.lastTurn<c.gap){autoNote(`지난 그림 뒤 ${turns.length-AUTO.lastTurn}턴째 (${c.gap}턴마다 그리게 설정됨) → 이번엔 안 그림`);return;}
         if(day.n>=c.cap){autoNote(`오늘 하루 최대 ${c.cap}장을 다 그렸어요`);return;}
       }
+      AUTO.busy=true;autoNote('새 답장 → 그릴지 확인 중…');
+      const go=photo?true:await autoAsk(6);AUTO.busy=false;
+      if(!go){autoNote('이번 답장은 안 그렸어요 · 다음 답장 기다리는 중');return;}
       autoNote('새 답장 → 그리는 중…');
       const pick=turns.slice(-c.turns),recs=[];for(const t of pick){recs.push(t.user,...t.responses);}
       const text=recs.map(renderRecord).filter(Boolean).join('\n\n').replace(/📸/g,'').trim();if(!text)return;

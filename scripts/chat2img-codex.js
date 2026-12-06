@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.59.6
+// @version      1.59.7
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -302,7 +302,7 @@ function makeKayaMedicOutfit(scene){
   const winter=/겨울|눈 오|눈이|추워|추운|영하/.test(sc);
   let outer=rnd(KAYA_MEDIC.outer);if(winter&&!treat)outer='시어링 칼라 B-3 브라운 레더 재킷';if(treat||/가운/.test(suit))outer='없음';
   const parts=[suit];if(outer!=='없음')parts.push(outer);parts.push(rnd(KAYA_PILOT.shoes));
-  if(treat)parts.push('파란 니트릴 의료 장갑','목에 건 청진기');else parts.push(...KAYA_MEDIC.extra.slice().sort(()=>Math.random()-.5).slice(0,Math.floor(Math.random()*3)));
+  if(treat){if(/의무실|의무동|수술실/.test(sc))parts.push('파란 니트릴 의료 장갑');parts.push('목에 건 청진기');}else parts.push(...KAYA_MEDIC.extra.slice().sort(()=>Math.random()-.5).slice(0,Math.floor(Math.random()*3)));
   return `군의관 근무복 — ${parts.join(', ')} / 헤어 — ${rnd(KAYA_MEDIC.hair)}`;
 }
 const KAYA_MEDIC_RULE='. 최카야는 페르녹스 606부대 군의관(대위), 170cm 성인 여성. 머리는 턱선 길이의 흑발 단발이다(긴 머리로 그리지 않는다). 근무복은 패션 화보 속 밀리터리 스트리트 룩처럼 핏 좋고 세련된 근미래 군의관 차림으로 그린다. 블랙·올리브·흰색 톤 위주. 카야는 키 170cm의 성인 여성으로 8등신에 가까운 늘씬한 비율이다. 머리가 작고 목과 팔다리가 길며 허리선이 높다. 아이처럼 큰 머리, 짧은 팔다리, 뭉툭한 비율 금지. 계급장과 의무 표식의 글자는 읽히지 않게 작게. 헐렁하고 촌스러운 녹색 작업복, 간호사 모자, 높은 굽, 짧은 다리 비율 금지. 선글라스는 쓰거나 머리에 올리지 않는다.';

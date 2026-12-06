@@ -225,6 +225,16 @@
         (b.closest('button,[role="button"]') || b).setAttribute("data-wa-del", "1");
       }
     } catch (e) {}
+    /* DEBUG-DEL (임시) */
+    try {
+      if (/선택\s*해제/.test(D.body.innerText || "")) {
+        var dd = D.getElementById("wa-dbg") || D.body.appendChild(Object.assign(D.createElement("pre"), { id: "wa-dbg" }));
+        dd.style.cssText = "position:fixed;top:60px;left:4px;right:4px;z-index:2147483647;background:#fff;color:#000;font:10px/1.3 monospace;white-space:pre-wrap;max-height:60vh;overflow:auto;border:2px solid red;padding:4px;pointer-events:none";
+        var ee = D.elementFromPoint(innerWidth / 2, innerHeight - 30), out = [];
+        for (var q = 0; q < 6 && ee; q++) { var cs = getComputedStyle(ee); out.push(ee.tagName + " [" + String(ee.className).slice(0, 110) + "] op=" + cs.opacity + " bg=" + cs.backgroundColor + " col=" + cs.color + " del=" + ee.hasAttribute("data-wa-del") + " txt=" + (ee.textContent || "").slice(0, 15)); ee = ee.parentElement; }
+        dd.textContent = "ih=" + innerHeight + "\n" + out.join("\n");
+      }
+    } catch (e) {}
   }
   var lay = D.createElement("style");
   lay.id = "wa-frame-layout";

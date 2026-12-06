@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 왓츠앱 테마
 // @namespace    vivianchoiey-zeta-whatsapp
-// @version      1.9.15
+// @version      1.9.16
 // @description  제타 채팅방을 왓츠앱처럼 — 테마 10종(🌿로 고르기·랜덤), 글자 크기 조절, 낙서 배경, 시간·읽음 표시, 엔터 전송, 채팅방 밖 화면도 테마
 // @match        https://zeta-ai.io/*
 // @match        https://frame.pingpong.ai/*
@@ -219,20 +219,10 @@
       var xr = D.evaluate("//text()[contains(normalize-space(.),'대화 삭제') or contains(.,'대화삭제')]", D.body, null, 7, null);
       for (var xi = 0; xi < xr.snapshotLength; xi++) {
         var b = xr.snapshotItem(xi).parentElement;
-        if (!b || b.closest("header,[data-wa-del]," + HDRS)) continue;
+        if (!b || b.closest('header,[data-wa-del],[data-sentry-component="Header"],[data-sentry-component="ChatRoomHeader"]')) continue;
         var r = b.getBoundingClientRect();
         if (!r.height || r.top < innerHeight * 0.6) continue; /* 화면 아래쪽 버튼만 */
         (b.closest('button,[role="button"]') || b).setAttribute("data-wa-del", "1");
-      }
-    } catch (e) {}
-    /* DEBUG-DEL (임시) */
-    try {
-      if (/선택\s*해제/.test(D.body.innerText || "")) {
-        var dd = D.getElementById("wa-dbg") || D.body.appendChild(Object.assign(D.createElement("pre"), { id: "wa-dbg" }));
-        dd.style.cssText = "position:fixed;top:60px;left:4px;right:4px;z-index:2147483647;background:#fff;color:#000;font:10px/1.3 monospace;white-space:pre-wrap;max-height:60vh;overflow:auto;border:2px solid red;padding:4px;pointer-events:none";
-        var ee = D.elementFromPoint(innerWidth / 2, innerHeight - 30), out = [];
-        for (var q = 0; q < 6 && ee; q++) { var cs = getComputedStyle(ee); out.push(ee.tagName + " [" + String(ee.className).slice(0, 110) + "] op=" + cs.opacity + " bg=" + cs.backgroundColor + " col=" + cs.color + " del=" + ee.hasAttribute("data-wa-del") + " txt=" + (ee.textContent || "").slice(0, 15)); ee = ee.parentElement; }
-        dd.textContent = "ih=" + innerHeight + "\n" + out.join("\n");
       }
     } catch (e) {}
   }

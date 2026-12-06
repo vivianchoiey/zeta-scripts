@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.59.1
+// @version      1.59.2
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -270,7 +270,7 @@ const KAYA_PILOT={
   extra:['목에 건 비행 헤드셋','머리에 올린 에비에이터 선글라스','허벅지에 감은 블랙 레그 포켓 스트랩','얇은 은 체인 군번줄','손에 든 비행 헬멧','검정 반장갑'],
   hair:['긴 흑발 생머리를 풀어 내림','긴 흑발을 낮게 하나로 묶음','긴 흑발 반묶음','긴 흑발을 한쪽 어깨로 넘김','긴 흑발을 단정하게 올려 묶음'],
 };
-const KAYA_PILOT_RULE='. 최카야는 페르녹스 수송선 수석 조종사(대위), 170cm 성인 여성. 근무복은 패션 화보 속 밀리터리 스트리트 룩처럼 핏 좋고 세련된 근미래 조종사 차림으로 그린다. 카야는 다리가 길고 늘씬한 모델 비율이다. 허리선을 높게 잡고, 엉덩이부터 발끝까지의 다리 길이가 상체보다 확실히 길게 그린다. 서 있는 전신 구도는 눈높이보다 살짝 낮은 각도로 잡는다. 짧은 다리, 땅딸막한 비율, 허리선이 낮아 보이는 핏 금지. 블랙·올리브 톤 위주. 계급장 글자는 읽히지 않게 작게. 헐렁하고 촌스러운 녹색 작업복, 높은 굽 금지.';
+const KAYA_PILOT_RULE='. 최카야는 페르녹스 수송선 수석 조종사(대위), 170cm 성인 여성. 근무복은 패션 화보 속 밀리터리 스트리트 룩처럼 핏 좋고 세련된 근미래 조종사 차림으로 그린다. 카야는 키 170cm에 맞는 늘씬한 모델 비율이고 허리선이 높다. 짧은 다리, 땅딸막한 비율, 허리선이 낮아 보이는 핏 금지. 블랙·올리브 톤 위주. 계급장 글자는 읽히지 않게 작게. 헐렁하고 촌스러운 녹색 작업복, 높은 굽 금지.';
 function makeJaeiOutfit(scene){
   const sc=scene||'';
   if(false&&JAEI_OFF_RE.test(sc)){ // 이 방은 둘 다 항상 군복 (사복 없음)
@@ -302,7 +302,7 @@ function makeKayaMedicOutfit(scene){
   if(treat)parts.push('파란 니트릴 의료 장갑','목에 건 청진기');else parts.push(...KAYA_MEDIC.extra.slice().sort(()=>Math.random()-.5).slice(0,Math.floor(Math.random()*3)));
   return `군의관 근무복 — ${parts.join(', ')} / 헤어 — ${rnd(KAYA_MEDIC.hair)}`;
 }
-const KAYA_MEDIC_RULE='. 최카야는 페르녹스 606부대 군의관(대위), 170cm 성인 여성. 머리는 턱선 길이의 흑발 단발이다(긴 머리로 그리지 않는다). 근무복은 패션 화보 속 밀리터리 스트리트 룩처럼 핏 좋고 세련된 근미래 군의관 차림으로 그린다. 블랙·올리브·흰색 톤 위주. 카야는 다리가 길고 늘씬한 모델 비율이다. 허리선을 높게 잡고, 엉덩이부터 발끝까지의 다리 길이가 상체보다 확실히 길게 그린다. 계급장과 의무 표식의 글자는 읽히지 않게 작게. 헐렁하고 촌스러운 녹색 작업복, 간호사 모자, 높은 굽, 짧은 다리 비율 금지.';
+const KAYA_MEDIC_RULE='. 최카야는 페르녹스 606부대 군의관(대위), 170cm 성인 여성. 머리는 턱선 길이의 흑발 단발이다(긴 머리로 그리지 않는다). 근무복은 패션 화보 속 밀리터리 스트리트 룩처럼 핏 좋고 세련된 근미래 군의관 차림으로 그린다. 블랙·올리브·흰색 톤 위주. 카야는 키 170cm에 맞는 늘씬한 모델 비율이고 허리선이 높다. 계급장과 의무 표식의 글자는 읽히지 않게 작게. 헐렁하고 촌스러운 녹색 작업복, 간호사 모자, 높은 굽, 짧은 다리 비율 금지.';
 function makeKayaPilotOutfit(scene){
   const sc=scene||'';const fly=/조종석|비행 중|운항|이륙|착륙/.test(sc);
   let suit=rnd(KAYA_PILOT.suit);if(fly)suit=rnd(KAYA_PILOT.suit.filter(x=>!/묶고|크롭 탑/.test(x)));
@@ -4597,7 +4597,7 @@ ${scene}`].filter(Boolean).join('\n\n');}
         const imageUrl=joinBridge(data.imageUrl);state.result={...data,imageUrl,createdAt:Date.now()};const upP=uploadToMinihome(imageUrl,generationRoom,characterName,personaName,payload);els.resultImg.src=imageUrl+'?t='+Date.now();els.resultEmpty.classList.add('hidden');els.resultContent.classList.remove('hidden');els.resultMeta.textContent=`완료 · ${(Number(data.elapsedMs||0)/1000).toFixed(1)}초${data.filename?' · '+data.filename:''}`;const details=[];if(data.warning)details.push(`warning: ${data.warning}`);setStatus(els.resultStatus,details.length?'':'ok',details.join('\n\n')||'이미지 생성 완료');addHistory(data,generationRoom);setStatus(els.runStatus,'ok','이미지 생성 완료');
         if(opts.auto){try{opts.onDone&&opts.onDone({imageUrl,historyId:data.id,room:generationRoom,upP});}catch(_){}}else switchTab('result');
         return true;
-      }catch(e){setStatus(els.runStatus,'err',e?.message||String(e));if(!opts.auto)switchTab('create');else console.warn('[Chat2Img-Codex] 자동 그리기 실패',e);return false;}finally{state.loading=false;els.generate.disabled=false;}
+      }catch(e){state.lastErr=e?.message||String(e);setStatus(els.runStatus,'err',e?.message||String(e));if(!opts.auto)switchTab('create');else console.warn('[Chat2Img-Codex] 자동 그리기 실패',e);return false;}finally{state.loading=false;els.generate.disabled=false;}
     }
 
     // ===== 자동 그리기: 대화하다 그릴 만한 장면이 나오면 최근 N턴을 긁어 알아서 그린다 =====
@@ -4707,7 +4707,7 @@ ${scene}`].filter(Boolean).join('\n\n');}
         if(L.info)autoTrash(L.info);
         els.scene.value=L.text;saveConfig();
         const ok=await generate({auto:true,onDone:info=>{AUTO.last={...L,info};autoToast(info,L.anchor);}});
-        autoNote(ok?'다시 그리기 완료 · 다음 답장 기다리는 중':'다시 그리기 실패 · 맥 코냅샷 서버 확인');
+        autoNote(ok?'다시 그리기 완료 · 다음 답장 기다리는 중':'다시 그리기 실패 · '+String(state.lastErr||'이유 모름').slice(0,200));
       }finally{AUTO.busy=false;}
     }
     async function autoJump(anchor){
@@ -4748,7 +4748,7 @@ ${scene}`].filter(Boolean).join('\n\n');}
         els.scene.value=sceneText;saveConfig();AUTO.last={text:sceneText,anchor,info:null};
         console.log('[Chat2Img-Codex] 자동 그리기 시작',photo?'(📸)':'(점수 '+score+')');
         const ok=await generate({auto:true,onDone:info=>{AUTO.last={text:sceneText,anchor,info};autoToast(info,anchor);try{const m=JSON.parse(localStorage.getItem(AUTO_ANCHOR_KEY)||'{}');m[info.historyId]=anchor.slice(0,80);localStorage.setItem(AUTO_ANCHOR_KEY,JSON.stringify(m));}catch(_){}}});
-        if(ok){const d=autoDay();d.n++;localStorage.setItem(AUTO_DAY_KEY,JSON.stringify(d));autoNote(`그림 완료 · 오늘 ${d.n}장 · 다음 답장 기다리는 중`);}else autoNote('그리기 실패 · 맥 코냅샷 서버가 켜져 있는지 확인 (코냅샷 창 아래 빨간 글씨 참고)');
+        if(ok){const d=autoDay();d.n++;localStorage.setItem(AUTO_DAY_KEY,JSON.stringify(d));autoNote(`그림 완료 · 오늘 ${d.n}장 · 다음 답장 기다리는 중`);}else autoNote('그리기 실패 · '+String(state.lastErr||'이유 모름').slice(0,200));
       }finally{AUTO.busy=false;}
     }
     setInterval(()=>{autoTick().catch(e=>console.warn('[Chat2Img-Codex] 자동 그리기 확인 실패',e));},2500);

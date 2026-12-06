@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.59.10
+// @version      1.59.12
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -258,13 +258,13 @@ const JAEI_MIL={
   extra:['코브라 버클 블랙 전술 벨트','허벅지에 찬 블랙 레그 홀스터','지샥 머드마스터 블랙 시계','검정 전술 장갑'],
 };
 const JAEI_CIV={
-  top:['검정 크루넥 티셔츠','화이트 헨리넥 티셔츠','차콜 와플 니트 티셔츠','폴로 랄프로렌 네이비 케이블 니트','올리브 워크 셔츠(단추 몇 개 풀림)','아워레가시 블랙 크루넥 니트'],
-  bottom:['리얼맥코이 진청 스트레이트 데님','블랙 스트레이트 데님','올리브 퍼티그 팬츠','차콜 울 슬랙스'],
-  outer:['벨스타프 트라이얼마스터 블랙 왁스 재킷','블랙 가죽 라이더 재킷','브라운 스웨이드 재킷','네이비 울 피코트','차콜 울 오버코트','없음'],
-  shoes:['블랙 가죽 부츠','레드윙 아이리시 세터 브라운 부츠','블랙 첼시 부츠','화이트 스니커즈'],
+  top:['아크테릭스 베일란스 블랙 모크넥 롱슬리브','아워레가시 블랙 크루넥 니트','르메르 차콜 오버셔츠','스톤아일랜드 섀도우 프로젝트 블랙 모크넥 니트','COS 블랙 헤비 코튼 티셔츠','존 스메들리 차콜 터틀넥'],
+  bottom:['아크로님 블랙 카고 팬츠','블랙 스트레이트 데님','르메르 차콜 와이드 울 팬츠','스톤아일랜드 섀도우 프로젝트 블랙 카고 팬츠'],
+  outer:['벨스타프 트라이얼마스터 블랙 왁스 재킷','아크테릭스 베일란스 블랙 쉘 재킷','블랙 가죽 라이더 재킷','르메르 차콜 울 코트','스톤아일랜드 블랙 고스트 오버셔츠 재킷','없음'],
+  shoes:['레드윙 아이리시 세터 브라운 부츠','블랙 첼시 부츠','살로몬 XT-6 블랙','블랙 가죽 컴뱃 부츠'],
 };
 const JAEI_MIL_RULE='. 정재이는 페르녹스 606부대 수색팀 팀장, 193cm의 크고 두꺼운 군인 체격. 근무복은 패션 화보 속 테크웨어·밀리터리 스트리트 룩처럼 핏 좋고 세련되게 그린다. 블랙·올리브·울프 그레이 톤 위주. 목에는 은색 군번줄 1개. 계급장·패치의 글자와 숫자는 읽히지 않게 작게. 촌스러운 녹색 얼룩무늬 위아래 세트, 과한 SF 갑옷·네온 장비 금지. 선글라스는 쓰거나 머리에 올리지 않는다.';
-const JAEI_CIV_RULE='. 정재이는 193cm의 크고 두꺼운 군인 체격. 비번·휴가 사복은 꾸미지 않은 듯 거칠고 남자다운 차림. 목에는 은색 군번줄 1개를 그대로 건다. 큰 로고, 볼캡, 운동복 세트, 촌스러운 패턴, 선글라스는 금지.';
+const JAEI_CIV_RULE='. 정재이는 193cm의 크고 두꺼운 군인 체격. 비번 사복은 패션 화보 속 블랙 위주 테크웨어·미니멀 룩처럼 핏 좋고 세련되게 그린다. 블랙·차콜·올리브 톤 위주. 목에는 은색 군번줄 1개를 그대로 건다. 큰 로고, 볼캡, 운동복 세트, 패딩, 촌스러운 패턴, 선글라스는 금지.';
 const KAYA_PILOT={
   suit:['허리선을 높게 블랙 벨트로 조인 블랙 슬림 비행복(바짓단이 발목까지 길게 떨어짐)','허리선을 높게 블랙 벨트로 조인 올리브 슬림 비행복(바짓단이 발목까지 길게 떨어짐)','블랙 비행복 상의를 허리에 묶고 블랙 골지 민소매','올리브 비행복 상의를 허리에 묶고 블랙 크롭 롱슬리브','올리브 비행복 상의를 허리에 묶고 화이트 골지 민소매','소매를 걷은 블랙 슬림 비행복','지퍼를 가슴까지 내린 올리브 슬림 비행복, 안에 블랙 크롭 탑'],
   outer:['알파 인더스트리 올리브 크롭 MA-1','알파 인더스트리 블랙 크롭 MA-1','어깨에 걸친 오버사이즈 CWU-45P 세이지 비행 재킷','벨스타프 트라이얼마스터 블랙 왁스 재킷(허리를 벨트로 잡은 여성 핏)','없음','없음'],
@@ -3294,7 +3294,9 @@ window.fetch=function(input,init){
         let sceneText=sceneIdx>=0?p.slice(sceneIdx):p;
         // 계절 통일: 이번 장면 계절을 한 번만 정하고, 모든 인물 의상 풀이 같은 계절을 보도록 장면 텍스트에 계절 표시를 붙임
         const SEASON=detectSeason(p,stripRuleLines(sceneText));
-        if(SEASON.tag)sceneText+=SEASON.tag;
+        const pernoxRoom=(()=>{const ct=sceneIdx>=0?p.slice(0,sceneIdx):p;return ct.includes('정재이')&&ct.includes('페르녹스');})();
+        const noSeason=pernoxRoom&&SEASON.src!=='지시'; // 페르녹스 방은 특수 배경이라 계절 자동 적용 안 함 (#겨울 같은 지시만 적용)
+        if(SEASON.tag&&!noSeason)sceneText+=SEASON.tag;
         const characterText=sceneIdx>=0?p.slice(0,sceneIdx):p;
         // 담윤 방: 고정 프롬프트·방 캐릭터 이름·대화 말머리(@서담윤) 중 어디서든 담윤이 보이면 이 방으로
         const damyoonRoom=/담윤/.test(characterText)||/담윤/.test(body.characterName||'')||/(?:^|\n)\s*@?서담윤\s*[:：]/m.test(sceneText)||/서담윤/.test(stripRuleLines(sceneText));
@@ -3681,7 +3683,10 @@ window.fetch=function(input,init){
           body.prompt+=globalKayaBagDirection(sceneText,sceneKind,FORMAL_RE.test(sceneText),off||skip,home);
           init={...init,body:JSON.stringify(body)};
         }
-        if(!collage&&!daisukeRoom&&!p.includes('[계절 통일]')){
+        if(noSeason&&!collage){
+          body.prompt+='\n\n[배경 계절] 페르녹스 세계관의 특수한 배경이다. 눈·낙엽·벚꽃 같은 지구의 계절 풍경을 넣지 않고, 계절 때문에 인물 옷을 패딩·목도리·코트로 바꾸지 않는다. 위에서 정한 옷을 그대로 입힌다.';
+          init={...init,body:JSON.stringify(body)};
+        }else if(!collage&&!daisukeRoom&&!p.includes('[계절 통일]')){
           body.prompt+='\n\n[계절 통일 — 그림에 나오는 모든 인물에게 똑같이 적용] '+SEASON_DIR[SEASON.season]+' 위에서 정한 각 인물의 옷이 이 계절과 맞지 않으면 같은 브랜드·스타일 결을 유지한 채 계절에 맞는 옷으로 바꾼다. 한 그림 안에서 한 사람은 겨울옷, 다른 사람은 여름옷처럼 계절이 섞이지 않게 한다. 대화에 옷이 직접 나와 있으면 그 옷을 우선한다.';
           init={...init,body:JSON.stringify(body)};
           console.log('[Chat2Img-Codex] 계절 통일:',SEASON.season,'('+SEASON.src+')');

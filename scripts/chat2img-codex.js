@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.58.2
+// @version      1.58.3
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -250,9 +250,9 @@ function makeJeongwonOutfit(scene){
 const JAEI_OFF_RE=/휴가|레이오버|지구에|지구로|지구에서|서울|사복/;
 const JAEI_MIL={
   top:['크라이 프리시전 G3 컴뱃셔츠(멀티캠 블랙, 소매를 팔꿈치까지 걷음)','크라이 프리시전 G3 컴뱃셔츠(레인저 그린, 소매를 걷음)','크라이 프리시전 G3 컴뱃셔츠(멀티캠 블랙)','몸에 붙는 블랙 롱슬리브 모크넥','몸에 붙는 블랙 민소매 탱크톱','몸에 붙는 올리브 롱슬리브 티셔츠','몸에 붙는 블랙 반팔 티셔츠'],
-  outer:['가볍게 비운 블랙 플레이트 캐리어','아크테릭스 LEAF 블랙 알파 재킷','알파 인더스트리 블랙 MA-1 봄버 재킷','소매를 걷은 멀티캠 블랙 필드 재킷','울프 그레이 소프트쉘 전술 재킷','없음','없음'],
+  outer:['가볍게 비운 블랙 플레이트 캐리어','아크테릭스 LEAF 블랙 알파 재킷','알파 인더스트리 블랙 MA-1 봄버 재킷','소매를 걷은 멀티캠 블랙 필드 재킷','울프 그레이 소프트쉘 전술 재킷','벨스타프 트라이얼마스터 블랙 왁스 재킷','없음','없음'],
   bottom:['크라이 프리시전 G3 컴뱃 팬츠(멀티캠 블랙)','크라이 프리시전 G3 컴뱃 팬츠(울프 그레이)','크라이 프리시전 G3 컴뱃 팬츠(레인저 그린)','아크로님 블랙 카고 조거 팬츠','무릎 패드가 달린 블랙 전술 팬츠'],
-  shoes:['살로몬 XA 포스 블랙 부츠','가르몬트 T8 택티컬 부츠(코요테)','블랙 정글 부츠','블랙 레이스업 전투화'],
+  shoes:['살로몬 XA 포스 블랙 부츠','가르몬트 T8 택티컬 부츠(코요테)','블랙 정글 부츠','블랙 레이스업 전투화','레드윙 아이리시 세터 브라운 부츠'],
   extra:['코브라 버클 블랙 전술 벨트','허벅지에 찬 블랙 레그 홀스터','지샥 머드마스터 블랙 시계','블랙 랜돌프 에비에이터 선글라스','검정 전술 장갑'],
 };
 const JAEI_CIV={
@@ -273,7 +273,7 @@ const KAYA_PILOT={
 const KAYA_PILOT_RULE='. 최카야는 페르녹스 수송선 수석 조종사(대위), 170cm 성인 여성. 근무복은 패션 화보 속 밀리터리 스트리트 룩처럼 핏 좋고 세련된 근미래 조종사 차림으로 그린다. 카야는 다리가 길고 늘씬한 모델 비율이다. 허리선을 높게 잡고, 엉덩이부터 발끝까지의 다리 길이가 상체보다 확실히 길게 그린다. 서 있는 전신 구도는 눈높이보다 살짝 낮은 각도로 잡는다. 짧은 다리, 땅딸막한 비율, 허리선이 낮아 보이는 핏 금지. 블랙·올리브 톤 위주. 계급장 글자는 읽히지 않게 작게. 헐렁하고 촌스러운 녹색 작업복, 높은 굽 금지.';
 function makeJaeiOutfit(scene){
   const sc=scene||'';
-  if(JAEI_OFF_RE.test(sc)){
+  if(false&&JAEI_OFF_RE.test(sc)){ // 이 방은 둘 다 항상 군복 (사복 없음)
     const winter=/겨울|눈 오|눈이|추워|추운|영하/.test(sc),summer=!winter&&/여름|더운|더워|폭염/.test(sc);
     let outer=rnd(JAEI_CIV.outer);if(summer)outer='없음';else if(winter&&outer==='없음')outer='차콜 울 오버코트';
     const parts=[rnd(JAEI_CIV.top),rnd(JAEI_CIV.bottom)];if(outer!=='없음')parts.push(outer);parts.push(rnd(JAEI_CIV.shoes));parts.push('목에 건 은색 군번줄');

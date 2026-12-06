@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.59.2
+// @version      1.59.3
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -4555,6 +4555,8 @@ ${scene}`].filter(Boolean).join('\n\n');}
     function minihomeCouple(room,charName,personaName){
       let map={};try{map=JSON.parse(localStorage.getItem('chat2img_minihome_map')||'{}')||{};}catch(_){}
       if(map[room])return map[room];
+      // 군의관 카야 × 부남 방: 추가 지시에 정재이와 군의관이 같이 있으면 따로 (원래 부남 방과 구분)
+      try{const ex=String(document.getElementById('chat2img-codex-root')?.shadowRoot?.getElementById('extraPrompt')?.value||'');if(/정재이/.test(ex)&&/군의관/.test(ex))return 'bunamdoc';}catch(_){}
       // 방 정보(API)를 못 받은 기기(아이패드 사파리 등)에서는 탭 제목("설기 - 제타")·추가 지시로 커플을 찾음
       let c=String(charName||'');const pz=String(personaName||'');
       if(!c){try{c=String(document.title||'').replace(/\s*[-|·]\s*제타.*$/,'').trim();}catch(_){}}

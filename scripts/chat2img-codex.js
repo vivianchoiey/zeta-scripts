@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.60.1
+// @version      1.60.2
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -301,7 +301,7 @@ const KAYA_MEDIC={
   suit:['흰 의무 가운 안에 블랙 모크넥과 블랙 슬림 카고 팬츠','흰 의무 가운 안에 올리브 슬림 컴뱃 셔츠와 크라이 G3 컴뱃 팬츠(울프 그레이)','블랙 슬림 수술복(스크럽) 상하의','세이지 그린 스크럽 상의와 블랙 슬림 카고 팬츠','블랙 크롭 롱슬리브와 크라이 G3 컴뱃 팬츠(멀티캠 블랙)','허리선을 높게 블랙 벨트로 조인 올리브 슬림 전투복 상하의(소매를 걷음)','블랙 슬림 모크넥과 크라이 G3 컴뱃 팬츠(울프 그레이), 허리에 코브라 버클 블랙 벨트','올리브 슬림 컴뱃 셔츠(소매를 걷음)와 블랙 슬림 카고 팬츠','아크테릭스 리프 블랙 슬림 소프트쉘 상의와 블랙 슬림 카고 팬츠','울프 그레이 슬림 모크넥과 올리브 슬림 컴뱃 팬츠, 허리에 블랙 메디컬 파우치','{c} 슬림 모크넥과 크라이 G3 컴뱃 팬츠({c2}), 블랙 벨트로 허리선을 높게','{c} 슬림 크롭 롱슬리브와 {c2} 슬림 카고 팬츠','소매를 걷은 {c} 슬림 컴뱃 셔츠와 {c2} 슬림 컴뱃 팬츠','허리선을 높게 블랙 벨트로 조인 {c} 슬림 전투복 상하의'],
   outer:['알파 인더스트리 올리브 크롭 MA-1','알파 인더스트리 블랙 크롭 MA-1','벨스타프 트라이얼마스터 블랙 왁스 재킷(허리를 벨트로 잡은 여성 핏)','어깨에 걸친 블랙 소프트쉘 재킷','없음','없음','없음','알파 인더스트리 {c} 크롭 MA-1','{c} 크롭 경량 플리스 집업','어깨에 걸친 {c} 소프트쉘 재킷'],
   hair:['턱선 길이의 매끄러운 흑발 단발을 그대로 내림','턱선 길이 흑발 단발, 한쪽만 귀 뒤로 넘김','턱선 길이 흑발 단발, 양쪽을 귀 뒤로 넘김','턱선 길이 흑발 단발, 한쪽에 검은 실핀 두 개','턱선 길이 흑발 단발을 작게 반묶음'],
-  extra:['목에 건 청진기','허리에 찬 블랙 메디컬 파우치','팔에 찬 흰 의무 완장(글자 없음)','얇은 은 체인 군번줄','손에 든 의료용 태블릿','목에 내려 건 {c} 넥 게이터'],
+  extra:['허리에 찬 블랙 메디컬 파우치','팔에 찬 흰 의무 완장(글자 없음)','얇은 은 체인 군번줄','손에 든 의료용 태블릿','목에 내려 건 {c} 넥 게이터'],
 };
 function makeKayaMedicOutfit(scene){
   const sc=scene||'';if(JAEI_POOL_RE.test(sc))return `수영장 차림 — ${rnd(KAYA_POOL)} / 헤어 — ${rnd(KAYA_MEDIC.hair)}`;const treat=/치료|수술|의무실|의무동|진료|검진|붕대|봉합|처치|상처|부상/.test(sc);
@@ -309,7 +309,7 @@ function makeKayaMedicOutfit(scene){
   const winter=/겨울|눈 오|눈이|추워|추운|영하/.test(sc);
   let outer=rnd(KAYA_MEDIC.outer);if(treat||/가운/.test(suit))outer='없음';
   const parts=[suit];if(outer!=='없음')parts.push(outer);parts.push(rnd(KAYA_PILOT.shoes));
-  if(treat){if(/의무실|의무동|수술실/.test(sc))parts.push('파란 니트릴 의료 장갑');parts.push('목에 건 청진기');}else parts.push(...KAYA_MEDIC.extra.slice().sort(()=>Math.random()-.5).slice(0,Math.floor(Math.random()*3)));
+  if(treat){if(/의무실|의무동|수술실/.test(sc)){parts.push('파란 니트릴 의료 장갑');parts.push('목에 건 청진기');}else if(/진료|검진/.test(sc))parts.push('목에 건 청진기');}else parts.push(...KAYA_MEDIC.extra.slice().sort(()=>Math.random()-.5).slice(0,Math.floor(Math.random()*3)));
   return milTone(`군의관 근무복 — ${parts.join(', ')} / 헤어 — ${rnd(KAYA_MEDIC.hair)}`);
 }
 const KAYA_MEDIC_RULE='. 최카야는 페르녹스 606부대 군의관(대위), 170cm 성인 여성. 머리는 턱선 길이의 흑발 단발이다(긴 머리로 그리지 않는다). 근무복은 패션 화보 속 밀리터리 스트리트 룩처럼 핏 좋고 세련된 근미래 군의관 차림으로 그린다. 군복 톤(블랙·올리브·울프 그레이·코요테 브라운·레인저 그린·차콜·샌드 베이지)과 흰색 안에서 적힌 색 그대로 입힌다. 카야는 키 170cm의 성인 여성으로 8등신에 가까운 늘씬한 비율이다. 머리가 작고 목과 팔다리가 길며 허리선이 높다. 아이처럼 큰 머리, 짧은 팔다리, 뭉툭한 비율 금지. 계급장과 의무 표식의 글자는 읽히지 않게 작게. 헐렁하고 촌스러운 녹색 작업복, 간호사 모자, 높은 굽, 짧은 다리 비율 금지. 선글라스는 쓰거나 머리에 올리지 않는다.';

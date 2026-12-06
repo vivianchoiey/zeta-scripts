@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.56.1
+// @version      1.57.0
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -1289,7 +1289,7 @@ const KAYA_SEOLGI_HOME={
 const KAYA_SEOLGI_LAST='chat2img_codex_last_kaya_seolgi_home';
 // 집 안 장면인지 (카야·현수 등 공통)
 const HOME_OUT_RE=/결혼식|시상식|연회|갈라 행사|공식 행사|레드카펫|집(?:에서|을) (?:나와|나서|나갔|나가)|현관을 나서|집 밖에서|외출 중|카페에서|레스토랑에서|식당에서|쇼핑몰에서|공원에서|길거리에서|회사에서|공방에서|직장에서|학교에서|호텔에서|호텔 객실/;
-const HOME_IN_RE=/집에서|집 안|집안|집에(?:서| 도착| 돌아| 들어| 있| 오| 온| 왔)|(?:설기|카야|현수|현냥이|민호|사현|현우|주원|태오)(?:의)? 집|우리 집|거실|침실|소파|부엌|주방|자취방|식탁|침대|이불|안방|홈웨어|실내복|집옷|가스레인지|인덕션|싱크대|냄비|라면을? 끓|베란다|현관/;
+const HOME_IN_RE=/집에서|집 안|집안|집에(?:서| 도착| 돌아| 들어| 있| 오| 온| 왔)|(?:설기|카야|현수|현냥이|미로|민호|사현|현우|주원|태오)(?:의)? 집|우리 집|거실|침실|소파|부엌|주방|자취방|식탁|침대|이불|안방|홈웨어|실내복|집옷|가스레인지|인덕션|싱크대|냄비|라면을? 끓|베란다|현관/;
 function isHomeScene(sc){return !HOME_OUT_RE.test(sc||'')&&HOME_IN_RE.test(sc||'');}
 function kayaSeolgiHomeKind(profile,scene,body){
   if(body.mode==='solo'&&body.soloTarget!=='persona')return null;
@@ -2459,6 +2459,7 @@ function makeHyunsuOutfit(scene){
   return parts.join(', ');
 }
 const HYUNSU_CAT_RE=/(?:현수|현냥이)[^.!?\n]{0,25}(?:고양이로 (?:변|돌아)|고양이(?:의)? 모습|본체화|본체로|수형화)|(?:고양이로 (?:변|돌아)|고양이(?:의)? 모습으로)[^.!?\n]{0,15}(?:현수|현냥이)|고양이로 변한 (?:현수|현냥이)/;
+const MIRO_CAT_RE=/미로[^.!?\n]{0,25}(?:고양이로 (?:변|돌아)|고양이(?:의)? 모습|본체화|본체로|수형화)|(?:고양이로 (?:변|돌아)|고양이(?:의)? 모습으로)[^.!?\n]{0,15}미로|고양이로 변한 미로/;
 const HYUNSU_CAT_DESC='\n\n현수 고양이 모습: 이번 장면의 현수는 사람이 아니라 동물 검은 고양이로 변한 상태다. 사람 얼굴·사람 몸·옷은 그리지 않는다. 세상에서 제일 귀엽게, 새끼 고양이처럼 아주아주 귀엽게 그린다 — 동글동글한 얼굴과 통통한 볼, 얼굴에 비해 크고 동그랗게 반짝이는 회색 눈(눈 속에 하이라이트), 짧고 작은 주둥이, 작은 분홍 코, 작고 통통한 몸, 짧은 다리와 동그란 앞발에 분홍 젤리, 솜털처럼 보송보송하고 윤기 나는 새까만 털, 쫑긋한 작은 귀, 가늘고 긴 꼬리. 새침하고 무심한 척하는 표정이어도 하나도 무섭지 않고 귀엽기만 하다. 기분은 귀와 꼬리로 드러난다(놀라면 털과 꼬리가 펑 부풀고, 기분 좋으면 꼬리를 세우고 끝을 살랑거린다). 날카로운 성묘 얼굴, 가늘게 찢어진 눈, 이빨을 드러낸 사나운 표정은 금지. 다른 인물은 원래 모습 그대로.';
 const LAST_HYUNSU_KEY='chat2img_codex_last_hyunsu';
 function pickHyunsuOutfit(scene){
@@ -3481,6 +3482,18 @@ window.fetch=function(input,init){
             const hs=pickHyunsuOutfit(sceneIdx>=0?sceneText:'');
             add+='\n\n현수 의상 (대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): '+hs+HYUNSU_RULE;
             console.log('[Chat2Img-Codex] 현수 의상:',hs);
+          }
+          // 미로: 현수와 같은 검은 고양이 수인 — 옷 풀·고양이 변신 규칙을 현수와 똑같이, 이름만 미로
+          const miroRoom=/(?:^|[^흥])미로(?![운웠워])/.test(body.characterName||'')||/\[미로\]/.test(characterText);
+          if(miroRoom&&!/현수|현냥이/.test(body.characterName||'')){
+            if(MIRO_CAT_RE.test(stripRuleLines(sceneText))){
+              add+=HYUNSU_CAT_DESC.replace(/현수/g,'미로');
+              console.log('[Chat2Img-Codex] 미로 고양이 모습');
+            }else if(!/맨몸|상의\s*탈의|알몸|탈의 중|목욕|샤워|속옷만|수영복/.test(sceneText)){
+              const ms=pickHyunsuOutfit(sceneIdx>=0?sceneText:'');
+              add+='\n\n미로 의상 (대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): '+ms+HYUNSU_RULE.replace(/현수/g,'미로');
+              console.log('[Chat2Img-Codex] 미로 의상:',ms);
+            }
           }
           // 서담윤: 임무·센터면 흰 전투복, 평소엔 오버핏 사복, 집에서는 편한 차림
           if(damyoonRoom&&!/맨몸|상의\s*탈의|알몸|탈의 중|목욕|샤워|속옷만|잠옷|파자마|수영복|본체화|본체로/.test(sceneText)){

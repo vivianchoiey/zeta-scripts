@@ -224,7 +224,9 @@
         if (!r.height || r.top < innerHeight * 0.6) continue; /* 화면 아래쪽 버튼만 */
         (b.closest('button,[role="button"]') || b).setAttribute("data-wa-del", "1");
       }
-    } catch (e) {}
+    } catch (e) { window.__waDelErr = String(e); }
+    /* DEBUG-DEL2 */
+    try { if (/선택\s*해제/.test(D.body.innerText || "")) { var dd = D.getElementById("wa-dbg") || D.body.appendChild(Object.assign(D.createElement("pre"), { id: "wa-dbg" })); dd.style.cssText = "position:fixed;top:60px;left:4px;right:4px;z-index:2147483647;background:#fff;color:#000;font:11px monospace;white-space:pre-wrap;border:2px solid red;padding:4px;pointer-events:none"; var x2 = D.evaluate("//text()[contains(normalize-space(.),'대화 삭제') or contains(.,'대화삭제')]", D.body, null, 7, null), o2 = ["err=" + window.__waDelErr + " n=" + x2.snapshotLength + " tagged=" + D.querySelectorAll("[data-wa-del]").length]; for (var q = 0; q < x2.snapshotLength; q++) { var pe = x2.snapshotItem(q).parentElement, rr = pe.getBoundingClientRect(); o2.push(pe.tagName + " top=" + Math.round(rr.top) + " h=" + Math.round(rr.height) + " hdr=" + !!pe.closest('header,[data-sentry-component="Header"],[data-sentry-component="ChatRoomHeader"]') + " ih=" + innerHeight); } dd.textContent = o2.join("\n"); } } catch (e) {}
   }
   var lay = D.createElement("style");
   lay.id = "wa-frame-layout";

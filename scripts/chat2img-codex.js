@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.58.1
+// @version      1.58.2
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -247,7 +247,7 @@ function makeJeongwonOutfit(scene){
 }
 // ===== 정재이·최카야 페르녹스 방 (고정 프롬프트에 '정재이'와 '페르녹스'가 있을 때만) =====
 // 근무·주둔지는 군복 랜덤, 휴가·지구·비번·데이트는 사복
-const JAEI_OFF_RE=/휴가|비번|쉬는 날|레이오버|지구에|지구로|지구에서|서울|시내|데이트|술집|바에서|카페|식당|레스토랑|호텔|여행|외출|사복|쇼핑|영화/;
+const JAEI_OFF_RE=/휴가|레이오버|지구에|지구로|지구에서|서울|사복/;
 const JAEI_MIL={
   top:['크라이 프리시전 G3 컴뱃셔츠(멀티캠 블랙, 소매를 팔꿈치까지 걷음)','크라이 프리시전 G3 컴뱃셔츠(레인저 그린, 소매를 걷음)','크라이 프리시전 G3 컴뱃셔츠(멀티캠 블랙)','몸에 붙는 블랙 롱슬리브 모크넥','몸에 붙는 블랙 민소매 탱크톱','몸에 붙는 올리브 롱슬리브 티셔츠','몸에 붙는 블랙 반팔 티셔츠'],
   outer:['가볍게 비운 블랙 플레이트 캐리어','아크테릭스 LEAF 블랙 알파 재킷','알파 인더스트리 블랙 MA-1 봄버 재킷','소매를 걷은 멀티캠 블랙 필드 재킷','울프 그레이 소프트쉘 전술 재킷','없음','없음'],
@@ -3346,7 +3346,7 @@ window.fetch=function(input,init){
             add='\n\n유저(여주) 의상 (대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): 임무복 — '+fu+F_SENTINEL_RULE;
             console.log('[Chat2Img-Codex] 여주 임무복:',fu);
             }
-          }else if(characterText.includes('정재이')&&characterText.includes('페르녹스')&&!JAEI_OFF_RE.test(sceneText)){
+          }else if(characterText.includes('정재이')&&characterText.includes('페르녹스')){ // 카야는 이 방에서 사복 없이 항상 조종사 근무복
             const kp=makeKayaPilotOutfit(sceneText);
             add='\n\n최카야 의상 (대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): '+kp+KAYA_PILOT_RULE;
             console.log('[Chat2Img-Codex] 카야(조종사) 군복:',kp);

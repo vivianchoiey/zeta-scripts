@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 왓츠앱 테마
 // @namespace    vivianchoiey-zeta-whatsapp
-// @version      1.9.13
+// @version      1.9.14
 // @description  제타 채팅방을 왓츠앱처럼 — 테마 10종(🌿로 고르기·랜덤), 글자 크기 조절, 낙서 배경, 시간·읽음 표시, 엔터 전송, 채팅방 밖 화면도 테마
 // @match        https://zeta-ai.io/*
 // @match        https://frame.pingpong.ai/*
@@ -213,6 +213,11 @@
       var p = ta.parentElement, k = 0;
       while (p && k++ < 6 && p.querySelectorAll("button").length < 2) p = p.parentElement;
       if (p && !p.hasAttribute("data-wa-edit")) p.setAttribute("data-wa-edit", "1");
+    });
+    /* 대화 삭제 화면 하단 버튼: 글자가 배경에 묻혀서 테마색 알약으로 */
+    D.querySelectorAll("button").forEach(function (b) {
+      if (b.hasAttribute("data-wa-del")) return;
+      if ((b.textContent || "").replace(/\s+/g, "") === "대화삭제" && !b.closest("header," + HDRS)) b.setAttribute("data-wa-del", "1");
     });
   }
   var lay = D.createElement("style");
@@ -877,7 +882,9 @@
     '[data-sentry-component="LastMessageControlBar"] button:has(.caption1) .caption1{color:' + TX + '!important;-webkit-text-fill-color:' + TX + '!important;}' +
     /* 메시지 수정 칸: 불투명 크림 바탕 + 테마 초록 테두리 (뒤 무늬가 안 비치게) */
     '[data-wa-edit]{background:color-mix(in srgb,var(--wa-btn) 94%,#F3E2B8)!important;background-image:none!important;border:2px solid var(--wa-gr)!important;border-radius:12px!important;}' +
-    '[data-wa-edit] textarea{background:transparent!important;color:' + TX + '!important;-webkit-text-fill-color:' + TX + '!important;}';
+    '[data-wa-edit] textarea{background:transparent!important;color:' + TX + '!important;-webkit-text-fill-color:' + TX + '!important;}' +
+    '[data-wa-del]{background:var(--wa-gr)!important;background-color:var(--wa-gr)!important;border:0!important;border-radius:999px!important;min-height:44px!important;box-shadow:0 1px 2px rgba(0,0,0,.12)!important;}' +
+    '[data-wa-del],[data-wa-del] *{color:#fff!important;-webkit-text-fill-color:#fff!important;}';
   var FSCSS =
     '#wa-pick-panel .wa-fsr{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;padding:6px 6px 6px 10px;border-radius:999px;background:var(--wa-chip);font:600 13px Pretendard,sans-serif;color:var(--wa-tx);}' +
     '#wa-pick-panel .wa-tabs{display:flex;gap:4px;background:var(--wa-chip);border-radius:999px;padding:3px;margin:0 0 10px;}' +

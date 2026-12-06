@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.59.9
+// @version      1.59.10
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -249,7 +249,7 @@ function makeJeongwonOutfit(scene){
 // 근무·주둔지는 군복 랜덤, 휴가·지구·비번·데이트는 사복
 const JAEI_OFF_RE=/사복|평상복|휴가 중|휴가를 나|휴가 나와|휴가 첫|외박|비번이라|비번인|비번 날|레이오버/; // 이 말이 장면에 직접 있을 때만 사복
 const JAEI_DOME_PLAY_RE=/놀러|놀자|놀고|노는|놀았|데이트|쇼핑|카페|술집|술 마|영화|구경|산책|축제|맛집|밥 먹|공원|팝업|전시/; // 돔시티 + 노는 장면이면 사복
-function jaeiOffScene(sc){sc=String(sc||'');return JAEI_OFF_RE.test(sc)||(/돔시티|돔 시티/.test(sc)&&JAEI_DOME_PLAY_RE.test(sc));}
+function jaeiOffScene(sc){sc=String(sc||'');return JAEI_OFF_RE.test(sc)||(/돔시티|돔 시티|시내|번화가/.test(sc)&&JAEI_DOME_PLAY_RE.test(sc));}
 const JAEI_MIL={
   top:['크라이 프리시전 G3 컴뱃셔츠(멀티캠 블랙, 소매를 팔꿈치까지 걷음)','크라이 프리시전 G3 컴뱃셔츠(레인저 그린, 소매를 걷음)','크라이 프리시전 G3 컴뱃셔츠(멀티캠 블랙)','몸에 붙는 블랙 롱슬리브 모크넥','몸에 붙는 블랙 민소매 탱크톱','몸에 붙는 올리브 롱슬리브 티셔츠','몸에 붙는 블랙 반팔 티셔츠'],
   outer:['가볍게 비운 블랙 플레이트 캐리어','아크테릭스 LEAF 블랙 알파 재킷','알파 인더스트리 블랙 MA-1 봄버 재킷','소매를 걷은 멀티캠 블랙 필드 재킷','울프 그레이 소프트쉘 전술 재킷','벨스타프 트라이얼마스터 블랙 왁스 재킷','없음','없음'],

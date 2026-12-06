@@ -225,6 +225,8 @@
         (b.closest('button,[role="button"]') || b).setAttribute("data-wa-del", "1");
       }
     } catch (e) {}
+    /* DEBUG-DEL3 */
+    try { if (/선택\s*해제/.test(D.body.innerText || "")) { var dd = D.getElementById("wa-dbg") || D.body.appendChild(Object.assign(D.createElement("pre"), { id: "wa-dbg" })); dd.style.cssText = "position:fixed;top:60px;left:4px;right:4px;z-index:2147483647;background:#fff;color:#000;font:11px monospace;white-space:pre-wrap;border:2px solid red;padding:4px;pointer-events:none"; var tg = D.querySelector("[data-wa-del]"), o3 = []; var css = [].slice.call(D.querySelectorAll("style")).filter(function (st) { return st.textContent.indexOf("data-wa-del") >= 0; }); o3.push("styles with del=" + css.length + " total styles=" + D.querySelectorAll("style").length); if (tg) { var cs = getComputedStyle(tg); o3.push(tg.tagName + " bg=" + cs.backgroundColor + " col=" + cs.color + " op=" + cs.opacity + " disp=" + cs.display + " style=" + (tg.getAttribute("style") || "") + " cls=" + String(tg.className).slice(0, 200)); o3.push("parentOp=" + getComputedStyle(tg.parentElement).opacity + " gpOp=" + getComputedStyle(tg.parentElement.parentElement).opacity); } dd.textContent = o3.join("\n"); } } catch (e) {}
   }
   var lay = D.createElement("style");
   lay.id = "wa-frame-layout";

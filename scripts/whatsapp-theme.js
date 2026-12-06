@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 왓츠앱 테마
 // @namespace    vivianchoiey-zeta-whatsapp
-// @version      1.9.12
+// @version      1.9.13
 // @description  제타 채팅방을 왓츠앱처럼 — 테마 10종(🌿로 고르기·랜덤), 글자 크기 조절, 낙서 배경, 시간·읽음 표시, 엔터 전송, 채팅방 밖 화면도 테마
 // @match        https://zeta-ai.io/*
 // @match        https://frame.pingpong.ai/*
@@ -208,8 +208,8 @@
     if (edit && edit.parentElement) tag(edit.parentElement.parentElement, "LastMessageControlBar");
     /* 메시지 수정 칸: 입력창·팝업이 아닌 textarea → 버튼(X·*·체크)까지 감싸는 상자에 표시 */
     D.querySelectorAll("textarea").forEach(function (ta) {
-      if (ta.closest('[data-testid="chat-bottom-dock"],[role="dialog"],#wa-pick-panel,#chat2img-codex-root')) return;
-      if (!ta.closest('[role="log"]')) return;
+      if (ta.closest('[data-testid="composer-input-box"],[role="dialog"],#wa-pick-panel,#chat2img-codex-root')) return;
+      if (!D.querySelector('[role="log"]')) return; /* 채팅방 화면에서만 */
       var p = ta.parentElement, k = 0;
       while (p && k++ < 6 && p.querySelectorAll("button").length < 2) p = p.parentElement;
       if (p && !p.hasAttribute("data-wa-edit")) p.setAttribute("data-wa-edit", "1");

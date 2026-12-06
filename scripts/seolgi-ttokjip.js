@@ -1,18 +1,112 @@
 // ==UserScript==
 // @name         설기 떡집 랜덤 테마
 // @namespace    seolgi-ttokjip
-// @version      2.0.5
-// @description  제타 채팅 테마 — 설기 떡 맛 10종 중 하나가 랜덤으로 적용. 들어갈 때마다 사이트에서 최신 테마를 불러와서 자동으로 업데이트돼요.
+// @version      2.2.0
+// @description  제타 채팅 테마 — 설기 떡 맛 10종 중 하나가 랜덤으로 적용. 들어갈 때마다 사이트에서 최신 테마를 불러와서 자동으로 업데이트돼요. (2026-11 제타 채팅창 구조 변경 대응)
 // @match        https://zeta-ai.io/*
 // @match        https://www.zeta-ai.io/*
+// @match        https://frame.pingpong.ai/*
 // @run-at       document-idle
 // @grant        none
-// @updateURL    https://chic-tanuki-19b051.netlify.app/seolgi-ttokjip.user.js
-// @downloadURL  https://chic-tanuki-19b051.netlify.app/seolgi-ttokjip.user.js
+// @updateURL    https://seolgi-ttokjip.vercel.app/seolgi-ttokjip.user.js
+// @downloadURL  https://seolgi-ttokjip.vercel.app/seolgi-ttokjip.user.js
 // ==/UserScript==
 
+// ── 2026-11 제타가 채팅방을 frame.pingpong.ai 안에서 그리게 바뀐 것 대응 (말풍선·내레이션 표시 복구, 안·밖 배경 통일)
+(function(){
+  'use strict';
+  var D=document;
+  // ── 바깥 화면(zeta-ai.io): 채팅 프레임을 화면 전체로 펼쳐서, 안·밖 테마가 따로 놀지 않게 함 (채팅 폭은 프레임 안에서 480px로 유지)
+  if(location.hostname!=='frame.pingpong.ai'){
+    if(window.top!==window||window.__zetaFrameCompatTop)return;window.__zetaFrameCompatTop=1;
+    var css='html.zfc-room iframe[src*="frame.pingpong.ai"]{position:fixed!important;inset:0!important;left:0!important;top:0!important;width:100vw!important;height:100%!important;max-width:none!important;z-index:2147480000!important;border:0!important;background:transparent!important}';
+    var st=D.createElement('style');st.id='zfc-top';st.textContent=css;(D.head||D.documentElement).appendChild(st);
+    var tick=function(){if(!st.isConnected)(D.head||D.documentElement).appendChild(st);D.documentElement.classList.toggle('zfc-room',!!D.querySelector('iframe[src*="frame.pingpong.ai"]'));};
+    tick();setInterval(tick,500);
+    return;
+  }
+  if(window.__zetaFrameCompatV1)return;window.__zetaFrameCompatV1=1;
+  // ── 프레임 안: 화면 전체로 펼쳐진 프레임에서 채팅 영역만 가운데 480px로
+  (function(){var st=D.createElement('style');st.id='zfc-frame';st.textContent='#zeta header,#zeta [role="log"],#zeta [data-testid="chat-bottom-dock"]{max-width:480px!important;width:100%!important;margin-left:auto!important;margin-right:auto!important;}#zeta [role="log"]{left:0!important;right:0!important;}';(D.head||D.documentElement).appendChild(st);setInterval(function(){if(!st.isConnected)(D.head||D.documentElement).appendChild(st)},1500);})();
+  function tag(el,name){if(el&&el.nodeType===1&&el.getAttribute('data-sentry-component')!==name)el.setAttribute('data-sentry-component',name);}
+  function up(el,n){while(el&&n-->0)el=el.parentElement;return el;}
+  function run(){
+    var root=D.getElementById('zeta');
+    if(root){
+      var shell=root.firstElementChild;tag(shell,'ChatRoomReadyView');
+    }
+    D.querySelectorAll('header').forEach(function(h){tag(h,'Header');});
+    // 캐릭터/유저 말풍선
+    D.querySelectorAll('.message-context-menu-trigger').forEach(function(b){
+      var c=String(b.className);
+      if(/bg-bubble-user|bg-gray-sub1/.test(c)){
+        tag(b,'ChatBubbleContainer');
+        var row=up(b,3);
+        if(row){tag(row,/self-end|bg-bubble-user/.test(c)?'RightTextContent':'LeftTextContent');tag(row.parentElement,'BodyView');}
+      }else if(/bg-gray-main/.test(c)&&/rounded-12/.test(c)){
+        // 내레이션
+        tag(b.parentElement,'NarratorBubble');tag(up(b,2),'BodyView');
+      }
+    });
+    D.querySelectorAll('[role="log"] img.select-none').forEach(function(img){
+      var w=img.closest('div.pointer-events-none.absolute');if(w&&/right-\[-30px\]/.test(w.className))tag(w,'ZetaWatermarkRaw');
+    });
+    D.querySelectorAll('[data-testid="message-loading"]').forEach(function(e){tag(e,'MessageLoadingIndicator');});
+    var dock=D.querySelector('[data-testid="chat-bottom-dock"]');if(dock)tag(dock,'ChatComposer');
+    var edit=D.querySelector('button[aria-label="Edit message"]');
+    if(edit){var bar=edit.parentElement&&edit.parentElement.parentElement;tag(bar,'LastMessageControlBar');}
+    D.querySelectorAll('textarea[name="message"]').forEach(function(t){
+      if(!t.closest('[data-testid="composer-input-box"]'))tag(t.parentElement,'EditModeInputPanelContent');
+    });
+  }
+  // 테마 CSS 안의 main 선택자를 프레임 루트(#zeta)에도 적용되게 복제
+  var MAINRE=/(^|[\s,>+~{}()])main(?=[\s\[\.:>,{)#~+])/g;
+  var done=new WeakSet();
+  function cloneMain(){
+    D.querySelectorAll('style').forEach(function(st){
+      if(done.has(st)||st.id==='zfc-main-clone'||st.getAttribute('data-zfc-clone'))return;
+      var t=st.textContent||'';
+      if(!/(^|[\s,>+~{}()])main(?=[\s\[\.:>,{)#~+])/.test(t)){done.add(st);return;}
+      // 제타 자체 스타일(아주 큼)은 건너뜀
+      if(t.length>400000&&!st.id){done.add(st);return;}
+      done.add(st);
+      var c=D.createElement('style');c.setAttribute('data-zfc-clone',st.id||'anon');
+      c.textContent=t.replace(MAINRE,'$1#zeta');
+      st.after(c);
+      // 원본이 바뀌면 다시 복제
+      new MutationObserver(function(){c.textContent=(st.textContent||'').replace(MAINRE,'$1#zeta');}).observe(st,{childList:true,characterData:true,subtree:true});
+    });
+  }
+  // 테마가 채팅 목록 칸에만 그린 배경(무늬)을 화면 전체(body)로 옮겨서 안·밖이 같은 배경이 되게 함
+  var hoisted=null;
+  function hoist(){
+    var log=D.querySelector('#zeta [role="log"]');if(!log)return;
+    var el=log,pick=null;
+    for(var i=0;i<8&&el&&el!==D.body;i++,el=el.parentElement){
+      if(el===hoisted)continue;
+      var cs=getComputedStyle(el);
+      if(cs.backgroundImage!=='none'){pick=el;break;}
+    }
+    if(!pick)return;
+    var cs2=getComputedStyle(pick);
+    var key=cs2.backgroundImage.length+'|'+cs2.backgroundImage.slice(0,200)+'|'+cs2.backgroundColor;
+    if(D.body.getAttribute('data-zfc-bg')===key)return;
+    var b=D.body.style,h=D.documentElement.style;
+    ['background-color','background-image','background-size','background-repeat','background-position'].forEach(function(p){
+      var v=cs2.getPropertyValue(p);b.setProperty(p,v,'important');h.setProperty(p,v,'important');});
+    b.setProperty('background-attachment','fixed','important');h.setProperty('background-attachment','fixed','important');
+    D.body.setAttribute('data-zfc-bg',key);
+    pick.style.setProperty('background','transparent','important');hoisted=pick;
+  }
+  setInterval(function(){try{hoist()}catch(e){}},1200);
+  var q=0;function go(){if(q)return;q=1;requestAnimationFrame(function(){q=0;try{run();cloneMain();}catch(e){}});}
+  var start=function(){go();new MutationObserver(go).observe(D.documentElement,{childList:true,subtree:true});};
+  if(D.body)start();else D.addEventListener('DOMContentLoaded',start,{once:true});
+})();
+
+// 설기 테마 본체 불러오기 (바깥 화면·채팅 프레임 둘 다)
 (() => {
-  const SRC = "https://chic-tanuki-19b051.netlify.app/seolgi-core.js";
+  const SRC = "https://seolgi-ttokjip.vercel.app/seolgi-core.js";
   window.__seolgiAuto = 1;
   if (window.__seolgiTtokjip) return;
   if (window.__seolgiLoading) return;

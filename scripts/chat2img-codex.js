@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.59.3
+// @version      1.59.4
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -270,9 +270,12 @@ const KAYA_PILOT={
   extra:['목에 건 비행 헤드셋','머리에 올린 에비에이터 선글라스','허벅지에 감은 블랙 레그 포켓 스트랩','얇은 은 체인 군번줄','손에 든 비행 헬멧','검정 반장갑'],
   hair:['긴 흑발 생머리를 풀어 내림','긴 흑발을 낮게 하나로 묶음','긴 흑발 반묶음','긴 흑발을 한쪽 어깨로 넘김','긴 흑발을 단정하게 올려 묶음'],
 };
-const KAYA_PILOT_RULE='. 최카야는 페르녹스 수송선 수석 조종사(대위), 170cm 성인 여성. 근무복은 패션 화보 속 밀리터리 스트리트 룩처럼 핏 좋고 세련된 근미래 조종사 차림으로 그린다. 카야는 키 170cm에 맞는 늘씬한 모델 비율이고 허리선이 높다. 짧은 다리, 땅딸막한 비율, 허리선이 낮아 보이는 핏 금지. 블랙·올리브 톤 위주. 계급장 글자는 읽히지 않게 작게. 헐렁하고 촌스러운 녹색 작업복, 높은 굽 금지.';
+const KAYA_PILOT_RULE='. 최카야는 페르녹스 수송선 수석 조종사(대위), 170cm 성인 여성. 근무복은 패션 화보 속 밀리터리 스트리트 룩처럼 핏 좋고 세련된 근미래 조종사 차림으로 그린다. 카야는 키 170cm의 성인 여성으로 8등신에 가까운 늘씬한 비율이다. 머리가 작고 목과 팔다리가 길며 허리선이 높다. 아이처럼 큰 머리, 짧은 팔다리, 뭉툭한 비율 금지. 짧은 다리, 땅딸막한 비율, 허리선이 낮아 보이는 핏 금지. 블랙·올리브 톤 위주. 계급장 글자는 읽히지 않게 작게. 헐렁하고 촌스러운 녹색 작업복, 높은 굽 금지.';
+const JAEI_POOL_RE=/수영장|풀사이드|래시가드|물속|물놀이|수영(?:을|하|중)|다이빙/;
+const KAYA_POOL=['회색 기지 지급 반팔 티셔츠와 블랙 짧은 반바지, 블랙 슬라이드','흰 반팔 티셔츠와 올리브 짧은 반바지, 블랙 슬라이드','블랙 반팔 티셔츠와 회색 짧은 트레이닝 반바지, 블랙 슬라이드','올리브 기지 지급 반팔 티셔츠와 블랙 짧은 반바지, 맨발'];
 function makeJaeiOutfit(scene){
   const sc=scene||'';
+  if(JAEI_POOL_RE.test(sc))return {text:'수영장 차림 — '+rnd(['블랙 반팔 래시가드와 블랙 보드쇼츠','블랙 긴팔 래시가드와 올리브 보드쇼츠','차콜 반팔 래시가드와 블랙 보드쇼츠'])+', 목에 건 은색 군번줄',rule:'. 정재이는 193cm의 크고 두꺼운 군인 체격. 목에는 은색 군번줄 1개.'};
   if(false&&JAEI_OFF_RE.test(sc)){ // 이 방은 둘 다 항상 군복 (사복 없음)
     const winter=/겨울|눈 오|눈이|추워|추운|영하/.test(sc),summer=!winter&&/여름|더운|더워|폭염/.test(sc);
     let outer=rnd(JAEI_CIV.outer);if(summer)outer='없음';else if(winter&&outer==='없음')outer='차콜 울 오버코트';
@@ -294,7 +297,7 @@ const KAYA_MEDIC={
   extra:['목에 건 청진기','허리에 찬 블랙 메디컬 파우치','팔에 찬 흰 의무 완장(글자 없음)','머리에 올린 에비에이터 선글라스','얇은 은 체인 군번줄','손에 든 의료용 태블릿'],
 };
 function makeKayaMedicOutfit(scene){
-  const sc=scene||'';const treat=/치료|수술|의무실|의무동|진료|검진|붕대|봉합|처치|상처|부상/.test(sc);
+  const sc=scene||'';if(JAEI_POOL_RE.test(sc))return `수영장 차림 — ${rnd(KAYA_POOL)} / 헤어 — ${rnd(KAYA_MEDIC.hair)}`;const treat=/치료|수술|의무실|의무동|진료|검진|붕대|봉합|처치|상처|부상/.test(sc);
   let suit=rnd(KAYA_MEDIC.suit);if(treat)suit=rnd(KAYA_MEDIC.suit.filter(x=>/가운|스크럽|수술복/.test(x)));
   const winter=/겨울|눈 오|눈이|추워|추운|영하/.test(sc);
   let outer=rnd(KAYA_MEDIC.outer);if(winter&&!treat)outer='시어링 칼라 B-3 브라운 레더 재킷';if(treat||/가운/.test(suit))outer='없음';
@@ -302,9 +305,9 @@ function makeKayaMedicOutfit(scene){
   if(treat)parts.push('파란 니트릴 의료 장갑','목에 건 청진기');else parts.push(...KAYA_MEDIC.extra.slice().sort(()=>Math.random()-.5).slice(0,Math.floor(Math.random()*3)));
   return `군의관 근무복 — ${parts.join(', ')} / 헤어 — ${rnd(KAYA_MEDIC.hair)}`;
 }
-const KAYA_MEDIC_RULE='. 최카야는 페르녹스 606부대 군의관(대위), 170cm 성인 여성. 머리는 턱선 길이의 흑발 단발이다(긴 머리로 그리지 않는다). 근무복은 패션 화보 속 밀리터리 스트리트 룩처럼 핏 좋고 세련된 근미래 군의관 차림으로 그린다. 블랙·올리브·흰색 톤 위주. 카야는 키 170cm에 맞는 늘씬한 모델 비율이고 허리선이 높다. 계급장과 의무 표식의 글자는 읽히지 않게 작게. 헐렁하고 촌스러운 녹색 작업복, 간호사 모자, 높은 굽, 짧은 다리 비율 금지.';
+const KAYA_MEDIC_RULE='. 최카야는 페르녹스 606부대 군의관(대위), 170cm 성인 여성. 머리는 턱선 길이의 흑발 단발이다(긴 머리로 그리지 않는다). 근무복은 패션 화보 속 밀리터리 스트리트 룩처럼 핏 좋고 세련된 근미래 군의관 차림으로 그린다. 블랙·올리브·흰색 톤 위주. 카야는 키 170cm의 성인 여성으로 8등신에 가까운 늘씬한 비율이다. 머리가 작고 목과 팔다리가 길며 허리선이 높다. 아이처럼 큰 머리, 짧은 팔다리, 뭉툭한 비율 금지. 계급장과 의무 표식의 글자는 읽히지 않게 작게. 헐렁하고 촌스러운 녹색 작업복, 간호사 모자, 높은 굽, 짧은 다리 비율 금지.';
 function makeKayaPilotOutfit(scene){
-  const sc=scene||'';const fly=/조종석|비행 중|운항|이륙|착륙/.test(sc);
+  const sc=scene||'';if(JAEI_POOL_RE.test(sc))return `수영장 차림 — ${rnd(KAYA_POOL)} / 헤어 — ${rnd(KAYA_PILOT.hair)}`;const fly=/조종석|비행 중|운항|이륙|착륙/.test(sc);
   let suit=rnd(KAYA_PILOT.suit);if(fly)suit=rnd(KAYA_PILOT.suit.filter(x=>!/묶고|크롭 탑/.test(x)));
   const winter=/겨울|눈 오|눈이|추워|추운|영하/.test(sc);
   let outer=rnd(KAYA_PILOT.outer);if(winter)outer='시어링 칼라 B-3 브라운 레더 비행 재킷';if(fly)outer='없음';

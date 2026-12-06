@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.59.8
+// @version      1.59.9
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -248,6 +248,8 @@ function makeJeongwonOutfit(scene){
 // ===== 정재이·최카야 페르녹스 방 (고정 프롬프트에 '정재이'와 '페르녹스'가 있을 때만) =====
 // 근무·주둔지는 군복 랜덤, 휴가·지구·비번·데이트는 사복
 const JAEI_OFF_RE=/사복|평상복|휴가 중|휴가를 나|휴가 나와|휴가 첫|외박|비번이라|비번인|비번 날|레이오버/; // 이 말이 장면에 직접 있을 때만 사복
+const JAEI_DOME_PLAY_RE=/놀러|놀자|놀고|노는|놀았|데이트|쇼핑|카페|술집|술 마|영화|구경|산책|축제|맛집|밥 먹|공원|팝업|전시/; // 돔시티 + 노는 장면이면 사복
+function jaeiOffScene(sc){sc=String(sc||'');return JAEI_OFF_RE.test(sc)||(/돔시티|돔 시티/.test(sc)&&JAEI_DOME_PLAY_RE.test(sc));}
 const JAEI_MIL={
   top:['크라이 프리시전 G3 컴뱃셔츠(멀티캠 블랙, 소매를 팔꿈치까지 걷음)','크라이 프리시전 G3 컴뱃셔츠(레인저 그린, 소매를 걷음)','크라이 프리시전 G3 컴뱃셔츠(멀티캠 블랙)','몸에 붙는 블랙 롱슬리브 모크넥','몸에 붙는 블랙 민소매 탱크톱','몸에 붙는 올리브 롱슬리브 티셔츠','몸에 붙는 블랙 반팔 티셔츠'],
   outer:['가볍게 비운 블랙 플레이트 캐리어','아크테릭스 LEAF 블랙 알파 재킷','알파 인더스트리 블랙 MA-1 봄버 재킷','소매를 걷은 멀티캠 블랙 필드 재킷','울프 그레이 소프트쉘 전술 재킷','벨스타프 트라이얼마스터 블랙 왁스 재킷','없음','없음'],
@@ -276,7 +278,7 @@ const KAYA_POOL=['회색 기지 지급 반팔 티셔츠와 블랙 짧은 반바�
 function makeJaeiOutfit(scene){
   const sc=scene||'';
   if(JAEI_POOL_RE.test(sc))return {text:'수영장 차림 — '+rnd(['블랙 반팔 래시가드와 블랙 보드쇼츠','블랙 긴팔 래시가드와 올리브 보드쇼츠','차콜 반팔 래시가드와 블랙 보드쇼츠'])+', 목에 건 은색 군번줄',rule:'. 정재이는 193cm의 크고 두꺼운 군인 체격. 목에는 은색 군번줄 1개.'};
-  if(JAEI_OFF_RE.test(sc)){ // 사복 키워드가 장면에 있을 때만
+  if(jaeiOffScene(sc)){ // 사복 키워드 또는 돔시티에서 노는 장면일 때만
     const winter=/겨울|눈 오|눈이|추워|추운|영하/.test(sc),summer=!winter&&/여름|더운|더워|폭염/.test(sc);
     let outer=rnd(JAEI_CIV.outer);if(summer)outer='없음';else if(winter&&outer==='없음')outer='차콜 울 오버코트';
     const parts=[rnd(JAEI_CIV.top),rnd(JAEI_CIV.bottom)];if(outer!=='없음')parts.push(outer);parts.push(rnd(JAEI_CIV.shoes));parts.push('목에 건 은색 군번줄');
@@ -3384,8 +3386,8 @@ window.fetch=function(input,init){
             console.log('[Chat2Img-Codex] 여주 임무복:',fu);
             }
           }else if(characterText.includes('정재이')&&characterText.includes('페르녹스')){ // 카야는 이 방에서 사복 없이 항상 조종사 근무복
-            const medic=characterText.includes('군의관');const civ=JAEI_OFF_RE.test(sceneText)&&!JAEI_POOL_RE.test(sceneText);const kp=civ?makeKayaCivOutfit(sceneText,medic?KAYA_MEDIC.hair:KAYA_PILOT.hair):medic?makeKayaMedicOutfit(sceneText):makeKayaPilotOutfit(sceneText);
-            add='\n\n최카야 의상 (대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): '+kp+(civ?(medic?KAYA_CIV_RULE+' 머리는 턱선 길이의 흑발 단발이다.':KAYA_CIV_RULE):medic?KAYA_MEDIC_RULE:KAYA_PILOT_RULE);
+            const medic=characterText.includes('군의관');const civ=jaeiOffScene(stripRuleLines(sceneText))&&!JAEI_POOL_RE.test(sceneText);const kp=civ?('비번 사복 — '+pickOutfit()+' / 헤어 — '+rnd(medic?KAYA_MEDIC.hair:KAYA_PILOT.hair)):medic?makeKayaMedicOutfit(sceneText):makeKayaPilotOutfit(sceneText);
+            add='\n\n최카야 의상 (대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): '+kp+(civ?OUTFIT_RULE+' 최카야는 170cm 성인 여성으로 8등신에 가까운 늘씬한 비율이다. 머리가 작고 목과 팔다리가 길며 허리선이 높다.'+(medic?' 머리는 턱선 길이의 흑발 단발이다.':''):medic?KAYA_MEDIC_RULE:KAYA_PILOT_RULE);
             console.log('[Chat2Img-Codex] 카야(조종사) 군복:',kp);
           }else if(YEONHO_ROOM(characterText,body.characterName)){
             const kh=pickKayaHanbok(sceneText);

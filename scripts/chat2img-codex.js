@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.57.5
+// @version      1.57.6
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -3822,7 +3822,7 @@ const coreBoot=(async()=>{
       .title{font-size:15px;font-weight:750;letter-spacing:-.2px}.sub{font-size:10px;color:#999;margin-top:1px}.close{width:30px;height:30px;border:0;background:transparent;border-radius:8px;color:#777;font-size:20px;cursor:pointer}
       .tabs{display:grid;grid-template-columns:repeat(3,1fr);padding:0 10px;border-bottom:1px solid #ececec;background:#fff}
       .tab{height:40px;border:0;border-bottom:2px solid transparent;background:transparent;color:#888;font-weight:700;cursor:pointer}.tab.active{color:#111;border-bottom-color:#111}
-      .body{overflow:auto;padding:12px 13px 14px}.view{display:none}.view.active{display:block}
+      .body{overflow:auto;padding:12px 13px 14px;flex:1 1 auto;min-height:0}.rsz{position:absolute;right:0;bottom:0;width:22px;height:22px;cursor:nwse-resize;touch-action:none;z-index:5;background:linear-gradient(135deg,transparent 0 52%,#bbb 52% 58%,transparent 58% 68%,#bbb 68% 74%,transparent 74% 84%,#bbb 84% 90%,transparent 90%)}.view{display:none}.view.active{display:block}
       .card{border:1px solid #e7e7e7;border-radius:12px;padding:11px;background:#fff;margin-bottom:10px}.card:last-child{margin-bottom:0}
       .sectionTitle{font-size:12px;font-weight:750;margin:0 0 8px}.hint{font-size:10.5px;color:#8a8a8a;margin-top:5px}.muted{color:#888}.mini{font-size:10.5px;color:#888}
       .row{display:flex;align-items:center;gap:7px}.row.wrap{flex-wrap:wrap}.grow{flex:1;min-width:0}
@@ -4741,6 +4741,26 @@ ${scene}`].filter(Boolean).join('\n\n');}
       const z=parseFloat(pn.style.zoom||'1')||1;
       pn.style.left=(x/z)+'px';pn.style.top=(y/z)+'px';pn.style.right='auto';pn.style.bottom='auto';
     }
+    const PANEL_SIZE_STORE='chat2img_codex_panel_size_v1';
+    // 창 오른쪽 아래 모서리를 끌어서 창 크기 조절 (기기마다 기억, 모서리를 두 번 누르면 원래 크기)
+    function initPanelResize(){
+      const pn=els.panel;if(!pn||pn.querySelector('.rsz'))return;
+      const h=document.createElement('div');h.className='rsz';h.title='끌어서 창 크기 조절 · 두 번 누르면 원래 크기';pn.appendChild(h);
+      const applySize=sz=>{if(sz&&sz.w&&sz.h){pn.style.width=sz.w+'px';pn.style.height=sz.h+'px';pn.style.maxHeight='none';}else{pn.style.width='';pn.style.height='';pn.style.maxHeight='';}};
+      applySize(readStore(PANEL_SIZE_STORE,null));
+      let st=null,lastTap=0;
+      h.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();
+        const now=Date.now();if(now-lastTap<320){writeStore(PANEL_SIZE_STORE,null);applySize(null);lastTap=0;return;}lastTap=now;
+        const r=pn.getBoundingClientRect();const z=parseFloat(pn.style.zoom||'1')||1;
+        pn.style.left=(r.left/z)+'px';pn.style.top=(r.top/z)+'px';pn.style.right='auto';pn.style.bottom='auto';
+        st={x:e.clientX,y:e.clientY,w:r.width/z,h:r.height/z,z};try{h.setPointerCapture(e.pointerId);}catch(_){}});
+      h.addEventListener('pointermove',e=>{if(!st)return;
+        const w=Math.max(280,Math.min(innerWidth/st.z-8,st.w+(e.clientX-st.x)/st.z)),hh=Math.max(240,Math.min(innerHeight/st.z-8,st.h+(e.clientY-st.y)/st.z));
+        pn.style.width=w+'px';pn.style.height=hh+'px';pn.style.maxHeight='none';});
+      const end=()=>{if(!st)return;st=null;const r=pn.getBoundingClientRect();const z=parseFloat(pn.style.zoom||'1')||1;
+        writeStore(PANEL_SIZE_STORE,{w:Math.round(r.width/z),h:Math.round(r.height/z)});writeStore(PANEL_STORE,{x:r.left,y:r.top});};
+      h.addEventListener('pointerup',end);h.addEventListener('pointercancel',end);
+    }
     function initPanelDrag(){
       const head=shadow.querySelector('.head');if(!head)return;
       head.style.cursor='move';head.style.touchAction='none';head.title='끌어서 창 옮기기 · 두 번 누르면 원래 자리';
@@ -4764,7 +4784,7 @@ ${scene}`].filter(Boolean).join('\n\n');}
       addEventListener('resize',()=>{const r=els.fab.getBoundingClientRect();if(els.fab.style.left)applyFabPosition({x:r.left,y:r.top});});
     }
     shadow.querySelectorAll('.tab').forEach(btn=>btn.addEventListener('click',()=>switchTab(btn.dataset.tab)));
-    initFabDrag();try{initPanelDrag();}catch(_){}els.close.addEventListener('click',()=>setOpen(false));els.pickRange.addEventListener('click',()=>startRangePicker().catch(e=>setConversationStatus(e?.message||String(e),'error')));els.clearScene.addEventListener('click',()=>{els.scene.value='';saveConfig();setConversationStatus('대화 내용을 지웠습니다.');});els.rangeCancel.addEventListener('click',()=>{finishPicker(true);setConversationStatus('구간 선택을 취소했습니다.');});
+    initFabDrag();try{initPanelDrag();initPanelResize();}catch(_){}els.close.addEventListener('click',()=>setOpen(false));els.pickRange.addEventListener('click',()=>startRangePicker().catch(e=>setConversationStatus(e?.message||String(e),'error')));els.clearScene.addEventListener('click',()=>{els.scene.value='';saveConfig();setConversationStatus('대화 내용을 지웠습니다.');});els.rangeCancel.addEventListener('click',()=>{finishPicker(true);setConversationStatus('구간 선택을 취소했습니다.');});
     els.checkStatus.addEventListener('click',()=>checkStatus(true));els.generate.addEventListener('click',generate);els.backCreate.addEventListener('click',()=>switchTab('create'));
     els.saveImage.addEventListener('click',()=>{if(!state.result?.imageUrl)return;downloadUrl(state.result.imageUrl,state.result.filename||'codex-image.png').catch(e=>setStatus(els.resultStatus,'err',e?.message||String(e)));});
     shadow.getElementById('refreshHistory').addEventListener('click',()=>fetchServerHistory(false));

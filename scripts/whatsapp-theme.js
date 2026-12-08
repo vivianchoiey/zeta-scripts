@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 왓츠앱 테마
 // @namespace    vivianchoiey-zeta-whatsapp
-// @version      1.9.19
+// @version      1.9.20
 // @description  제타 채팅방을 왓츠앱처럼 — 테마 10종(🌿로 고르기·랜덤), 글자 크기 조절, 낙서 배경, 시간·읽음 표시, 엔터 전송, 채팅방 밖 화면도 테마
 // @match        https://zeta-ai.io/*
 // @match        https://frame.pingpong.ai/*
@@ -1033,6 +1033,8 @@
     return null;
   }
   function fiberTime(b) {
+    /* 2026-12-08 제타 업데이트: 말풍선 시간은 위쪽 컴포넌트의 message.messageTime에 있음 */
+    try { var k0 = Object.keys(b).find(function (x) { return x.indexOf("__reactFiber$") === 0; }), f0 = k0 && b[k0]; for (var i0 = 0; i0 < 60 && f0; i0++) { var p0 = f0.memoizedProps, mt = p0 && p0.message && p0.message.messageTime; if (mt) { var d0 = new Date(mt); if (!isNaN(d0)) return d0; } f0 = f0.return; } } catch (e0) {}
     var k = Object.keys(b).find(function (x) {
       return (
         x.indexOf("__reactFiber$") === 0 ||
@@ -1509,5 +1511,3 @@
   if (D.body && D.head) start();
   else D.addEventListener("DOMContentLoaded", start, { once: true });
 })();
-/* DEBUG-T2 (임시) */
-(function(){if(location.hostname!=="frame.pingpong.ai")return;function dump(){try{var bs=[].slice.call(document.querySelectorAll('[data-sentry-component="ChatBubbleContainer"]'));var ys=bs.map(function(b){return Math.round(b.getBoundingClientRect().top)});var b=bs.reduce(function(a,c){return c.getBoundingClientRect().top>a.getBoundingClientRect().top?c:a},bs[0]);var k=Object.keys(b).find(function(x){return x.indexOf("__reactFiber$")===0});var f=b[k],out=[];for(var i=0;i<45&&f;i++){var p=f.memoizedProps;if(p&&typeof p==="object"){var hits=[];(function walk(o,d,path,seen){if(!o||typeof o!=="object"||d>5||seen.indexOf(o)>=0||hits.length>5)return;seen.push(o);var ks;try{ks=Object.keys(o)}catch(e){return}ks.slice(0,80).forEach(function(kk){if(kk==="children"||kk==="_owner"||kk==="swiper"||kk==="value")return;var v;try{v=o[kk]}catch(e){return}if(/creat|sent|timestamp|time|date|At$/i.test(kk)&&(typeof v==="string"||typeof v==="number"))hits.push(path+kk+"="+String(v).slice(0,26));if(v&&typeof v==="object"&&!v.$$typeof&&!(v instanceof Node))walk(v,d+1,path+kk+".",seen)})})(p,0,"",[]);if(hits.length)out.push(i+": "+hits.slice(0,4).join(" | "))}f=f.return}var d=document.getElementById("wa-dbg")||document.body.appendChild(Object.assign(document.createElement("pre"),{id:"wa-dbg"}));d.style.cssText="position:fixed;top:60px;left:4px;z-index:2147483647;background:#fff;color:#000;font:10px monospace;white-space:pre-wrap;border:2px solid red;padding:4px;pointer-events:none;max-width:70vw";d.textContent="ys="+ys.slice(0,6).join(",")+"...last="+ys.slice(-3).join(",")+" bottomTxt="+(b.textContent||"").slice(0,15)+"\n"+out.join("\n")}catch(e){}}setTimeout(dump,5000)})();

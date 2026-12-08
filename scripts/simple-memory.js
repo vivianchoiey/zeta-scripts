@@ -12,9 +12,11 @@
     '#zgm-simple-overlay button.primary{background:#efebe4!important;color:#2b2b2b!important;border-color:#ddd7cd!important;}'+
     '#zgm-simple-overlay button.primary:hover{background:#e6e0d6!important;}';
   (document.head||document.documentElement).appendChild(css);
-  var s=document.createElement('script');
-  s.src='https://simple-memory.netlify.app/simple-memory.js?v='+Date.now();
-  s.async=false;
-  s.onerror=function(){console.error('[Zeta GPT Memory] simple-memory.js 불러오기 실패');};
-  (document.head||document.documentElement).appendChild(s);
+  // 2026-12-08: 한 번에 불러오는 대화를 50턴 → 100턴으로 늘림 (원작자 코드를 받아서 숫자만 바꿔 넣음, 실패하면 원본 그대로)
+  var SRC='https://simple-memory.netlify.app/simple-memory.js?v='+Date.now();
+  var plain=function(){var s=document.createElement('script');s.src=SRC;s.async=false;s.onerror=function(){console.error('[Zeta GPT Memory] simple-memory.js 불러오기 실패');};(document.head||document.documentElement).appendChild(s);};
+  fetch(SRC,{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.text();}).then(function(code){
+    code=code.replace('const MAX_TURNS = 50;','const MAX_TURNS = 100;').replace('Math.min(70, Math.ceil(requested * 1.25))','Math.min(140, Math.ceil(requested * 1.25))');
+    var s=document.createElement('script');s.textContent=code+'\n//# sourceURL=simple-memory.netlify.app/simple-memory.js';(document.head||document.documentElement).appendChild(s);s.remove();
+  }).catch(plain);
 })();

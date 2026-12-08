@@ -121,7 +121,7 @@
       'html.wa-room :is([role="dialog"],[role="alertdialog"]):not(iframe *),html.wa-room :is([role="dialog"],[role="alertdialog"]) :is([class~="bg-gray-sub1"],[class~="bg-gray-sub2"],[class~="bg-gray-main"]){background-color:var(--wa-btn)!important;}' +
       'html.wa-room :is([role="dialog"],[role="alertdialog"]){border-color:rgba(0,0,0,.08)!important;}' +
       // 대화 프로필 편집 등: 입력칸이 누르면 까맣게 변하고, 보라 버튼 글자가 진하게 칠해져 안 보이던 것
-      'html.wa-room :is(textarea,input:not([type]),input[type="text"],input[type="search"]):not(#wa_x):not(#wa_y),html.wa-room :is(textarea,input:not([type]),input[type="text"],input[type="search"]):not(#wa_x):not(#wa_y):focus{background-color:var(--wa-btn)!important;background-image:none!important;border-color:rgba(0,0,0,.15)!important;}' +
+      'html.wa-room :is(textarea,input:not([type]),input[type="text"],input[type="search"]):not(#wa_x):not(#wa_y),html.wa-room :is(textarea,input:not([type]),input[type="text"],input[type="search"]):not(#wa_x):not(#wa_y):focus{background-color:var(--wa-btn)!important;background-image:none!important;border-color:rgba(0,0,0,.15)!important;scrollbar-color:rgba(0,0,0,.25) transparent!important;}' +
       'html.wa-room :is(textarea,input)::placeholder{color:rgba(0,0,0,.4)!important;-webkit-text-fill-color:rgba(0,0,0,.4)!important;}' +
       'html.wa-room button[class*="bg-primary"]:not(:disabled):not(#wa_x),html.wa-room button[class*="bg-primary"]:not(:disabled):not(#wa_x) *{color:#fff!important;-webkit-text-fill-color:#fff!important;}' +
       'html.wa-room button[class*="bg-primary"]:disabled:not(#wa_x){background-color:rgba(0,0,0,.08)!important;}' +

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 왓츠앱 테마
 // @namespace    vivianchoiey-zeta-whatsapp
-// @version      1.9.26
+// @version      1.9.27
 // @description  제타 채팅방을 왓츠앱처럼 — 테마 10종(🌿로 고르기·랜덤), 글자 크기 조절, 낙서 배경, 시간·읽음 표시, 엔터 전송, 채팅방 밖 화면도 테마
 // @match        https://zeta-ai.io/*
 // @match        https://frame.pingpong.ai/*
@@ -120,6 +120,10 @@
       // 채팅방 오른쪽 위 ≡ 메뉴(서랍)·팝업은 제타가 어둡게 칠함 → 글자가 안 보여서 테마 밝은 바탕으로 칠함
       'html.wa-room :is([role="dialog"],[role="alertdialog"]):not(iframe *),html.wa-room :is([role="dialog"],[role="alertdialog"]) :is([class~="bg-gray-sub1"],[class~="bg-gray-sub2"],[class~="bg-gray-main"]){background-color:var(--wa-btn)!important;}' +
       'html.wa-room :is([role="dialog"],[role="alertdialog"]){border-color:rgba(0,0,0,.08)!important;}' +
+      // 크리에이터·검색 화면의 플롯 카드: 그림 위에 얹힌 제목이 진한 글씨로 바뀌어 안 보이던 것 → 카드는 원래처럼 어둡게, 제목은 흰 글씨
+      'html.wa-page:not(.wa-room) [class*="group/item"][class~="bg-gray-sub1"]:not(#wa_x){background-color:#232326!important;}' +
+      'html.wa-page:not(.wa-room) [class*="group/item"] [class~="-mt-10"]:not(#wa_x),html.wa-page:not(.wa-room) [class*="group/item"] [class~="-mt-10"] *:not(#wa_x){color:#fff!important;-webkit-text-fill-color:#fff!important;}' +
+      'html.wa-page:not(.wa-room) [class*="group/item"] [class~="-mt-10"] :is([class*="caption"],[class*="text-gray"],[class*="text-white/"]):not(#wa_x):not(#wa_y){color:rgba(255,255,255,.72)!important;-webkit-text-fill-color:rgba(255,255,255,.72)!important;}' +
       'html.wa-room :is([class~="bg-gray-sub1"],[class~="bg-gray-sub2"]):not(#wa_x){background-color:var(--wa-btn)!important;}' +
       // 대화 프로필 편집 등: 입력칸이 누르면 까맣게 변하고, 보라 버튼 글자가 진하게 칠해져 안 보이던 것
       'html.wa-room :is(textarea,input:not([type]),input[type="text"],input[type="search"]):not(#wa_x):not(#wa_y),html.wa-room :is(textarea,input:not([type]),input[type="text"],input[type="search"]):not(#wa_x):not(#wa_y):focus{background-color:var(--wa-btn)!important;background-image:none!important;border-color:rgba(0,0,0,.15)!important;scrollbar-color:rgba(0,0,0,.25) transparent!important;}' +
@@ -1532,7 +1536,8 @@
   if (window.__waLit) return; window.__waLit = 1;
   var D = document;
   var st = D.createElement("style"); st.id = "wa-lit";
-  st.textContent = "[data-wa-lit]:not(#wa_x):not(#wa_y){background-color:var(--wa-btn,#fff)!important;background-image:none!important;border-color:rgba(127,127,127,.25)!important;}" +
+  st.textContent = "[data-wa-lit-t=\"l\"]:not(#wa_x):not(#wa_y):not(#wa_z){color:#fff!important;-webkit-text-fill-color:#fff!important;}[data-wa-lit-t=\"d\"]:not(#wa_x):not(#wa_y):not(#wa_z){color:var(--wa-tx,#111B21)!important;-webkit-text-fill-color:var(--wa-tx,#111B21)!important;}" +
+    "[data-wa-lit]:not(#wa_x):not(#wa_y){background-color:var(--wa-btn,#fff)!important;background-image:none!important;border-color:rgba(127,127,127,.25)!important;}" +
     "[data-wa-lit=\"pop\"]:not(#wa_x):not(#wa_y){border:1px solid var(--wa-gr,#21A963)!important;box-shadow:0 4px 16px rgba(0,0,0,.2)!important;}" +
     "[data-wa-lit]:not(#wa_x):not(#wa_y),[data-wa-lit]:not(#wa_x):not(#wa_y) *:not(button[class*=\"bg-primary\"]):not(button[class*=\"bg-primary\"] *){color:var(--wa-tx,#111B21)!important;-webkit-text-fill-color:var(--wa-tx,#111B21)!important;}";
   var on = function () { return !!D.getElementById("wa-page-vars") || !!D.querySelector('style[id^="wa-"]:not(#wa-lit)'); };
@@ -1549,12 +1554,27 @@
     var pop = cs.position === "fixed" || /^(status|alert|alertdialog)$/.test(e.getAttribute("role") || "") || !!(e.parentElement && getComputedStyle(e.parentElement).position === "fixed");
     e.setAttribute("data-wa-lit", pop ? "pop" : "");
   };
+  /* 글자만 따로 진하게 칠해져서 어두운 칸 위에서 안 보이는 경우(대화 프로필 고르기 카드 등): 바로 뒤 바탕색에 맞춰 흰 글씨/진한 글씨로 */
+  var leaf = function (e) {
+    if (!e || e.nodeType !== 1 || SKIP.test(e.tagName.toUpperCase()) || e.hasAttribute("data-wa-lit-t") || e.closest("[data-wa-lit]")) return;
+    var own = false; for (var n = e.firstChild; n; n = n.nextSibling) if (n.nodeType === 3 && n.nodeValue.trim()) { own = true; break; }
+    if (!own) return;
+    var t = rgb(getComputedStyle(e).color); if (!t) return;
+    var p = e, b = null;
+    for (var i = 0; i < 10 && p && p !== D.body; i++, p = p.parentElement) {
+      var cs = getComputedStyle(p);
+      if (cs.backgroundImage && cs.backgroundImage !== "none" && !/gradient/.test(cs.backgroundImage)) return;
+      var bb = rgb(cs.backgroundColor); if (bb && bb.a >= 0.6) { b = bb; break; }
+    }
+    if (!b || Math.abs(b.l - t.l) >= 70) return;
+    e.setAttribute("data-wa-lit-t", b.l < 128 ? "l" : "d");
+  };
   var scan = function (root) {
     if (!on() || !root || root.nodeType !== 1) return;
     if (!st.isConnected) (D.head || D.documentElement).appendChild(st);
-    check(root);
+    check(root); leaf(root);
     var all = root.getElementsByTagName("*");
-    for (var i = 0; i < all.length && i < 400; i++) check(all[i]);
+    for (var i = 0; i < all.length && i < 400; i++) { check(all[i]); leaf(all[i]); }
   };
   var start = function () {
     if (!D.body) return setTimeout(start, 300);

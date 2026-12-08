@@ -201,6 +201,14 @@
       "runAt": "idle",
       "group": "",
       "default": true
+    },
+    {
+      "id": "zetakit-launcher",
+      "name": "제타킷 K 런처 (원작자 최신판 자동)",
+      "file": "scripts/zetakit-launcher.js",
+      "runAt": "idle",
+      "group": "",
+      "default": true
     }
   ]
 }

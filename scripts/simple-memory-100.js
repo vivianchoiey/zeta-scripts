@@ -2,8 +2,8 @@
 (() => {
   'use strict';
 
-  if (window.__ZGM_SIMPLE_V1_18__) return;
-  window.__ZGM_SIMPLE_V1_18__ = true;
+  if (window.__ZGM_SIMPLE_V1_19__) return;
+  window.__ZGM_SIMPLE_V1_19__ = true;
 
   const host = String(location.hostname || '').toLowerCase();
   const parentSite = /(^|\.)zeta-ai\.io$/.test(host) && window === window.top;
@@ -11,7 +11,7 @@
 
   if (!parentSite && !frameSite) return;
 
-  const CHANNEL = 'zgm.simple.v1.18';
+  const CHANNEL = 'zgm.simple.v1.19';
   const BASE = 'zgm-simple-v1-';
   const ROOM_KEY = BASE + 'rooms';
   const FOLDER_KEY = BASE + 'folders';
@@ -184,20 +184,6 @@
 
     db.set(ZETA_BINDING_KEY, next);
     return true;
-  }
-
-  function applyCurrentZetaRoomBinding() {
-    const folderId = boundFolderIdForCurrentZetaRoom();
-
-    if (
-      folderId &&
-      folders().some(folder => folder.id === folderId)
-    ) {
-      try { selectedFolderId = folderId; roomId = ''; } catch (_) { window.__zgmBindFolder = folderId; }
-      return folderId;
-    }
-
-    return '';
   }
 
   function rooms() {
@@ -1089,6 +1075,23 @@
     let confirmedPrompt = '';
     let waitingForFrame = false;
 
+    // This function must live inside the parent block because it updates
+    // parent-only UI state (selectedFolderId / roomId).
+    function applyCurrentZetaRoomBinding() {
+      const folderId = boundFolderIdForCurrentZetaRoom();
+
+      if (
+        folderId &&
+        folders().some(folder => folder.id === folderId)
+      ) {
+        selectedFolderId = folderId;
+        roomId = '';
+        return folderId;
+      }
+
+      return '';
+    }
+
     const iframeOrigin = 'https://frame.pingpong.ai';
 
     function locateFrame() {
@@ -1936,7 +1939,6 @@ ${dialogueText()}
       );
 
       // 이미 선택된 방이 있으면 그 방의 폴더를 기본값으로 이어간다.
-      if (window.__zgmBindFolder) { selectedFolderId = window.__zgmBindFolder; roomId = ''; window.__zgmBindFolder = null; }
       if (!selectedFolderId && roomId) {
         const currentRoom = list.find(room => room.id === roomId);
         if (currentRoom?.folderId) selectedFolderId = currentRoom.folderId;

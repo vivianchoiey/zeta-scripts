@@ -1,0 +1,2 @@
+// 임시 테스트용: 제타 줄 정리(남의 스크립트) 충돌 확인. 확인 끝나면 지움
+(function(){if(window.__lcTest)return;window.__lcTest=1;fetch('https://zeta-line-clean.netlify.app/clean.js?v='+Date.now()).then(function(r){return r.text()}).then(function(t){var s=document.createElement('script');s.textContent=t+'\n//# sourceURL=zeta-line-clean/clean.js';(document.head||document.documentElement).appendChild(s);s.remove();}).catch(function(e){console.warn('[lc-test]',e)});})();

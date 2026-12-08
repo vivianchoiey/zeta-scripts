@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 아이콘 서랍
 // @namespace    vivianchoiey-zeta-icon-drawer
-// @version      1.0.2
+// @version      1.0.3
 // @description  화면에 둥둥 떠 있는 유저스크립트 아이콘들을 옆쪽 작은 서랍에 한 번에 담고, 하나씩 꺼내거나 다시 담기
 // @match        https://zeta-ai.io/*
 // @match        https://frame.pingpong.ai/*
@@ -103,6 +103,14 @@
     if (path.indexOf(PEEK.el) >= 0 || path.indexOf(PEEK.host) >= 0) return;
     setTimeout(endPeek, 600);
   }, true);
+  /* 다른 문서(바깥↔채팅 프레임)를 누른 것도 알려줘서, 잠깐 꺼낸 아이콘을 다시 넣음 */
+  D.addEventListener("pointerdown", function () {
+    try {
+      if (IN_FRAME) parent.postMessage({ __icd: "tap" }, "*");
+      else D.querySelectorAll('iframe[src*="frame.pingpong.ai/"]').forEach(function (f) { try { f.contentWindow.postMessage({ __icd: "tap" }, "*"); } catch (e) {} });
+    } catch (e) {}
+  }, true);
+  addEventListener("message", function (e) { if (e.data && e.data.__icd === "tap" && PEEK) setTimeout(endPeek, 600); });
   function press(e, host, isIn) {
     endPeek();
     setIn(e, false); e.__icdPeek = 1;

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 왓츠앱 테마
 // @namespace    vivianchoiey-zeta-whatsapp
-// @version      1.9.28
+// @version      1.9.29
 // @description  제타 채팅방을 왓츠앱처럼 — 테마 10종(🌿로 고르기·랜덤), 글자 크기 조절, 낙서 배경, 시간·읽음 표시, 엔터 전송, 채팅방 밖 화면도 테마
 // @match        https://zeta-ai.io/*
 // @match        https://frame.pingpong.ai/*
@@ -1534,9 +1534,10 @@
 /* 2026-12-08: 제타 알림창·팝업처럼 바탕과 글자색이 비슷해서 안 보이는 칸 자동 보정 (테마 10종 공통, 밝은·어두운 테마 모두) */
 (function () {
   if (window.__waLit) return; window.__waLit = 1;
-  var D = document;
+  var D = document, IN_FRAME_LIT = location.hostname === "frame.pingpong.ai";
   var st = D.createElement("style"); st.id = "wa-lit";
-  st.textContent = "[data-wa-lit-t=\"l\"]:not(#wa_x):not(#wa_y):not(#wa_z){color:#fff!important;-webkit-text-fill-color:#fff!important;}[data-wa-lit-t=\"d\"]:not(#wa_x):not(#wa_y):not(#wa_z){color:var(--wa-tx,#111B21)!important;-webkit-text-fill-color:var(--wa-tx,#111B21)!important;}" +
+  st.textContent = "[class~=\"isolate\"][class*=\"snap-center\"] :is(h1,h2,h3,h4,h5,p,span):not(#wa_x):not(#wa_y):not(#wa_z){color:#fff!important;-webkit-text-fill-color:#fff!important;}" +
+    "[data-wa-lit-t=\"l\"]:not(#wa_x):not(#wa_y):not(#wa_z){color:#fff!important;-webkit-text-fill-color:#fff!important;}[data-wa-lit-t=\"d\"]:not(#wa_x):not(#wa_y):not(#wa_z){color:var(--wa-tx,#111B21)!important;-webkit-text-fill-color:var(--wa-tx,#111B21)!important;}" +
     "[data-wa-lit]:not(#wa_x):not(#wa_y){background-color:var(--wa-btn,#fff)!important;background-image:none!important;border-color:rgba(127,127,127,.25)!important;}" +
     "[data-wa-lit=\"pop\"]:not(#wa_x):not(#wa_y){border:1px solid var(--wa-gr,#21A963)!important;box-shadow:0 4px 16px rgba(0,0,0,.2)!important;}" +
     "[data-wa-lit]:not(#wa_x):not(#wa_y),[data-wa-lit]:not(#wa_x):not(#wa_y) *:not(button[class*=\"bg-primary\"]):not(button[class*=\"bg-primary\"] *){color:var(--wa-tx,#111B21)!important;-webkit-text-fill-color:var(--wa-tx,#111B21)!important;}";
@@ -1558,6 +1559,9 @@
   /* 글자만 따로 진하게 칠해져서 어두운 칸 위에서 안 보이는 경우(대화 프로필 고르기 카드 등): 바로 뒤 바탕색에 맞춰 흰 글씨/진한 글씨로 */
   var leaf = function (e) {
     if (!e || e.nodeType !== 1 || SKIP.test(e.tagName.toUpperCase()) || e.hasAttribute("data-wa-lit-t") || e.closest('[data-wa-lit],[class*="group/item"]')) return;
+    /* 말풍선(대화 기록) 안은 절대 건드리지 않음 — 팝업·알림·서랍·고르기 카드 같은 곳에서만 */
+    if (e.closest('[role="log"],[data-wa-time],[data-wa-name],[data-sentry-component*="Bubble"],[data-sentry-component*="Message"]')) return;
+    if (IN_FRAME_LIT && !e.closest('[role="dialog"],[role="alertdialog"],[role="alert"],[role="status"],[class*="snap-x"]')) return;
     var own = false; for (var n = e.firstChild; n; n = n.nextSibling) if (n.nodeType === 3 && n.nodeValue.trim()) { own = true; break; }
     if (!own) return;
     var t = rgb(getComputedStyle(e).color); if (!t) return;

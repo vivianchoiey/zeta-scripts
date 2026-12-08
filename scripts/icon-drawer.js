@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 아이콘 서랍
 // @namespace    vivianchoiey-zeta-icon-drawer
-// @version      1.0.0
+// @version      1.0.1
 // @description  화면에 둥둥 떠 있는 유저스크립트 아이콘들을 옆쪽 작은 서랍에 한 번에 담고, 하나씩 꺼내거나 다시 담기
 // @match        https://zeta-ai.io/*
 // @match        https://frame.pingpong.ai/*
@@ -25,65 +25,93 @@
     if (x && x.length <= 4) return "x:" + x;
     return null;
   }
-  function labelOf(e) {
+  function labelOf(e, host) {
     var t = e.getAttribute("title") || e.getAttribute("aria-label") || "";
-    if (!t) { var k = e.querySelector("[title],[aria-label]"); if (k) t = k.getAttribute("title") || k.getAttribute("aria-label") || ""; }
-    return (t || (e.textContent || "").trim() || e.id || "아이콘").slice(0, 30);
+    var scope = e.shadowRoot || e;
+    if (!t) { var k = scope.querySelector("[title],[aria-label]"); if (k) t = k.getAttribute("title") || k.getAttribute("aria-label") || ""; }
+    if (!t && host && host !== e) t = host.getAttribute("title") || "";
+    return (t || textOf(e) || e.id || (host && host.id) || "아이콘").slice(0, 30);
   }
   function glyphOf(e) {
-    var x = (e.textContent || "").trim();
+    var x = textOf(e);
     var m = x.match(/\p{Extended_Pictographic}(️|‍\p{Extended_Pictographic})*/u);
     if (m) return { t: m[0] };
-    var img = e.querySelector("img");
+    var sc = e.shadowRoot || e;
+    var img = sc.querySelector("img");
     if (img && img.src) return { img: img.src };
-    var svg = e.querySelector("svg");
+    var svg = sc.querySelector("svg");
     if (svg) return { svg: svg.outerHTML.slice(0, 4000) };
     if (x) return { t: x.slice(0, 2) };
     return { t: "•" };
   }
-  function isFloater(e) {
-    if (!e || e.nodeType !== 1 || e.tagName === "IFRAME" || MINE.test(e.id || "")) return false;
-    if (e.closest("#icd-root")) return false;
-    if (e.parentElement !== D.body && !e.id) return false;
-    if (e.closest("main,[data-sentry-component],#__next")) return false;
+  function textOf(e) { return ((e.shadowRoot ? e.shadowRoot.textContent : "") + " " + (e.textContent || "")).replace(/\s+/g, " ").trim(); }
+  function smallFixed(e) {
     var cs = getComputedStyle(e);
     if (cs.position !== "fixed") return false;
-    var r = e.getBoundingClientRect();
     if (e.hasAttribute("data-icd-in")) return true;
-    if (cs.display === "none" || cs.visibility === "hidden" || +cs.opacity === 0) return false;
-    if (r.width < 14 || r.height < 14 || r.width > 96 || r.height > 72) return false;
-    if (!(e.textContent || "").trim() && !e.querySelector("img,svg")) return false;
-    if (e.closest('header,[role="dialog"],[role="alertdialog"],[role="status"],[role="alert"]')) return false;
-    var p = e.parentElement;
-    while (p && p !== D.body) { if (getComputedStyle(p).position === "fixed" && !p.contains(D.querySelector("iframe"))) { var pr = p.getBoundingClientRect(); if (pr.width <= 96 && pr.height <= 72) return false; } p = p.parentElement; }
-    return !!keyOf(e);
+    if (cs.display === "none" || +cs.opacity === 0) return false;
+    var r = e.getBoundingClientRect();
+    return r.width >= 14 && r.height >= 14 && r.width <= 96 && r.height <= 72;
+  }
+  function inApp(e) {
+    for (var p = e.parentElement; p && p !== D.body && p !== D.documentElement; p = p.parentElement) {
+      if (p.matches("main,[data-sentry-component],header,[role=dialog],[role=alertdialog],[role=status],[role=alert]")) return true;
+    }
+    return false;
+  }
+  function candidates() {
+    var c = [], seen = new Set();
+    var push = function (e) { if (e && e.nodeType === 1 && !seen.has(e)) { seen.add(e); c.push(e); } };
+    if (D.body) { [].forEach.call(D.body.children, push); [].forEach.call(D.body.querySelectorAll("[id]"), push); }
+    [].forEach.call(D.documentElement.children, push);
+    return c;
   }
   function findFloaters() {
     var out = [], seen = {};
-    var all = D.body ? D.body.querySelectorAll("body > *, [id]") : [];
-    for (var i = 0; i < all.length; i++) {
-      var e = all[i];
-      if (!isFloater(e)) continue;
-      var k = keyOf(e); if (seen[k]) continue; seen[k] = 1;
-      out.push({ el: e, key: (IN_FRAME ? "f" : "p") + "|" + k });
-    }
+    var add = function (el, k, host) { if (!k || seen[k]) return; seen[k] = 1; out.push({ el: el, host: host || el, key: (IN_FRAME ? "f" : "p") + "|" + k }); };
+    candidates().forEach(function (e) {
+      if (e.tagName === "IFRAME" || e.tagName === "SCRIPT" || e.tagName === "STYLE" || e.tagName === "HEAD" || e.tagName === "BODY" || MINE.test(e.id || "") || e.id === "icd-root") return;
+      if (e.parentElement !== D.body && e.parentElement !== D.documentElement && !e.id) return;
+      if (inApp(e)) return;
+      if (e.shadowRoot) {
+        var inner = [].filter.call(e.shadowRoot.querySelectorAll("*"), function (x) { return x.tagName !== "STYLE" && smallFixed(x); });
+        if (inner.length) { inner.forEach(function (x) { add(x, keyOf(e) + ">" + (x.id || String(x.className).split(/\s+/)[0] || x.tagName), e); }); return; }
+      }
+      if (!smallFixed(e)) return;
+      if (!textOf(e) && !e.querySelector("img,svg") && !e.shadowRoot) return;
+      add(e, keyOf(e));
+    });
     return out;
   }
-  var HIDE_CSS = "[data-icd-in]{visibility:hidden!important;pointer-events:none!important;}";
-  function ensureHideCss() {
-    if (!D.getElementById("icd-hide")) { var s = D.createElement("style"); s.id = "icd-hide"; s.textContent = HIDE_CSS; (D.head || D.documentElement).appendChild(s); }
+  function setIn(el, on) {
+    if (on) {
+      if (el.__icdPeek) return;
+      if (!el.hasAttribute("data-icd-in")) el.setAttribute("data-icd-in", "");
+      if (el.style.getPropertyValue("visibility") !== "hidden") { el.style.setProperty("visibility", "hidden", "important"); el.style.setProperty("pointer-events", "none", "important"); }
+    } else if (el.hasAttribute("data-icd-in")) {
+      el.removeAttribute("data-icd-in"); el.style.removeProperty("visibility"); el.style.removeProperty("pointer-events");
+    }
   }
-  function press(e) {
+  function ensureHideCss() {}
+  var PEEK = null;
+  function endPeek() { if (!PEEK) return; var p = PEEK; PEEK = null; p.el.__icdPeek = 0; if (p.isIn()) setIn(p.el, true); }
+  D.addEventListener("pointerdown", function (e) {
+    if (!PEEK) return;
+    var path = e.composedPath ? e.composedPath() : [];
+    if (path.indexOf(PEEK.el) >= 0 || path.indexOf(PEEK.host) >= 0) return;
+    setTimeout(endPeek, 600);
+  }, true);
+  function press(e, host, isIn) {
+    endPeek();
+    setIn(e, false); e.__icdPeek = 1;
+    PEEK = { el: e, host: host || e, isIn: isIn || function () { return true; } };
     var r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
-    var was = e.hasAttribute("data-icd-in");
-    if (was) e.removeAttribute("data-icd-in");
     var o = { bubbles: true, cancelable: true, composed: true, clientX: x, clientY: y, button: 0, pointerId: 1, pointerType: "mouse", isPrimary: true };
     try { e.dispatchEvent(new PointerEvent("pointerdown", o)); } catch (_) {}
     e.dispatchEvent(new MouseEvent("mousedown", o));
     try { e.dispatchEvent(new PointerEvent("pointerup", o)); } catch (_) {}
     e.dispatchEvent(new MouseEvent("mouseup", o));
     e.dispatchEvent(new MouseEvent("click", o));
-    if (was) setTimeout(function () { if (STATE.inSet[(IN_FRAME ? "f|" : "p|") + keyOf(e)]) e.setAttribute("data-icd-in", ""); }, 50);
   }
 
   /* ---------- 프레임 쪽: 목록 보내고 명령 받기 ---------- */
@@ -95,18 +123,16 @@
       var list = findFloaters(), items = [];
       map = {};
       list.forEach(function (f) {
-        map[f.key] = f.el;
-        var on = !!STATE.inSet[f.key];
-        if (on && !f.el.hasAttribute("data-icd-in")) f.el.setAttribute("data-icd-in", "");
-        if (!on && f.el.hasAttribute("data-icd-in")) f.el.removeAttribute("data-icd-in");
-        items.push({ key: f.key, label: labelOf(f.el), g: glyphOf(f.el) });
+        map[f.key] = f;
+        setIn(f.el, !!STATE.inSet[f.key]);
+        items.push({ key: f.key, label: labelOf(f.el, f.host), g: glyphOf(f.el) });
       });
       try { parent.postMessage({ __icd: "list", items: items }, "*"); } catch (e) {}
     };
     addEventListener("message", function (e) {
       var d = e.data; if (!d || !d.__icd) return;
       if (d.__icd === "state") { STATE.inSet = d.inSet || {}; report(); }
-      if (d.__icd === "press" && map[d.key]) press(map[d.key]);
+      if (d.__icd === "press" && map[d.key]) { var f = map[d.key]; press(f.el, f.host, function () { return !!STATE.inSet[d.key]; }); }
     });
     try { parent.postMessage({ __icd: "hello" }, "*"); } catch (e) {}
     setInterval(report, 1500);
@@ -216,15 +242,14 @@
       }
       setOpen(false);
       if (it.frame) { D.querySelectorAll('iframe[src*="frame.pingpong.ai/"]').forEach(function (f) { try { f.contentWindow.postMessage({ __icd: "press", key: it.key }, "*"); } catch (e) {} }); }
-      else if (it.el && it.el.isConnected) press(it.el);
+      else if (it.el && it.el.isConnected) press(it.el, it.host, function () { return !!STATE.inSet[it.key]; });
     };
     return b;
   }
   function apply() {
     Object.keys(items).forEach(function (k) {
       var it = items[k], e = it.el; if (!e || !e.isConnected) return;
-      if (STATE.inSet[k]) { if (!e.hasAttribute("data-icd-in")) e.setAttribute("data-icd-in", ""); }
-      else if (e.hasAttribute("data-icd-in")) e.removeAttribute("data-icd-in");
+      setIn(e, !!STATE.inSet[k]);
     });
     sendFrame();
   }
@@ -236,7 +261,7 @@
   function scan() {
     mount();
     var list = findFloaters(), next = {};
-    list.forEach(function (f) { learn(f.key); next[f.key] = { key: f.key, el: f.el, label: labelOf(f.el), g: glyphOf(f.el) }; });
+    list.forEach(function (f) { learn(f.key); next[f.key] = { key: f.key, el: f.el, host: f.host, label: labelOf(f.el, f.host), g: glyphOf(f.el) }; });
     var changed = Object.keys(next).join() !== Object.keys(items).join();
     items = next; apply();
     if (changed && open) { draw(); place(); }

@@ -209,6 +209,14 @@
       "runAt": "idle",
       "group": "",
       "default": true
+    },
+    {
+      "id": "zz-probe",
+      "name": "(임시 진단)",
+      "file": "scripts/zz-probe.js",
+      "runAt": "idle",
+      "group": "",
+      "default": true
     }
   ]
 }

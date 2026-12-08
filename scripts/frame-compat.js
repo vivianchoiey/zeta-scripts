@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 채팅 프레임 호환 (테마용)
 // @namespace    vivianchoiey-zeta-frame-compat
-// @version      1.3.3
+// @version      1.3.4
 // @description  2026-11 제타가 채팅방을 frame.pingpong.ai 안에서 그리면서 data-sentry-component 표시와 <main>이 사라짐 → 예전 이름표를 다시 붙이고 테마 CSS의 main 선택자를 프레임 구조에 맞춰 복제해서, 기존 테마들이 그대로 먹게 함
 // @match        https://frame.pingpong.ai/*
 // @match        https://zeta-ai.io/*
@@ -139,3 +139,6 @@
 })();
 
 
+
+/* 2026-12-08: 채팅 프레임을 화면 전체로 펼친 뒤 메시지 수정 칸이 화면 가로 끝까지 늘어나던 것 → 채팅 줄 폭(480px)에 맞춰 가운데로 */
+(function(){if(location.hostname!=='frame.pingpong.ai'||document.getElementById('zfc-editw'))return;var s=document.createElement('style');s.id='zfc-editw';s.textContent='[data-sentry-component="ChatComposer"]>*{max-width:480px!important;width:100%!important;margin-left:auto!important;margin-right:auto!important;box-sizing:border-box!important;}';(document.head||document.documentElement).appendChild(s);})();

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 왓츠앱 테마
 // @namespace    vivianchoiey-zeta-whatsapp
-// @version      1.9.18
+// @version      1.9.19
 // @description  제타 채팅방을 왓츠앱처럼 — 테마 10종(🌿로 고르기·랜덤), 글자 크기 조절, 낙서 배경, 시간·읽음 표시, 엔터 전송, 채팅방 밖 화면도 테마
 // @match        https://zeta-ai.io/*
 // @match        https://frame.pingpong.ai/*
@@ -166,6 +166,7 @@
       });
       D.documentElement.classList.toggle("wa-room", room);
       D.documentElement.classList.toggle("wa-page", !room);
+      if (room) { try { var hh = D.querySelector("header"), fr = D.querySelector('iframe[src*="frame.pingpong.ai/v1/index"]'); if (hh && fr) { var el = hh; while (el.parentElement && !el.parentElement.contains(fr)) el = el.parentElement; if (el !== D.body && el.style.getPropertyValue("z-index") !== "2147480001") el.style.setProperty("z-index", "2147480001", "important"); } } catch (err) {} } /* 2026-12-08 제타 업데이트: 제목줄이 프레임 밖으로 나와서 펼친 프레임에 가려짐 → 위로 올림 */
       if (room && roomId() !== window.__waLastRoom) {
         window.__waLastRoom = roomId();
         D.querySelectorAll('iframe[src*="frame.pingpong.ai/v1/index"]').forEach(function (f) { try { f.contentWindow.postMessage(stateMsg(), "https://frame.pingpong.ai"); } catch (err) {} });

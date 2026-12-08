@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 채팅 프레임 호환 (테마용)
 // @namespace    vivianchoiey-zeta-frame-compat
-// @version      1.3.2
+// @version      1.3.3
 // @description  2026-11 제타가 채팅방을 frame.pingpong.ai 안에서 그리면서 data-sentry-component 표시와 <main>이 사라짐 → 예전 이름표를 다시 붙이고 테마 CSS의 main 선택자를 프레임 구조에 맞춰 복제해서, 기존 테마들이 그대로 먹게 함
 // @match        https://frame.pingpong.ai/*
 // @match        https://zeta-ai.io/*
@@ -17,7 +17,8 @@
     var st=D.createElement('style');st.id='zfc-top';st.textContent=css;(D.head||D.documentElement).appendChild(st);
     // 2026-12-08 제타 업데이트: 채팅방 위 제목줄(header)이 프레임 밖(바깥 화면)으로 나옴 → 화면 전체로 펼친 프레임에 가려지지 않게 제목줄 묶음을 프레임 위로 올림
     var liftHeader=function(fr){var h=D.querySelector('header');if(!h||!fr)return;var el=h;while(el.parentElement&&!el.parentElement.contains(fr))el=el.parentElement;if(el&&el!==D.body&&el.style.getPropertyValue('z-index')!=='2147480001')el.style.setProperty('z-index','2147480001','important');};
-    var tick=function(){if(!st.isConnected)(D.head||D.documentElement).appendChild(st);var fr=D.querySelector('iframe[src*="frame.pingpong.ai"]');D.documentElement.classList.toggle('zfc-room',!!fr);try{liftHeader(fr);}catch(e){}};
+    var liftDlg=function(){try{var fr=D.querySelector('iframe[src*="frame.pingpong.ai/"][src*="/index"]');if(!fr)return;D.querySelectorAll('[role="dialog"],[role="alertdialog"]').forEach(function(dg){if(dg.contains(fr))return;var e=dg;while(e.parentElement&&e.parentElement!==D.body&&!e.parentElement.contains(fr))e=e.parentElement;if(e.style.getPropertyValue('z-index')!=='2147480002')e.style.setProperty('z-index','2147480002','important');});}catch(e){}};if(!window.__zfcDlgClick){window.__zfcDlgClick=1;D.addEventListener('click',function(){[30,120,300].forEach(function(t){setTimeout(liftDlg,t);});},true);}
+    var tick=function(){if(!st.isConnected)(D.head||D.documentElement).appendChild(st);var fr=D.querySelector('iframe[src*="frame.pingpong.ai"]');D.documentElement.classList.toggle('zfc-room',!!fr);try{liftHeader(fr);}catch(e){}liftDlg();};
     tick();setInterval(tick,500);
     return;
   }

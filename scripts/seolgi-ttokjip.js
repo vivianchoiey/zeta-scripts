@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         설기 떡집 랜덤 테마
 // @namespace    seolgi-ttokjip
-// @version      2.3.4
+// @version      2.3.5
 // @description  제타 채팅 테마 — 설기 떡 맛 10종 중 하나가 랜덤으로 적용. 들어갈 때마다 사이트에서 최신 테마를 불러와서 자동으로 업데이트돼요. (2026-11 제타 채팅창 구조 변경 대응)
 // @match        https://zeta-ai.io/*
 // @match        https://www.zeta-ai.io/*
@@ -23,7 +23,8 @@
     var st=D.createElement('style');st.id='zfc-top';st.textContent=css;(D.head||D.documentElement).appendChild(st);
     // 2026-12-08 제타 업데이트: 제목줄(header)이 프레임 밖으로 나옴 → 펼친 프레임에 가려지지 않게 위로 올림
     var liftHeader=function(fr){var h=D.querySelector('header');if(!h||!fr)return;var el=h;while(el.parentElement&&!el.parentElement.contains(fr))el=el.parentElement;if(el&&el!==D.body&&el.style.getPropertyValue('z-index')!=='2147480001')el.style.setProperty('z-index','2147480001','important');};
-    var tick=function(){if(!st.isConnected)(D.head||D.documentElement).appendChild(st);var fr=D.querySelector('iframe[src*="frame.pingpong.ai"]');D.documentElement.classList.toggle('zfc-room',!!fr);try{liftHeader(fr);}catch(e){}};
+    var liftDlg=function(){try{var fr=D.querySelector('iframe[src*="frame.pingpong.ai/"][src*="/index"]');if(!fr)return;D.querySelectorAll('[role="dialog"],[role="alertdialog"]').forEach(function(dg){if(dg.contains(fr))return;var e=dg;while(e.parentElement&&e.parentElement!==D.body&&!e.parentElement.contains(fr))e=e.parentElement;if(e.style.getPropertyValue('z-index')!=='2147480002')e.style.setProperty('z-index','2147480002','important');});}catch(e){}};if(!window.__zfcDlgClick){window.__zfcDlgClick=1;D.addEventListener('click',function(){[30,120,300].forEach(function(t){setTimeout(liftDlg,t);});},true);}
+    var tick=function(){if(!st.isConnected)(D.head||D.documentElement).appendChild(st);var fr=D.querySelector('iframe[src*="frame.pingpong.ai"]');D.documentElement.classList.toggle('zfc-room',!!fr);try{liftHeader(fr);}catch(e){}liftDlg();};
     tick();setInterval(tick,500);
     return;
   }

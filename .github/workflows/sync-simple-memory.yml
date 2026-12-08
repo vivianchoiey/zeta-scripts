@@ -23,6 +23,11 @@ jobs:
           if a in s: s=s.replace(a,'const MAX_TURNS = 100;')
           else: print('MAX_TURNS 줄을 못 찾음 (원작자가 바꿨을 수 있음)')
           if b in s: s=s.replace(b,'Math.min(140, Math.ceil(requested * 1.25))')
+          # 원작자 버그 임시 수정: 폴더에 연결된 방에서 서사 정리 버튼이 안 눌리던 것 (selectedFolderId is not defined)
+          c="      selectedFolderId = folderId;\n      roomId = '';\n      return folderId;"
+          if c in s: s=s.replace(c,"      try { selectedFolderId = folderId; roomId = ''; } catch (_) { window.__zgmBindFolder = folderId; }\n      return folderId;")
+          d="      if (!selectedFolderId && roomId) {"
+          if c not in s and d in s and 'window.__zgmBindFolder = folderId' in s: s=s.replace(d,"      if (window.__zgmBindFolder) { selectedFolderId = window.__zgmBindFolder; roomId = ''; window.__zgmBindFolder = null; }\n"+d,1)
           open('scripts/simple-memory-100.js','w',encoding='utf-8').write('// 자동 생성: simple-memory.netlify.app/simple-memory.js 를 받아 최대 턴만 100으로 바꾼 사본 (매시간 갱신)\n'+s)
           PY
           if git diff --quiet -- scripts/simple-memory-100.js 2>/dev/null && git ls-files --error-unmatch scripts/simple-memory-100.js >/dev/null 2>&1; then echo "변경 없음"; exit 0; fi

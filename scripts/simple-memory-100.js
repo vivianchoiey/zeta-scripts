@@ -193,8 +193,7 @@
       folderId &&
       folders().some(folder => folder.id === folderId)
     ) {
-      selectedFolderId = folderId;
-      roomId = '';
+      try { selectedFolderId = folderId; roomId = ''; } catch (_) { window.__zgmBindFolder = folderId; }
       return folderId;
     }
 
@@ -1937,6 +1936,7 @@ ${dialogueText()}
       );
 
       // 이미 선택된 방이 있으면 그 방의 폴더를 기본값으로 이어간다.
+      if (window.__zgmBindFolder) { selectedFolderId = window.__zgmBindFolder; roomId = ''; window.__zgmBindFolder = null; }
       if (!selectedFolderId && roomId) {
         const currentRoom = list.find(room => room.id === roomId);
         if (currentRoom?.folderId) selectedFolderId = currentRoom.folderId;

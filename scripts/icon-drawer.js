@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 아이콘 서랍
 // @namespace    vivianchoiey-zeta-icon-drawer
-// @version      1.0.1
+// @version      1.0.2
 // @description  화면에 둥둥 떠 있는 유저스크립트 아이콘들을 옆쪽 작은 서랍에 한 번에 담고, 하나씩 꺼내거나 다시 담기
 // @match        https://zeta-ai.io/*
 // @match        https://frame.pingpong.ai/*
@@ -34,6 +34,8 @@
   }
   function glyphOf(e) {
     var x = textOf(e);
+    var plain = x.replace(/\p{Extended_Pictographic}|\uFE0F|\u200D/gu, "").trim();
+    if (plain && plain.length <= 3 && /[가-힣A-Za-z]/.test(plain)) return { t: plain };
     var m = x.match(/\p{Extended_Pictographic}(️|‍\p{Extended_Pictographic})*/u);
     if (m) return { t: m[0] };
     var sc = e.shadowRoot || e;
@@ -106,6 +108,9 @@
     setIn(e, false); e.__icdPeek = 1;
     PEEK = { el: e, host: host || e, isIn: isIn || function () { return true; } };
     var r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+    var t = e;
+    if (e.shadowRoot) { try { var hit = e.shadowRoot.elementFromPoint(x, y); if (hit && e.shadowRoot.contains(hit)) t = hit.closest("button,[role=button],a") || hit; } catch (_) {} }
+    e = t;
     var o = { bubbles: true, cancelable: true, composed: true, clientX: x, clientY: y, button: 0, pointerId: 1, pointerType: "mouse", isPrimary: true };
     try { e.dispatchEvent(new PointerEvent("pointerdown", o)); } catch (_) {}
     e.dispatchEvent(new MouseEvent("mousedown", o));

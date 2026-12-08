@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         설기 떡집 랜덤 테마
 // @namespace    seolgi-ttokjip
-// @version      2.3.6
+// @version      2.3.7
 // @description  제타 채팅 테마 — 설기 떡 맛 10종 중 하나가 랜덤으로 적용. 들어갈 때마다 사이트에서 최신 테마를 불러와서 자동으로 업데이트돼요. (2026-11 제타 채팅창 구조 변경 대응)
 // @match        https://zeta-ai.io/*
 // @match        https://www.zeta-ai.io/*
@@ -370,7 +370,7 @@
   var css = D.createElement("style"); css.id = "sg-panel-style";
   css.textContent =
     '#sg-fab{position:fixed;right:16px;bottom:150px;z-index:2147483000;width:44px;height:44px;border-radius:50%;background:var(--sg-acc,#B0874A);border:2px solid var(--sg-ol,#4A3A22);box-shadow:2px 3px 0 var(--sg-ol,#4A3A22);display:flex;align-items:center;justify-content:center;font-size:20px;cursor:pointer;user-select:none;padding:0}' +
-    '#sg-panel{position:fixed;right:16px;bottom:204px;z-index:2147483000;width:300px;max-width:calc(100vw - 32px);max-height:70vh;overflow:auto;background:var(--sg-card,#fff);color:var(--sg-text,#3E301B);border:2px solid var(--sg-ol,#4A3A22);border-radius:16px;box-shadow:3px 4px 0 var(--sg-ol,#4A3A22);padding:14px;font:500 13px Pretendard,sans-serif;display:none}' +
+    '#sg-panel{position:fixed;right:16px;bottom:204px;z-index:2147483000;width:300px;max-width:calc(100vw - 32px);max-height:calc(100vh - 230px);max-height:calc(100dvh - 220px);overflow:auto;-webkit-overflow-scrolling:touch;background:var(--sg-card,#fff);color:var(--sg-text,#3E301B);border:2px solid var(--sg-ol,#4A3A22);border-radius:16px;box-shadow:3px 4px 0 var(--sg-ol,#4A3A22);padding:14px;font:500 13px Pretendard,sans-serif;display:none}' +
     '#sg-panel.open{display:block}#sg-panel h4{margin:0 0 8px;font:700 14px Pretendard,sans-serif}' +
     '#sg-panel .sw{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-bottom:10px}' +
     '#sg-panel .sw button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;border-radius:12px;border:2px solid var(--sg-ol,#4A3A22);background:#fff;color:#2b2b2b;font:600 11px Pretendard,sans-serif;cursor:pointer}' +

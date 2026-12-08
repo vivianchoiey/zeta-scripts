@@ -1,0 +1,33 @@
+name: sync simple-memory (100턴)
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/sync-simple-memory.yml"
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 원작자 서사 정리 받아서 50턴 → 100턴으로 고치기
+        run: |
+          set -e
+          curl -fsSL "https://simple-memory.netlify.app/simple-memory.js?v=$(date +%s)" -o /tmp/sm.js
+          python3 - <<'PY'
+          s=open('/tmp/sm.js',encoding='utf-8').read()
+          a='const MAX_TURNS = 50;'; b='Math.min(70, Math.ceil(requested * 1.25))'
+          if a in s: s=s.replace(a,'const MAX_TURNS = 100;')
+          else: print('MAX_TURNS 줄을 못 찾음 (원작자가 바꿨을 수 있음)')
+          if b in s: s=s.replace(b,'Math.min(140, Math.ceil(requested * 1.25))')
+          open('scripts/simple-memory-100.js','w',encoding='utf-8').write('// 자동 생성: simple-memory.netlify.app/simple-memory.js 를 받아 최대 턴만 100으로 바꾼 사본 (매시간 갱신)\n'+s)
+          PY
+          if git diff --quiet -- scripts/simple-memory-100.js 2>/dev/null && git ls-files --error-unmatch scripts/simple-memory-100.js >/dev/null 2>&1; then echo "변경 없음"; exit 0; fi
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add scripts/simple-memory-100.js
+          git commit -m "서사 정리 100턴 사본 갱신"
+          git push

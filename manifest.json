@@ -175,18 +175,7 @@
       "file": "scripts/simple-memory.js",
       "runAt": "idle",
       "group": "",
-      "default": true,
-      "remotePatched": "https://simple-memory.netlify.app/simple-memory.js",
-      "patch": [
-        [
-          "const MAX_TURNS = 50;",
-          "const MAX_TURNS = 100;"
-        ],
-        [
-          "Math.min(70, Math.ceil(requested * 1.25))",
-          "Math.min(140, Math.ceil(requested * 1.25))"
-        ]
-      ]
+      "default": true
     },
     {
       "id": "zeta-capture",

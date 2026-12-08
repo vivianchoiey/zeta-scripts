@@ -200,7 +200,7 @@
     var s = D.createElement("span");
     if (g.img) { var im = D.createElement("img"); im.src = g.img; im.alt = ""; s.appendChild(im); }
     else if (g.svg) { s.innerHTML = g.svg; var sv = s.querySelector("svg"); if (sv) { sv.removeAttribute("width"); sv.removeAttribute("height"); sv.style.width = "18px"; sv.style.height = "18px"; } }
-    else s.textContent = g.t || "•";
+    else { s.textContent = g.t || "•"; if (/^[가-힣A-Za-z0-9]{2,}$/.test(g.t || "")) { s.style.fontSize = "10px"; s.style.fontWeight = "700"; } }
     return s;
   }
   function allItems() {

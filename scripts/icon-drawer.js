@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 아이콘 서랍
 // @namespace    vivianchoiey-zeta-icon-drawer
-// @version      1.1.0
+// @version      1.1.1
 // @description  화면에 둥둥 떠 있는 유저스크립트 아이콘들을 옆쪽 작은 서랍에 한 번에 담고, 하나씩 꺼내거나 다시 담기
 // @match        https://zeta-ai.io/*
 // @match        https://frame.pingpong.ai/*
@@ -138,7 +138,7 @@
   D.addEventListener("pointerdown", dragStart, true);
   D.addEventListener("pointermove", function (e) {
     if (!DRAG) return;
-    if (!DRAG.moved && Math.hypot(e.clientX - DRAG.x0, e.clientY - DRAG.y0) > 8) DRAG.moved = true;
+    if (!DRAG.moved && Math.hypot(e.clientX - DRAG.x0, e.clientY - DRAG.y0) > 40) DRAG.moved = true;
     if (DRAG.moved) dragAt(DRAG.key, e.clientX, e.clientY, false);
   }, true);
   var endDrag = function (e) { if (!DRAG) return; var d = DRAG; DRAG = null; if (d.moved) dragAt(d.key, e.clientX, e.clientY, true); };
@@ -376,7 +376,7 @@
   OUTMAP = function () { return items; };
   function inZone(x, y) {
     if (x < 0) return false;
-    var h = H.getBoundingClientRect(), pad = 56;
+    var h = H.getBoundingClientRect(), pad = 22;
     var nearEdge = SIDE === "left" ? x <= h.right + pad : x >= h.left - pad;
     if (nearEdge && y >= h.top - pad && y <= h.bottom + pad) return true;
     if (open) { var r = P.getBoundingClientRect(); if (x >= r.left - 20 && x <= r.right + 20 && y >= r.top - 20 && y <= r.bottom + 20) return true; }

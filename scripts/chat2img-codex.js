@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.60.4
+// @version      1.60.5
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -3322,7 +3322,7 @@ window.fetch=function(input,init){
         const baekKaya=baekRoom&&/카야|\bKaya\b/i.test(p)&&!(body.mode==='solo'&&body.soloTarget!=='persona');
         const yungyeolRoom=body.characterName?YUNGYEOL_NAME_RE.test(body.characterName):YUNGYEOL_NAME_RE.test(characterText)||/(?:^|\n)\s*@?윤결\s*[:：]|\b(?:Yun|Yoon)\s*Gyeol\s*[:：]|윤결(?:은|이|의|과|을|에게|씨)/im.test(sceneText);
         const sharedKayaBag=isModernAdultKayaBagRoom(characterText,sceneText,body);
-        const sceneKind=specialScene(sceneText);
+        const sceneKind=pernoxRoom?null:specialScene(sceneText); // 정재이·페르녹스 방은 잠옷·홈웨어 장면을 따로 안 씀(근무복·사복·수영장 차림은 방 전용 코드가 처리)
         const gudalRoom=GUDAL_NAME_RE.test(characterText)||(!baekRoom&&GUDAL_NAME_RE.test(sceneText));
         const gudalKaya=GUDAL_NAME_RE.test(characterText)&&sharedKayaBag&&!(body.mode==='solo'&&body.soloTarget!=='persona');
         const gudalMode=gudalRoom?gudalSceneMode(sceneText,sceneKind):null;

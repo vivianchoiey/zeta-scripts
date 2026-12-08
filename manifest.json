@@ -193,14 +193,6 @@
       "runAt": "idle",
       "group": "",
       "default": true
-    },
-    {
-      "id": "zz-lineclean-test",
-      "name": "(임시) 줄 정리 충돌 테스트",
-      "file": "scripts/zz-lineclean-test.js",
-      "runAt": "idle",
-      "group": "",
-      "default": true
     }
   ]
 }

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 왓츠앱 테마
 // @namespace    vivianchoiey-zeta-whatsapp
-// @version      1.9.23
+// @version      1.9.24
 // @description  제타 채팅방을 왓츠앱처럼 — 테마 10종(🌿로 고르기·랜덤), 글자 크기 조절, 낙서 배경, 시간·읽음 표시, 엔터 전송, 채팅방 밖 화면도 테마
 // @match        https://zeta-ai.io/*
 // @match        https://frame.pingpong.ai/*
@@ -1510,3 +1510,44 @@
 
 /* 2026-12-08: 채팅 프레임을 화면 전체로 펼친 뒤 메시지 수정 칸이 화면 가로 끝까지 늘어나던 것 → 채팅 줄 폭(480px)에 맞춰 가운데로 */
 (function(){if(location.hostname!=='frame.pingpong.ai'||document.getElementById('zfc-editw'))return;var s=document.createElement('style');s.id='zfc-editw';s.textContent='[data-sentry-component="ChatComposer"]>*{max-width:480px!important;width:100%!important;margin-left:auto!important;margin-right:auto!important;box-sizing:border-box!important;}';(document.head||document.documentElement).appendChild(s);})();
+
+/* 2026-12-08: 제타 알림창·팝업처럼 바탕과 글자색이 비슷해서 안 보이는 칸 자동 보정 (테마 10종 공통, 밝은·어두운 테마 모두) */
+(function () {
+  if (window.__waLit) return; window.__waLit = 1;
+  var D = document;
+  var st = D.createElement("style"); st.id = "wa-lit";
+  st.textContent = "[data-wa-lit]:not(#wa_x):not(#wa_y){background-color:var(--wa-btn,#fff)!important;background-image:none!important;border-color:rgba(127,127,127,.25)!important;}" +
+    "[data-wa-lit]:not(#wa_x):not(#wa_y),[data-wa-lit]:not(#wa_x):not(#wa_y) *:not(button[class*=\"bg-primary\"]):not(button[class*=\"bg-primary\"] *){color:var(--wa-tx,#111B21)!important;-webkit-text-fill-color:var(--wa-tx,#111B21)!important;}";
+  var on = function () { return !!D.getElementById("wa-page-vars") || !!D.querySelector('style[id^="wa-"]:not(#wa-lit)'); };
+  var SKIP = /^(IMG|SVG|PATH|VIDEO|CANVAS|IFRAME|SCRIPT|STYLE|LINK|INPUT|TEXTAREA|PICTURE|SOURCE)$/;
+  var rgb = function (s) { var m = s && s.match(/[\d.]+/g); if (!m || m.length < 3) return null; return { l: 0.299 * m[0] + 0.587 * m[1] + 0.114 * m[2], a: m.length > 3 ? +m[3] : 1 }; };
+  var check = function (e) {
+    if (!e || e.nodeType !== 1 || SKIP.test(e.tagName.toUpperCase()) || e.hasAttribute("data-wa-lit")) return;
+    if (e.id && /^(wa-|sg-|zeta-visible|c2i|zfc)/.test(e.id)) return;
+    var cs = getComputedStyle(e), b = rgb(cs.backgroundColor);
+    if (!b || b.a < 0.6) return;
+    var t = rgb(cs.color); if (!t) return;
+    if (Math.abs(b.l - t.l) >= 70) return;
+    if (!(e.textContent || "").trim()) return;
+    e.setAttribute("data-wa-lit", "");
+  };
+  var scan = function (root) {
+    if (!on() || !root || root.nodeType !== 1) return;
+    if (!st.isConnected) (D.head || D.documentElement).appendChild(st);
+    check(root);
+    var all = root.getElementsByTagName("*");
+    for (var i = 0; i < all.length && i < 400; i++) check(all[i]);
+  };
+  var start = function () {
+    if (!D.body) return setTimeout(start, 300);
+    scan(D.body);
+    new MutationObserver(function (ms) {
+      ms.forEach(function (m) { for (var i = 0; i < m.addedNodes.length; i++) scan(m.addedNodes[i]); });
+    }).observe(D.body, { childList: true, subtree: true });
+    setInterval(function () {
+      if (!on()) return;
+      D.querySelectorAll('[role="dialog"],[role="alertdialog"],[role="alert"],[role="status"],[data-sonner-toast],[class*="toast"],body>div[class*="fixed"]').forEach(scan);
+    }, 800);
+  };
+  start();
+})();

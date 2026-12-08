@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 왓츠앱 테마
 // @namespace    vivianchoiey-zeta-whatsapp
-// @version      1.9.24
+// @version      1.9.25
 // @description  제타 채팅방을 왓츠앱처럼 — 테마 10종(🌿로 고르기·랜덤), 글자 크기 조절, 낙서 배경, 시간·읽음 표시, 엔터 전송, 채팅방 밖 화면도 테마
 // @match        https://zeta-ai.io/*
 // @match        https://frame.pingpong.ai/*
@@ -588,6 +588,21 @@
     var panel = document.createElement("div");
     panel.id = "wa-pick-panel";
     window.__waDraw = function () { if (panel.classList.contains("open")) draw(); };
+    function fitPanel(reset) {
+      /* 아이폰 사파리: 100vh 가 실제 보이는 화면보다 커서 창 윗부분(제목·탭)이 화면 위로 잘리던 것 → 보이는 높이 기준으로 맞춤 */
+      try {
+        var vh = (window.visualViewport && window.visualViewport.height) || window.innerHeight;
+        panel.style.maxHeight = Math.max(200, vh - 24) + "px";
+        var r = panel.getBoundingClientRect();
+        if (r.top < 8 || r.bottom > vh - 4) {
+          var t = Math.max(8, Math.min(r.top, vh - r.height - 8));
+          panel.style.top = t + "px"; panel.style.bottom = "auto";
+        }
+        if (reset) panel.scrollTop = 0;
+      } catch (e) {}
+    }
+    window.addEventListener("resize", function () { if (panel.classList.contains("open")) fitPanel(); });
+    if (window.visualViewport) window.visualViewport.addEventListener("resize", function () { if (panel.classList.contains("open")) fitPanel(); });
     function placePanel() {
       try {
         var q = PNL ? JSON.parse(PNL) : null;
@@ -622,7 +637,8 @@
       opts.forEach(function (o) { r += '<button type="button" ' + attr + '="' + o[0] + '" class="' + (curv === o[0] ? "on" : "") + '">' + o[1] + "</button>"; });
       return r + "</div>";
     }
-    function draw() {
+    function draw() { draw0(); if (panel.classList.contains("open")) setTimeout(function () { fitPanel(false); }, 0); }
+    function draw0() {
       var p = picked(), h = '<div class="wa-pt" title="잡고 끌면 창이 움직여요">테마 고르기<span>⠿ 끌어서 이동</span></div>';
       h += '<div class="wa-tabs">' + ["테마", "글씨", "말풍선"].map(function (n, i) { return '<button type="button" data-tab="' + i + '" class="' + (TAB === i ? "on" : "") + '">' + n + "</button>"; }).join("") + "</div>";
       h += '<div class="wa-tb">';
@@ -756,7 +772,7 @@
       if (!panel.classList.contains("open")) TAB = 0;
       draw();
       panel.classList.toggle("open");
-      if (panel.classList.contains("open")) placePanel();
+      if (panel.classList.contains("open")) { placePanel(); fitPanel(true); }
     });
     document.addEventListener("click", function (e) {
       var path = e.composedPath ? e.composedPath() : [];
@@ -770,7 +786,7 @@
     '@keyframes waPickBob{0%,100%{transform:translateY(0) rotate(0deg);}50%{transform:translateY(-4px) rotate(8deg);}}' +
     '#wa-pick{animation:waPickBob 2.4s ease-in-out infinite;}' +
     '@media (prefers-reduced-motion:reduce){#wa-pick{animation:none;}}' +
-    '#wa-pick-panel{position:fixed;z-index:2147483001;right:calc(50vw - 240px - 54px);bottom:64px;width:264px;background:var(--wa-cb)!important;color:var(--wa-tx);border-radius:16px;box-shadow:0 6px 24px rgba(0,0,0,.22);padding:14px;display:none;font-family:Pretendard,-apple-system,sans-serif;max-height:calc(100vh - 90px);overflow-y:auto;}' +
+    '#wa-pick-panel{position:fixed;z-index:2147483001;right:calc(50vw - 240px - 54px);bottom:64px;width:264px;background:var(--wa-cb)!important;color:var(--wa-tx);border-radius:16px;box-shadow:0 6px 24px rgba(0,0,0,.22);padding:14px;display:none;font-family:Pretendard,-apple-system,sans-serif;max-height:calc(100vh - 90px);max-height:calc(100dvh - 24px);overflow-y:auto;-webkit-overflow-scrolling:touch;}' +
     '#wa-pick-panel.open{display:block;}' +
     '#wa-pick-panel .wa-pt{font-weight:700;font-size:14px;margin:0 2px 10px;color:var(--wa-tx);cursor:move;touch-action:none;user-select:none;-webkit-user-select:none;display:flex;justify-content:space-between;align-items:center;}' +
     '#wa-pick-panel .wa-pt span{font-weight:400;font-size:11px;color:var(--wa-sub);}' +

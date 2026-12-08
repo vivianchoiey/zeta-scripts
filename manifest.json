@@ -193,6 +193,14 @@
       "runAt": "idle",
       "group": "",
       "default": true
+    },
+    {
+      "id": "icon-drawer",
+      "name": "아이콘 서랍 (떠 있는 아이콘 모아두기)",
+      "file": "scripts/icon-drawer.js",
+      "runAt": "idle",
+      "group": "",
+      "default": true
     }
   ]
 }

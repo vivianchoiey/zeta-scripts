@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 아이콘 서랍
 // @namespace    vivianchoiey-zeta-icon-drawer
-// @version      1.0.4
+// @version      1.1.0
 // @description  화면에 둥둥 떠 있는 유저스크립트 아이콘들을 옆쪽 작은 서랍에 한 번에 담고, 하나씩 꺼내거나 다시 담기
 // @match        https://zeta-ai.io/*
 // @match        https://frame.pingpong.ai/*
@@ -129,6 +129,23 @@
 
   /* ---------- 프레임 쪽: 목록 보내고 명령 받기 ---------- */
   var STATE = { inSet: {} };
+  /* 꺼내 놓은 아이콘을 끌어서 서랍 손잡이에 갖다 대면 담기: 누른 위치를 따라가다가 손을 뗀 곳을 확인 */
+  var DRAG = null, OUTMAP = function () { return {}; };
+  function dragStart(e) {
+    var path = e.composedPath ? e.composedPath() : [e.target], m = OUTMAP();
+    for (var k in m) { var f = m[k]; if (STATE.inSet[k]) continue; if (path.indexOf(f.el) >= 0 || path.indexOf(f.host) >= 0) { DRAG = { key: k, x0: e.clientX, y0: e.clientY, moved: false }; return; } }
+  }
+  D.addEventListener("pointerdown", dragStart, true);
+  D.addEventListener("pointermove", function (e) {
+    if (!DRAG) return;
+    if (!DRAG.moved && Math.hypot(e.clientX - DRAG.x0, e.clientY - DRAG.y0) > 8) DRAG.moved = true;
+    if (DRAG.moved) dragAt(DRAG.key, e.clientX, e.clientY, false);
+  }, true);
+  var endDrag = function (e) { if (!DRAG) return; var d = DRAG; DRAG = null; if (d.moved) dragAt(d.key, e.clientX, e.clientY, true); };
+  D.addEventListener("pointerup", endDrag, true);
+  D.addEventListener("pointercancel", function () { if (DRAG) { var d = DRAG; DRAG = null; dragAt(d.key, -1, -1, true, true); } }, true);
+  var dragAt = function () {};
+
   if (IN_FRAME) {
     var map = {};
     var report = function () {
@@ -141,6 +158,12 @@
         items.push({ key: f.key, label: labelOf(f.el, f.host), g: glyphOf(f.el) });
       });
       try { parent.postMessage({ __icd: "list", items: items }, "*"); } catch (e) {}
+    };
+    OUTMAP = function () { return map; };
+    var lastPost = 0;
+    dragAt = function (key, x, y, done, cancel) {
+      var now = Date.now(); if (!done && now - lastPost < 40) return; lastPost = now;
+      try { parent.postMessage({ __icd: "drag", key: key, x: x, y: y, done: !!done, cancel: !!cancel }, "*"); } catch (e) {}
     };
     addEventListener("message", function (e) {
       var d = e.data; if (!d || !d.__icd) return;
@@ -169,6 +192,11 @@
     "#icd-h{position:fixed;width:26px;height:52px;display:flex;align-items:center;cursor:pointer;touch-action:none;}" +
     "#icd-h i{display:flex;align-items:center;justify-content:center;width:14px;height:44px;background:" + C.mid + ";border:1.5px solid " + C.line + ";}" +
     "#icd-h i b{width:3px;height:16px;border-radius:2px;background:" + C.line + ";opacity:.55;}" +
+    "#icd-root.drag #icd-h i{width:20px;background:" + C.soft + ";}" +
+    "#icd-root.hot #icd-h i{width:30px;height:64px;background:" + C.line + ";}" +
+    "#icd-root.hot #icd-h i b{background:#fff;opacity:1;}" +
+    "#icd-tip{position:fixed;display:none;padding:4px 8px;border-radius:8px;background:" + C.line + ";color:#fff;font:700 11px Pretendard,-apple-system,sans-serif;white-space:nowrap;pointer-events:none;}" +
+    "#icd-root.drag #icd-tip{display:block;}" +
     "#icd-root.r #icd-h{right:0;justify-content:flex-end;}#icd-root.r #icd-h i{border-right:0;border-radius:10px 0 0 10px;}" +
     "#icd-root.l #icd-h{left:0;justify-content:flex-start;}#icd-root.l #icd-h i{border-left:0;border-radius:0 10px 10px 0;}" +
     "#icd-p{position:fixed;display:none;flex-direction:column;align-items:center;gap:8px;padding:9px 8px;background:" + C.bg + ";border:1.5px solid " + C.line + ";box-shadow:0 4px 14px rgba(60,52,137,.18);max-height:calc(100dvh - 40px);overflow-y:auto;}" +
@@ -189,8 +217,8 @@
   ensureHideCss();
 
   var root = D.createElement("div"); root.id = "icd-root";
-  root.innerHTML = '<div id="icd-h" role="button" aria-label="아이콘 서랍 열기" title="아이콘 서랍 (위아래로 끌어서 옮기기)"><i><b></b></i></div><div id="icd-p" role="menu" aria-label="아이콘 서랍"></div>';
-  var H = root.querySelector("#icd-h"), P = root.querySelector("#icd-p");
+  root.innerHTML = '<div id="icd-h" role="button" aria-label="아이콘 서랍 열기" title="아이콘 서랍 (위아래로 끌어서 옮기기)"><i><b></b></i></div><div id="icd-p" role="menu" aria-label="아이콘 서랍"></div><div id="icd-tip">여기로 끌어오면 담겨요</div>';
+  var H = root.querySelector("#icd-h"), P = root.querySelector("#icd-p"), TIP = root.querySelector("#icd-tip");
   function mount() { if (D.body && !root.isConnected) D.body.appendChild(root); if (!css.isConnected) (D.head || D.documentElement).appendChild(css); }
 
   function vh() { return (window.visualViewport && window.visualViewport.height) || innerHeight; }
@@ -335,6 +363,7 @@
   addEventListener("message", function (e) {
     var d = e.data; if (!d || !d.__icd) return;
     if (d.__icd === "hello") sendFrame();
+    if (d.__icd === "drag") { var fr2 = D.querySelector('iframe[src*="frame.pingpong.ai/"][src*="/index"]'), of = fr2 ? fr2.getBoundingClientRect() : { left: 0, top: 0 }; dragAt(d.key, d.cancel ? -1 : d.x + of.left, d.y + of.top, d.done, d.cancel); }
     if (d.__icd === "rect") { var fi = frameItems.filter(function (a) { return a.key === d.key; })[0]; var fr = D.querySelector('iframe[src*="frame.pingpong.ai/"][src*="/index"]'); var off = fr ? fr.getBoundingClientRect() : { left: 0, top: 0 }; ring(d.vis ? [d.r[0] + off.left, d.r[1] + off.top, d.r[2], d.r[3]] : null, fi ? fi.label : "아이콘"); }
     if (d.__icd === "list") {
       var arr = (d.items || []).map(function (it) { learn(it.key); return { key: it.key, label: it.label, g: it.g, frame: 1 }; });
@@ -344,6 +373,32 @@
     }
   });
 
+  OUTMAP = function () { return items; };
+  function inZone(x, y) {
+    if (x < 0) return false;
+    var h = H.getBoundingClientRect(), pad = 56;
+    var nearEdge = SIDE === "left" ? x <= h.right + pad : x >= h.left - pad;
+    if (nearEdge && y >= h.top - pad && y <= h.bottom + pad) return true;
+    if (open) { var r = P.getBoundingClientRect(); if (x >= r.left - 20 && x <= r.right + 20 && y >= r.top - 20 && y <= r.bottom + 20) return true; }
+    return false;
+  }
+  dragAt = function (key, x, y, done, cancel) {
+    var hot = !cancel && inZone(x, y);
+    if (!done) {
+      root.classList.add("drag"); root.classList.toggle("hot", hot);
+      var h = H.getBoundingClientRect();
+      TIP.textContent = hot ? "놓으면 담겨요" : "여기로 끌어오면 담겨요";
+      TIP.style.top = (h.top + h.height / 2 - 12) + "px";
+      if (SIDE === "left") { TIP.style.left = (h.right + 6) + "px"; TIP.style.right = "auto"; } else { TIP.style.right = (innerWidth - h.left + 6) + "px"; TIP.style.left = "auto"; }
+      return;
+    }
+    root.classList.remove("drag"); root.classList.remove("hot");
+    if (hot && !STATE.inSet[key]) {
+      STATE.inSet[key] = 1; save(); apply(); if (open) { draw(); place(); }
+      var it = items[key] || frameItems.filter(function (a) { return a.key === key; })[0];
+      toast("‘" + (it ? it.label : "아이콘") + "’ 서랍에 담았어요");
+    }
+  };
   var start = function () { if (!D.body) return setTimeout(start, 300); mount(); place(); scan(); setInterval(scan, 1500); };
   start();
 })();

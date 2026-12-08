@@ -13,6 +13,7 @@
     '#zgm-simple-overlay button.primary:hover{background:#e6e0d6!important;}';
   (document.head||document.documentElement).appendChild(css);
   // 2026-12-08: 한 번에 불러오는 대화를 50턴 → 100턴으로 늘림 (원작자 코드를 받아서 숫자만 바꿔 넣음, 실패하면 원본 그대로)
+  if(window.__zsPatched_simple_memory)return; // 마스터 로더 1.5.0 이상: 로더가 100턴으로 고친 원본을 따로 넣어줌
   var SRC='https://simple-memory.netlify.app/simple-memory.js?v='+Date.now();
   var plain=function(){var s=document.createElement('script');s.src=SRC;s.async=false;s.onerror=function(){console.error('[Zeta GPT Memory] simple-memory.js 불러오기 실패');};(document.head||document.documentElement).appendChild(s);};
   fetch(SRC,{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.text();}).then(function(code){

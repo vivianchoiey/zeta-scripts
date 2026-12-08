@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 스크립트 마스터 로더
 // @namespace    vivianchoiey-zeta-scripts
-// @version      1.4.0
+// @version      1.5.0
 // @description  GitHub(vivianchoiey/zeta-scripts)에 있는 제타 스크립트들을 불러옴 — 스크립트 켜고 끄기는 Tampermonkey 메뉴에서
 // @match        https://zeta-ai.io/*
 // @match        https://www.zeta-ai.io/*
@@ -64,6 +64,16 @@ const inject=s=>{
         catch(e){console.warn('[제타 마스터 로더] 실행 오류:',s.name,e);}},
       onerror:()=>console.warn('[제타 마스터 로더] 불러오기 실패:',s.name)});
     return;
+  }
+  if(s.remotePatched&&!s.__rp){
+    // 남이 만든 원격 스크립트를 받아서 manifest 의 patch([찾을 글, 바꿀 글]) 대로 숫자 등만 바꿔 넣음. 원작자 업데이트는 그대로 반영됨
+    s.__rp=1;
+    try{GM_addElement('script',{textContent:'window.__zsPatched_'+s.id.replace(/\W/g,'_')+'=1;'});}catch(e){const el=d.createElement('script');el.textContent='window.__zsPatched_'+s.id.replace(/\W/g,'_')+'=1;';(d.head||d.documentElement).appendChild(el);el.remove();}
+    GM_xmlhttpRequest({method:'GET',url:s.remotePatched+(s.remotePatched.includes('?')?'&':'?')+'v='+Date.now(),timeout:15000,
+      onload:r=>{if(r.status<200||r.status>=300){console.warn('[제타 마스터 로더] 불러오기 실패:',s.name,r.status);return;}
+        let code=r.responseText;(s.patch||[]).forEach(p=>{if(code.includes(p[0]))code=code.split(p[0]).join(p[1]);else console.warn('[제타 마스터 로더] 고칠 부분을 못 찾음:',s.name,p[0]);});
+        injectText(s,code);},
+      onerror:()=>console.warn('[제타 마스터 로더] 불러오기 실패:',s.name)});
   }
   if(s.remote){
     // 남이 만든 원격 스크립트를 그대로(수정 없이) 바깥 페이지·대화 창 둘 다에 넣음

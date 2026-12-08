@@ -171,11 +171,22 @@
     },
     {
       "id": "simple-memory",
-      "name": "Zeta GPT Memory · 대화 요약(서사 정리)",
+      "name": "Zeta GPT Memory · 대화 요약(서사 정리, 최대 100턴)",
       "file": "scripts/simple-memory.js",
       "runAt": "idle",
       "group": "",
-      "default": true
+      "default": true,
+      "remotePatched": "https://simple-memory.netlify.app/simple-memory.js",
+      "patch": [
+        [
+          "const MAX_TURNS = 50;",
+          "const MAX_TURNS = 100;"
+        ],
+        [
+          "Math.min(70, Math.ceil(requested * 1.25))",
+          "Math.min(140, Math.ceil(requested * 1.25))"
+        ]
+      ]
     },
     {
       "id": "zeta-capture",

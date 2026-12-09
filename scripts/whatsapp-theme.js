@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 왓츠앱 테마
 // @namespace    vivianchoiey-zeta-whatsapp
-// @version      1.9.29
+// @version      1.9.30
 // @description  제타 채팅방을 왓츠앱처럼 — 테마 10종(🌿로 고르기·랜덤), 글자 크기 조절, 낙서 배경, 시간·읽음 표시, 엔터 전송, 채팅방 밖 화면도 테마
 // @match        https://zeta-ai.io/*
 // @match        https://frame.pingpong.ai/*
@@ -224,7 +224,13 @@
       }
     });
     var dock = D.querySelector('[data-testid="chat-bottom-dock"]');
-    if (dock) tag(dock, "ChatComposer");
+    if (dock) {
+      /* 메시지 수정 중엔 ChatComposer 표시를 떼서, 제타킷 등이 수정창을 입력창으로 착각하지 않게 */
+      dock.setAttribute("data-wa-dock", "1");
+      var editing = [].some.call(dock.querySelectorAll("textarea"), function (t) { return !t.closest('[data-testid="composer-input-box"]'); });
+      if (editing) { if (dock.getAttribute("data-sentry-component") === "ChatComposer") dock.removeAttribute("data-sentry-component"); }
+      else tag(dock, "ChatComposer");
+    }
     var edit = D.querySelector('button[aria-label="Edit message"]');
     if (edit && edit.parentElement) tag(edit.parentElement.parentElement, "LastMessageControlBar");
     /* 메시지 수정 칸: 입력창·팝업이 아닌 textarea → 버튼(X·*·체크)까지 감싸는 상자에 표시 */
@@ -279,7 +285,7 @@
     BUB +
     ':is([class*="bg-gray-sub1"],.self-start[class*="bg-white"],.self-start[class*="bg-gray"])';
   var CPS =
-    '[data-sentry-component="ChatComposer"],[data-sentry-component="ChatInput"],[data-sentry-component="ChatRoomInputArea"],[data-sentry-component="ChatRoomInputLeftArea"]';
+    ':is([data-sentry-component="ChatComposer"],[data-wa-dock]),[data-sentry-component="ChatInput"],[data-sentry-component="ChatRoomInputArea"],[data-sentry-component="ChatRoomInputLeftArea"]';
   var TXTS =
     BUB +
     ',[data-sentry-component="NarratorBubble"],[data-sentry-component="InfoBoxContentView"],button[data-sentry-element="LogRawButton"]';
@@ -869,13 +875,13 @@
     BUB +
     " em," +
     BUB +
-    ' em *{color:var(--wa-em)!important;-webkit-text-fill-color:var(--wa-em)!important;}[data-sentry-component="NarratorBubble"]{background:transparent!important;justify-content:center!important;}[data-sentry-component="NarratorBubble"]>div,[data-sentry-component="InfoBoxContentView"]{background:var(--wa-nb)!important;background-image:none!important;border:0!important;border-radius:12px!important;box-shadow:0 1px 1px rgba(0,0,0,.08)!important;padding:8px 14px!important;max-width:92%!important;}[data-sentry-component="NarratorBubble"]>div>svg{display:none!important;}[data-sentry-component="NarratorBubble"]>div div,[data-sentry-component="InfoBoxContentView"] div,[data-sentry-component="InfoBoxContent"]{background:transparent!important;background-color:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important;}[data-sentry-component="InfoBoxContentView"] [data-sentry-component="InfoBoxContent"]:not(:last-child){border-bottom:1px solid rgba(0,0,0,.08)!important;padding-bottom:10px!important;margin-bottom:10px!important;}[data-sentry-component="NarratorBubble"] *,[data-sentry-component="InfoBoxContentView"] *,[data-sentry-component="InfoBoxContent"] *{color:var(--wa-nt)!important;-webkit-text-fill-color:var(--wa-nt)!important;text-shadow:none!important;}[data-sentry-component="ChatComposer"],[data-sentry-component="ChatComposer"]>div,[data-sentry-component="ChatInput"],[data-sentry-component="ChatInput"]>div,[data-sentry-component="ChatRoomInputArea"],.zts-chat-input-slot{background:transparent!important;background-color:transparent!important;background-image:none!important;border:0!important;box-shadow:none!important;}[data-sentry-component="ChatComposer"] [class*="bg-[rgba("],[data-sentry-component="ChatInput"] [class*="bg-[rgba("]{background:var(--wa-btn)!important;background-color:var(--wa-btn)!important;border:1px solid var(--wa-line)!important;border-radius:999px!important;box-shadow:none!important;}[data-sentry-component="ChatComposer"] textarea,[data-sentry-component="ChatInput"] textarea{background:transparent!important;background-color:transparent!important;border:0!important;box-shadow:none!important;color:' +
+    ' em *{color:var(--wa-em)!important;-webkit-text-fill-color:var(--wa-em)!important;}[data-sentry-component="NarratorBubble"]{background:transparent!important;justify-content:center!important;}[data-sentry-component="NarratorBubble"]>div,[data-sentry-component="InfoBoxContentView"]{background:var(--wa-nb)!important;background-image:none!important;border:0!important;border-radius:12px!important;box-shadow:0 1px 1px rgba(0,0,0,.08)!important;padding:8px 14px!important;max-width:92%!important;}[data-sentry-component="NarratorBubble"]>div>svg{display:none!important;}[data-sentry-component="NarratorBubble"]>div div,[data-sentry-component="InfoBoxContentView"] div,[data-sentry-component="InfoBoxContent"]{background:transparent!important;background-color:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important;}[data-sentry-component="InfoBoxContentView"] [data-sentry-component="InfoBoxContent"]:not(:last-child){border-bottom:1px solid rgba(0,0,0,.08)!important;padding-bottom:10px!important;margin-bottom:10px!important;}[data-sentry-component="NarratorBubble"] *,[data-sentry-component="InfoBoxContentView"] *,[data-sentry-component="InfoBoxContent"] *{color:var(--wa-nt)!important;-webkit-text-fill-color:var(--wa-nt)!important;text-shadow:none!important;}:is([data-sentry-component="ChatComposer"],[data-wa-dock]),:is([data-sentry-component="ChatComposer"],[data-wa-dock])>div,[data-sentry-component="ChatInput"],[data-sentry-component="ChatInput"]>div,[data-sentry-component="ChatRoomInputArea"],.zts-chat-input-slot{background:transparent!important;background-color:transparent!important;background-image:none!important;border:0!important;box-shadow:none!important;}:is([data-sentry-component="ChatComposer"],[data-wa-dock]) [class*="bg-[rgba("],[data-sentry-component="ChatInput"] [class*="bg-[rgba("]{background:var(--wa-btn)!important;background-color:var(--wa-btn)!important;border:1px solid var(--wa-line)!important;border-radius:999px!important;box-shadow:none!important;}:is([data-sentry-component="ChatComposer"],[data-wa-dock]) textarea,[data-sentry-component="ChatInput"] textarea{background:transparent!important;background-color:transparent!important;border:0!important;box-shadow:none!important;color:' +
     TX +
     "!important;-webkit-text-fill-color:" +
     TX +
     "!important;caret-color:" +
     GR +
-    '!important;font-size:16px!important;font-style:normal!important;font-weight:400!important;letter-spacing:-0.2px!important;}[data-sentry-component="ChatComposer"] textarea::placeholder,[data-sentry-component="ChatInput"] textarea::placeholder{color:var(--wa-sub)!important;-webkit-text-fill-color:var(--wa-sub)!important;opacity:1!important;}:is(' +
+    '!important;font-size:16px!important;font-style:normal!important;font-weight:400!important;letter-spacing:-0.2px!important;}:is([data-sentry-component="ChatComposer"],[data-wa-dock]) textarea::placeholder,[data-sentry-component="ChatInput"] textarea::placeholder{color:var(--wa-sub)!important;-webkit-text-fill-color:var(--wa-sub)!important;opacity:1!important;}:is(' +
     CPS +
     ') button:not([data-testid="chat-send-button"]):not(#wa_x):not(#wa_y){background:transparent!important;background-color:transparent!important;background-image:none!important;border:0!important;box-shadow:none!important;}:is(' +
     CPS +
@@ -1445,7 +1451,7 @@
       }
     }
     var c = document.querySelector(
-      '[data-sentry-component="ChatComposer"],[data-sentry-component="ChatRoomInputArea"]',
+      ':is([data-sentry-component="ChatComposer"],[data-wa-dock]),[data-sentry-component="ChatRoomInputArea"]',
     );
     if (c) {
       var q = c;
@@ -1513,7 +1519,7 @@
     var ta = e.target;
     if (!ta || ta.tagName !== "TEXTAREA") return;
     var box = ta.closest(
-      '[data-sentry-component="ChatComposer"],[data-sentry-component="ChatInput"]',
+      ':is([data-sentry-component="ChatComposer"],[data-wa-dock]),[data-sentry-component="ChatInput"]',
     );
     if (!box) return;
     if (window.innerWidth <= 860) return;
@@ -1529,7 +1535,7 @@
 })();
 
 /* 2026-12-08: 채팅 프레임을 화면 전체로 펼친 뒤 메시지 수정 칸이 화면 가로 끝까지 늘어나던 것 → 채팅 줄 폭(480px)에 맞춰 가운데로 */
-(function(){if(location.hostname!=='frame.pingpong.ai'||document.getElementById('zfc-editw'))return;var s=document.createElement('style');s.id='zfc-editw';s.textContent='[data-sentry-component="ChatComposer"]>*{max-width:480px!important;width:100%!important;margin-left:auto!important;margin-right:auto!important;box-sizing:border-box!important;}';(document.head||document.documentElement).appendChild(s);})();
+(function(){if(location.hostname!=='frame.pingpong.ai'||document.getElementById('zfc-editw'))return;var s=document.createElement('style');s.id='zfc-editw';s.textContent=':is([data-sentry-component="ChatComposer"],[data-wa-dock])>*{max-width:480px!important;width:100%!important;margin-left:auto!important;margin-right:auto!important;box-sizing:border-box!important;}';(document.head||document.documentElement).appendChild(s);})();
 
 /* 2026-12-08: 제타 알림창·팝업처럼 바탕과 글자색이 비슷해서 안 보이는 칸 자동 보정 (테마 10종 공통, 밝은·어두운 테마 모두) */
 (function () {

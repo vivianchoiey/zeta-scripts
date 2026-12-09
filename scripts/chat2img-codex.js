@@ -2509,7 +2509,7 @@ function makeHyunsuOutfit(scene){
     const how=rnd(['단추 두세 개 풀고 앞자락만 살짝 바지에 넣어 입음','단추 두세 개 풀고 밖으로 빼 입음','소매를 팔꿈치까지 걷고 단추 두 개 풀어 입음']);
     const jean=rnd(['아크네 스튜디오 1996 블랙 데님','아워레가시 서드 컷 블랙 데님','리바이스 501 블랙 데님','아페쎄 블랙 쁘띠 스탠다드 데님']);
     const parts=[`${shirt}(${how})`,jean];
-    if(/겨울|눈 오|눈이|추워|추운|영하|패딩|크리스마스|연말|입김/.test(sc))parts.push(rnd(['아크네 스튜디오 블랙 숏 패딩','아워레가시 블랙 무톤 레더 재킷','르메르 블랙 패디드 워크 재킷']));
+    if(/겨울|눈 오|눈이|추워|추운|영하|패딩|크리스마스|연말|입김/.test(sc))parts.push(rnd(['아크네 스튜디오 블랙 숏 패딩','아워레가시 블랙 숏 퍼퍼 재킷','르메르 블랙 패디드 워크 재킷']));
     parts.push(rnd(HYUNSU_SHOES));
     const acc=HYUNSU_ACC.slice().sort(()=>Math.random()-.5).slice(0,Math.floor(Math.random()*3));
     parts.push(...acc);
@@ -2518,7 +2518,7 @@ function makeHyunsuOutfit(scene){
   const season=/여름|더운|더워|폭염|바다|해변|반팔|장마/.test(sc)?'summer':/겨울|눈 오|눈이|추워|추운|영하|패딩|크리스마스|연말|입김/.test(sc)?'winter':'mid';
   let top=rnd(P.top),outer=rnd(P.outer);
   if(season==='summer')outer='없음';
-  else if(season==='winter'&&(outer==='없음'||/블레이저|워크 재킷|초어|오버셔츠|집업|데님/.test(outer)))outer=rnd(['아크네 스튜디오 블랙 숏 패딩','아워레가시 블랙 숏 퍼퍼 재킷','르메르 블랙 패디드 워크 재킷','아워레가시 블랙 무톤 레더 재킷']);
+  else if(season==='winter'&&(outer==='없음'||/블레이저|워크 재킷|초어|오버셔츠|집업|데님/.test(outer)))outer=rnd(['아크네 스튜디오 블랙 숏 패딩','아워레가시 블랙 숏 퍼퍼 재킷','르메르 블랙 패디드 워크 재킷','아크네 스튜디오 블랙 숏 패딩']);
   const parts=[top,rnd(P.bottom)];
   if(outer!=='없음')parts.push(outer);
   parts.push(rnd(P.shoes));

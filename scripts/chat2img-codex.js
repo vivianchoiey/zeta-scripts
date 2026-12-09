@@ -2501,6 +2501,18 @@ function makeHyunsuOutfit(scene){
   }
   const smart=/회사|회의|미팅|면접|결혼식|장례|시상식|발표|출근|레스토랑|파티|행사|중요한 자리|격식/.test(sc);
   const P=smart?HYUNSU_SMART:HYUNSU_CASUAL;
+  // 오버핏 셔츠 + 블랙 진 (한국 남친룩) — 평소 외출의 40%
+  if(!smart&&Math.random()<0.4){
+    const shirt=rnd(['르메르 화이트 오버핏 셔츠','르메르 블랙 오버핏 셔츠','르메르 하늘색 오버핏 셔츠','아워레가시 오프화이트 보로 셔츠','아워레가시 블랙 보로 셔츠','아워레가시 하늘색 보로 셔츠','아크네 스튜디오 그레이 오버핏 셔츠','아크네 스튜디오 화이트 오버핏 셔츠','오라리 블랙 실크 혼방 오버핏 셔츠']);
+    const how=rnd(['단추 두세 개 풀고 앞자락만 살짝 바지에 넣어 입음','단추 두세 개 풀고 밖으로 빼 입음','소매를 팔꿈치까지 걷고 단추 두 개 풀어 입음']);
+    const jean=rnd(['아크네 스튜디오 1996 블랙 데님','아워레가시 서드 컷 블랙 데님','리바이스 501 블랙 데님','아페쎄 블랙 쁘띠 스탠다드 데님']);
+    const parts=[`${shirt}(${how})`,jean];
+    if(/겨울|눈 오|눈이|추워|추운|영하|패딩|크리스마스|연말|입김/.test(sc))parts.push(rnd(['아크네 스튜디오 블랙 숏 패딩','아워레가시 블랙 무톤 레더 재킷','르메르 블랙 패디드 워크 재킷']));
+    parts.push(rnd(HYUNSU_SHOES));
+    const acc=HYUNSU_ACC.slice().sort(()=>Math.random()-.5).slice(0,Math.floor(Math.random()*3));
+    parts.push(...acc);
+    return parts.join(', ');
+  }
   const season=/여름|더운|더워|폭염|바다|해변|반팔|장마/.test(sc)?'summer':/겨울|눈 오|눈이|추워|추운|영하|패딩|크리스마스|연말|입김/.test(sc)?'winter':'mid';
   let top=rnd(P.top),outer=rnd(P.outer);
   if(season==='summer')outer='없음';

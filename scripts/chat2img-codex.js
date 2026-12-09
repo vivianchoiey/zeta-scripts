@@ -1340,7 +1340,7 @@ const KAYA_SEOLGI_HOME={
 };
 const KAYA_SEOLGI_LAST='chat2img_codex_last_kaya_seolgi_home';
 // 집 안 장면인지 (카야·현수 등 공통)
-const HOME_OUT_RE=/결혼식|시상식|연회|갈라 행사|공식 행사|레드카펫|집(?:에서|을) (?:나와|나서|나갔|나가)|현관을 나서|집 밖에서|외출 중|카페에서|레스토랑에서|식당에서|쇼핑몰에서|공원에서|길거리에서|회사에서|공방에서|직장에서|학교에서|호텔에서|호텔 객실|차 안|차안|차에서|차에 (?:타|탔|올라)|운전|조수석|운전석|뒷좌석|안전벨트|핸들|시동|주차장|도로|고속도로|신호등|드라이브|택시|버스|지하철|기차|비행기|공항|편의점|마트에서|거리에서|길에서|밖에서/;
+const HOME_OUT_RE=/결혼식|시상식|연회|갈라 행사|공식 행사|레드카펫|집(?:에서|을) (?:나와|나서|나갔|나가)|현관을 나서|집 밖에서|외출 중|카페에서|레스토랑에서|식당에서|쇼핑몰에서|공원에서|길거리에서|회사에서|공방에서|직장에서|학교에서|호텔에서|호텔 객실|차 안|차안|차에서|차에 (?:타|탔|올라)|운전|조수석|운전석|뒷좌석|안전벨트|핸들|시동|주차장|도로|고속도로|신호등|드라이브|택시|버스|지하철|기차|비행기|공항|편의점|마트에서|거리에서|길에서|밖에서|(?<!창)밖(?:으로|에|은|이)|바깥|야외|골목|길을 걷|길가|거리를|산책|벤치|바닷가|바다|해변|모래사장|강가|한강|공원|숲길|등산|캠핑|놀이공원|영화관|극장|미술관|전시회|박물관|병원|약국|가게|매장|상점|시장|술집|포장마차|식당|레스토랑|카페|빵집|정류장|역 앞|역에서|플랫폼|횡단보도|옥상|교실|캠퍼스|사무실|회사|출근|퇴근길|데이트|여행|우산|비를 맞|눈을 맞|눈길|눈 내리는 거리|가로등|밤거리|노점|축제|콘서트|공연장|경기장|체육관|헬스장|수영장|마트|백화점|쇼핑/;
 const HOME_IN_RE=/집에서|집 안|집안|집에(?:서| 도착| 돌아| 들어| 있| 오| 온| 왔)|(?:설기|카야|현수|현냥이|미로|민호|사현|현우|주원|태오)(?:의)? 집|우리 집|거실|침실|소파|부엌|주방|자취방|식탁|침대|이불|안방|홈웨어|실내복|집옷|가스레인지|인덕션|싱크대|냄비|라면을? 끓|베란다|현관/;
 function isHomeScene(sc){return !HOME_OUT_RE.test(sc||'')&&HOME_IN_RE.test(sc||'');}
 function kayaSeolgiHomeKind(profile,scene,body){
@@ -2205,6 +2205,8 @@ function specialScene(scene){
   }
   // 병원·병실 장면은 누가 잠들어 있어도 잠옷 장면이 아니다(카야는 병문안 온 외출복)
   if(kind==='sleep'&&/병원|병실|응급실|입원|중환자실|수술실|진료실|환자복|병원복/.test(sc.slice(-1500)))kind=null;
+  // 밖(거리·차·가게·데이트 등)이 나오는 장면이면 잠옷 아님
+  if(kind==='sleep'&&HOME_OUT_RE.test(sc))kind=null;
   return kind;
 }
 const F_SLEEP={
@@ -2489,7 +2491,7 @@ const HYUNSU_SLEEP_RE=/잠옷|파자마|잘 준비|잠자리에|자기 전|취�
 const HYUNSU_RULE='. 현수는 186cm에 슬림한 체격의 검은 고양이 수인 남자. 현수 얼굴은 참고 사진(프로필 그림)대로 그린다. 턱을 뾰족하게 깎거나 얼굴을 좁고 길게 늘이지 않는다. 현수는 최카야(170cm)보다 머리 하나 가까이 크고, 어깨가 카야보다 확실히 넓으며, 앉아 있어도 상체가 카야보다 크다. 머리 위에 검은 고양이 귀, 허리 뒤 꼬리뼈에서 한 줄기만 나오는 가늘고 긴 검은 고양이 꼬리가 옷 밖으로 나온다(꼬리 하나만, 어깨나 등 뒤로 솟게 그리지 않는다). 옷은 무심하게 툭 걸친 듯 세련되게 입는다. 참고 사진(프로필 그림) 속 옷차림(회색 트랙 재킷을 어깨에 걸친 모습, 검정 탱크톱, 목에 건 헤드폰)은 따라 그리지 않고 위에 적은 옷을 입힌다. 니트, 가디건, 롱코트, 아저씨 같은 노숙한 차림, 큰 로고, 트레이닝복·트랙 팬츠·아웃도어 등산복, 알록달록한 조잡한 조합은 금지. 민소매 나시(탱크톱)는 어떤 장면에서도 입히지 않는다. 나시를 입은 참고 사진이나 이전 그림을 따라 하지 않는다.'+'\n표정: 현수와 최카야의 표정은 대화와 지문에 적힌 감정·반응을 그대로 따른다(웃음, 당황, 삐짐, 졸림, 놀람, 짜증, 부끄러움, 울먹임 등). 눈썹·눈·입꼬리·볼 홍조·귀와 꼬리까지 움직여 또렷하게 표현한다. 참고 사진 속 표정(무심한 반쯤 감긴 눈, 옅은 미소)을 따라 하거나 무표정으로 고정하지 않는다.';
 function makeHyunsuOutfit(scene){
   const sc=scene||'';
-  if(HYUNSU_SLEEP_RE.test(sc)){
+  if(HYUNSU_SLEEP_RE.test(sc)&&isHomeScene(sc)){
     const parts=[rnd(HYUNSU_SLEEP)];const e=rnd(['맨발','흰 양말','없음']);if(e!=='없음')parts.push(e);
     return `잠옷 — ${parts.join(', ')}`;
   }
@@ -2723,7 +2725,7 @@ const YEONHO_PRESET=SUIN_PROMPT_HEAD+`[도연호]
 - 카야는 무당 집안 출신 퇴마사. 퇴마하는 장면이면 손에 부적을 든다.`+suinPromptTail(false).replace('- 의상은 함께 붙여넣은 대화 내용의 장소, 계절, 시간대, 상황을 보고 그 장면에 가장 자연스러운 옷으로 새로 정해서 그린다. 의상이 대화에 직접 언급되어 있으면 그 의상을 우선한다. 매번 같은 옷으로 고정하지 않는다.','- 한복은 함께 붙여넣은 의상 설명에 적힌 형태, 색, 원단, 장식을 빠짐없이 그대로 그린다. 기본형 저고리와 바지로 단순하게 바꾸지 않는다. 의상이 대화에 직접 언급되어 있으면 그 의상을 우선한다.');
 function makeSuinOutfit(R,scene){
   const sc=scene||'';
-  if(HYUNSU_SLEEP_RE.test(sc)){const parts=[rnd(R.SLEEP)];const e=rnd(['맨발','흰 양말','없음']);if(e!=='없음')parts.push(e);return `잠옷 — ${parts.join(', ')}`;}
+  if(HYUNSU_SLEEP_RE.test(sc)&&isHomeScene(sc)){const parts=[rnd(R.SLEEP)];const e=rnd(['맨발','흰 양말','없음']);if(e!=='없음')parts.push(e);return `잠옷 — ${parts.join(', ')}`;}
   if(isHomeScene(sc)){const parts=[rnd(R.HOME.top),rnd(R.HOME.bottom)];const e=rnd(['맨발','맨발','흰 양말','없음']);if(e!=='없음')parts.push(e);return `집 편한 차림 — ${parts.join(', ')}`;}
   const smart=/회사|회의|미팅|면접|결혼식|장례|시상식|발표|출근|레스토랑|파티|행사|중요한 자리|격식/.test(sc);
   const P=smart?R.SMART:R.CASUAL;
@@ -2804,7 +2806,7 @@ const KAYA_HANBOK_RULE='. 최카야는 무당 집안 출신 퇴마사. 현대 �
 function yeonhoSeason(sc){return /여름|더운|더워|폭염|바다|해변|장마/.test(sc)?'summer':/겨울|눈 오|눈이|추워|추운|영하|크리스마스|연말|입김/.test(sc)?'winter':'mid';}
 function makeYeonhoOutfit(scene){
   const sc=scene||'',H=YEONHO_HB;
-  if(HYUNSU_SLEEP_RE.test(sc))return '잠옷 — '+rnd(H.sleep)+', 맨발';
+  if(HYUNSU_SLEEP_RE.test(sc)&&isHomeScene(sc))return '잠옷 — '+rnd(H.sleep)+', 맨발';
   if(isHomeScene(sc)&&!YEONHO_EXO_RE.test(sc))return '집 편한 한복 — '+rnd(H.home)+', '+rnd(['맨발','흰 버선']);
   const season=yeonhoSeason(sc),parts=['안에 입은 옷: '+rnd(H.inner)];
   if(YEONHO_EXO_RE.test(sc)){
@@ -2821,7 +2823,7 @@ function makeYeonhoOutfit(scene){
 }
 function makeKayaHanbok(scene){
   const sc=scene||'',H=KAYA_HB;
-  if(HYUNSU_SLEEP_RE.test(sc))return '잠옷 — '+rnd(H.sleep)+', 맨발';
+  if(HYUNSU_SLEEP_RE.test(sc)&&isHomeScene(sc))return '잠옷 — '+rnd(H.sleep)+', 맨발';
   if(isHomeScene(sc)&&!YEONHO_EXO_RE.test(sc))return '집 편한 한복 — '+rnd(H.home)+', '+rnd(['맨발','흰 버선']);
   const season=yeonhoSeason(sc),[top,bot]=rnd(H.sil),[c1,c2]=rnd(H.pair),fab=rnd(H.fabric),parts=[];
   if(bot)parts.push(`상의: ${c1} ${top}`,`하의: ${c2} ${bot}`);else parts.push(`원피스: ${c1} ${top}`);
@@ -2867,7 +2869,7 @@ const EDEN_BODY_DESC='\n\n이든 모습 (지금은 언박싱 전·기동 전 로
 const EDEN_RULE='. 키: 이든은 188cm, 최카야는 170cm. 이든은 카야보다 머리 하나 가까이 크고 어깨가 확실히 넓으며, 같은 화면에서 이든의 정수리가 항상 카야 정수리보다 확실히 높게 오도록 그린다. 이든은 모든 그림에 반드시 얼굴과 몸이 보이게 그린다(뚜껑 닫힌 상자·관 속에 숨겨서 안 보이게 그리지 않는다). 충전 캡슐·포드 장면이면 캡슐은 앞면이 투명 유리인 세워진 캡슐로 그리고, 유리 너머로 서 있는 이든의 전신이 보이게 한다. 이때도 이든은 188cm 그대로이고, 캡슐 크기에 맞춰 이든을 줄이지 않는다. 카야가 허리를 숙이고 있어도 이든이 카야와 비슷한 키로 보이면 안 된다. 이든은 은발 감정형 휴머노이드(안드로이드) 남자로, 겉모습은 인간과 거의 똑같지만 휴머노이드라는 티가 은은하게 난다: 헤이즐넛 홍채 안쪽에 아주 가는 기계식 동심원 링이 보이고, 목덜미 뒤쪽에 작은 모델명 각인 「EDEN-5409」가 있다(목이 보일 때만). 몸 겉에도 기계 티가 은근히 보인다: 목선·쇄골 아래·손목 안쪽에 아주 가는 패널 이음선이 있고, 손가락 마디와 팔꿈치·무릎 관절에 미세한 기계 관절 이음선이 살짝 비치며, 손목 안쪽과 귀 뒤에 작은 푸른 표시등이 희미하게 빛난다. 이음선과 표시등은 옷 밖으로 드러난 피부(목, 쇄골, 손목, 손, 귀 뒤)에만 아주 가늘게 보이게 그린다. 옷을 입고 있는 몸통·팔·다리는 옷 아래에 사람 몸이 있는 것처럼 그리고, 흰색·은회색 로봇 외피, 패널로 나뉜 몸, 금속 관절 링, 마네킹 같은 몸으로 그리지 않는다. 얼굴과 전체 실루엣은 잘생긴 인간 남자 그대로 유지하고 철판·금속 갑옷처럼 과하게 드러내지는 않는다. 대화에서 이든이 다치거나 피부가 찢어지거나 수리·점검 중인 장면이면, 벌어진 피부 안쪽으로 은색 금속 골격과 정밀한 회로·케이블이 보이게 그린다(피 대신 맑은 냉각액). 옷은 은발·헤이즐넛 눈·흰 피부가 돋보이게 블랙·화이트·그레이·네이비·카멜 톤으로, 188cm 긴 기럭지가 살도록 길고 깔끔한 실루엣으로 입는다. 무심하게 툭 걸쳤는데 패션 화보 모델처럼 세련돼 보인다. 니트, 가디건, 큰 로고, 코치 재킷·봄버 재킷, 알록달록한 조합은 금지.'+'\n표정: 이든과 최카야의 표정은 대화와 지문에 적힌 감정·반응을 그대로 따른다. 이든은 평소 무심하고 까칠하지만 당황·설렘·질투·부끄러움이 오면 귀 끝과 볼이 붉어지고 표정이 또렷하게 바뀐다. 참고 사진 표정을 따라 하거나 무표정으로 고정하지 않는다.'+'\n고개: 참고 사진(프로필 그림)처럼 고개를 한쪽으로 갸웃 기울인 자세는 따라 하지 않는다. 이든의 고개 각도와 방향은 장면의 행동·시선에 맞게 매번 다르게 그린다(똑바로 세운 고개, 카야 쪽으로 돌린 고개, 내려다보는 고개, 숙인 고개, 뒤돌아보는 고개 등). 매 그림 같은 각도로 고개를 기울이지 않는다.';
 function makeEdenOutfit(scene){
   const sc=scene||'';
-  if(HYUNSU_SLEEP_RE.test(sc)){const parts=[rnd(EDEN_SLEEP)];const e=rnd(['맨발','흰 양말','없음']);if(e!=='없음')parts.push(e);return `잠옷 — ${parts.join(', ')}`;}
+  if(HYUNSU_SLEEP_RE.test(sc)&&isHomeScene(sc)){const parts=[rnd(EDEN_SLEEP)];const e=rnd(['맨발','흰 양말','없음']);if(e!=='없음')parts.push(e);return `잠옷 — ${parts.join(', ')}`;}
   if(isHomeScene(sc)){
     const parts=[rnd(EDEN_HOME.top),rnd(EDEN_HOME.bottom)];const e=rnd(EDEN_HOME.extra);if(e!=='없음')parts.push(e);
     return `집 편한 차림 — ${parts.join(', ')}`;

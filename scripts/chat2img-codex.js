@@ -1356,14 +1356,13 @@ function kayaSeolgiHomeKind(profile,scene,body){
 }
 function makeKayaSeolgiHome(kind){
   const h=KAYA_SEOLGI_HOME;
-  const type=rnd(kind==='sleep'?['dress','dress','dress','silk','silk','silk','soft','soft']:['casual','casual','casual','casual','casual','casual','dress','silk','soft','soft']);
+  const type=kind==='sleep'?rnd(['dress','dress','dress','silk','silk','silk','soft','soft']):'casual'; /* 집에서 깨어 있을 땐 잠옷·슬립·로브 없이 라운지웨어만 */
   const branded=(item,color)=>item[0]+' 스타일의 '+color+' '+item[1];
   let pieces=[],topKey='',bottomKey='',category='';
   if(type==='casual'){
     const top=rnd(h.tops),bottom=rnd(h.bottoms);
     const t=branded(top,rnd(h.topColors)),b=branded(bottom,rnd(h.bottomColors));
     pieces=[t,b];topKey=t;bottomKey=b;category='브랜드 라운지웨어';
-    if(Math.random()<0.28)pieces.push(branded(rnd(h.outer),rnd(h.outerColors)));
   }else{
     const list=type==='dress'?h.silkDress:type==='silk'?h.silkSets:h.softSets;
     const item=rnd(list),color=rnd(type==='soft'?h.softColors:h.silkColors);

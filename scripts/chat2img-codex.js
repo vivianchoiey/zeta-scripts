@@ -3005,6 +3005,8 @@ const RL_HOME_BOTTOM=['폴로 랄프로렌 그레이 스웻 팬츠','폴로 랄�
   add(YUNI_STYLES['아메카지'].outer,BEL_WAX);add(YUNI_STYLES['아메카지'].top,BEL_TOP);
   add(YUNI_STYLES['프레피'].outer,RL_OUT);add(YUNI_STYLES['프레피'].top,RL_TOP);add(YUNI_STYLES['프레피'].bottom,RL_BOTTOM);
   add(YUNI_STYLES['캐주얼'].outer,[...BEL_WAX,...BEL_LEATHER]);add(YUNI_STYLES['캐주얼'].top,RL_TOP);
+  // 윤이: 니트·카디건 류는 전부 뺌
+  Object.values(YUNI_STYLES).forEach(st=>['top','outer','acc'].forEach(k=>{st[k]=st[k].filter(x=>!/니트|카디건|가디건|스웨터|크리켓/.test(x));}));
   // 이지수
   add(JISU_STYLES['프레피'].outer,RL_OUT);add(JISU_STYLES['프레피'].top,RL_TOP);add(JISU_STYLES['프레피'].bottom,RL_BOTTOM);
   add(JISU_STYLES['캐주얼'].outer,[...BEL_WAX,...BEL_LEATHER]);add(JISU_STYLES['캐주얼'].top,BEL_TOP);

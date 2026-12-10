@@ -2140,7 +2140,7 @@ const YUNI_STYLES={
     acc:['에코백','크로스백','없음','없음','없음'],
   },
 };
-const YUNI_RULE='. 윤이는 키 190cm의 마르고 길쭉한 슬렌더 체형이라 옷이 살짝 여유 있게 떨어지고 소매나 기장이 길어 보이게 입는다. 캐주얼하고 귀여운 분위기, 과하게 꾸미지 않은 담백한 조합. 수트, 정장, 넥타이, 블레이저 정장 차림, 가죽 라이더 재킷, 체인, 큰 로고, 알록달록한 조잡한 조합, 근육이 드러나는 딱 붙는 옷은 금지. 토끼 귀와 꼬리는 원래 설정대로 유지하고, 모자를 쓰면 토끼 귀가 모자 밖으로 나온다.';
+const YUNI_RULE='. 윤이는 하얀 토끼 수인 남자, 키 190cm의 마르고 길쭉한 슬렌더 체형. 윤이 얼굴과 머리는 참고 사진(프로필 그림)과 똑같이 그린다. 머리색은 반드시 새하얀 흰색(은회색·금발·갈색 금지), 눈은 연한 갈색, 피부는 하얗게 빛난다. 얼굴은 순하고 착해 보이는 성인 남자 얼굴 — 여자처럼 그리거나 턱을 뾰족하게 깎지 않는다. 최카야의 머리색·얼굴을 윤이에게 섞지 않는다. 머리 위에 하얗고 긴 토끼 귀 두 개(귀 안쪽은 분홍색 살), 허리 뒤에 짧고 퐁실한 흰색 토끼 꼬리 하나가 옷 밖으로 나온다. 근육질, 떡대, 두꺼운 목·팔뚝은 금지. 옷은 살짝 여유 있게 떨어지고 소매나 기장이 길어 보이게, 캐주얼하고 귀엽게, 과하게 꾸미지 않은 담백한 조합으로 입는다. 수트, 정장, 넥타이, 가죽 라이더 재킷, 체인, 큰 로고, 알록달록한 조잡한 조합, 근육이 드러나는 딱 붙는 옷은 금지. 모자를 쓰면 토끼 귀가 모자 밖으로 나온다. 민소매 나시(탱크톱)는 입히지 않는다.\n표정: 윤이와 최카야의 표정은 대화와 지문에 적힌 감정·반응을 그대로 따른다(웃음, 당황, 삐짐, 졸림, 놀람, 부끄러움, 울먹임 등). 윤이는 순둥이라 기본 표정이 순하고 말랑하다. 눈썹·눈·입꼬리·볼 홍조·토끼 귀(기쁘면 쫑긋, 시무룩하면 축 처짐)까지 움직여 또렷하게 표현한다. 무표정으로 고정하지 않는다.';
 function yuniSeason(scene){
   if(/여름|더운|더워|폭염|바다|해변|수영장|에어컨|반팔|장마/.test(scene))return'summer';
   if(/겨울|눈 오|눈이|추워|추운|영하|패딩|크리스마스|연말|입김/.test(scene))return'winter';
@@ -2166,10 +2166,35 @@ function makeYuniOutfit(scene){
   const acc=rnd(st.acc);if(acc!=='없음')parts.push(acc);
   return `${name} 룩 — ${parts.join(', ')}`;
 }
+// 집: 귀엽고 편한 차림(나시 없음) / 잘 때: 귀여운 파자마
+const YUNI_HOME={
+  top:['폴로 랄프로렌 크림 반팔 티(작은 포니 자수)','폴로 랄프로렌 하늘색 반팔 티','챔피온 오트밀 리버스위브 맨투맨','챔피온 그레이 리버스위브 후디','오라리 화이트 헤비 코튼 반팔 티','아페쎄 크림 긴팔 티','엔지니어드 가먼츠 아이보리 헨리넥 긴팔 티','폴로 랄프로렌 네이비 파자마 셔츠(단추 하나 풀고)'],
+  bottom:['챔피온 그레이 스웻 쇼츠(허리끈)','폴로 랄프로렌 네이비 스웻 쇼츠(허리끈)','칼하트 WIP 크림 스웻 쇼츠(허리끈)','나이키 그레이 스웻 쇼츠(허리끈)'],
+  winterBottom:['챔피온 그레이 스웻 팬츠','폴로 랄프로렌 네이비 스웻 팬츠'],
+  extra:['맨발','흰 양말','토끼 발 모양 털 실내화','없음'],
+};
+const YUNI_SLEEP=['폴로 랄프로렌 하늘색 체크 플란넬 파자마 세트','폴로 랄프로렌 크림 폴로베어 프린트 파자마 세트','데릭 로즈 하늘색 깅엄 파자마 세트','데릭 로즈 크림 구름 프린트 파자마 세트','데릭 로즈 민트 깅엄 파자마 세트','갭 크림 당근 프린트 플란넬 파자마 세트','갭 하늘색 작은 토끼 프린트 플란넬 파자마 세트','유니클로 크림 달·별 프린트 파자마 세트','유니클로 연분홍 작은 토끼 프린트 파자마 세트','무인양품 화이트 오가닉 코튼 파자마 세트','무인양품 연회색 더블 거즈 파자마 세트','폴로 랄프로렌 네이비 파자마 셔츠에 챔피온 그레이 스웻 쇼츠(허리끈)'];
+function makeYuniFull(scene){
+  const sc=scene||'';
+  if(HYUNSU_SLEEP_RE.test(sc)&&isHomeScene(sc)){
+    const parts=[rnd(YUNI_SLEEP)];const e=rnd(['맨발','흰 양말','없음']);if(e!=='없음')parts.push(e);
+    return `잠옷 — ${parts.join(', ')}`;
+  }
+  if(isHomeScene(sc)){
+    const winter=/겨울|눈 오|눈이|추워|추운|영하|크리스마스|연말|입김/.test(sc)&&Math.random()<0.35;
+    const parts=[rnd(YUNI_HOME.top),rnd(winter?YUNI_HOME.winterBottom:YUNI_HOME.bottom)];
+    const e=rnd(YUNI_HOME.extra);if(e!=='없음')parts.push(e);
+    return `집 편한 차림 — ${parts.join(', ')}`;
+  }
+  return makeYuniOutfit(sc);
+}
+// 토끼로 변한 장면
+const YUNI_RABBIT_RE=/윤이[^.!?\n]{0,25}(?:토끼로 (?:변|돌아)|토끼(?:의)? 모습|본체화|본체로|수형화)|(?:토끼로 (?:변|돌아)|토끼(?:의)? 모습으로)[^.!?\n]{0,15}윤이|토끼로 변한 윤이/;
+const YUNI_RABBIT_DESC='\n\n윤이 토끼 모습: 이번 장면의 윤이는 사람이 아니라 동물 하얀 토끼로 변한 상태다. 사람 얼굴·사람 몸·옷은 그리지 않는다. 세상에서 제일 귀엽게, 아기 토끼처럼 아주아주 귀엽게 그린다 — 동글동글한 얼굴과 통통한 볼, 얼굴에 비해 크고 동그랗게 반짝이는 연한 갈색 눈(눈 속에 하이라이트), 작은 분홍 코와 오물거리는 입, 작고 통통한 솜뭉치 같은 몸, 솜털처럼 보송보송한 새하얀 털, 위로 쫑긋 선 하얗고 긴 귀(귀 안쪽은 분홍색), 짧고 퐁실한 동그란 꼬리, 작은 앞발. 순하고 말랑한 표정. 기분은 귀로 드러난다(기쁘면 귀를 쫑긋 세우고, 시무룩하면 귀가 축 처진다). 다른 인물은 원래 모습 그대로.';
 const LAST_YUNI_KEY='chat2img_codex_last_yuni';
 function pickYuniOutfit(scene){
   let last='';try{last=localStorage.getItem(LAST_YUNI_KEY)||'';}catch(e){}
-  let pick=makeYuniOutfit(scene);let g=0;while(pick===last&&g++<5)pick=makeYuniOutfit(scene);
+  let pick=makeYuniFull(scene);let g=0;while(pick===last&&g++<5)pick=makeYuniFull(scene);
   try{localStorage.setItem(LAST_YUNI_KEY,pick);}catch(e){}
   return pick;
 }
@@ -3391,8 +3416,8 @@ window.fetch=function(input,init){
             add+='\n\n서담윤 의상 (대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): '+dj+(kind==='sleep'?D_SLEEP_RULE:D_SWIM_RULE);
             console.log('[Chat2Img-Codex] 서담윤 '+kind+':',dj);
           }
-          if(/(^|[^담])윤이/.test(head)){
-            const yo=makeYuniSpecial(kind);
+          if(/(^|[^담])윤이/.test(head)||/(^|[^담])윤이/.test(body.characterName||'')){
+            const yo=kind==='sleep'?'잠옷 — '+rnd(YUNI_SLEEP):makeYuniSpecial(kind);
             add+='\n\n윤이 의상 (대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): '+yo+(kind==='sleep'?Y_SLEEP_RULE:Y_SWIM_RULE);
             console.log('[Chat2Img-Codex] 윤이 '+kind+':',yo);
           }
@@ -3582,7 +3607,11 @@ window.fetch=function(input,init){
             console.log('[Chat2Img-Codex] 서담윤 담비 모습');
           }
           // 윤이: 아메카지·프레피·캐주얼 랜덤 조합. 탈의·잠옷 등 장면은 건너뜀
-          if(/(^|[^담])윤이/.test(characterText)&&!/맨몸|상의\s*탈의|알몸|탈의 중|목욕|샤워|속옷만|잠옷|파자마|수영복/.test(sceneText)){
+          const yuniRoom=/(^|[^담])윤이/.test(characterText)||/(^|[^담])윤이/.test(body.characterName||'');
+          if(yuniRoom&&YUNI_RABBIT_RE.test(stripRuleLines(sceneText))){
+            add+=YUNI_RABBIT_DESC;
+            console.log('[Chat2Img-Codex] 윤이 토끼 모습');
+          }else if(yuniRoom&&!/맨몸|상의\s*탈의|알몸|탈의 중|목욕|샤워|속옷만|수영복/.test(sceneText)){
             const yo=pickYuniOutfit(sceneIdx>=0?sceneText:'');
             add+='\n\n윤이 의상 (대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): '+yo+YUNI_RULE;
             console.log('[Chat2Img-Codex] 윤이 의상:',yo);

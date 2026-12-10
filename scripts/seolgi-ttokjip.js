@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         설기 떡집 랜덤 테마
 // @namespace    seolgi-ttokjip
-// @version      2.3.9
+// @version      2.3.10
 // @description  제타 채팅 테마 — 설기 떡 맛 10종 중 하나가 랜덤으로 적용. 들어갈 때마다 사이트에서 최신 테마를 불러와서 자동으로 업데이트돼요. (2026-11 제타 채팅창 구조 변경 대응)
 // @match        https://zeta-ai.io/*
 // @match        https://www.zeta-ai.io/*
@@ -42,10 +42,10 @@
     // 캐릭터/유저 말풍선
     D.querySelectorAll('.message-context-menu-trigger').forEach(function(b){
       var c=String(b.className);
-      if(/bg-bubble-user|bg-gray-sub1/.test(c)){
+      if(/bg-bubble-user|bg-gray-sub1|bg-gray-sub3|bg-white(\s|$)|bg-\[rgba\(62,62,65|bg-\[#DED6FF\]/.test(c)){
         tag(b,'ChatBubbleContainer');
         var row=up(b,3);
-        if(row){tag(row,/self-end|bg-bubble-user/.test(c)?'RightTextContent':'LeftTextContent');tag(row.parentElement,'BodyView');}
+        if(row){tag(row,/self-end|bg-bubble-user|bg-gray-sub3|bg-\[rgba\(62,62,65|bg-\[#DED6FF\]/.test(c)?'RightTextContent':'LeftTextContent');tag(row.parentElement,'BodyView');}
       }else if(/bg-gray-main/.test(c)&&/rounded-12/.test(c)){
         // 내레이션
         tag(b.parentElement,'NarratorBubble');tag(up(b,2),'BodyView');

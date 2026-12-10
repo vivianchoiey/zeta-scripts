@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 채팅 프레임 호환 (테마용)
 // @namespace    vivianchoiey-zeta-frame-compat
-// @version      1.3.6
+// @version      1.3.7
 // @description  2026-11 제타가 채팅방을 frame.pingpong.ai 안에서 그리면서 data-sentry-component 표시와 <main>이 사라짐 → 예전 이름표를 다시 붙이고 테마 CSS의 main 선택자를 프레임 구조에 맞춰 복제해서, 기존 테마들이 그대로 먹게 함
 // @match        https://frame.pingpong.ai/*
 // @match        https://zeta-ai.io/*
@@ -36,10 +36,10 @@
     // 캐릭터/유저 말풍선
     D.querySelectorAll('.message-context-menu-trigger').forEach(function(b){
       var c=String(b.className);
-      if(/bg-bubble-user|bg-gray-sub1/.test(c)){
+      if(/bg-bubble-user|bg-gray-sub1|bg-gray-sub3|bg-white(\s|$)|bg-\[rgba\(62,62,65|bg-\[#DED6FF\]/.test(c)){
         tag(b,'ChatBubbleContainer');
         var row=up(b,3);
-        if(row){tag(row,/self-end|bg-bubble-user/.test(c)?'RightTextContent':'LeftTextContent');tag(row.parentElement,'BodyView');}
+        if(row){tag(row,/self-end|bg-bubble-user|bg-gray-sub3|bg-\[rgba\(62,62,65|bg-\[#DED6FF\]/.test(c)?'RightTextContent':'LeftTextContent');tag(row.parentElement,'BodyView');}
       }else if(/bg-gray-main/.test(c)&&/rounded-12/.test(c)){
         // 내레이션
         tag(b.parentElement,'NarratorBubble');tag(up(b,2),'BodyView');

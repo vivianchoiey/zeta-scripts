@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 왓츠앱 테마
 // @namespace    vivianchoiey-zeta-whatsapp
-// @version      1.9.30
+// @version      1.9.31
 // @description  제타 채팅방을 왓츠앱처럼 — 테마 10종(🌿로 고르기·랜덤), 글자 크기 조절, 낙서 배경, 시간·읽음 표시, 엔터 전송, 채팅방 밖 화면도 테마
 // @match        https://zeta-ai.io/*
 // @match        https://frame.pingpong.ai/*
@@ -75,6 +75,22 @@
     }
     fetchCn();
     setInterval(fetchCn, 4000);
+    /* 일코 모드(바깥 상단바): 제타 새 화면에선 상단바가 프레임 밖이라 여기서 숨김 — zeta 표시, 제목은 캐릭터 이름으로 */
+    var ikTop = D.createElement("style");
+    ikTop.id = "wa-ik-top";
+    function applyIkTop() {
+      var on = false, cn = "";
+      try { on = localStorage.getItem("wa-ik") === "on"; cn = localStorage.getItem("wa-cn:" + roomId()) || ""; } catch (e) {}
+      var css = "";
+      if (on) {
+        css = '[data-testid="chat-header-model"]{display:none!important;}[data-testid="chat-header-profile"] img{display:none!important;}';
+        if (cn) css += '[data-testid="chat-header-profile"]>span{font-size:0!important;}[data-testid="chat-header-profile"]>span::after{content:' + JSON.stringify(cn) + ';font-size:16px;}';
+      }
+      if (ikTop.textContent !== css) ikTop.textContent = css;
+      if (!ikTop.isConnected) (D.head || D.documentElement).appendChild(ikTop);
+    }
+    applyIkTop();
+    setInterval(applyIkTop, 1500);
     function stateMsg() {
       var b = bgState();
       return { __wa: "state", pick: localStorage.getItem("wa-theme-pick") || "classic", last: localStorage.getItem("wa-theme-last"), fs: +localStorage.getItem("wa-fs") || 0, nb: localStorage.getItem("wa-nb") || "yellow", nm: localStorage.getItem("wa-nm") || "on", pf: localStorage.getItem("wa-pf") || "off", ik: localStorage.getItem("wa-ik") || "off", ft: localStorage.getItem("wa-ft") || "pretendard", pp: localStorage.getItem("wa-pick-pos") || "", pn: localStorage.getItem("wa-panel-pos") || "", ph: localStorage.getItem("wa-pick-hide") || "off", ext: localStorage.getItem("wa-ext") || "", cn: (roomId() && localStorage.getItem("wa-cn:" + roomId())) || "", bg: b.bg, bgFrom: b.bgFrom, bgOk: true };
@@ -98,7 +114,7 @@
           if (e.data.nb) localStorage.setItem("wa-nb", e.data.nb);
           if (e.data.nm) localStorage.setItem("wa-nm", e.data.nm);
           if (e.data.pf) localStorage.setItem("wa-pf", e.data.pf);
-          if (e.data.ik) localStorage.setItem("wa-ik", e.data.ik);
+          if (e.data.ik) { localStorage.setItem("wa-ik", e.data.ik); applyIkTop(); }
           if (e.data.ft) localStorage.setItem("wa-ft", e.data.ft);
           if (e.data.pp) localStorage.setItem("wa-pick-pos", e.data.pp);
           if (e.data.pn) localStorage.setItem("wa-panel-pos", e.data.pn);

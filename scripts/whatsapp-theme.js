@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 왓츠앱 테마
 // @namespace    vivianchoiey-zeta-whatsapp
-// @version      1.9.31
+// @version      1.9.32
 // @description  제타 채팅방을 왓츠앱처럼 — 테마 10종(🌿로 고르기·랜덤), 글자 크기 조절, 낙서 배경, 시간·읽음 표시, 엔터 전송, 채팅방 밖 화면도 테마
 // @match        https://zeta-ai.io/*
 // @match        https://frame.pingpong.ai/*
@@ -88,6 +88,19 @@
       }
       if (ikTop.textContent !== css) ikTop.textContent = css;
       if (!ikTop.isConnected) (D.head || D.documentElement).appendChild(ikTop);
+      /* 영상통화·전화 아이콘(장식): ≡ 메뉴 바로 왼쪽 */
+      var mb = D.querySelector('[data-testid="scene-header"] button[aria-label="Open chat menu"]'), ck = D.getElementById("wa-ikcall-top");
+      if (on && mb) {
+        if (!ck) {
+          ck = D.createElement("span");
+          ck.id = "wa-ikcall-top";
+          ck.setAttribute("aria-hidden", "true");
+          ck.style.cssText = "display:inline-flex;align-items:center;gap:18px;margin-right:16px;pointer-events:none;flex:0 0 auto;";
+          ck.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="12" height="12" rx="2.5"/><path d="M15 10.5l5-3v9l-5-3z"/></svg><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>';
+        }
+        ck.style.color = getComputedStyle(mb).color;
+        if (ck.nextElementSibling !== mb) mb.parentNode.insertBefore(ck, mb);
+      } else if (ck) ck.remove();
     }
     applyIkTop();
     setInterval(applyIkTop, 1500);

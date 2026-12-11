@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img 참조사진·설정 방별 동기화
 // @namespace    zeta-local
-// @version      1.5.1
+// @version      1.6.0
 // @description  방 들어올 때 프로필 사진 자동 불러오기 + Chat2Img-Codex 참조사진(캐릭터·유저·스타일)과 생성 설정을 방마다 Supabase에 저장해 폰·윈도우·맥 어디서든 자동으로 채움 + 아이폰 사진 넣기 오류 보정
 // @match        https://zeta-ai.io/*
 // @match        https://www.zeta-ai.io/*
@@ -97,6 +97,40 @@
       return null;
     };
 
+
+    // ---- 새 방 기본 고정 프롬프트 ----
+    const zetaTokens = () => { const out = []; const add = v => { const m = String(v || '').match(/eyJ[\w-]+\.[\w-]+\.[\w-]+/g); if (m) m.forEach(t => { if (!out.includes(t)) out.push(t); }); };
+      try { for (let i = 0; i < localStorage.length; i++) add(localStorage.getItem(localStorage.key(i))); } catch (e) {}
+      try { add(decodeURIComponent(document.cookie)); } catch (e) {} return out; };
+    const roomNames = async (room) => {
+      const auths = []; if (window.__ZETA_AUTH__) auths.push(window.__ZETA_AUTH__); zetaTokens().forEach(t => auths.push('Bearer ' + t)); auths.push('');
+      for (const a of auths.slice(0, 5)) {
+        try {
+          const r = await fetch('https://api.zeta-ai.io/v1/rooms/' + room, { headers: a ? { authorization: a } : {}, credentials: 'include' });
+          if (!r.ok) continue;
+          const plot = (await r.json())?.plot || {};
+          const nm = (arr) => String((arr || []).map(c => c && (c.name || c.displayName || c.nickname)).find(x => typeof x === 'string' && x.trim()) || '').trim();
+          return { char: nm(plot.characters) || String(plot.name || '').trim(), persona: nm(plot.chatProfiles) };
+        } catch (e) {}
+      }
+      let c = ''; try { c = localStorage.getItem('wa-cn:' + room) || ''; } catch (e) {}
+      return { char: c, persona: '' };
+    };
+    const KAYA_BLOCK = '[최카야]\n- 170cm의 날씬하고 가녀린 체형. 새하얀 피부.\n- 얼굴은 유저 참고 사진대로 그린다.\n- 헤이즐넛색 눈. 웃을 때 양쪽 볼에 깊은 보조개가 들어가고 반달 눈웃음을 짓는다. 웃지 않을 때는 차가워 보이는 얼굴.\n- 의상은 장면에 맞게 그리되, 심플하고 깔끔한데 옷 잘 입는 프렌치시크·매니시 결로 그린다(크리스탈, 김나영, 미우미우 느낌). 시크한 부츠가 어울린다(앞코 뾰족한 부츠는 제외).\n- 카야 의상 금지: 러블리·청순 룩, 프릴·리본·레이스, 터틀넥+펑퍼짐한 롱스커트, 버킷햇, 볼캡, 블루종, 데님 재킷·데님 베스트·아가일 베스트, 진청을 제외한 연청·중청 데님.';
+    const bat = (w) => { const c = String(w || '').trim().slice(-1).charCodeAt(0); return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 !== 0; };
+    const ida = (w) => w + (bat(w) ? '이다' : '다'), gwa = (w) => w + (bat(w) ? '과' : '와');
+    const buildDefaultPrompt = (charName, personaName) => {
+      const isKaya = !personaName || /카야/.test(personaName);
+      const userName = isKaya ? '최카야' : personaName;
+      const userBlock = isKaya ? KAYA_BLOCK : '[' + userName + ']\n- 얼굴은 유저 참고 사진대로 그린다.\n- 의상은 장면에 맞게 그린다.';
+      const short = isKaya ? '카야' : userName;
+      return '일본 만화·웹툰풍 컬러 일러스트. 깔끔하고 가는 검은 펜 선, 머리카락과 옷 주름에 잉크 해칭 선을 넣는다. 채색은 평평한 셀 채색에 부드러운 그림자, 따뜻하고 차분한 톤(아이보리·베이지·연한 우드톤). 볼과 코끝, 귀에 붉은 홍조를 넣는다. 머리카락은 까칠하거나 부스스하지 않게, 매끄럽고 윤기 있게 그린다. 사실적인 3D·실사 느낌은 금지.\n- 인체 비율은 성인 체형에 맞게 자연스럽게 표현하되 얼굴이나 턱의 길이는 과장하지 않는다. 인체오류 절대 금지, 손가락 오류 금지.\n\n'
+        + '[참고 사진]\n- 캐릭터 참고 사진은 ' + ida(charName) + '.\n- 유저 참고 사진은 ' + ida(userName) + '.\n- 참고 사진은 얼굴, 머리 모양, 머리색, 눈 색을 확인하는 용도로만 사용한다. 사진 속 옷, 포즈, 구도, 배경, 머리카락의 거친 질감은 절대 따라 그리지 않는다.\n\n'
+        + '[' + charName + ']\n- 얼굴은 캐릭터 참고 사진대로 그린다.\n- 의상은 장면에 맞게 그린다.\n\n'
+        + userBlock + '\n\n'
+        + '[두 사람]\n- 남성의 두상은 여성보다 약간 크게, 여성의 얼굴과 머리는 남성보다 작게 그린다. 원근감 때문에 여성의 머리가 더 커 보이지 않도록 한다.\n\n'
+        + '[출력]\n대화 내용 중 가장 핵심이 되는 한 장면만 그린다. 글자, 말풍선, 효과음 글씨, 워터마크는 넣지 않는다. 장면에 맞는 자연스러운 조명과 배경을 표현한다. 대화에 ' + gwa(charName) + ' ' + short + ' 말고 다른 등장인물이 나오면 상황에 맞는 모습으로 함께 그리되 두 주인공보다 눈에 덜 띄게 하고, 대화에 나오지 않은 인물은 임의로 추가하지 않는다.';
+    };
     // ---- 방별 생성 설정 ----
     const SET_IDS = ['soloTarget', 'genre', 'stylePreset', 'sizeHint', 'qualityHint', 'extraPrompt'];
     const setPath = (room) => room + '/settings.json';
@@ -125,9 +159,18 @@
         const root = panel(); if (!root) return false;
         if (!r.ok) {
           // 이 방에 저장된 설정이 아직 없으면, 지금 기기의 설정을 처음 한 번 올려 둔다 (추가 지시 글이 있을 때만)
+          // 새 방(저장된 설정 없음): 앞 방 글을 그대로 옮기지 않고, 이 방 캐릭터·유저 이름으로 기본 고정 프롬프트를 자동으로 채워 저장
           if (r.status === 400 || r.status === 404) {
-            const cur = readSettings(root);
-            if ((cur.extraPrompt || '').trim()) { await saveSettings(); }
+            const names = await roomNames(room);
+            if (roomId() !== room) return false;
+            const el = root.getElementById('extraPrompt');
+            if (el && names.char) {
+              el.value = buildDefaultPrompt(names.char, names.persona);
+              el.dispatchEvent(new Event('input', { bubbles: true }));
+              el.dispatchEvent(new Event('change', { bubbles: true }));
+              await saveSettings();
+              toast('새 방이라 기본 프롬프트를 채웠어요 (' + names.char + ')');
+            }
           }
           return false;
         }
@@ -270,7 +313,7 @@
     const tick = () => { hookPanel(); fillRoom(); try { guard(); } catch (e) {} };
     setInterval(tick, 1500);
     tick();
-    window.__C2I_REFSYNC__ = { version: '1.5.1', cloud: cloudOn, refill: () => { lastRoom = null; tick(); } };
+    window.__C2I_REFSYNC__ = { version: '1.6.0', cloud: cloudOn, refill: () => { lastRoom = null; tick(); } };
     log(cloudOn ? '켜짐 (클라우드 동기화)' : '켜짐 (Supabase 설정 없음: 아이폰 보정만 작동)'); setTimeout(() => toast(cloudOn ? '켜짐' : '켜짐 (클라우드 설정 없음)'), 1500);
   })();
 })();

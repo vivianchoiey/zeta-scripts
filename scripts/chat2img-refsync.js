@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img 참조사진·설정 방별 동기화
 // @namespace    zeta-local
-// @version      1.4.0
+// @version      1.5.0
 // @description  방 들어올 때 프로필 사진 자동 불러오기 + Chat2Img-Codex 참조사진(캐릭터·유저·스타일)과 생성 설정을 방마다 Supabase에 저장해 폰·윈도우·맥 어디서든 자동으로 채움 + 아이폰 사진 넣기 오류 보정
 // @match        https://zeta-ai.io/*
 // @match        https://www.zeta-ai.io/*
@@ -61,30 +61,40 @@
       img.src = url;
     });
 
-    const upload = async (room, slot, file) => {
-      if (!cloudOn || !room) return;
+    // 덮어쓰기 전에 원래 사진을 room/backup/slot-시간.jpg 로 복사해 둠 (잘못 바꿔도 되살릴 수 있게)
+    const backup = async (room, slot) => {
       try {
-        const r = await fetch(SB_URL + '/storage/v1/object/' + BUCKET + '/' + objPath(room, slot), {
+        await fetch(SB_URL + '/storage/v1/object/copy', { method: 'POST', headers: headers({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify({ bucketId: BUCKET, sourceKey: objPath(room, slot), destinationKey: room + '/backup/' + slot + '-' + Date.now() + '.jpg' }) });
+      } catch (e) {}
+    };
+    const upload = async (room, slot, file, name) => {
+      if (!cloudOn || !room) return;
+      if (!name) await backup(room, slot);
+      try {
+        const r = await fetch(SB_URL + '/storage/v1/object/' + BUCKET + '/' + (name ? room + '/' + name : objPath(room, slot)), {
           method: 'POST', headers: headers({ 'x-upsert': 'true', 'Content-Type': 'image/jpeg', 'cache-control': 'no-cache' }), body: file
         });
-        if (r.ok) { log('업로드 완료', slot); toast('저장 완료 (' + slot + ')'); } else { const tx = await r.text().catch(() => ''); log('업로드 실패', r.status, tx); toast('저장 실패 ' + r.status + ' ' + tx.slice(0, 80), true); }
+        if (r.ok) { log('업로드 완료', name || slot); if (!name) { toast('저장 완료 (' + slot + ')'); mem[room] = mem[room] || {}; mem[room][slot] = file; mem[room]['cleared_' + slot] = false; } } else { const tx = await r.text().catch(() => ''); log('업로드 실패', r.status, tx); toast('저장 실패 ' + r.status + ' ' + tx.slice(0, 80), true); }
       } catch (e) { log('업로드 오류', e); toast('저장 실패: 연결 차단됨 (' + (e && e.message || e) + ')', true); }
     };
-    const remove = async (room, slot) => {
-      if (!cloudOn || !room) return;
-      try {
-        await fetch(SB_URL + '/storage/v1/object/' + BUCKET, { method: 'DELETE', headers: headers({ 'Content-Type': 'application/json' }), body: JSON.stringify({ prefixes: [objPath(room, slot)] }) });
-        log('삭제', slot);
-      } catch (e) { log('삭제 오류', e); }
-    };
-    const download = async (room, slot) => {
+    // 지우기(X)를 눌러도 클라우드 사진은 절대 지우지 않음 — 지금 화면에서만 빠지고, 다시 들어오면 되살아남
+    const remove = async (room, slot) => { log('지우기: 클라우드 사진은 보존', room, slot); if (mem[room]) mem[room]['cleared_' + slot] = true; };
+    const mem = {};   // 방별로 받아 둔 사진 (화면에서 빠지면 다시 채움)
+    // 받기: 네트워크가 잠깐 끊겨도 3번까지 다시 시도 (없는 사진이면 바로 null)
+    const download = async (room, slot, name) => {
       if (!cloudOn || !room) return null;
-      try {
-        const r = await fetch(SB_URL + '/storage/v1/object/' + BUCKET + '/' + objPath(room, slot) + '?t=' + Date.now(), { headers: headers(), cache: 'no-store' });
-        if (!r.ok) return null;
-        const b = await r.blob();
-        return new File([b], slot + '.jpg', { type: 'image/jpeg' });
-      } catch (e) { return null; }
+      for (let k = 0; k < 3; k++) {
+        try {
+          const r = await fetch(SB_URL + '/storage/v1/object/' + BUCKET + '/' + (name ? room + '/' + name : objPath(room, slot)) + '?t=' + Date.now(), { headers: headers(), cache: 'no-store' });
+          if (r.status === 400 || r.status === 404) return null;
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          const b = await r.blob();
+          if (!b.size) return null;
+          return new File([b], slot + '.jpg', { type: 'image/jpeg' });
+        } catch (e) { await new Promise(r => setTimeout(r, 1200 * (k + 1))); }
+      }
+      return null;
     };
 
     // ---- 방별 생성 설정 ----
@@ -201,6 +211,25 @@
       root.addEventListener('change', onSet, true);
     };
 
+    const slotSrc = (slot) => { const t = panel()?.getElementById(slot + 'Thumb'); return t && !t.classList.contains('hidden') ? (t.getAttribute('src') || '') : ''; };
+    const srcToFile = async (src, slot) => {
+      try { const r = await fetch(src); if (!r.ok) return null; const b = await r.blob(); if (!b.size) return null; return await shrink(new File([b], slot + '.jpg', { type: b.type || 'image/jpeg' })); } catch (e) { return null; }
+    };
+    const put = (slot, file) => {
+      const btn = panel()?.querySelector('[data-pick="' + slot + '"]'); if (!btn) return false;
+      pending = { file }; btn.click(); pending = null; return true;
+    };
+    // 지킴이: 채워 둔 사진이 화면에서 사라지면(제타·코냅샷이 비우거나 프로필로 덮으면) 바로 다시 채움
+    const guard = () => {
+      const room = roomId(); if (!room || busy || room !== lastRoom || !mem[room]) return;
+      for (const slot of SLOTS) {
+        const f = mem[room][slot]; if (!f || mem[room]['cleared_' + slot]) continue;
+        const t = panel()?.getElementById(slot + 'Thumb');
+        const meta = panel()?.getElementById(slot + 'Meta')?.textContent || '';
+        if (t && (t.classList.contains('hidden') || /프로필|없음/.test(meta) && !/\.jpg/.test(meta))) { put(slot, f); log('사라진 사진 다시 채움', slot); }
+      }
+    };
+
     // 방이 바뀌면 그 방 사진을 받아서 채우기
     let lastRoom = null, busy = false;
     const fillRoom = async () => {
@@ -218,24 +247,30 @@
         await new Promise(r => setTimeout(r, 1500));
       }
       if (roomId() === room) await loadSettings(room);
+      mem[room] = mem[room] || {};
       for (const slot of SLOTS) {
         if (roomId() !== room) break;
-        const file = await download(room, slot);
-        const btn = panel()?.querySelector('[data-pick="' + slot + '"]');
-        if (!file || !btn) continue;
-        pending = { file };
-        btn.click();
-        pending = null;
+        let file = await download(room, slot);
+        if (!file && slot !== 'style') {
+          // 직접 넣은 사진이 없는 방: 프로필 자동 불러오기가 됐으면 그 사진을 예비본(auto-슬롯)으로 저장,
+          // 프로필을 못 불러왔으면 예비본으로 채움 → 제타 화면이 바뀌어 프로필을 못 찾아도 사진이 비지 않음
+          const st = slotSrc(slot);
+          if (st) { const f2 = await srcToFile(st, slot); if (f2) upload(room, slot, f2, 'auto-' + slot + '.jpg'); continue; }
+          file = await download(room, slot, 'auto-' + slot + '.jpg');
+        }
+        if (!file || roomId() !== room) continue;
+        mem[room][slot] = file;
+        put(slot, file);
         await new Promise(r => setTimeout(r, 300));
         log('채움', room, slot); toast('불러옴 (' + slot + ')');
       }
       busy = false;
     };
 
-    const tick = () => { hookPanel(); fillRoom(); };
+    const tick = () => { hookPanel(); fillRoom(); try { guard(); } catch (e) {} };
     setInterval(tick, 1500);
     tick();
-    window.__C2I_REFSYNC__ = { version: '1.4.0', cloud: cloudOn, refill: () => { lastRoom = null; tick(); } };
+    window.__C2I_REFSYNC__ = { version: '1.5.0', cloud: cloudOn, refill: () => { lastRoom = null; tick(); } };
     log(cloudOn ? '켜짐 (클라우드 동기화)' : '켜짐 (Supabase 설정 없음: 아이폰 보정만 작동)'); setTimeout(() => toast(cloudOn ? '켜짐' : '켜짐 (클라우드 설정 없음)'), 1500);
   })();
 })();

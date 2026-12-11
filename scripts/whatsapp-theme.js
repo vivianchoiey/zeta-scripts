@@ -288,6 +288,7 @@
     '#zeta header,#zeta [role="log"],#zeta [data-testid="chat-bottom-dock"]{max-width:480px!important;width:100%!important;margin-left:auto!important;margin-right:auto!important;}#zeta [role="log"]{left:0!important;right:0!important;}#zeta div:has(>header){background-color:transparent!important;background-image:none!important;}';
 
   function start() {
+  /*WADBG*/window.addEventListener("message",function(e){if(!e.data||!e.data.__waDbg)return;try{var tr=[].slice.call(D.querySelectorAll(".message-context-menu-trigger")).slice(-4).map(function(b){return {c:String(b.className).slice(0,300),p:String(up(b,3)&&up(b,3).className).slice(0,200),sc:b.getAttribute("data-sentry-component"),t:b.getAttribute("data-wa-time")};});var log=D.querySelector('[role="log"]');var last=log?[].slice.call(log.querySelectorAll("div")).filter(function(d){return d.children.length<4&&(d.textContent||"").length>20;}).slice(-3).map(function(d){return String(d.className).slice(0,200);}):[];window.parent.postMessage({__waDbgR:1,n:D.querySelectorAll(".message-context-menu-trigger").length,bub:D.querySelectorAll('[data-sentry-component="ChatBubbleContainer"]').length,tr:tr,last:last,html:log?log.innerHTML.slice(-3000):""},"*");}catch(er){window.parent.postMessage({__waDbgR:1,err:String(er)},"*");}});
   (D.head || D.documentElement).appendChild(lay);
   retag();
   var rq = 0;

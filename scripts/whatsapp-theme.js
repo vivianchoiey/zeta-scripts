@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 왓츠앱 테마
 // @namespace    vivianchoiey-zeta-whatsapp
-// @version      1.9.37
+// @version      1.9.38
 // @description  제타 채팅방을 왓츠앱처럼 — 테마 10종(🌿로 고르기·랜덤), 글자 크기 조절, 낙서 배경, 시간·읽음 표시, 엔터 전송, 채팅방 밖 화면도 테마
 // @match        https://zeta-ai.io/*
 // @match        https://frame.pingpong.ai/*
@@ -84,8 +84,11 @@
       var css = "";
       if (on) {
         css = '[data-testid="chat-header-model"]{display:none!important;}[data-testid="chat-header-profile"] img{display:none!important;}';
-        if (cn) css += '[data-testid="chat-header-profile"]>span{font-size:0!important;}[data-testid="chat-header-profile"]>span::after{content:' + JSON.stringify(cn) + ';font-size:16px;}';
       }
+      /* 일코 모드이거나, 플롯 제목이 빈칸 글자(ㅤ)라 상단바에 아무것도 안 보일 때 → 캐릭터 이름으로 */
+      var ts = D.querySelector('[data-testid="chat-header-profile"]>span');
+      var blank = !!ts && /^[\s\u3164\u115f\u1160\u200b]*$/.test(ts.textContent || "");
+      if ((on || blank) && cn) css += '[data-testid="chat-header-profile"]>span{font-size:0!important;}[data-testid="chat-header-profile"]>span::after{content:' + JSON.stringify(cn) + ';font-size:16px;}';
       if (ikTop.textContent !== css) ikTop.textContent = css;
       if (!ikTop.isConnected) (D.head || D.documentElement).appendChild(ikTop);
       /* 영상통화·전화 아이콘(장식): ≡ 메뉴 바로 왼쪽 */
@@ -1631,6 +1634,8 @@
     setInterval(function () {
       if (!on()) return;
       D.querySelectorAll('[role="dialog"],[role="alertdialog"],[role="alert"],[role="status"],[data-sonner-toast],[class*="toast"],body>div[class*="fixed"]').forEach(scan);
+      /* 처음 볼 때 바탕색이 아직 안 칠해져서 흰 글씨로 잘못 정한 칸 → 다시 계산 */
+      if (!IN_FRAME_LIT) D.querySelectorAll("[data-wa-lit-t]").forEach(function (e) { e.removeAttribute("data-wa-lit-t"); leaf(e); });
     }, 800);
   };
   start();

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img 참조사진·설정 방별 동기화
 // @namespace    zeta-local
-// @version      1.6.0
+// @version      1.6.1
 // @description  방 들어올 때 프로필 사진 자동 불러오기 + Chat2Img-Codex 참조사진(캐릭터·유저·스타일)과 생성 설정을 방마다 Supabase에 저장해 폰·윈도우·맥 어디서든 자동으로 채움 + 아이폰 사진 넣기 오류 보정
 // @match        https://zeta-ai.io/*
 // @match        https://www.zeta-ai.io/*
@@ -109,8 +109,8 @@
           const r = await fetch('https://api.zeta-ai.io/v1/rooms/' + room, { headers: a ? { authorization: a } : {}, credentials: 'include' });
           if (!r.ok) continue;
           const plot = (await r.json())?.plot || {};
-          const nm = (arr) => String((arr || []).map(c => c && (c.name || c.displayName || c.nickname)).find(x => typeof x === 'string' && x.trim()) || '').trim();
-          return { char: nm(plot.characters) || String(plot.name || '').trim(), persona: nm(plot.chatProfiles) };
+          const nm = (arr) => String((arr || []).map(c => c && (c.name || c.displayName || c.nickname)).find(x => typeof x === 'string' && x.replace(/[\u3164\s]/g, '')) || '').replace(/\u3164/g, '').trim();
+          return { char: nm(plot.characters) || String(plot.name || '').replace(/\u3164/g, '').trim(), persona: nm(plot.chatProfiles) };
         } catch (e) {}
       }
       let c = ''; try { c = localStorage.getItem('wa-cn:' + room) || ''; } catch (e) {}
@@ -120,6 +120,7 @@
     const bat = (w) => { const c = String(w || '').trim().slice(-1).charCodeAt(0); return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 !== 0; };
     const ida = (w) => w + (bat(w) ? '이다' : '다'), gwa = (w) => w + (bat(w) ? '과' : '와');
     const buildDefaultPrompt = (charName, personaName) => {
+      personaName = String(personaName || '').replace(/[\u3164\s]/g, ' ').trim(); if (/\{\{\s*user\s*\}\}/i.test(personaName)) personaName = '';
       const isKaya = !personaName || /카야/.test(personaName);
       const userName = isKaya ? '최카야' : personaName;
       const userBlock = isKaya ? KAYA_BLOCK : '[' + userName + ']\n- 얼굴은 유저 참고 사진대로 그린다.\n- 의상은 장면에 맞게 그린다.';
@@ -313,7 +314,7 @@
     const tick = () => { hookPanel(); fillRoom(); try { guard(); } catch (e) {} };
     setInterval(tick, 1500);
     tick();
-    window.__C2I_REFSYNC__ = { version: '1.6.0', cloud: cloudOn, refill: () => { lastRoom = null; tick(); } };
+    window.__C2I_REFSYNC__ = { version: '1.6.1', cloud: cloudOn, refill: () => { lastRoom = null; tick(); } };
     log(cloudOn ? '켜짐 (클라우드 동기화)' : '켜짐 (Supabase 설정 없음: 아이폰 보정만 작동)'); setTimeout(() => toast(cloudOn ? '켜짐' : '켜짐 (클라우드 설정 없음)'), 1500);
   })();
 })();

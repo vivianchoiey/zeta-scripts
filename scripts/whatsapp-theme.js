@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 왓츠앱 테마
 // @namespace    vivianchoiey-zeta-whatsapp
-// @version      1.9.36
+// @version      1.9.37
 // @description  제타 채팅방을 왓츠앱처럼 — 테마 10종(🌿로 고르기·랜덤), 글자 크기 조절, 낙서 배경, 시간·읽음 표시, 엔터 전송, 채팅방 밖 화면도 테마
 // @match        https://zeta-ai.io/*
 // @match        https://frame.pingpong.ai/*
@@ -1585,7 +1585,8 @@
     if (e.closest('[class*="group/item"]')) return; /* 플롯 카드는 테마가 따로 어둡게 칠함 */
     /* 채팅 프레임 안에서는 팝업·알림창에서만 칸을 칠함 — 프로필 고르기 카드(사진 카드)를 하얗게 덮어 사진·글씨가 사라지던 것 */
     /* 팝업·알림창·서랍에서만 칸을 칠함 (홈 화면 플롯 카드·카테고리 칸을 하얗게 덮던 것, 프로필 고르기 카드 덮던 것) */
-    if (!e.closest('[role="dialog"],[role="alertdialog"],[role="alert"],[role="status"],[role="menu"],[role="listbox"],[data-sonner-toast],[class*="toast"],[data-vaul-drawer]')) return;
+    if (IN_FRAME_LIT && !e.closest('[role="dialog"],[role="alertdialog"],[role="alert"],[role="status"],[role="menu"],[role="listbox"],[data-sonner-toast],[class*="toast"],[data-vaul-drawer]')) return;
+    if (e.classList.contains("pointer-events-none") || /(^|\s)\S+:bg-/.test(String(e.className)) && !/(^|\s)bg-/.test(String(e.className))) return; /* 마우스 올릴 때만 생기는 효과 칸 */
     if (e.closest('[class*="snap-x"],[class*="snap-center"],.swiper,.swiper-slide')) return;
     var cs = getComputedStyle(e), b = rgb(cs.backgroundColor);
     if (cs.backgroundImage && cs.backgroundImage !== "none" && !/gradient/.test(cs.backgroundImage)) return; /* 사진이 깔린 칸은 덮지 않음 */

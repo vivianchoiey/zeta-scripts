@@ -2800,7 +2800,7 @@ const KAEL_ROFAN={
   shoes:['존 롭 블랙 가죽 승마 부츠(무릎 높이)','알렉산더 맥퀸 블랙 가죽 롱부츠'],
   sleep:['아이보리 리넨 긴 잠옷 셔츠와 블랙 리넨 바지','블랙 실크 잠옷 셔츠와 바지'],
 };
-const KAEL_ROFAN_RULE='. 카엘 슈베르츠는 14세기 유럽풍 로맨스 판타지 세계의 귀족 남자(말을 하지 못한다). 적힌 명품 브랜드 옷을 로판 귀족복으로 고급스럽게. 현대 옷(청바지·패딩·운동화·후드티·티셔츠·현대식 수트와 넥타이)은 금지.';
+const KAEL_ROFAN_RULE='. 카엘 슈베르츠는 14세기 유럽풍 로맨스 판타지 세계의 25세 귀족 남자(말을 하지 못한다), 182cm의 큰 키에 마른 체형 — 근육질·떡대 금지. 카야와 이야기할 때는 수첩과 만년필을 들고 있다. 적힌 명품 브랜드 옷을 로판 귀족복으로 고급스럽게. 현대 옷(청바지·패딩·운동화·후드티·티셔츠·현대식 수트와 넥타이)은 금지.';
 function pickKayaRofan(sc){
   sc=sc||'';const R=KAYA_ROFAN;const parts=[];
   if(/무도회|연회|파티|만찬|축제|궁|황실|왕실|결혼식|약혼|사교계|데뷔탕트/.test(sc)){parts.push(rnd(R.gown));const j=rnd(R.jewel);if(j!=='없음')parts.push(j);parts.push(rnd(R.shoes.filter(x=>!/부츠/.test(x))));if(/겨울|눈|추워|추운|밖|정원|마차/.test(sc))parts.push(rnd(R.outer));return '드레스 — '+parts.join(', ');}
@@ -4699,7 +4699,7 @@ ${scene}`].filter(Boolean).join('\n\n');}
     // ===== 생성된 그림 → 커플 미니홈피 자동 업로드 =====
     // 끄기: localStorage 'chat2img_minihome_auto'='0'. 방별로 커플 직접 지정: localStorage 'chat2img_minihome_map' = {"방ID":"yujin"}
     const MINIHOME='https://couple-minihome.vercel.app';
-    const MINIHOME_COUPLES=[[/권유진/,'yujin'],[/구달/,'gudal'],[/계지훈/,'jihoon'],[/윤이/,'yuni'],[/설기/,'seolgi'],[/권승재/,'seungjae'],[/무겸/,'mugyeom'],[/진혁/,'jinhyeok'],[/다이스케/,'daisuke'],[/이지수/,'jisu'],[/담윤/,'damyoon'],[/선우현/,'woohyun'],[/정재이/,'bunam'],[/권도형/,'dohyung'],[/서정우/,'jeongwoo'],[/권이림/,'irim'],[/백수현/,'suhyeon'],[/혁우/,'hyeokwoo'],[/이민진|민진/,'minjin'],[/서인혁|인혁/,'inhyeok'],[/현수|현냥이/,'hyunsu'],[/\[이든\]|EDEN|에덴|(?:^|[^가-힣])이든(?![가-힣])/,'eden'],[/구민호|민호/,'minho'],[/백사현|사현/,'sahyun'],[/라현우|현우/,'hyunwoo'],[/오주원|주원/,'juwon'],[/범태오|태오/,'taeo'],[/도연호|연호/,'yeonho'],[/(?:^|[^흥])미로(?![운웠워])/,'miro'],[/박지호|^지호$/,'jiho'],[/^미도$|\[미도\]/,'mido']];
+    const MINIHOME_COUPLES=[[/권유진/,'yujin'],[/구달/,'gudal'],[/계지훈/,'jihoon'],[/윤이/,'yuni'],[/설기/,'seolgi'],[/권승재/,'seungjae'],[/무겸/,'mugyeom'],[/진혁/,'jinhyeok'],[/다이스케/,'daisuke'],[/이지수/,'jisu'],[/담윤/,'damyoon'],[/선우현/,'woohyun'],[/정재이/,'bunam'],[/권도형/,'dohyung'],[/서정우/,'jeongwoo'],[/권이림/,'irim'],[/백수현/,'suhyeon'],[/혁우/,'hyeokwoo'],[/이민진|민진/,'minjin'],[/서인혁|인혁/,'inhyeok'],[/현수|현냥이/,'hyunsu'],[/\[이든\]|EDEN|에덴|(?:^|[^가-힣])이든(?![가-힣])/,'eden'],[/구민호|민호/,'minho'],[/백사현|사현/,'sahyun'],[/라현우|현우/,'hyunwoo'],[/오주원|주원/,'juwon'],[/범태오|태오/,'taeo'],[/도연호|연호/,'yeonho'],[/(?:^|[^흥])미로(?![운웠워])/,'miro'],[/박지호|^지호$/,'jiho'],[/^미도$|\[미도\]/,'mido'],[/카엘/,'kael']];
     function minihomeCouple(room,charName,personaName){
       let map={};try{map=JSON.parse(localStorage.getItem('chat2img_minihome_map')||'{}')||{};}catch(_){}
       if(map[room])return map[room];

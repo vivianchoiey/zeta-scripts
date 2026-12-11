@@ -2782,6 +2782,41 @@ function pickSuinOutfit(R,scene){
 }
 // ===== 도연호(퇴마남) 방 — 블랙테일 퇴마사 도연호 × 무당 집안 출신 후배 퇴마사 최카야. 사복 없이 한복 브랜드만 =====
 const YEONHO_ROOM=(ct,cn)=>/도연호/.test(ct||'')||/연호/.test(cn||'');
+// ===== 카엘 슈베르츠 방 (14세기 유럽 로판): 카야(북부 공녀)·카엘 모두 명품 하이엔드 브랜드를 로판 드레스·귀족복으로 =====
+const KAEL_ROOM=(ct,cn)=>/카엘/.test(cn||'')||/카엘 슈베르츠|\[카엘/.test(ct||'');
+const KAYA_ROFAN={
+  gown:['베라 왕 블랙 실크 벨벳 로브 드 볼(오프숄더, 바닥에 끌리는 긴 트레인)','베라 왕 미드나잇 네이비 실크 태피터 볼가운(코르셋 보디스, 풍성한 치마)','엘리 사브 실버 그레이 비즈 자수 볼가운(긴 소매, 케이프)','주헤어 무라드 딥 에메랄드 벨벳 볼가운(스퀘어넥, 금실 자수)','발렌티노 오뜨 쿠튀르 레드 실크 케이프 가운(바닥까지 끌리는 케이프)','디올 오뜨 쿠튀르 아이보리 실크 새틴 볼가운(코르셋 허리, 풍성한 치마)','알렉산더 맥퀸 블랙 벨벳 볼가운(높은 칼라, 금색 자수)','샤넬 오뜨 쿠튀르 블랙 벨벳 롱 가운(진주 장식 없음, 매끈한 실루엣)','베라 왕 샴페인 골드 실크 오간자 볼가운','엘리 사브 딥 와인 벨벳 볼가운(긴 소매)'],
+  day:['베라 왕 블랙 울 크레이프 롱 드레스(긴 소매, 허리 벨트)','디올 차콜 울 코르셋 롱 드레스(높은 칼라)','알렉산더 맥퀸 딥 네이비 벨벳 승마복풍 롱 드레스(단추 여밈 재킷형 보디스)','발렌티노 딥 그린 실크 롱 드레스(긴 소매, 케이프 칼라)','엘리 사브 그레이 실크 롱 드레스(긴 소매)','샤넬 블랙 트위드 롱 드레스(장식 최소)','베라 왕 아이보리 울 롱 드레스(긴 소매, 허리 코르셋 벨트)'],
+  outer:['알렉산더 맥퀸 블랙 벨벳 롱 망토(후드, 흰 모피 트리밍)','디올 아이보리 캐시미어 롱 케이프(흰 여우털 칼라)','발렌티노 딥 레드 벨벳 롱 망토','막스마라 카멜 캐시미어 롱 케이프','베라 왕 블랙 울 케이프(은색 브로치)'],
+  shoes:['로저 비비에 블랙 벨벳 펌프스(드레스 자락 아래로 살짝 보임)','마놀로 블라닉 한기시 블랙 새틴 펌프스','알렉산더 맥퀸 블랙 가죽 승마 부츠(롱부츠)','지미추 실버 새틴 펌프스'],
+  jewel:['까르띠에 다이아몬드 티아라','티파니 다이아몬드 드롭 귀걸이','반클리프 아펠 가는 다이아몬드 목걸이','불가리 에메랄드 반지','없음','없음'],
+  sleep:['라 페를라 아이보리 실크 나이트가운(긴 소매, 발목 길이)','라 페를라 샴페인 실크 나이트가운 위에 실크 로브','올리비아 폰 할 블랙 실크 나이트가운(발목 길이)','올리비아 폰 할 아이보리 실크 나이트가운 위에 벨벳 로브'],
+};
+const KAYA_ROFAN_RULE='. 14세기 유럽풍 로맨스 판타지 세계의 북부 공녀(公女). 적힌 명품 하이엔드 브랜드의 옷을 로판 드레스로 — 우아하고 고급스럽게, 원단(실크·벨벳·새틴)과 실루엣으로 귀티 나게. 북부라 추운 장면에서는 모피 트리밍 망토를 두른다. 현대 옷(셔츠·청바지·패딩·운동화·현대식 코트·가방), 프릴·큰 리본·레이스 범벅, 알록달록한 공주풍, 유치한 장식은 금지.';
+const KAEL_ROFAN={
+  top:['알렉산더 맥퀸 블랙 벨벳 더블릿(높은 스탠드 칼라, 은색 단추)','디올 옴므 딥 네이비 울 롱 프록코트(금실 자수)','톰 포드 블랙 실크 셔츠(레이스 없는 클래식 칼라) 위에 블랙 벨벳 베스트','알렉산더 맥퀸 딥 버건디 벨벳 롱 재킷(군복풍, 금색 견장 없음)','앤 드뮐미스터 블랙 롱 프록코트','디올 옴므 아이보리 실크 셔츠 위에 차콜 울 베스트'],
+  bottom:['블랙 울 슬림 트라우저','차콜 울 슬림 트라우저','딥 네이비 울 승마 바지'],
+  outer:['알렉산더 맥퀸 블랙 울 롱 망토(검은 모피 칼라)','디올 옴므 딥 네이비 벨벳 롱 망토','없음','없음'],
+  shoes:['존 롭 블랙 가죽 승마 부츠(무릎 높이)','알렉산더 맥퀸 블랙 가죽 롱부츠'],
+  sleep:['아이보리 리넨 긴 잠옷 셔츠와 블랙 리넨 바지','블랙 실크 잠옷 셔츠와 바지'],
+};
+const KAEL_ROFAN_RULE='. 카엘 슈베르츠는 14세기 유럽풍 로맨스 판타지 세계의 귀족 남자(말을 하지 못한다). 적힌 명품 브랜드 옷을 로판 귀족복으로 고급스럽게. 현대 옷(청바지·패딩·운동화·후드티·티셔츠·현대식 수트와 넥타이)은 금지.';
+function pickKayaRofan(sc){
+  sc=sc||'';const R=KAYA_ROFAN;const parts=[];
+  if(/무도회|연회|파티|만찬|축제|궁|황실|왕실|결혼식|약혼|사교계|데뷔탕트/.test(sc)){parts.push(rnd(R.gown));const j=rnd(R.jewel);if(j!=='없음')parts.push(j);parts.push(rnd(R.shoes.filter(x=>!/부츠/.test(x))));if(/겨울|눈|추워|추운|밖|정원|마차/.test(sc))parts.push(rnd(R.outer));return '드레스 — '+parts.join(', ');}
+  parts.push(rnd(R.day));
+  if(/겨울|눈|추워|추운|밖|정원|마차|말을|승마|산책|성 밖|외출/.test(sc))parts.push(rnd(R.outer));
+  parts.push(/승마|말을|말 위|사냥/.test(sc)?'알렉산더 맥퀸 블랙 가죽 승마 부츠(롱부츠)':rnd(R.shoes));
+  const j=rnd(R.jewel);if(j!=='없음'&&!/티아라/.test(j))parts.push(j);
+  return '평상 드레스 — '+parts.join(', ');
+}
+function pickKaelRofan(sc){
+  sc=sc||'';const R=KAEL_ROFAN;const parts=[rnd(R.top),rnd(R.bottom)];
+  const o=rnd(R.outer);if(o!=='없음'||/겨울|눈|추워|추운|밖|마차|승마/.test(sc))parts.push(o==='없음'?R.outer[0]:o);
+  parts.push(rnd(R.shoes));
+  return parts.join(', ');
+}
+
 // 실제로 퇴마하는 장면만(사무실에서 의뢰·부적 얘기만 하는 건 제외)
 const YEONHO_EXO_RE=/퇴마\s*(?:중|현장|의식)|퇴마(?:를|하러|하는|하던|했|한다|하기)|악귀|잡귀|악령|원혼|귀신(?:이|을|과|에게|들이)\s*(?:나타|덮|달려|붙|쫓|씌)|작두(?:를|칼을|칼로)|접신(?:을|하|중)|굿(?:을|판)|살풀이|제령|빙의(?:된|되|당)|결계(?:를|가|를 친)|봉인(?:을|하)/;
 const YEONHO_BURST_RE=/폭주|과부하/;
@@ -3395,6 +3430,10 @@ window.fetch=function(input,init){
           const yeonhoRoom=YEONHO_ROOM(head,body.characterName);
           if(gudalKaya){
             add=gudalKayaDirection(sceneText,gudalMode);
+          }else if(KAEL_ROOM(head,body.characterName)&&kind==='sleep'){
+            const ks='잠옷 — '+rnd(KAYA_ROFAN.sleep)+', 맨발',es='잠옷 — '+rnd(KAEL_ROFAN.sleep);
+            add='\n\n최카야 의상 (대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다): '+ks+KAYA_ROFAN_RULE+'\n\n카엘 슈베르츠 의상 (대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다): '+es+KAEL_ROFAN_RULE;
+            console.log('[Chat2Img-Codex] 카엘 방 잠옷:',ks,'/',es);
           }else if(yeonhoRoom&&kind==='sleep'){
             const ks='잠옷 — '+rnd(KAYA_HB.sleep)+', 맨발',ys='잠옷 — '+rnd(YEONHO_HB.sleep)+', 맨발';
             add='\n\n최카야 의상 (대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): '+ks+'\n\n도연호 의상 (대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): '+ys;
@@ -3458,6 +3497,13 @@ window.fetch=function(input,init){
             const kh=pickKayaHanbok(sceneText);
             add='\n\n최카야 의상 (대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): '+kh+KAYA_HANBOK_RULE;
             console.log('[Chat2Img-Codex] 카야(한복) 의상:',kh);
+          }else if(KAEL_ROOM(p.slice(0,sceneIdx>=0?sceneIdx:p.length),body.characterName)){
+            const kr=pickKayaRofan(stripRuleLines(sceneText));
+            add='\n\n최카야 의상 (대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): '+kr+KAYA_ROFAN_RULE;
+            const fh=pickFHair(sceneText,true,false);add+='\n유저(여주) 헤어: '+fh+F_HAIR_RULE;
+            const ke=pickKaelRofan(stripRuleLines(sceneText));
+            add+='\n\n카엘 슈베르츠 의상 (대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): '+ke+KAEL_ROFAN_RULE;
+            console.log('[Chat2Img-Codex] 카엘 방 로판 의상:',kr,'/',ke);
           }else if(VITA_ROOM(p)){
             if(KAYA_ANIMAL_RE.test(sceneText)){console.log('[Chat2Img-Codex] 카야 토끼 모습: 옷 랜덤 건너뜀');}else{
             const kf=makeKayaFairyOutfit(sceneText);

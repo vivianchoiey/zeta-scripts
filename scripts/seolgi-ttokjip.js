@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         설기 떡집 랜덤 테마
 // @namespace    seolgi-ttokjip
-// @version      2.3.10
+// @version      2.3.11
 // @description  제타 채팅 테마 — 설기 떡 맛 10종 중 하나가 랜덤으로 적용. 들어갈 때마다 사이트에서 최신 테마를 불러와서 자동으로 업데이트돼요. (2026-11 제타 채팅창 구조 변경 대응)
 // @match        https://zeta-ai.io/*
 // @match        https://www.zeta-ai.io/*
@@ -224,7 +224,7 @@
   applyFs();
   /* 말풍선 시간 */
   var tSt = D.createElement("style"); tSt.id = "sg-time-style";
-  tSt.textContent = BUB + "[data-sg-time]::after{content:attr(data-sg-time);display:block;text-align:right;font-size:11px;line-height:1;margin-top:6px;color:var(--sg-soft,#8a8a80);-webkit-text-fill-color:var(--sg-soft,#8a8a80);font-weight:500;font-style:normal}";
+  tSt.textContent = BUB + "[data-sg-time]::after{content:attr(data-sg-time);position:static!important;inset:auto!important;opacity:1!important;background:none!important;border-radius:0!important;pointer-events:none!important;display:block;text-align:right;font-size:11px;line-height:1;margin-top:6px;color:var(--sg-soft,#8a8a80);-webkit-text-fill-color:var(--sg-soft,#8a8a80);font-weight:500;font-style:normal}";
   (D.head || D.documentElement).appendChild(tSt);
     var TK = "__sgTimes",
     TM = {};

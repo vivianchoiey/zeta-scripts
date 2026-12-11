@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 왓츠앱 테마
 // @namespace    vivianchoiey-zeta-whatsapp
-// @version      1.9.35
+// @version      1.9.36
 // @description  제타 채팅방을 왓츠앱처럼 — 테마 10종(🌿로 고르기·랜덤), 글자 크기 조절, 낙서 배경, 시간·읽음 표시, 엔터 전송, 채팅방 밖 화면도 테마
 // @match        https://zeta-ai.io/*
 // @match        https://frame.pingpong.ai/*
@@ -168,7 +168,7 @@
       P + ':is([class*="bg-gray-sub"],[class*="bg-gray-9"],[class*="bg-gray-8"],[class*="bg-gray-7"],[class*="bg-[#2"]){background-color:var(--wa-cb)!important;}' +
       'header,[class*="sticky"][class*="top-0"],[class*="fixed"][class*="top-0"]{background-color:var(--wa-hb)!important;color:var(--wa-tx)!important;}' +
       'header *,[class*="sticky"][class*="top-0"] *,[class*="fixed"][class*="top-0"] *{color:var(--wa-tx)!important;-webkit-text-fill-color:var(--wa-tx)!important;}' +
-      P + '[class*="bg-white/"]{background-color:var(--wa-btn)!important;}' +
+      P + '[class*="bg-white/"]:not([class*=":bg-white/"]):not(.pointer-events-none){background-color:var(--wa-btn)!important;}' +
       P + '[class*="bg-white/"] :is(input,textarea){background-color:transparent!important;}' +
       P + ':is(input,textarea,select):not([class*="bg-white/"] *){background-color:var(--wa-btn)!important;}' +
       P + ':is(input,textarea,select){color:var(--wa-tx)!important;-webkit-text-fill-color:var(--wa-tx)!important;border-color:var(--wa-line)!important;caret-color:var(--wa-gr)!important;}' +
@@ -1014,7 +1014,7 @@
     /* 채팅방 안 메뉴·창(오른쪽 메뉴 등): 테마 색 + 읽히는 글씨 */
     '[role="dialog"]{background-color:var(--wa-cb)!important;border-color:var(--wa-line)!important;}' +
     '[role="dialog"] :is([class*="bg-gray-sub"],[class*="bg-gray-main"],[class*="bg-gray-9"],[class*="bg-gray-8"],[class*="bg-black"]){background-color:var(--wa-pn)!important;}' +
-    '[role="dialog"] [class*="bg-white/"]{background-color:var(--wa-chip)!important;}' +
+    '[role="dialog"] [class*="bg-white/"]:not([class*=":bg-white/"]):not(.pointer-events-none){background-color:var(--wa-chip)!important;}' +
     '[role="dialog"] :is([class*="text-white"],h1,h2,h3,p,span,div){color:' + TX + '!important;-webkit-text-fill-color:' + TX + '!important;}' +
     '[role="dialog"] :is([class*="text-white/"],[class*="text-gray"]){color:var(--wa-sub)!important;-webkit-text-fill-color:var(--wa-sub)!important;}' +
     '[role="dialog"] :is([class*="border-white"],[class*="border-gray"]){border-color:var(--wa-line)!important;}' +
@@ -1584,7 +1584,8 @@
     if (e.id && /^(wa-|sg-|zeta-visible|c2i|zfc)/.test(e.id)) return;
     if (e.closest('[class*="group/item"]')) return; /* 플롯 카드는 테마가 따로 어둡게 칠함 */
     /* 채팅 프레임 안에서는 팝업·알림창에서만 칸을 칠함 — 프로필 고르기 카드(사진 카드)를 하얗게 덮어 사진·글씨가 사라지던 것 */
-    if (IN_FRAME_LIT && !e.closest('[role="dialog"],[role="alertdialog"],[role="alert"],[role="status"],[data-sonner-toast]')) return;
+    /* 팝업·알림창·서랍에서만 칸을 칠함 (홈 화면 플롯 카드·카테고리 칸을 하얗게 덮던 것, 프로필 고르기 카드 덮던 것) */
+    if (!e.closest('[role="dialog"],[role="alertdialog"],[role="alert"],[role="status"],[role="menu"],[role="listbox"],[data-sonner-toast],[class*="toast"],[data-vaul-drawer]')) return;
     if (e.closest('[class*="snap-x"],[class*="snap-center"],.swiper,.swiper-slide')) return;
     var cs = getComputedStyle(e), b = rgb(cs.backgroundColor);
     if (cs.backgroundImage && cs.backgroundImage !== "none" && !/gradient/.test(cs.backgroundImage)) return; /* 사진이 깔린 칸은 덮지 않음 */

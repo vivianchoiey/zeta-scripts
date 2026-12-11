@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 왓츠앱 테마
 // @namespace    vivianchoiey-zeta-whatsapp
-// @version      1.9.34
+// @version      1.9.35
 // @description  제타 채팅방을 왓츠앱처럼 — 테마 10종(🌿로 고르기·랜덤), 글자 크기 조절, 낙서 배경, 시간·읽음 표시, 엔터 전송, 채팅방 밖 화면도 테마
 // @match        https://zeta-ai.io/*
 // @match        https://frame.pingpong.ai/*
@@ -1583,7 +1583,11 @@
     if (!e || e.nodeType !== 1 || SKIP.test(e.tagName.toUpperCase()) || e.hasAttribute("data-wa-lit")) return;
     if (e.id && /^(wa-|sg-|zeta-visible|c2i|zfc)/.test(e.id)) return;
     if (e.closest('[class*="group/item"]')) return; /* 플롯 카드는 테마가 따로 어둡게 칠함 */
+    /* 채팅 프레임 안에서는 팝업·알림창에서만 칸을 칠함 — 프로필 고르기 카드(사진 카드)를 하얗게 덮어 사진·글씨가 사라지던 것 */
+    if (IN_FRAME_LIT && !e.closest('[role="dialog"],[role="alertdialog"],[role="alert"],[role="status"],[data-sonner-toast]')) return;
+    if (e.closest('[class*="snap-x"],[class*="snap-center"],.swiper,.swiper-slide')) return;
     var cs = getComputedStyle(e), b = rgb(cs.backgroundColor);
+    if (cs.backgroundImage && cs.backgroundImage !== "none" && !/gradient/.test(cs.backgroundImage)) return; /* 사진이 깔린 칸은 덮지 않음 */
     if (!b || b.a < 0.6) return;
     var t = rgb(cs.color); if (!t) return;
     if (Math.abs(b.l - t.l) >= 70) return;

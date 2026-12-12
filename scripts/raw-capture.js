@@ -2,8 +2,10 @@
 // 원작자 캡처 엔진(capture-engine.js)을 받아서 "원본 모드일 때만 프사·이름 가림을 건너뛰게" 세 군데만 고쳐 끼움.
 // 익명 캡처 📷 버튼은 원래대로(가림) 동작하고, 🖼️ 원본캡처 버튼으로 열 때만 안 가림.
 (function(){'use strict';
-if(location.hostname!=='frame.pingpong.ai')return;
 if(window.__ZS_RAW_CAPTURE__)return;window.__ZS_RAW_CAPTURE__=1;
+const IN_FRAME=location.hostname==='frame.pingpong.ai';
+{
+window.addEventListener('message',e=>{const d=e.data;if(d&&typeof d==='object'&&'__zsRaw' in d)window.__zpcRaw=!!d.__zsRaw;});
 const ENGINE='https://zeta-capture.netlify.app/capture-engine.js';
 const PATCH=[
   ['if(i==="LeftContentView"){let z=hn(t,o.characterNames)','if(i==="LeftContentView"&&!window.__zpcRaw){let z=hn(t,o.characterNames)'],
@@ -30,6 +32,10 @@ fetch(ENGINE+'?v='+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok)throw new Er
   if(mine.__zpcCaptureEngineV1){ready=true;console.log('[원본캡처] 준비됨');}
 }).catch(e=>console.warn('[원본캡처] 엔진 못 받음',e));
 
+if(IN_FRAME)return;}
+// ===== 바깥 화면(익명 캡처 📷 버튼이 있는 곳): 🖼️ 원본캡처 버튼 =====
+if(window.top!==window)return;
+const sendRaw=v=>{window.__zpcRaw=v;document.querySelectorAll('iframe').forEach(f=>{try{if(/frame\.pingpong\.ai/.test(f.src))f.contentWindow.postMessage({__zsRaw:v},'*');}catch(_){}});};
 const launcherHost=()=>document.getElementById('zpc-userscript-launcher');
 const launcherBtn=()=>{const h=launcherHost();return h&&(h.shadowRoot?h.shadowRoot.querySelector('button'):h.querySelector('button'));};
 let toast;
@@ -37,15 +43,14 @@ const say=(t,ms)=>{if(!toast){toast=document.createElement('div');toast.style.cs
   toast.textContent=t;toast.style.display='block';clearTimeout(toast._t);toast._t=setTimeout(()=>{toast.style.display='none';},ms||3000);};
 function openRaw(ev){
   if(ev){ev.preventDefault();ev.stopPropagation();}
-  if(!ready){say('원본캡처 준비 중이에요. 잠깐 뒤에 다시 눌러주세요');return;}
   const b=launcherBtn();if(!b){say('익명 캡처 버튼을 못 찾았어요. 익명 캡처가 켜져 있어야 해요');return;}
-  window.__zpcRaw=true;b.click();
+  sendRaw(true);setTimeout(()=>b.click(),150);
   say('🖼️ 원본 모드 — 프사·이름 안 가리고 찍어요',3500);
 }
 // 원래 📷 버튼을 직접 누르면 다시 익명(가림) 모드
 let hooked=null;
 const hookLauncher=()=>{const h=launcherHost();if(!h||h===hooked)return;hooked=h;
-  h.addEventListener('pointerdown',()=>{window.__zpcRaw=false;},true);};
+  h.addEventListener('pointerdown',()=>sendRaw(false),true);};
 function mount(){
   hookLauncher();
   if(document.getElementById('zs-raw-capture')||!launcherHost())return;

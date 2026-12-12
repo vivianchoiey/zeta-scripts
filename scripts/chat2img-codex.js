@@ -1754,12 +1754,7 @@ const SJ_KAYA_LAST='chat2img_codex_last_sj_kaya';
 const SJ_KAYA_RULE='. 적힌 브랜드 옷 그대로, 핏 좋게. 대화에 옷이 나와도 터틀넥, 니트·카디건 상의, 퍼·뽀글이, 칙칙한 롱코트, 크림 한 톤, 오피스룩·정장 같은 블레이저+슬랙스, 올블랙, 모자, 스타킹, 굽 있는 신발, 어깨에 걸친 코트는 그리지 말고 위 옷으로. 셔츠는 단추 두세 개 풀고 소매 걷음. 승재와 겉옷 색이 겹치지 않게.';
 const SJ_MANSION_RE=/저택|자택|서재|드레스룩|드레스룸|응접실|복도|계단|세탁실|다림질|다리미|빨래|청소|설거지|요리|메이드|집안일|거실|부엌|주방|식탁|침실|소파|현관 안|집에서|집 안|집안/;
 const SJ_OUT_RE=/출근|외출|회사|사무실|회의|파티|행사|레스토랑|카페|쇼핑|공항|호텔|차 안|차에|운전|정원|산책|밖으로 나|밖에서|야외|거리|공원|백화점/;
-function sjAtHome(sc){sc=sc||'';
-  // 앞 대화에 외출 얘기가 있어도 마지막에 나온 장소가 집이면 집으로 봄 (펫샵 다녀와서 부엌 같은 장면)
-  const last=re=>{let i=-1,m;const g=new RegExp(re.source,'g');while((m=g.exec(sc)))i=m.index;return i;};
-  const o=last(SJ_OUT_RE),h=Math.max(last(SJ_MANSION_RE),last(/냉장고|식탁|싱크대|아일랜드 식탁|침대|이불|욕실|드레스룸|집에 돌아|집에 와|들어와|귀가/));
-  if(h>=0&&h>o)return true;
-  return !SJ_OUT_RE.test(sc)&&((typeof isHomeScene==='function'&&isHomeScene(sc))||SJ_MANSION_RE.test(sc));}
+function sjAtHome(sc){sc=sc||'';return !SJ_OUT_RE.test(sc)&&((typeof isHomeScene==='function'&&isHomeScene(sc))||SJ_MANSION_RE.test(sc));}
 function pickSjKaya(scene){
   const sc=scene||'';const summer=/여름|더운|더워|폭염/.test(sc),winter=/겨울|추워|추운|영하|눈 오|눈이/.test(sc);
   let last='';try{last=localStorage.getItem(SJ_KAYA_LAST)||'';}catch(e){}
@@ -1776,7 +1771,8 @@ function pickSjKaya(scene){
     // 블레이저+슬랙스 같은 정장 느낌, 상의·하의·겉옷 전부 검정도 이 방에서 뺌 (블레이저는 데님·스커트랑만)
     const suity=x=>/블레이저|테일러드|수트|재킷 셋업/.test(x)&&/슬랙스|트라우저|슬림 팬츠|울 팬츠|스트레이트 팬츠|와이드 팬츠|시가렛 팬츠/.test(x)&&!/데님|진청|청바지/.test(x);
     const allBlack=x=>{const it=x.replace(/^.*? — /,'').split(',').slice(0,3);return it.length>=3&&it.every(t=>/블랙|검정|차콜/.test(t));};
-    const bad2=x=>bad(x)||suity(x)||allBlack(x);
+    const teeSlacks=x=>/티셔츠|탑|바디수트/.test(x)&&/(차콜|그레이|회색|다크 그레이).{0,12}(슬랙스|트라우저|울 팬츠|와이드 팬츠)/.test(x);
+    const bad2=x=>bad(x)||suity(x)||allBlack(x)||teeSlacks(x);
     let o=pickOutfit(),g=0;while(bad2(o)&&g++<80)o=pickOutfit();
     if(!bad2(o)){
       // 셔츠·블라우스·니트·카디건 상의는 이 방에서 빼고 브랜드 티·탑으로 바꿔 끼움 (티셔츠는 유지)

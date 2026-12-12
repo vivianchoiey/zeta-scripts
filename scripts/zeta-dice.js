@@ -49,9 +49,14 @@
   .bar .x{color:#fff!important;width:22px;height:22px;border-radius:50%;padding:0!important;font-size:14px!important;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#fff 0 10%,#ff8ed0 35%,#e0309a 100%)!important}
   .bar button:hover,.bar .sz button:hover{color:#e3309c!important}
   .grip{background:repeating-linear-gradient(45deg,#9fb0d4 0 2px,transparent 2px 5px)!important}
+
+  .bar .fz{display:inline-flex;gap:2px;margin-right:4px;padding-right:6px;border-right:1px solid #c8d2e8}
+  .bar .fz button{font:800 13px/1 Pretendard,system-ui,sans-serif!important;padding:3px 4px!important;color:#5d6f9a!important;background:none;border:0;cursor:pointer}
+  .bar .fz button small{font-size:10px;margin-left:1px}
+  .bar .fz button:hover{color:#e3309c!important}
 </style>
   <button class="fab" title="랜덤 데이트 발생기" aria-label="랜덤 데이트 발생기 열기"><svg viewBox="0 0 64 64"><defs><linearGradient id="hp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb3e0"/><stop offset=".5" stop-color="#ff58b8"/><stop offset="1" stop-color="#e3309c"/></linearGradient></defs><path d="M32 54 C10 40 7 24 17 16 C24 11 30 14 32 20 C34 14 40 11 47 16 C57 24 54 40 32 54Z" fill="url(#hp)"/><ellipse cx="22" cy="23" rx="5" ry="3" fill="#fff" opacity=".6" transform="rotate(-30 22 23)"/></svg></button>
-  <div class="pane" hidden><div class="bar"><b>▶ 랜덤 데이트 발생기</b><span class="sz"><button class="sm" title="창 작게" aria-label="창 작게">－</button><button class="lg" title="창 크게" aria-label="창 크게">＋</button></span><button class="x" title="닫기" aria-label="닫기">×</button></div><div class="body"></div><div class="grip" title="끌어서 크기 조절"></div><div class="grip gr" title="끌어서 크기 조절"></div></div>
+  <div class="pane" hidden><div class="bar"><b>▶ 랜덤 데이트 발생기</b><span class="fz"><button class="fm" title="글씨 작게" aria-label="글씨 작게">가<small>−</small></button><button class="fp" title="글씨 크게" aria-label="글씨 크게">가<small>＋</small></button></span><span class="sz"><button class="sm" title="창 작게" aria-label="창 작게">－</button><button class="lg" title="창 크게" aria-label="창 크게">＋</button></span><button class="x" title="닫기" aria-label="닫기">×</button></div><div class="body"></div><div class="grip" title="끌어서 크기 조절"></div><div class="grip gr" title="끌어서 크기 조절"></div></div>
   <div class="toast"></div>`;
   (document.body || document.documentElement).appendChild(host);
   const fab = sh.querySelector('.fab'), pane = sh.querySelector('.pane'), body = sh.querySelector('.body'), toastEl = sh.querySelector('.toast');
@@ -128,7 +133,11 @@
   };
   sh.querySelector('.sm').addEventListener('click', e => { e.stopPropagation(); step(-1); });
   sh.querySelector('.lg').addEventListener('click', e => { e.stopPropagation(); step(1); });
-  ['pointerdown', 'mousedown', 'touchstart'].forEach(ev => sh.querySelector('.sz').addEventListener(ev, e => e.stopPropagation()));
+  ['pointerdown', 'mousedown', 'touchstart'].forEach(ev => sh.querySelectorAll('.sz,.fz').forEach(x => x.addEventListener(ev, e => e.stopPropagation())));
+  // 가−/가＋: 창 안 글씨(화면 전체 배율) 작게·크게 — 크기는 발생기 쪽에서 기억함
+  const zoom = d => { if (frame && frame.contentWindow) frame.contentWindow.postMessage({ src: 'rde', type: 'zoom', d }, ORIGIN); if (popup && !popup.closed) popup.postMessage({ src: 'rde', type: 'zoom', d }, ORIGIN); };
+  sh.querySelector('.fm').addEventListener('click', e => { e.stopPropagation(); zoom(-1); });
+  sh.querySelector('.fp').addEventListener('click', e => { e.stopPropagation(); zoom(1); });
   // 발생기에서 [입력창에 넣기]를 누르면 제타 입력칸에 글을 넣음
   const insert = text => {
     const ta = [...document.querySelectorAll(TA)].find(t => t.offsetParent !== null) || document.querySelector(TA);

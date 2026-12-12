@@ -3887,7 +3887,7 @@ window.fetch=function(input,init){
             const sjKaya=!formal&&!anchor&&p.slice(0,sceneIdx>=0?sceneIdx:p.length).includes('권승재');
             let outfit=formal?pickGown(sceneText):anchor?makeAnchorOutfit():sjKaya?pickSjKaya(sceneText):pinkOn?makePinkOutfit(sceneText):pickOutfit();
             if(sharedKayaBag)outfit=withoutKayaBag(outfit);
-            add='\n\n유저(여주) 의상 (대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): '+outfit+(formal?GOWN_RULE:anchor?ANCHOR_RULE:sjKaya?SJ_KAYA_RULE:pinkOn?PINK_RULE:OUTFIT_RULE);
+            add='\n\n유저(여주) 의상 (대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): '+outfit+(formal?GOWN_RULE:anchor?ANCHOR_RULE:sjKaya?SJ_KAYA_RULE+' 대화에 카야 옷이 나와 있어도 이 금지 목록에 걸리는 옷(터틀넥, 퍼·뽀글이·퍼 칼라, 크고 칙칙한 롱코트, 크림 한 톤, 니트 상의 등)은 그대로 그리지 말고 위에 적힌 옷으로 바꿔 그린다.':pinkOn?PINK_RULE:OUTFIT_RULE);
             const fh=pickFHair(sceneText,formal,anchor);
             if(sharedKayaBag)add+=' 가방은 최종 공통 가방 규칙을 따른다.';
             add+='\n유저(여주) 헤어: '+fh+F_HAIR_RULE;
@@ -3902,19 +3902,19 @@ window.fetch=function(input,init){
           const sjHome=(/거실에서 쉬|집에서 쉬|편한 옷|편하게 입|편한 차림|씻고 나|샤워하고 나|늦잠|뒹굴|운동|헬스|러닝|조깅|웨이트|체육관/.test(sjScene)&&!/출근|회사|회의|외출|파티|행사|미팅/.test(sjScene))||(sjAtHome(sjScene)&&/사복|캐주얼|니트|주말|휴일|쉬는 날/.test(sjScene));
           if(p.includes('권승재')&&!sjSkip&&sjHome){
             let sh=makeSjHome(sjScene);for(let g=0;g<8&&/터틀넥/.test(sh);g++)sh=makeSjHome(sjScene);
-            add+='\n\n권승재 의상 (대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): '+sh+SJ_HOME_RULE+' 보조 스틱은 기존 규칙대로 유지. 승재는 터틀넥 니트를 입지 않는다(목이 드러나는 셔츠나 크루넥만).';
+            add+='\n\n권승재 의상 (대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): '+sh+SJ_HOME_RULE+' 보조 스틱은 기존 규칙대로 유지. 승재는 터틀넥 니트를 입지 않는다(목이 드러나는 셔츠나 크루넥만). 대화에 승재 옷이 나와 있어도 터틀넥·코트 안 니트·펑퍼짐한 롱코트·가죽 장갑은 그리지 말고 위에 적힌 옷으로 바꿔 그린다.';
             console.log('[Chat2Img-Codex] 승재 집옷:',sh);
           }else if(p.includes('권승재')&&!sjSkip&&/사복|캐주얼|니트|주말|휴일|쉬는 날|드라이브|산책|여행|캠핑|바이크|오토바이/.test(sceneText)){
             // 니트+슬랙스 사복은 아저씨 같다고 해서, 쉬는 날도 넥타이 없는 수트로
             let prevL='';try{prevL=localStorage.getItem('chat2img_codex_last_sj_men')||'';}catch(_){}let sc=rnd(SJ_MEN_LOOKS),gL=0;while(sc===prevL&&gL++<5)sc=rnd(SJ_MEN_LOOKS);try{localStorage.setItem('chat2img_codex_last_sj_men',sc);}catch(_){}sc='사복 코디 — '+sc;
-            add+='\n\n권승재 의상 (대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): '+sc+SJ_MEN_RULE+' 보조 스틱은 기존 규칙대로 유지. 승재는 터틀넥 니트를 입지 않는다(목이 드러나는 셔츠나 크루넥만).';
+            add+='\n\n권승재 의상 (대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): '+sc+SJ_MEN_RULE+' 보조 스틱은 기존 규칙대로 유지. 승재는 터틀넥 니트를 입지 않는다(목이 드러나는 셔츠나 크루넥만). 대화에 승재 옷이 나와 있어도 터틀넥·코트 안 니트·펑퍼짐한 롱코트·가죽 장갑은 그리지 말고 위에 적힌 옷으로 바꿔 그린다.';
             console.log('[Chat2Img-Codex] 승재 사복:',sc);
           }else if(p.includes('권승재')&&!sjSkip){
             // 대화에 후드·티셔츠 같은 말만 있어도 옷이 안 붙어서 코덱스가 맨투맨+청바지를 그리던 문제 → 항상 수트(노타이 가능)
             let suit=pickSuit();if(/사복|캐주얼|니트|후드|티셔츠/.test(sceneText))suit='사복 코디 — '+rnd(SJ_MEN_LOOKS);
             if(!sjAtHome(stripRuleLines(sceneText))&&/겨울|눈 오|눈이|추워|추운|영하|비 오|비가|빗속|야외|밖에서|산책|정원/.test(sceneText)&&Math.random()<0.5)suit+=', 수트 위에 '+rnd(SJ_BELSTAFF_OUTER.slice(0,3))+'을 걸침';
             if(FORMAL_RE.test(sceneText))suit+=', '+rnd(POCKET_SQ);
-            add+='\n\n권승재 의상 (대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): '+suit+(/^사복 코디/.test(suit)?SJ_MEN_RULE:SUIT_RULE+' 수트 위 코트는 몸에 맞는 길이와 핏으로, 펑퍼짐한 롱코트·가죽 장갑 금지.')+' 보조 스틱은 기존 규칙대로 유지. 승재는 터틀넥 니트를 입지 않는다(목이 드러나는 셔츠나 크루넥만).';
+            add+='\n\n권승재 의상 (대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): '+suit+(/^사복 코디/.test(suit)?SJ_MEN_RULE:SUIT_RULE+' 수트 위 코트는 몸에 맞는 길이와 핏으로, 펑퍼짐한 롱코트·가죽 장갑 금지.')+' 보조 스틱은 기존 규칙대로 유지. 승재는 터틀넥 니트를 입지 않는다(목이 드러나는 셔츠나 크루넥만). 대화에 승재 옷이 나와 있어도 터틀넥·코트 안 니트·펑퍼짐한 롱코트·가죽 장갑은 그리지 말고 위에 적힌 옷으로 바꿔 그린다.';
             console.log('[Chat2Img-Codex] 승재 수트:',suit);
           }
           // 권사혁 방: 승재랑 같은 수트·사복·집옷 풀 (보조 스틱 없음, 목덜미 용 문신은 프롬프트 규칙대로)

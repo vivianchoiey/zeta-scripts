@@ -31,24 +31,29 @@ const msgOf=t=>t&&t.closest&&(t.closest(PICK_SEL)||t.closest('.chat'));
 let bar,mode=null,startEl=null,endEl=null;
 const mark=(el,on,color)=>{if(!el)return;el.style.outline=on?'3px solid '+color:'';el.style.outlineOffset=on?'2px':'';};
 const clearMarks=()=>{mark(startEl,false);mark(endEl,false);};
-function showBar(html){if(!bar){bar=document.createElement('div');bar.id='zs-raw-capture-bar';bar.style.cssText='position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:2147483001;background:#fff4c2;color:#5a4300;border:1px solid #e3c96a;border-radius:12px;padding:8px 10px;font:600 13px -apple-system,sans-serif;box-shadow:0 3px 12px rgba(0,0,0,.18);display:flex;gap:8px;align-items:center;flex-wrap:wrap;max-width:94vw';document.body.appendChild(bar);}
-  bar.innerHTML=html;bar.querySelectorAll('[data-act]').forEach(x=>{x.style.cssText='border:1px solid #c9ad4e;background:#fff;color:#5a4300;border-radius:8px;padding:4px 9px;font:600 12px -apple-system,sans-serif;cursor:pointer';x.onclick=e=>{e.stopPropagation();act(x.dataset.act);};});}
+function showBar(parts){try{
+  if(!bar){bar=document.createElement('div');bar.id='zs-raw-capture-bar';bar.style.cssText='position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:2147483001;background:#fff4c2;color:#5a4300;border:1px solid #e3c96a;border-radius:12px;padding:8px 10px;font:600 13px -apple-system,sans-serif;box-shadow:0 3px 12px rgba(0,0,0,.18);display:flex;gap:8px;align-items:center;flex-wrap:wrap;max-width:94vw';(document.body||document.documentElement).appendChild(bar);}
+  while(bar.firstChild)bar.removeChild(bar.firstChild);
+  parts.forEach(x=>{if(typeof x==='string'){const sp=document.createElement('span');sp.textContent=x;bar.appendChild(sp);return;}
+    const b=document.createElement('button');b.type='button';b.textContent=x[0];b.style.cssText='border:1px solid #c9ad4e;background:#fff;color:#5a4300;border-radius:8px;padding:4px 9px;font:600 12px -apple-system,sans-serif;cursor:pointer';
+    b.addEventListener('click',e=>{e.stopPropagation();e.preventDefault();act(x[1]);},true);bar.appendChild(b);});
+}catch(e){console.error('[원본캡처]',e);alert('원본캡처 오류: '+e.message);}}
 function endPick(){mode=null;clearMarks();startEl=endEl=null;if(bar){bar.remove();bar=null;}document.removeEventListener('click',onPick,true);if(btn)btn.disabled=false;}
 function act(a){
   if(a==='cancel')return endPick();
-  if(a==='redo'){clearMarks();startEl=endEl=null;mode='start';showBar('① 시작할 메시지를 눌러요 <button data-act="cancel">취소</button>');return;}
-  if(a==='save'){const s=startEl,e=endEl;bar.remove();bar=null;document.removeEventListener('click',onPick,true);clearMarks();mode=null;run(s,e).finally(()=>{startEl=endEl=null;});}
+  if(a==='redo'){clearMarks();startEl=endEl=null;mode='start';showBar(['① 시작할 메시지를 눌러요',['취소','cancel']]);return;}
+  if(a==='save'){const s=startEl,e=endEl;if(!s||!e)return;bar.remove();bar=null;document.removeEventListener('click',onPick,true);clearMarks();mode=null;run(s,e).finally(()=>{startEl=endEl=null;});}
 }
 function onPick(ev){
   if(!mode)return;if(ev.target.closest&&(ev.target.closest('#zs-raw-capture-bar')||ev.target.closest('#zs-raw-capture')))return;
   const m=msgOf(ev.target);ev.preventDefault();ev.stopPropagation();if(!m)return;
-  if(mode==='start'){startEl=m;mark(m,true,'#e0a800');mode='end';showBar('② 끝낼 메시지를 눌러요 <button data-act="redo">다시 고르기</button> <button data-act="cancel">취소</button>');}
+  if(mode==='start'){startEl=m;mark(m,true,'#e0a800');mode='end';showBar(['② 끝낼 메시지를 눌러요',['다시 고르기','redo'],['취소','cancel']]);}
   else if(mode==='end'){endEl=m;if(startEl.compareDocumentPosition(endEl)&Node.DOCUMENT_POSITION_PRECEDING){const t=startEl;startEl=endEl;endEl=t;}
     mark(startEl,true,'#e0a800');mark(endEl,true,'#e0a800');mode='ready';
-    showBar('범위 골랐어요 (프사·이름 안 가림) <button data-act="save">저장</button> <button data-act="redo">다시 고르기</button> <button data-act="cancel">취소</button>');}
+    showBar(['범위 골랐어요 (프사·이름 안 가림)',['저장','save'],['다시 고르기','redo'],['취소','cancel']]);}
 }
-function startPick(){if(mode)return endPick();if(!findList()){alert('대화 메시지를 못 찾았어요. 채팅방 화면에서 눌러주세요.');return;}
-  mode='start';btn.disabled=false;showBar('① 시작할 메시지를 눌러요 <button data-act="cancel">취소</button>');document.addEventListener('click',onPick,true);}
+function startPick(ev){try{if(ev){ev.preventDefault();ev.stopPropagation();}if(mode)return endPick();if(!findList()){alert('대화 메시지를 못 찾았어요. 채팅방 화면에서 눌러주세요.');return;}
+  mode='start';btn.disabled=false;showBar(['① 시작할 메시지를 눌러요',['취소','cancel']]);document.addEventListener('click',onPick,true);}catch(e){console.error('[원본캡처]',e);alert('원본캡처 오류: '+e.message);}}
 async function run(sEl,eEl){
   const L=findList();if(!L){alert('대화 메시지를 못 찾았어요. 채팅방 화면에서 눌러주세요.');return;}
   if(!MS.domToCanvas){alert('캡처 도구를 못 불러왔어요.');return;}
@@ -78,7 +83,7 @@ function mount(){
   btn=document.createElement('button');btn.id='zs-raw-capture';btn.type='button';btn.textContent='🖼️ 원본캡처';
   btn.title='시작·끝 메시지를 골라서 프사·이름 안 가리고 그대로 긴 이미지로 저장';
   btn.style.cssText='position:fixed;left:10px;bottom:150px;z-index:2147483000;padding:6px 10px;border-radius:14px;border:1px solid #e3c96a;background:#fff4c2;color:#5a4300;font:600 12px -apple-system,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.15);cursor:pointer;opacity:.9';
-  btn.addEventListener('click',startPick);document.body.appendChild(btn);
+  btn.addEventListener('click',startPick,true);btn.addEventListener('pointerdown',e=>e.stopPropagation(),true);document.body.appendChild(btn);
 }
 setInterval(mount,1500);
 })();

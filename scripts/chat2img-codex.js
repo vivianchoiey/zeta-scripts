@@ -1617,6 +1617,8 @@ function outfitClashes(top,bottom,outer,shoes){
   if(/(?<!티)셔츠|블라우스/.test(t)&&/슬랙스|트라우저|테일러드 팬츠/.test(b)&&/블레이저/.test(o))return 'office';
   // 셔츠·블라우스 + 펜슬 스커트 → 비서룩
   if(/(?<!티)셔츠|블라우스/.test(t)&&/펜슬/.test(b))return 'secretary';
+  // 왁스 재킷·필드 재킷 + 셔츠 → 시골 아줌마 캐주얼
+  if(/왁스|필드 재킷|바버/.test(o)&&/(?<!티)셔츠|블라우스/.test(t))return 'wax+shirt';
   // 포인트 색은 한 벌에 하나만
   const acc=[t,b,o].filter(x=>OUTFIT_ACCENT_RE.test(x)).length;if(acc>=2)return 'accent2';
   // 크림·베이지·카멜끼리 두 개 이상 겹치면 한 톤 아줌마룩
@@ -3882,18 +3884,18 @@ window.fetch=function(input,init){
           const sjHome=(/거실에서 쉬|집에서 쉬|편한 옷|편하게 입|편한 차림|씻고 나|샤워하고 나|늦잠|뒹굴|운동|헬스|러닝|조깅|웨이트|체육관/.test(sjScene)&&!/출근|회사|회의|외출|파티|행사|미팅/.test(sjScene))||(sjAtHome(sjScene)&&/사복|캐주얼|니트|주말|휴일|쉬는 날/.test(sjScene));
           if(p.includes('권승재')&&!sjSkip&&sjHome){
             let sh=makeSjHome(sjScene);for(let g=0;g<8&&/터틀넥/.test(sh);g++)sh=makeSjHome(sjScene);
-            add+='\n\n권승재 의상 (대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): '+sh+SJ_HOME_RULE+' 보조 스틱은 기존 규칙대로 유지. 승재는 터틀넥 니트를 입지 않는다(목이 드러나는 셔츠나 크루넥만).';
+            add+='\n\n권승재 의상 (대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): '+sh+SJ_HOME_RULE+' 보조 스틱은 기존 규칙대로 유지. 승재는 터틀넥 니트를 입지 않는다(목이 드러나는 셔츠나 크루넥만). 승재는 맨투맨·스웨트셔츠·후드·청바지·데님을 절대 입지 않는다.';
             console.log('[Chat2Img-Codex] 승재 집옷:',sh);
           }else if(p.includes('권승재')&&!sjSkip&&/사복|캐주얼|니트|주말|휴일|쉬는 날|드라이브|산책|여행|캠핑|바이크|오토바이/.test(sceneText)){
             // 니트+슬랙스 사복은 아저씨 같다고 해서, 쉬는 날도 넥타이 없는 수트로
             let sc=pickSuit().replace(/, [^,]*타이[^,]*/g,'')+', 넥타이 없이 셔츠 단추 하나 풀어 편하게';if(!sjAtHome(sjScene)&&/겨울|눈 오|눈이|추워|추운|영하/.test(sceneText))sc+=', 몸에 딱 맞는 무릎 길이 블랙 캐시미어 체스터필드 코트';
-            add+='\n\n권승재 의상 (대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): '+sc+SUIT_RULE+' 코트는 몸에 맞게, 크고 펑퍼짐한 롱코트·니트+슬랙스 사복 금지. 보조 스틱은 기존 규칙대로 유지. 승재는 터틀넥 니트를 입지 않는다(목이 드러나는 셔츠나 크루넥만).';
+            add+='\n\n권승재 의상 (대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): '+sc+SUIT_RULE+' 코트는 몸에 맞게, 크고 펑퍼짐한 롱코트·니트+슬랙스 사복 금지. 보조 스틱은 기존 규칙대로 유지. 승재는 터틀넥 니트를 입지 않는다(목이 드러나는 셔츠나 크루넥만). 승재는 맨투맨·스웨트셔츠·후드·청바지·데님을 절대 입지 않는다.';
             console.log('[Chat2Img-Codex] 승재 사복:',sc);
           }else if(p.includes('권승재')&&!sjSkip&&!/사복|캐주얼|니트|후드|티셔츠/.test(sceneText)){
             let suit=pickSuit();
             if(!sjAtHome(stripRuleLines(sceneText))&&/겨울|눈 오|눈이|추워|추운|영하|비 오|비가|빗속|야외|밖에서|산책|정원/.test(sceneText)&&Math.random()<0.5)suit+=', 수트 위에 '+rnd(SJ_BELSTAFF_OUTER.slice(0,3))+'을 걸침';
             if(FORMAL_RE.test(sceneText))suit+=', '+rnd(POCKET_SQ);
-            add+='\n\n권승재 의상 (대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): '+suit+SUIT_RULE+' 보조 스틱은 기존 규칙대로 유지. 승재는 터틀넥 니트를 입지 않는다(목이 드러나는 셔츠나 크루넥만).';
+            add+='\n\n권승재 의상 (대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): '+suit+SUIT_RULE+' 보조 스틱은 기존 규칙대로 유지. 승재는 터틀넥 니트를 입지 않는다(목이 드러나는 셔츠나 크루넥만). 승재는 맨투맨·스웨트셔츠·후드·청바지·데님을 절대 입지 않는다.';
             console.log('[Chat2Img-Codex] 승재 수트:',suit);
           }
           // 권사혁 방: 승재랑 같은 수트·사복·집옷 풀 (보조 스틱 없음, 목덜미 용 문신은 프롬프트 규칙대로)

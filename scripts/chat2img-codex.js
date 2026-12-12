@@ -3891,8 +3891,9 @@ window.fetch=function(input,init){
             let sc=pickSuit().replace(/, [^,]*타이[^,]*/g,'')+', 넥타이 없이 셔츠 단추 하나 풀어 편하게';if(!sjAtHome(sjScene)&&/겨울|눈 오|눈이|추워|추운|영하/.test(sceneText))sc+=', 몸에 딱 맞는 무릎 길이 블랙 캐시미어 체스터필드 코트';
             add+='\n\n권승재 의상 (대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): '+sc+SUIT_RULE+' 코트는 몸에 맞게, 크고 펑퍼짐한 롱코트·니트+슬랙스 사복 금지. 보조 스틱은 기존 규칙대로 유지. 승재는 터틀넥 니트를 입지 않는다(목이 드러나는 셔츠나 크루넥만). 승재는 맨투맨·스웨트셔츠·후드·청바지·데님을 절대 입지 않는다.';
             console.log('[Chat2Img-Codex] 승재 사복:',sc);
-          }else if(p.includes('권승재')&&!sjSkip&&!/사복|캐주얼|니트|후드|티셔츠/.test(sceneText)){
-            let suit=pickSuit();
+          }else if(p.includes('권승재')&&!sjSkip){
+            // 대화에 후드·티셔츠 같은 말만 있어도 옷이 안 붙어서 코덱스가 맨투맨+청바지를 그리던 문제 → 항상 수트(노타이 가능)
+            let suit=pickSuit();if(/사복|캐주얼|니트|후드|티셔츠/.test(sceneText))suit=suit.replace(/, [^,]*타이[^,]*/g,'')+', 넥타이 없이 셔츠 단추 한두 개 풀어 편하게';
             if(!sjAtHome(stripRuleLines(sceneText))&&/겨울|눈 오|눈이|추워|추운|영하|비 오|비가|빗속|야외|밖에서|산책|정원/.test(sceneText)&&Math.random()<0.5)suit+=', 수트 위에 '+rnd(SJ_BELSTAFF_OUTER.slice(0,3))+'을 걸침';
             if(FORMAL_RE.test(sceneText))suit+=', '+rnd(POCKET_SQ);
             add+='\n\n권승재 의상 (대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): '+suit+SUIT_RULE+' 보조 스틱은 기존 규칙대로 유지. 승재는 터틀넥 니트를 입지 않는다(목이 드러나는 셔츠나 크루넥만). 승재는 맨투맨·스웨트셔츠·후드·청바지·데님을 절대 입지 않는다.';

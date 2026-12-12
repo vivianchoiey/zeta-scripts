@@ -1638,7 +1638,7 @@ const SJ_KAYA={
   크리스탈결:{
     top:['블랙 오버사이즈 크루넥 스웨트셔츠(밑단으로 흰 티셔츠가 살짝 보임)','블랙 오버사이즈 캐시미어 니트(더 로우)','회색 멜란지 오버사이즈 니트(르메르)','흰 오버사이즈 셔츠(단추 풀고 소매 걷음)','블랙 슬림 탱크톱','차콜 오버사이즈 브이넥 니트(맨살 위에)','블랙 슬림 터틀넥(토템)','흰 슬림 롱슬리브 티셔츠(더 로우)','블랙 오버사이즈 하프집업 니트','네이비 오버사이즈 캐시미어 니트','흰 탱크톱 위에 회색 오버사이즈 카디건(앞 열어 입음)','블랙 오프숄더 니트'],
     bottom:['블랙 미니스커트','진청 와이드 데님','블랙 와이드 팬츠','진청 스트레이트 데님','차콜 울 미니스커트','블랙 스트레이트 데님','회색 울 와이드 팬츠','블랙 롱 슬릿 스커트','진청 로우라이즈 스트레이트 데님'],
-    outer:['아이보리 시어링 무스탕 코트(토글 단추)','블랙 롱 울 코트(토템)','다크 브라운 코듀로이 오버사이즈 셔츠 재킷','블랙 무광 가죽 재킷(셀린느)','벨스타프 블랙 트라이얼마스터 왁스 재킷','없음','없음','토템 블랙 오버사이즈 블레이저','더 로우 차콜 롱코트','블랙 롱 패딩(몽클레르)','셀린느 브라운 스웨이드 재킷'],
+    outer:['블랙 롱 울 코트(토템)','다크 브라운 코듀로이 오버사이즈 셔츠 재킷','블랙 무광 가죽 재킷(셀린느)','벨스타프 블랙 트라이얼마스터 왁스 재킷','없음','없음','토템 블랙 오버사이즈 블레이저','더 로우 차콜 롱코트','블랙 롱 패딩(몽클레르)','셀린느 브라운 스웨이드 재킷'],
     shoes:['블랙 가죽 롱부츠(둥근 앞코, 낮은 굽)','블랙 가죽 앵클 부츠','흰 스니커즈(뉴발란스 530)','블랙 첼시 부츠','블랙 가죽 니하이 부츠(낮은 굽)','브라운 스웨이드 롱부츠'],
     summer:['흰 스니커즈(뉴발란스 530)','블랙 가죽 플랫 샌들'],
     acc:['블랙 선글라스(머리 위에 얹음)','블랙 가죽 숄더백(셀린느)','작은 금 후프 귀걸이','없음','없음','얇은 금 체인 목걸이','더 로우 마고 블랙 토트백','작은 진주 귀걸이'],
@@ -1646,7 +1646,7 @@ const SJ_KAYA={
   김나영결:{
     top:['빨강·네이비 배색 크루넥 니트','블랙 그래픽 티셔츠','네이비 오버사이즈 크루넥 니트','블랙 니트 위에 흰 셔츠 깃만 꺼낸 레이어드','흰 오버사이즈 티셔츠','라이트 그레이 오버사이즈 스웨트셔츠','흰 셔츠 위에 네이비 브이넥 니트 레이어드','블랙 터틀넥','그린 오버사이즈 캐시미어 니트','흰 오버사이즈 셔츠(단추 풀고 소매 걷음)','블루 오버사이즈 니트','블랙 오버사이즈 블레이저 안에 흰 티셔츠'],
     bottom:['흰 와이드 팬츠','진청 와이드 데님','블랙 트위드 미니스커트(올 풀린 밑단)','블루 트위드 미니스커트','블랙 와이드 팬츠','블랙 미니스커트','진청 스트레이트 데님','회색 와이드 울 팬츠','블랙 롱 슬릿 스커트'],
-    outer:['카키 숏 패딩(몽클레르)','크림 페이크 퍼 재킷','블랙 숏 패딩','카멜 오버사이즈 코트(막스마라)','벨스타프 로드마스터 올리브 왁스 재킷','없음','없음','블랙 롱 울 코트','브라운 시어링 무스탕 재킷','네이비 오버사이즈 울 코트','블랙 무광 가죽 재킷'],
+    outer:['카키 숏 패딩(몽클레르)','블랙 숏 패딩','카멜 오버사이즈 코트(막스마라)','벨스타프 로드마스터 올리브 왁스 재킷','없음','없음','블랙 롱 울 코트','네이비 오버사이즈 울 코트','블랙 무광 가죽 재킷'],
     shoes:['흰 스니커즈에 회색 양말(뉴발란스)','블랙 첼시 부츠','브라운 스웨이드 앵클 부츠','블랙 가죽 롱부츠(둥근 앞코, 낮은 굽)','미우미우 블랙 메리제인 슈즈에 흰 양말','블랙 가죽 롱부츠(둥근 앞코)'],
     summer:['흰 스니커즈(뉴발란스)','블랙 가죽 플랫 샌들'],
     acc:['블랙 선글라스(머리 위에 얹음)','큰 블랙 가죽 토트백(더 로우 마고)','네이비 니트 장갑','없음','없음','얇은 금 후프 귀걸이','블랙 가죽 숄더백','작은 진주 귀걸이'],
@@ -1662,12 +1662,15 @@ const SJ_KAYA={
 };
 const SJ_KAYA_LAST='chat2img_codex_last_sj_kaya';
 const SJ_KAYA_RULE='. 이 방 최카야는 크리스탈(정수정)·김나영·미우미우처럼 요즘 감각으로 힘 빼고 옷 잘 입는다 — 오버사이즈 니트나 스웨트셔츠에 미니스커트나 와이드 팬츠, 시어링·퍼·패딩 같은 겉옷, 부츠나 스니커즈. 무심하고 편해 보이지만 세련되게. 비서·오피스룩(실크 블라우스+펜슬 스커트+스타킹, 정장 세트), 트위드 재킷, 크림·베이지 한 톤, 두꺼운 크림 케이블 니트와 카디건, A라인·미디 스커트, 발레 플랫, 연청 데님, 올드한 조합, 비니·베레모·버킷햇·볼캡 같은 모자는 금지(머리에 아무것도 씌우지 않는다). 적힌 옷 그대로.';
+const SJ_MANSION_RE=/저택|자택|서재|드레스룩|드레스룸|응접실|복도|계단|세탁실|다림질|다리미|빨래|청소|설거지|요리|메이드|집안일|거실|부엌|주방|식탁|침실|소파|현관 안|집에서|집 안|집안/;
+const SJ_OUT_RE=/출근|외출|회사|사무실|회의|파티|행사|레스토랑|카페|쇼핑|공항|호텔|차 안|차에|운전|정원|산책|밖으로 나|밖에서|야외|거리|공원|백화점/;
+function sjAtHome(sc){sc=sc||'';return !SJ_OUT_RE.test(sc)&&((typeof isHomeScene==='function'&&isHomeScene(sc))||SJ_MANSION_RE.test(sc));}
 function pickSjKaya(scene){
   const sc=scene||'';const summer=/여름|더운|더워|폭염/.test(sc),winter=/겨울|추워|추운|영하|눈 오|눈이/.test(sc);
   let last='';try{last=localStorage.getItem(SJ_KAYA_LAST)||'';}catch(e){}
   const names=Object.keys(SJ_KAYA).filter(n=>n!==last);const name=rnd(names);
   try{localStorage.setItem(SJ_KAYA_LAST,name);}catch(e){}
-  const home=typeof isHomeScene==='function'&&isHomeScene(sc);
+  const home=sjAtHome(sc);
   // 저택 안: 외출복에서 겉옷만 빼면 티셔츠+트위드 미니처럼 어정쩡해져서, 다른 방과 같은 고급 홈웨어 풀(위아래 맞춘 라운지 셋업·실크)로
   if(home&&typeof pickKayaSeolgiHome==='function'){try{return '실내복 — '+pickKayaSeolgiHome('home','chat2img_codex_last_sj_kaya_home').text+', '+rnd(['맨발','실내 슬리퍼']);}catch(_){}}
   const st=SJ_KAYA[name];const other=SJ_KAYA[rnd(Object.keys(SJ_KAYA).filter(n=>n!==name))];const bottom=rnd(Math.random()<.3?other.bottom:st.bottom);const parts=[];
@@ -1675,7 +1678,11 @@ function pickSjKaya(scene){
   let outer=(summer||home)?'없음':rnd(Math.random()<.3?other.outer:st.outer);
   if(winter&&!home&&outer==='없음')outer=rnd(st.outer.filter(x=>x!=='없음'));
   if(outer!=='없음')parts.push(outer);
-  parts.push(home?rnd(['맨발','실내 슬리퍼','흰 양말']):rnd(summer?st.summer:st.shoes));
+  let shoeList=summer?st.summer:st.shoes;
+  if(/스커트/.test(bottom))shoeList=shoeList.filter(x=>/부츠|샌들|메리제인/.test(x))||shoeList;
+  else shoeList=shoeList.filter(x=>!/메리제인/.test(x));
+  if(!shoeList.length)shoeList=summer?st.summer:st.shoes;
+  parts.push(home?rnd(['맨발','실내 슬리퍼','흰 양말']):rnd(shoeList));
   const acc=rnd(st.acc.filter(x=>!home||!/백|선글라스|장갑|비니/.test(x)));if(acc&&acc!=='없음')parts.push(acc);
   return name+' 룩 — '+parts.join(', ');
 }
@@ -3745,7 +3752,7 @@ window.fetch=function(input,init){
           // 승재 방: 집에서 쉬는 장면이면 랄프로렌·트레이닝 집옷, 사복 장면이면 벨스타프·랄프로렌 사복, 그 외는 수트 랜덤 (환자복·잠옷 등은 건너뜀)
           const sjScene=stripRuleLines(sceneText);
           const sjSkip=/잠옷|환자복|수영복|맨몸|상의 탈의|파자마|목욕|샤워/.test(sjScene);
-          const sjHome=/거실에서 쉬|집에서 쉬|편한 옷|편하게 입|편한 차림|씻고 나|샤워하고 나|늦잠|뒹굴|운동|헬스|러닝|조깅|웨이트|체육관/.test(sjScene)&&!/출근|회사|회의|외출|파티|행사|미팅/.test(sjScene);
+          const sjHome=(/거실에서 쉬|집에서 쉬|편한 옷|편하게 입|편한 차림|씻고 나|샤워하고 나|늦잠|뒹굴|운동|헬스|러닝|조깅|웨이트|체육관/.test(sjScene)&&!/출근|회사|회의|외출|파티|행사|미팅/.test(sjScene))||(sjAtHome(sjScene)&&/사복|캐주얼|니트|주말|휴일|쉬는 날/.test(sjScene));
           if(p.includes('권승재')&&!sjSkip&&sjHome){
             const sh=makeSjHome(sjScene);
             add+='\n\n권승재 의상 (대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): '+sh+SJ_HOME_RULE+' 보조 스틱은 기존 규칙대로 유지.';
@@ -3756,7 +3763,7 @@ window.fetch=function(input,init){
             console.log('[Chat2Img-Codex] 승재 사복:',sc);
           }else if(p.includes('권승재')&&!sjSkip&&!/사복|캐주얼|니트|후드|티셔츠/.test(sceneText)){
             let suit=pickSuit();
-            if(/겨울|눈 오|눈이|추워|추운|영하|비 오|비가|빗속|야외|밖에서|산책|정원/.test(sceneText)&&Math.random()<0.5)suit+=', 수트 위에 '+rnd(SJ_BELSTAFF_OUTER.slice(0,3))+'을 걸침';
+            if(!sjAtHome(stripRuleLines(sceneText))&&/겨울|눈 오|눈이|추워|추운|영하|비 오|비가|빗속|야외|밖에서|산책|정원/.test(sceneText)&&Math.random()<0.5)suit+=', 수트 위에 '+rnd(SJ_BELSTAFF_OUTER.slice(0,3))+'을 걸침';
             if(FORMAL_RE.test(sceneText))suit+=', '+rnd(POCKET_SQ);
             add+='\n\n권승재 의상 (대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): '+suit+SUIT_RULE+' 보조 스틱은 기존 규칙대로 유지.';
             console.log('[Chat2Img-Codex] 승재 수트:',suit);
@@ -3768,7 +3775,7 @@ window.fetch=function(input,init){
             else if(/사복|캐주얼|니트|주말|휴일|쉬는 날|드라이브|산책|여행|캠핑|바이크|오토바이/.test(sceneText)){const sc=makeSjCasual();add+=SH_LBL+sc+SJ_CASUAL_RULE.replace('38세 재벌','37세 그룹 회장');console.log('[Chat2Img-Codex] 사혁 사복:',sc);}
             else if(!/사복|캐주얼|니트|후드|티셔츠/.test(sceneText)){
               let suit=pickSuit();
-              if(/겨울|눈 오|눈이|추워|추운|영하|비 오|비가|빗속|야외|밖에서|산책|정원/.test(sceneText)&&Math.random()<0.5)suit+=', 수트 위에 '+rnd(SJ_BELSTAFF_OUTER.slice(0,3))+'을 걸침';
+              if(!sjAtHome(stripRuleLines(sceneText))&&/겨울|눈 오|눈이|추워|추운|영하|비 오|비가|빗속|야외|밖에서|산책|정원/.test(sceneText)&&Math.random()<0.5)suit+=', 수트 위에 '+rnd(SJ_BELSTAFF_OUTER.slice(0,3))+'을 걸침';
               if(FORMAL_RE.test(sceneText))suit+=', '+rnd(POCKET_SQ);
               add+=SH_LBL+suit+SUIT_RULE.replace('38세 재벌','37세 그룹 회장');console.log('[Chat2Img-Codex] 사혁 수트:',suit);
             }

@@ -1698,7 +1698,7 @@ const SJ_KAYA_LOOKS={
 };
 const SJ_KAYA_LOOK_FIX=x=>x.replace('회색 후드 아닌 ','').replace('아이보리 케이블 니트 아닌 ','').replace('크림 아닌 ','').replace('진청 데님 아닌 ','');
 const SJ_KAYA_LAST='chat2img_codex_last_sj_kaya';
-const SJ_KAYA_RULE='. 이 방 최카야도 다른 방처럼 적힌 브랜드 옷 그대로, 상의는 몸에 맞거나 일부러 크게, 핏과 비율로 잘 입어 보이게 그린다. 비서·오피스룩, 크림·베이지 한 톤, 뽀글이·시어링·퍼, 비니·모자, 발레 플랫, 연청, 미디 A라인 스커트, 검은 불투명 스타킹(선생님·비서 느낌), 크림·아이보리·베이지 두꺼운 꽈배기(케이블) 니트, 목까지 올라오는 두꺼운 터틀넥 니트, 터틀넥, 코트·재킷을 어깨에만 걸치는 연출(팔을 끼워 입는다), 굽 있는 부츠, 너무 차분하고 올드한 단정룩은 금지 재킷·코트 안 이너는 몸에 붙는 슬림한 탱크톱·티셔츠·셔츠로, 두꺼운 회색 스웨트셔츠나 니트를 재킷 안에 받쳐 입지 않는다.';
+const SJ_KAYA_RULE='. 이 방 최카야도 다른 방처럼 적힌 브랜드 옷 그대로, 상의는 몸에 맞거나 일부러 크게, 핏과 비율로 잘 입어 보이게 그린다. 비서·오피스룩, 크림·베이지 한 톤, 뽀글이·시어링·퍼, 비니·모자, 연청, 미디 A라인 스커트, 검은 불투명 스타킹(선생님·비서 느낌), 셔츠·블라우스·니트·카디건 상의, 터틀넥, 펜슬 스커트, 슬링백·샌들 힐·뮬, 코트·재킷을 어깨에만 걸치는 연출(팔을 끼워 입는다), 굽 있는 부츠, 너무 차분하고 올드한 단정룩은 금지 재킷·코트 안 이너는 몸에 붙는 슬림한 탱크톱·티셔츠·셔츠로, 두꺼운 회색 스웨트셔츠나 니트를 재킷 안에 받쳐 입지 않는다.';
 const SJ_MANSION_RE=/저택|자택|서재|드레스룩|드레스룸|응접실|복도|계단|세탁실|다림질|다리미|빨래|청소|설거지|요리|메이드|집안일|거실|부엌|주방|식탁|침실|소파|현관 안|집에서|집 안|집안/;
 const SJ_OUT_RE=/출근|외출|회사|사무실|회의|파티|행사|레스토랑|카페|쇼핑|공항|호텔|차 안|차에|운전|정원|산책|밖으로 나|밖에서|야외|거리|공원|백화점/;
 function sjAtHome(sc){sc=sc||'';return !SJ_OUT_RE.test(sc)&&((typeof isHomeScene==='function'&&isHomeScene(sc))||SJ_MANSION_RE.test(sc));}
@@ -1712,9 +1712,16 @@ function pickSjKaya(scene){
   if(home&&typeof pickKayaSeolgiHome==='function'){try{return '실내복 — '+pickKayaSeolgiHome('home','chat2img_codex_last_sj_kaya_home').text+', '+rnd(['맨발','실내 슬리퍼']);}catch(_){}}
   // 외출: 다른 방과 같은 기본 카야 풀(브랜드 아이템 대량 조합)을 쓰고, 이 방에서 싫다고 한 것만 걸러냄
   if(typeof pickOutfit==='function'){
-    const BAD=/터틀넥|스타킹|타이츠|케이블|꽈배기|비니|베레모|시어링|무스탕|퍼 재킷|페이크 퍼|테디|카디건 코트|발레 플랫|연청|미디 스커트|A라인/;
-    let o=pickOutfit(),g=0;while(BAD.test(o)&&g++<30)o=pickOutfit();
-    if(!BAD.test(o))return o;
+    const BAD=/터틀넥|스타킹|타이츠|케이블|꽈배기|비니|베레모|시어링|무스탕|퍼 재킷|페이크 퍼|테디|카디건 코트|연청|미디 스커트|A라인|펜슬|힐|뮬/;
+    let o=pickOutfit(),g=0;while(BAD.test(o)&&g++<40)o=pickOutfit();
+    if(!BAD.test(o)){
+      // 셔츠·블라우스·니트·카디건 상의는 이 방에서 빼고 브랜드 티·탑으로 바꿔 끼움 (티셔츠는 유지)
+      const TOPBAD=/(?<!티)셔츠|블라우스|니트|카디건/;
+      const SJ_TOPS=['더 로우 화이트 코튼 티셔츠','셀린느 블랙 슬림 티셔츠','더 로우 블랙 롱슬리브 티셔츠','토템 화이트 롱슬리브 티셔츠','알라이아 블랙 바디수트','더 로우 블랙 슬리브리스 탑','질 샌더 화이트 탱크톱','미우미우 화이트 슬림 티셔츠','아페쎄 네이비 화이트 스트라이프 보트넥 티셔츠','토템 블랙 크롭 탑'];
+      const m=o.match(/^(.*? — )([^,]+)(,.*)?$/);
+      if(m&&TOPBAD.test(m[2]))o=m[1]+rnd(SJ_TOPS)+(m[3]||'');
+      return o;
+    }
   }
   {const L=summer?SJ_KAYA_LOOKS.warm:winter?SJ_KAYA_LOOKS.cold:SJ_KAYA_LOOKS[Math.random()<.5?'cold':'mild'];
    let prev='';try{prev=localStorage.getItem('chat2img_codex_last_sj_look')||'';}catch(_){}
@@ -3646,7 +3653,7 @@ window.fetch=function(input,init){
         // 콜라주·갤러리(여러 장)는 칸마다 상황이 달라서 옷을 한 벌로 박지 않고, 칸별로 대화 내용대로 입힌다.
         const collage=/콜라[주쥬]|갤러리|분할\s*컷|\d+\s*칸/.test(skipScene);
         const skip=collage||SKIP_WORDS.some(w=>/환자복|병원복/.test(w)?kayaPatient:skipScene.includes(w))||(SKIP_GENRES.some(w=>p.includes(w))&&!/담윤/.test(p));
-        if(collage&&!p.includes('[콜라주 의상]')){body.prompt+='\n\n[콜라주 의상]\n여러 장 콜라주다. 옷은 한 벌로 통일하지 말고 칸마다 그 사진의 날짜·장소·상황에 맞춰 정한다. 같은 날 같은 장소 칸은 같은 옷, 날짜나 상황이 다른 칸은 서로 다른 옷을 입힌다.';if(p.includes('권승재')){const L=[...SJ_KAYA_LOOKS.cold,...SJ_KAYA_LOOKS.mild].map(SJ_KAYA_LOOK_FIX).sort(()=>Math.random()-.5).slice(0,4);body.prompt+='\n[콜라주 — 최카야 옷] 최카야가 나오는 칸은 아래 코디 중에서 골라 칸마다 다르게 입힌다(집 안 칸은 몸에 맞는 고급 홈웨어, 잠자리 칸은 실크 잠옷): '+L.map((x,i)=>(i+1)+') '+x).join(' / ')+'. 크림·아이보리·베이지 두꺼운 꽈배기(케이블) 니트, 목까지 올라오는 두꺼운 터틀넥 니트, 크림·베이지 한 톤 코디, 비니, 베이지 퀼팅 체인백은 금지.';}init={...init,body:JSON.stringify(body)};console.log('[Chat2Img-Codex] 콜라주 감지: 옷 랜덤 대신 칸별 의상');}
+        if(collage&&!p.includes('[콜라주 의상]')){body.prompt+='\n\n[콜라주 의상]\n여러 장 콜라주다. 옷은 한 벌로 통일하지 말고 칸마다 그 사진의 날짜·장소·상황에 맞춰 정한다. 같은 날 같은 장소 칸은 같은 옷, 날짜나 상황이 다른 칸은 서로 다른 옷을 입힌다.';if(p.includes('권승재')){const L=[...SJ_KAYA_LOOKS.cold,...SJ_KAYA_LOOKS.mild].map(SJ_KAYA_LOOK_FIX).filter(x=>!/(?<!티)셔츠|블라우스|니트|카디건/.test(x)).sort(()=>Math.random()-.5).slice(0,4);body.prompt+='\n[콜라주 — 최카야 옷] 최카야가 나오는 칸은 아래 코디 중에서 골라 칸마다 다르게 입힌다(집 안 칸은 몸에 맞는 고급 홈웨어, 잠자리 칸은 실크 잠옷): '+L.map((x,i)=>(i+1)+') '+x).join(' / ')+'. 크림·아이보리·베이지 두꺼운 꽈배기(케이블) 니트, 목까지 올라오는 두꺼운 터틀넥 니트, 크림·베이지 한 톤 코디, 비니, 베이지 퀼팅 체인백은 금지.';}init={...init,body:JSON.stringify(body)};console.log('[Chat2Img-Codex] 콜라주 감지: 옷 랜덤 대신 칸별 의상');}
         // 다이스케 방에서는 일반 현대 의상 풀 대신 1980년 전용 분기를 사용.
         const profileText=sceneIdx>=0?p.slice(0,sceneIdx):p;
         const daisukeRoom=/다이스케|\bDaisuke\b/i.test(profileText);

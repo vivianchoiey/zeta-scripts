@@ -3643,7 +3643,7 @@ window.fetch=function(input,init){
         // 콜라주·갤러리(여러 장)는 칸마다 상황이 달라서 옷을 한 벌로 박지 않고, 칸별로 대화 내용대로 입힌다.
         const collage=/콜라[주쥬]|갤러리|분할\s*컷|\d+\s*칸/.test(skipScene);
         const skip=collage||SKIP_WORDS.some(w=>/환자복|병원복/.test(w)?kayaPatient:skipScene.includes(w))||(SKIP_GENRES.some(w=>p.includes(w))&&!/담윤/.test(p));
-        if(collage&&!p.includes('[콜라주 의상]')){body.prompt+='\n\n[콜라주 의상]\n여러 장 콜라주다. 옷은 한 벌로 통일하지 말고 칸마다 그 사진의 날짜·장소·상황에 맞춰 정한다. 같은 날 같은 장소 칸은 같은 옷, 날짜나 상황이 다른 칸은 서로 다른 옷을 입힌다.';init={...init,body:JSON.stringify(body)};console.log('[Chat2Img-Codex] 콜라주 감지: 옷 랜덤 대신 칸별 의상');}
+        if(collage&&!p.includes('[콜라주 의상]')){body.prompt+='\n\n[콜라주 의상]\n여러 장 콜라주다. 옷은 한 벌로 통일하지 말고 칸마다 그 사진의 날짜·장소·상황에 맞춰 정한다. 같은 날 같은 장소 칸은 같은 옷, 날짜나 상황이 다른 칸은 서로 다른 옷을 입힌다.';if(p.includes('권승재')){const L=[...SJ_KAYA_LOOKS.cold,...SJ_KAYA_LOOKS.mild].map(SJ_KAYA_LOOK_FIX).sort(()=>Math.random()-.5).slice(0,4);body.prompt+='\n[콜라주 — 최카야 옷] 최카야가 나오는 칸은 아래 코디 중에서 골라 칸마다 다르게 입힌다(집 안 칸은 몸에 맞는 고급 홈웨어, 잠자리 칸은 실크 잠옷): '+L.map((x,i)=>(i+1)+') '+x).join(' / ')+'. 크림·아이보리·베이지 두꺼운 꽈배기(케이블) 니트, 목까지 올라오는 두꺼운 터틀넥 니트, 크림·베이지 한 톤 코디, 비니, 베이지 퀼팅 체인백은 금지.';}init={...init,body:JSON.stringify(body)};console.log('[Chat2Img-Codex] 콜라주 감지: 옷 랜덤 대신 칸별 의상');}
         // 다이스케 방에서는 일반 현대 의상 풀 대신 1980년 전용 분기를 사용.
         const profileText=sceneIdx>=0?p.slice(0,sceneIdx):p;
         const daisukeRoom=/다이스케|\bDaisuke\b/i.test(profileText);

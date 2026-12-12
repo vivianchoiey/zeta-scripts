@@ -395,7 +395,7 @@ const SJ_MEN_LOOKS=[
   '랄프로렌 퍼플라벨 차콜 수트 재킷(노타이), 블랙 크루넥 티셔츠, 차콜 수트 팬츠, 블랙 가죽 첼시 부츠',
   '보테가 베네타 다크 브라운 가죽 오버셔츠, 화이트 티셔츠, 블랙 울 슬랙스, 블랙 가죽 로퍼',
 ];
-const SJ_MEN_RULE=' 적힌 코디 그대로, 몸에 맞게. 전부 검정·차콜 한 톤 금지(흰색·데님·브라운 하나는 넣음).';
+const SJ_MEN_RULE=' 적힌 코디 그대로, 몸에 맞게. 전부 검정·차콜 한 톤 금지(흰색·데님·브라운 하나는 넣음). 사복이어도 집 밖에서는 항상 칠흑 몸체에 은색 손잡이 보조 스틱을 오른손에 쥔다.';
 function makeSjCasual(){
   const outer=Math.random()<0.6?rnd(SJ_BELSTAFF_OUTER):rnd(SJ_RL_OUTER);
   let top=rnd(SJ_CASUAL.top);if(/카디건/.test(outer)&&/니트/.test(top))top='폴로 랄프로렌 흰색 옥스퍼드 버튼다운 셔츠(작은 포니 자수)';
@@ -1751,7 +1751,7 @@ const SJ_KAYA_LOOKS={
 };
 const SJ_KAYA_LOOK_FIX=x=>x.replace('회색 후드 아닌 ','').replace('아이보리 케이블 니트 아닌 ','').replace('크림 아닌 ','').replace('진청 데님 아닌 ','');
 const SJ_KAYA_LAST='chat2img_codex_last_sj_kaya';
-const SJ_KAYA_RULE='. 적힌 브랜드 옷 그대로, 핏 좋게. 대화에 옷이 나와도 터틀넥, 니트·카디건 상의, 퍼·뽀글이, 칙칙한 롱코트, 크림 한 톤, 오피스룩·정장 같은 블레이저+슬랙스, 올블랙, 모자, 스타킹, 굽 있는 신발, 어깨에 걸친 코트는 그리지 말고 위 옷으로. 셔츠는 단추 두세 개 풀고 소매 걷음. 승재와 겉옷 색이 겹치지 않게.';
+const SJ_KAYA_RULE='. 적힌 브랜드 옷 그대로, 핏 좋게. 대화에 옷이 나와도 터틀넥, 니트·카디건 상의, 퍼·뽀글이, 칙칙한 롱코트, 크림 한 톤, 오피스룩·정장 같은 블레이저+슬랙스, 올블랙, 모자, 스타킹, 굽 있는 신발, 어깨에 걸친 코트는 그리지 말고 위 옷으로. 셔츠는 단추 두세 개 풀고 소매 걷음. 승재와 겉옷 색이 겹치지 않게. 브랜드명은 옷 결 참고용이라 로고·삼각 로고 패치·로고 프린트는 그리지 않는다.';
 const SJ_MANSION_RE=/저택|자택|서재|드레스룩|드레스룸|응접실|복도|계단|세탁실|다림질|다리미|빨래|청소|설거지|요리|메이드|집안일|거실|부엌|주방|식탁|침실|소파|현관 안|집에서|집 안|집안/;
 const SJ_OUT_RE=/출근|외출|회사|사무실|회의|파티|행사|레스토랑|카페|쇼핑|공항|호텔|차 안|차에|운전|정원|산책|밖으로 나|밖에서|야외|거리|공원|백화점/;
 function sjAtHome(sc){sc=sc||'';return !SJ_OUT_RE.test(sc)&&((typeof isHomeScene==='function'&&isHomeScene(sc))||SJ_MANSION_RE.test(sc));}
@@ -3920,7 +3920,7 @@ window.fetch=function(input,init){
             let suit=pickSuit();if(/사복|캐주얼|니트|후드|티셔츠/.test(sceneText))suit='사복 코디 — '+rnd(SJ_MEN_LOOKS);
             if(!sjAtHome(stripRuleLines(sceneText))&&/겨울|눈 오|눈이|추워|추운|영하|비 오|비가|빗속|야외|밖에서|산책|정원/.test(sceneText)&&Math.random()<0.5)suit+=', 수트 위에 '+rnd(SJ_BELSTAFF_OUTER.slice(0,3))+'을 걸침';
             if(FORMAL_RE.test(sceneText))suit+=', '+rnd(POCKET_SQ);
-            add+='\n\n권승재 의상 (대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): '+suit+(/^사복 코디/.test(suit)?SJ_MEN_RULE:SUIT_RULE+' 수트 위 코트는 몸에 맞는 길이와 핏으로, 펑퍼짐한 롱코트·가죽 장갑 금지.')+' 보조 스틱은 기존 규칙대로 유지. 승재 금지(대화에 나와도): 터틀넥, 코트 안 니트, 펑퍼짐한 롱코트, 장갑.';
+            add+='\n\n권승재 의상 (대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): '+suit+(/^사복 코디/.test(suit)?SJ_MEN_RULE:SUIT_RULE)+' 보조 스틱은 기존 규칙대로 유지. 승재 금지(대화에 나와도): 터틀넥, 코트 안 니트, 펑퍼짐한 롱코트, 장갑.';
             console.log('[Chat2Img-Codex] 승재 수트:',suit);
           }
           // 권사혁 방: 승재랑 같은 수트·사복·집옷 풀 (보조 스틱 없음, 목덜미 용 문신은 프롬프트 규칙대로)

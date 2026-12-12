@@ -2884,6 +2884,33 @@ const KAYA_MODEL={
   bag:['생로랑 블랙 숄더백','더 로우 마고 블랙 토트백','미우미우 블랙 가죽 숄더백','은 체인 블랙 미니 크로스백','없음','없음'],
   glasses:['블랙 각진 선글라스','블랙 작은 오벌 선글라스','없음','없음','없음'],
 };
+const KAYA_MIX={
+  dress:['블랙 실크 슬립 미니 원피스','레드 새틴 슬립 미니 원피스','블랙 바탕 작은 꽃무늬 슬립 미니 원피스','블랙 바탕 붉은 꽃무늬 슬립 미니 원피스','회색 새틴 슬립 미니 원피스','블랙 벨벳 슬립 미니 원피스','블랙 니트 미니 원피스(몸에 붙음)','블랙 홀터넥 미니 원피스','진녹색 새틴 슬립 미니 원피스'],
+  top:['빈티지 블랙 그래픽 티셔츠(색 바랜 프린트)','빈티지 회색 밴드 티셔츠','블랙 크루넥 티셔츠','흰 오버사이즈 티셔츠','블랙 슬림 탱크톱','흰 슬림 탱크톱','회색 슬림 탱크톱','블랙 메시 롱슬리브 탑','블랙 슬림 니트 탑','회색 슬림 크롭 니트','흰 셔츠(단추 많이 풀고 소매 걷음)','블랙 셔츠(단추 풀고)','레드·블랙 스트라이프 셔츠','블랙 슬림 터틀넥','블랙 보디수트','블랙 홀터넥 탑','흰 셔츠에 블랙 넥타이 느슨하게'],
+  bottomShort:['블랙 마이크로 쇼츠','블랙 마이크로 미니스커트','블랙 플리츠 미니스커트','네이비 플리츠 미니스커트','회색 울 미니스커트','블랙 무광 스웨이드 미니스커트','진청 데님 미니스커트','블랙 랩 미니스커트'],
+  bottomLong:['블랙 스트레이트 데님','진청 스트레이트 데님','블랙 슬림 시가렛 팬츠','블랙 와이드 팬츠(칼주름, 바닥까지 떨어지는 길이)','블랙 롱 슬릿 스커트','블랙 스키니 데님'],
+  outer:['무광 블랙 오버사이즈 가죽 재킷(아워레가시)','무광 블랙 라이더 가죽 재킷(생로랑)','블랙 오버사이즈 블레이저(생로랑)','회색 오버사이즈 블레이저','블랙 롱 울 코트(더 로우)','블랙 오버사이즈 패딩 재킷','블랙 퍼 재킷','레오파드 퍼 코트','다크 브라운 퍼 재킷','블랙 크롭 밀리터리 재킷(금장 단추)','블랙 롱 트렌치코트','블랙 오버사이즈 후드 집업','블랙 크롭 가죽 재킷(미우미우)','블랙 오버사이즈 데님 재킷 아님 — 블랙 오버사이즈 울 셔츠 재킷'],
+  wear:['어깨에 걸침','입고 앞을 엶','한쪽 어깨에 흘러내리게 걸침','소매 걷어 입음'],
+  legs:['검은 반투명 스타킹','검은 반투명 스타킹','검은 불투명 스타킹','맨다리'],
+  shoes:['프라다 모노리스 블랙 플랫폼 컴뱃 부츠','블랙 청키 레이스업 컴뱃 부츠','닥터마틴 1460 블랙 부츠','블랙 버클 바이커 부츠','블랙 첼시 부츠','블랙 롱 컴뱃 부츠(종아리 위까지)'],
+  knee:['블랙 플랫폼 니하이 부츠','블랙 니하이 부츠(낮은 굽)','블랙 스웨이드 니하이 부츠'],
+  acc:['가는 블랙 초커','은 체인 목걸이','은 버클 블랙 벨트','은 체인 벨트','은 반지 여러 개','작은 은 귀걸이','블랙 초커와 은 반지','없음','없음'],
+};
+KAYA_MIX.outer=KAYA_MIX.outer.map(x=>x.replace('블랙 오버사이즈 데님 재킷 아님 — ',''));
+function makeKayaModelMix(sc){
+  const X=KAYA_MIX,parts=[];
+  const summer=/여름|더운|더워|폭염|바다|해변/.test(sc),winter=/겨울|눈 오|눈이|추워|추운|영하|크리스마스|연말|입김/.test(sc);
+  let short=true;
+  const r=Math.random();
+  if(r<.35){parts.push(rnd(X.dress));if(Math.random()<.25)parts.push('안에 '+rnd(['블랙 메시 롱슬리브 탑','흰 슬림 티셔츠'])+'를 레이어드');}
+  else if(r<.7){parts.push(rnd(X.top),rnd(X.bottomShort));}
+  else{parts.push(rnd(X.top),rnd(X.bottomLong));short=false;}
+  if(!summer||Math.random()<.3){let o=rnd(X.outer);if(winter&&/후드|블레이저|셔츠 재킷/.test(o))o=rnd(['블랙 롱 울 코트(더 로우)','블랙 오버사이즈 패딩 재킷','레오파드 퍼 코트','블랙 퍼 재킷']);parts.push(o+' '+rnd(X.wear));}
+  if(short){if(!summer||Math.random()<.5)parts.push(rnd(X.legs));parts.push(Math.random()<.4?rnd(X.knee):rnd(X.shoes));}
+  else parts.push(rnd(X.shoes));
+  const ac=rnd(X.acc);if(ac!=='없음')parts.push(ac);
+  return parts.join(', ');
+}
 const KAYA_MODEL_RULE='. 최카야는 25세 대한민국 탑모델, 175cm에 팔다리가 길고 목선이 가늘다. 옷은 톱모델 최소라의 파리·밀라노 패션위크 스트리트 사진처럼 그린다: 블랙 위주의 시크하고 살짝 거친 락 무드, 짧은 하의와 검은 반투명 스타킹, 굽 두꺼운 블랙 부츠, 크게 걸친 무광 가죽 재킷이나 블레이저, 무심한 표정과 포즈. 적힌 옷의 색·아이템·신발을 그대로 그리고 다른 것으로 바꾸지 않는다. 신발은 적힌 블랙 부츠·블랙 펌프스만, 뮬·샌들·컬러 힐·앞코 뾰족한 부츠는 금지. 베이지·카멜·브라운 주름 바지, 셔츠를 바지에 넣고 갈색 벨트 맨 오피스룩, 헐렁하게 퍼진 바지, 번들거리는 가죽, 밑단 퍼지는 청바지, 러블리·청순 룩, 프릴·리본·레이스, 버킷햇, 볼캡, 연청·중청 데님은 금지.';
 const KAYA_MODEL_TRAVEL_RE=/공항|출국|입국|비행기|스케줄|이동 중|차에서 내리|샵에|미용실/;
 const KAYA_MODEL_SHOOT_RE=/촬영|화보|백스테이지|피팅|런웨이|쇼장|패션쇼|대기실|스튜디오/;
@@ -2894,11 +2921,11 @@ function makeKayaModel(scene){
   let look;
   if(KAYA_MODEL_EVENT_RE.test(sc))look=rnd(M.event);
   else if(KAYA_MODEL_SHOOT_RE.test(sc))look=rnd(Math.random()<.6?M.shoot:M.tailor);
-  else if(KAYA_MODEL_TRAVEL_RE.test(sc))look=rnd(Math.random()<.7?M.offduty:M.tailor);
-  else{const r=Math.random();look=rnd(r<.6?M.offduty:r<.8?M.tailor:M.date);}
+  else if(KAYA_MODEL_TRAVEL_RE.test(sc)){const r=Math.random();look=r<.5?makeKayaModelMix(sc):rnd(r<.8?M.offduty:M.tailor);}
+  else{const r=Math.random();look=r<.55?makeKayaModelMix(sc):rnd(r<.75?M.offduty:r<.88?M.tailor:M.date);}
   const parts=[look];
   const winter=/겨울|눈 오|눈이|추워|추운|영하|크리스마스|연말|입김/.test(sc),summer=/여름|더운|더워|폭염|바다|해변/.test(sc);
-  if(winter&&!/코트|트렌치/.test(look))parts.push('겉옷: '+rnd(M.coat));
+  if(winter&&!/코트|트렌치|재킷|패딩/.test(look))parts.push('겉옷: '+rnd(M.coat));
   if(!KAYA_MODEL_EVENT_RE.test(sc)){const b=rnd(M.bag);if(b!=='없음')parts.push('가방: '+b);}
   if(!KAYA_MODEL_EVENT_RE.test(sc)){const g=rnd(M.glasses);if(g!=='없음'&&!/밤|저녁|실내|안에서/.test(sc))parts.push('선글라스: '+g+'(머리 위에 얹거나 손에 듦)');}
   return parts.join(' / ');

@@ -10,9 +10,17 @@ const ENGINE='https://zeta-capture.netlify.app/capture-engine.js';
 const PATCH=[
   ['if(i==="LeftContentView"){let z=hn(t,o.characterNames)','if(i==="LeftContentView"&&!window.__zpcRaw){let z=hn(t,o.characterNames)'],
   ['if(!!(I||$)||!!(M&&fn(M,o.personaNames))){','if(!window.__zpcRaw&&(!!(I||$)||!!(M&&fn(M,o.personaNames)))){'],
-  ['if(sr(m,k),','if(sr(m,window.__zpcRaw?[]:k),'],
+  ['if(sr(m,k),','if(sr(m,window.__zpcRaw?[]:k),window.__zsUnfix&&window.__zsUnfix(m),'],
 ];
 window.__zpcRaw=false;
+// 이름을 {{user}}·{{char}}로 바꾸면 글이 길어지는데 말풍선 높이는 원래 높이로 고정돼 있어서 마지막 줄이 칸 밖으로 삐져나옴 → 글자 칸 높이 고정만 풀어줌(사진·그림 칸은 그대로)
+window.__zsUnfix=function(root){try{
+  const els=[root,...root.querySelectorAll('*')];
+  els.forEach(el=>{const st=el.style;if(!st||!(st.height||st.maxHeight||st.minHeight))return;
+    if(el.matches('img,svg,canvas,video,picture')||el.querySelector('img,svg,canvas,video,picture'))return;
+    if(st.height&&st.height!=='auto')st.setProperty('height','auto','important');
+    if(st.maxHeight&&st.maxHeight!=='none')st.setProperty('max-height','none','important');});
+}catch(e){}};
 
 // 엔진 자리를 지켜서, 원작자 원본 엔진이 늦게 들어와도 고친 엔진이 쓰이게 함
 let mine={},theirs={},loadingMine=false,ready=false;

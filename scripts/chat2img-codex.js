@@ -3600,7 +3600,10 @@ window.fetch=function(input,init){
         const baekKaya=baekRoom&&/카야|\bKaya\b/i.test(p)&&!(body.mode==='solo'&&body.soloTarget!=='persona');
         const yungyeolRoom=body.characterName?YUNGYEOL_NAME_RE.test(body.characterName):YUNGYEOL_NAME_RE.test(characterText)||/(?:^|\n)\s*@?윤결\s*[:：]|\b(?:Yun|Yoon)\s*Gyeol\s*[:：]|윤결(?:은|이|의|과|을|에게|씨)/im.test(sceneText);
         const sharedKayaBag=isModernAdultKayaBagRoom(characterText,sceneText,body);
-        const sceneKind=pernoxRoom?null:specialScene(sceneText); // 정재이·페르녹스 방은 잠옷·홈웨어 장면을 따로 안 씀(근무복·사복·수영장 차림은 방 전용 코드가 처리)
+        // 승재 방: 침대에서 자는 장면은 '잠옷'이라는 말이 없어도 잠옷 장면으로 (둘 다 티셔츠 차림으로 나오던 문제)
+        const SJ_BED_RE=/자고 있|자는 (?:얼굴|모습|중|척)|잠든|잠에 (?:빠|들)|잠결|곤히|새근|침대에서|침대 위|이불|베개|품에 안겨 (?:자|잠)|눈을 감고 누|누워서 자|같이 자|함께 자|재워|자장|기상|일어나자마자|아침에 눈을 뜨/;
+        const sjBed=(sceneIdx>=0?p.slice(0,sceneIdx):p).includes('권승재')&&SJ_BED_RE.test(stripRuleLines(sceneText))&&!/출근|외출|회사|파티|행사|레스토랑|차 안|호텔 로비/.test(stripRuleLines(sceneText));
+        const sceneKind=pernoxRoom?null:(specialScene(sceneText)||(sjBed?'sleep':null)); // 정재이·페르녹스 방은 잠옷·홈웨어 장면을 따로 안 씀(근무복·사복·수영장 차림은 방 전용 코드가 처리)
         const gudalRoom=GUDAL_NAME_RE.test(characterText)||(!baekRoom&&GUDAL_NAME_RE.test(sceneText));
         const gudalKaya=GUDAL_NAME_RE.test(characterText)&&sharedKayaBag&&!(body.mode==='solo'&&body.soloTarget!=='persona');
         const gudalMode=gudalRoom?gudalSceneMode(sceneText,sceneKind):null;

@@ -1679,8 +1679,6 @@ function pickSjKaya(scene){
   if(winter&&!home&&outer==='없음')outer=rnd(st.outer.filter(x=>x!=='없음'));
   if(outer!=='없음')parts.push(outer);
   let shoeList=summer?st.summer:st.shoes;
-  if(/스커트/.test(bottom))shoeList=shoeList.filter(x=>/부츠|샌들|메리제인/.test(x))||shoeList;
-  else shoeList=shoeList.filter(x=>!/메리제인/.test(x));
   if(!shoeList.length)shoeList=summer?st.summer:st.shoes;
   parts.push(home?rnd(['맨발','실내 슬리퍼','흰 양말']):rnd(shoeList));
   const acc=rnd(st.acc.filter(x=>!home||!/백|선글라스|장갑|비니/.test(x)));if(acc&&acc!=='없음')parts.push(acc);

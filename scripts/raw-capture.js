@@ -26,18 +26,43 @@ const findList=()=>{const m=document.querySelector(MSG_SEL);if(!m)return null;co
 const bgOf=e=>{for(let p=e;p;p=p.parentElement){const b=getComputedStyle(p).backgroundColor;if(b&&!/rgba\(0, 0, 0, 0\)|transparent/.test(b))return b;}return '#ffffff';};
 let btn;
 const say=t=>{if(btn)btn.textContent=t;};
-async function run(){
+const PICK_SEL='[data-sentry-component="LeftContentView"],[data-sentry-component="RightContentView"],[data-sentry-component="NarratorContentView"],[data-sentry-component="InfoBoxContentView"]';
+const msgOf=t=>t&&t.closest&&(t.closest(PICK_SEL)||t.closest('.chat'));
+let bar,mode=null,startEl=null,endEl=null;
+const mark=(el,on,color)=>{if(!el)return;el.style.outline=on?'3px solid '+color:'';el.style.outlineOffset=on?'2px':'';};
+const clearMarks=()=>{mark(startEl,false);mark(endEl,false);};
+function showBar(html){if(!bar){bar=document.createElement('div');bar.id='zs-raw-capture-bar';bar.style.cssText='position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:2147483001;background:#fff4c2;color:#5a4300;border:1px solid #e3c96a;border-radius:12px;padding:8px 10px;font:600 13px -apple-system,sans-serif;box-shadow:0 3px 12px rgba(0,0,0,.18);display:flex;gap:8px;align-items:center;flex-wrap:wrap;max-width:94vw';document.body.appendChild(bar);}
+  bar.innerHTML=html;bar.querySelectorAll('[data-act]').forEach(x=>{x.style.cssText='border:1px solid #c9ad4e;background:#fff;color:#5a4300;border-radius:8px;padding:4px 9px;font:600 12px -apple-system,sans-serif;cursor:pointer';x.onclick=e=>{e.stopPropagation();act(x.dataset.act);};});}
+function endPick(){mode=null;clearMarks();startEl=endEl=null;if(bar){bar.remove();bar=null;}document.removeEventListener('click',onPick,true);if(btn)btn.disabled=false;}
+function act(a){
+  if(a==='cancel')return endPick();
+  if(a==='redo'){clearMarks();startEl=endEl=null;mode='start';showBar('① 시작할 메시지를 눌러요 <button data-act="cancel">취소</button>');return;}
+  if(a==='save'){const s=startEl,e=endEl;bar.remove();bar=null;document.removeEventListener('click',onPick,true);clearMarks();mode=null;run(s,e).finally(()=>{startEl=endEl=null;});}
+}
+function onPick(ev){
+  if(!mode)return;if(ev.target.closest&&(ev.target.closest('#zs-raw-capture-bar')||ev.target.closest('#zs-raw-capture')))return;
+  const m=msgOf(ev.target);ev.preventDefault();ev.stopPropagation();if(!m)return;
+  if(mode==='start'){startEl=m;mark(m,true,'#e0a800');mode='end';showBar('② 끝낼 메시지를 눌러요 <button data-act="redo">다시 고르기</button> <button data-act="cancel">취소</button>');}
+  else if(mode==='end'){endEl=m;if(startEl.compareDocumentPosition(endEl)&Node.DOCUMENT_POSITION_PRECEDING){const t=startEl;startEl=endEl;endEl=t;}
+    mark(startEl,true,'#e0a800');mark(endEl,true,'#e0a800');mode='ready';
+    showBar('범위 골랐어요 (프사·이름 안 가림) <button data-act="save">저장</button> <button data-act="redo">다시 고르기</button> <button data-act="cancel">취소</button>');}
+}
+function startPick(){if(mode)return endPick();if(!findList()){alert('대화 메시지를 못 찾았어요. 채팅방 화면에서 눌러주세요.');return;}
+  mode='start';btn.disabled=false;showBar('① 시작할 메시지를 눌러요 <button data-act="cancel">취소</button>');document.addEventListener('click',onPick,true);}
+async function run(sEl,eEl){
   const L=findList();if(!L){alert('대화 메시지를 못 찾았어요. 채팅방 화면에서 눌러주세요.');return;}
   if(!MS.domToCanvas){alert('캡처 도구를 못 불러왔어요.');return;}
-  const {content}=L;const W=Math.ceil(content.getBoundingClientRect().width),H=Math.ceil(content.scrollHeight);
+  const {content}=L;const cr=content.getBoundingClientRect();const W=Math.ceil(cr.width),FULL=Math.ceil(content.scrollHeight);
+  const top0=Math.max(0,Math.floor(sEl.getBoundingClientRect().top-cr.top)-8),bot0=Math.min(FULL,Math.ceil(eEl.getBoundingClientRect().bottom-cr.top)+8);
+  const H=bot0-top0;
   const CH=3500,scale=Math.min(2,window.devicePixelRatio||2),bg=bgOf(content);const files=[];
   btn.disabled=true;
   try{
     for(let off=0,i=1;off<H;off+=CH,i++){
       const h=Math.min(CH,H-off);say('🖼️ '+i+'/'+Math.ceil(H/CH));
       const cv=await MS.domToCanvas(content,{width:W,height:h,scale,backgroundColor:bg,
-        style:{transform:'translateY(-'+off+'px)',height:H+'px',maxHeight:'none',overflow:'visible'},
-        filter:n=>!(n&&n.id==='zs-raw-capture'),fetch:{requestInit:{mode:'cors',cache:'force-cache'}}});
+        style:{transform:'translateY(-'+(top0+off)+'px)',height:FULL+'px',maxHeight:'none',overflow:'visible'},
+        filter:n=>!(n&&(n.id==='zs-raw-capture'||n.id==='zs-raw-capture-bar')),fetch:{requestInit:{mode:'cors',cache:'force-cache'}}});
       const blob=await new Promise(r=>cv.toBlob(r,'image/png'));
       const stamp=new Date().toISOString().slice(0,16).replace(/[-T:]/g,'');
       files.push(new File([blob],'zeta-'+stamp+'-'+String(i).padStart(2,'0')+'.png',{type:'image/png'}));
@@ -51,9 +76,9 @@ function mount(){
   if(document.getElementById('zs-raw-capture')||!document.body)return;
   if(!document.querySelector(MSG_SEL))return;
   btn=document.createElement('button');btn.id='zs-raw-capture';btn.type='button';btn.textContent='🖼️ 원본캡처';
-  btn.title='프사·이름 안 가리고 지금 불러와진 대화를 그대로 긴 이미지로 저장 (더 위까지 찍으려면 먼저 위로 스크롤해서 불러오기)';
+  btn.title='시작·끝 메시지를 골라서 프사·이름 안 가리고 그대로 긴 이미지로 저장';
   btn.style.cssText='position:fixed;left:10px;bottom:150px;z-index:2147483000;padding:6px 10px;border-radius:14px;border:1px solid #e3c96a;background:#fff4c2;color:#5a4300;font:600 12px -apple-system,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.15);cursor:pointer;opacity:.9';
-  btn.addEventListener('click',run);document.body.appendChild(btn);
+  btn.addEventListener('click',startPick);document.body.appendChild(btn);
 }
 setInterval(mount,1500);
 })();

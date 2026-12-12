@@ -1755,6 +1755,37 @@ const SJ_KAYA_RULE='. 적힌 브랜드 옷 그대로, 핏 좋게. 대화에 옷�
 const SJ_MANSION_RE=/저택|자택|서재|드레스룩|드레스룸|응접실|복도|계단|세탁실|다림질|다리미|빨래|청소|설거지|요리|메이드|집안일|거실|부엌|주방|식탁|침실|소파|현관 안|집에서|집 안|집안/;
 const SJ_OUT_RE=/출근|외출|회사|사무실|회의|파티|행사|레스토랑|카페|쇼핑|공항|호텔|차 안|차에|운전|정원|산책|밖으로 나|밖에서|야외|거리|공원|백화점/;
 function sjAtHome(sc){sc=sc||'';return !SJ_OUT_RE.test(sc)&&((typeof isHomeScene==='function'&&isHomeScene(sc))||SJ_MANSION_RE.test(sc));}
+// ===== 승재 방 카야 외출복: 김나영·크리스탈·최소라 결 매니시 스트릿 (브랜드 아이템 대량 조합) =====
+const SJ_STREET={
+  top:['더 로우 화이트 코튼 티셔츠','더 로우 블랙 롱슬리브 티셔츠','토템 화이트 오버핏 티셔츠','셀린느 블랙 슬림 티셔츠','질 샌더 화이트 탱크톱','알라이아 블랙 바디수트','르메르 그레이 박시 크루넥 니트','아크네 스튜디오 그레이 멜란지 박시 크루넥 니트','더 로우 차콜 박시 크루넥 니트','토템 블랙 크롭 탑','미우미우 화이트 슬림 티셔츠','아워레가시 그레이 오버핏 스웨트셔츠','더 로우 화이트 오버사이즈 포플린 셔츠(단추 세 개 풀고 소매 걷음)','셀린느 블루 스트라이프 오버사이즈 셔츠(단추 풀고 소매 걷음)'],
+  bottom:['아크네 스튜디오 1981 진청 와이드 데님','토템 진청 스트레이트 데님','셀린느 진청 스트레이트 데님','르메르 크림 울 와이드 트라우저','더 로우 아이보리 와이드 트라우저','토템 카멜 울 와이드 트라우저','르메르 다크 브라운 와이드 트라우저','더 로우 블랙 와이드 트라우저','미우미우 블랙 가죽 미니 스커트','토템 블랙 울 미니 스커트','더 로우 그레이 울 와이드 트라우저','아크네 스튜디오 블랙 스트레이트 데님','미우미우 다크 브라운 가죽 미니 스커트'],
+  outer:['생로랑 블랙 가죽 라이더 재킷','르메르 다크 브라운 가죽 재킷','아크네 스튜디오 브라운 스웨이드 재킷','셀린느 블랙 오버사이즈 울 블레이저','토템 카멜 오버사이즈 블레이저','더 로우 그레이 오버사이즈 블레이저','버버리 베이지 클래식 트렌치코트(벨트 풀고)','막스마라 카멜 101801 코트','토템 블랙 울 테일러드 코트','벨스타프 트라이얼마스터 블랙 왁스 재킷','벨스타프 로드마스터 올리브 왁스 재킷','보테가 베네타 다크 브라운 가죽 트렌치','없음'],
+  shoes:['더 로우 블랙 가죽 로퍼','미우미우 블랙 가죽 페니 로퍼','토템 블랙 가죽 첼시 부츠(굽 없음)','르메르 다크 브라운 라운드토 앵클 부츠(낮은 굽)','에르메스 브라운 가죽 라운드토 승마 부츠','미우미우 블랙 라운드토 가죽 니하이 부츠','아디다스 삼바 블랙','뉴발란스 530 화이트','뉴발란스 1906R 실버','알라이아 블랙 메쉬 발레 플랫','보테가 베네타 블랙 가죽 슬라이드 로퍼','더 로우 다크 브라운 스웨이드 부츠'],
+  bag:['로에베 퍼즐 브라운 백','로에베 게이트 브라운 숄더백','셀린느 트리옹프 블랙 숄더백','더 로우 마고 블랙 토트백','더 로우 마고 다크 브라운 토트백','보테가 베네타 안디아모 블랙 백','보테가 베네타 호프 브라운 숄더백','셀린느 버킷 탄 백','미우미우 블랙 가죽 보 백','없음'],
+  acc:['블랙 선글라스(머리 위에 얹음)','얇은 금 체인 목걸이','두꺼운 금 후프 귀걸이','실버 메탈 시계','블랙 가죽 벨트','얇은 프레임 안경','없음','없음'],
+};
+function makeSjStreet(scene){
+  const sc=scene||'';const summer=/여름|더운|더워|폭염/.test(sc),winter=/겨울|추워|추운|영하|눈 오|눈이/.test(sc);
+  for(let g=0;g<60;g++){
+    const top=rnd(SJ_STREET.top),bottom=rnd(SJ_STREET.bottom);
+    let outer=summer?'없음':rnd(SJ_STREET.outer);if(winter&&outer==='없음')continue;
+    if(winter&&/탱크톱|크롭 탑|바디수트/.test(top)&&outer==='없음')continue;
+    const shoes=rnd(SJ_STREET.shoes),bag=rnd(SJ_STREET.bag),acc=rnd(SJ_STREET.acc);
+    const all=[top,bottom,outer,shoes].join(',');
+    // 조합 센스: 와이드+롱부츠, 미니+스니커즈, 블레이저+트라우저(정장), 올블랙, 티+회색 트라우저, 크림·카멜 2개 이상, 미니스커트+니하이 외 굽 부츠
+    if(/와이드|롱 스커트|미디 스커트/.test(bottom)&&/니하이|승마 부츠/.test(shoes))continue;
+    if(/미니 스커트/.test(bottom)&&/삼바|뉴발란스/.test(shoes))continue;
+    if(/블레이저/.test(outer)&&/트라우저/.test(bottom))continue;
+    if([top,bottom,outer].every(x=>/블랙|차콜/.test(x)||x==='없음'))continue;
+    if(/티셔츠|탑/.test(top)&&/그레이 울 와이드 트라우저/.test(bottom))continue;
+    if((all.match(/크림|아이보리|카멜|베이지/g)||[]).length>=2)continue;
+    if(/셔츠/.test(top)&&!/티셔츠|스웨트/.test(top)&&/블랙 와이드 트라우저|그레이 울 와이드/.test(bottom))continue;
+    if(typeof outfitClashes==='function'){try{if(outfitClashes(top,bottom,outer,shoes))continue;}catch(_){}}
+    const parts=[top,bottom];if(outer!=='없음')parts.push(outer);parts.push(shoes);if(bag!=='없음')parts.push(bag);if(acc!=='없음')parts.push(acc);
+    return '매니시 스트릿 룩 — '+parts.join(', ');
+  }
+  return null;
+}
 function pickSjKaya(scene){
   const sc=scene||'';const summer=/여름|더운|더워|폭염/.test(sc),winter=/겨울|추워|추운|영하|눈 오|눈이/.test(sc);
   let last='';try{last=localStorage.getItem(SJ_KAYA_LAST)||'';}catch(e){}
@@ -1763,6 +1794,8 @@ function pickSjKaya(scene){
   const home=sjAtHome(sc);
   // 저택 안: 외출복에서 겉옷만 빼면 티셔츠+트위드 미니처럼 어정쩡해져서, 다른 방과 같은 고급 홈웨어 풀(위아래 맞춘 라운지 셋업·실크)로
   if(home&&typeof pickKayaSeolgiHome==='function'){try{return '실내복 — '+pickKayaSeolgiHome('home','chat2img_codex_last_sj_kaya_home').text+', '+rnd(['맨발','실내 슬리퍼']);}catch(_){}}
+  // 외출: 김나영·크리스탈·최소라 결 매니시 스트릿 대량 조합 (같은 코디 연속 금지)
+  {let prevS='';try{prevS=localStorage.getItem('chat2img_codex_last_sj_street')||'';}catch(_){}let o=makeSjStreet(sc),gS=0;while(o&&o===prevS&&gS++<5)o=makeSjStreet(sc);if(o){try{localStorage.setItem('chat2img_codex_last_sj_street',o);}catch(_){}return o;}}
   // 외출: 다른 방과 같은 기본 카야 풀(브랜드 아이템 대량 조합)을 쓰고, 이 방에서 싫다고 한 것만 걸러냄
   if(typeof pickOutfit==='function'){
     const BAD=/터틀넥|스타킹|타이츠|케이블|꽈배기|비니|베레모|시어링|무스탕|퍼 재킷|페이크 퍼|테디|카디건 코트|연청|미디 스커트|A라인|펜슬|힐|뮬/;

@@ -34,7 +34,7 @@ async function run(){
   btn.disabled=true;
   try{
     for(let off=0,i=1;off<H;off+=CH,i++){
-      const h=Math.min(CH,H-off);say('📸 '+i+'/'+Math.ceil(H/CH));
+      const h=Math.min(CH,H-off);say('🖼️ '+i+'/'+Math.ceil(H/CH));
       const cv=await MS.domToCanvas(content,{width:W,height:h,scale,backgroundColor:bg,
         style:{transform:'translateY(-'+off+'px)',height:H+'px',maxHeight:'none',overflow:'visible'},
         filter:n=>!(n&&n.id==='zs-raw-capture'),fetch:{requestInit:{mode:'cors',cache:'force-cache'}}});
@@ -45,14 +45,14 @@ async function run(){
     if(navigator.canShare&&navigator.canShare({files})&&/iPhone|iPad|Android/i.test(navigator.userAgent)){try{await navigator.share({files});}catch(_){}}
     else files.forEach((f,k)=>setTimeout(()=>{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},2000);},k*400));
   }catch(e){console.error('[원본 긴 캡처]',e);alert('캡처 실패: '+(e&&e.message||e));}
-  finally{btn.disabled=false;say('📸 원본');}
+  finally{btn.disabled=false;say('🖼️ 원본캡처');}
 }
 function mount(){
   if(document.getElementById('zs-raw-capture')||!document.body)return;
   if(!document.querySelector(MSG_SEL))return;
-  btn=document.createElement('button');btn.id='zs-raw-capture';btn.type='button';btn.textContent='📸 원본';
+  btn=document.createElement('button');btn.id='zs-raw-capture';btn.type='button';btn.textContent='🖼️ 원본캡처';
   btn.title='프사·이름 안 가리고 지금 불러와진 대화를 그대로 긴 이미지로 저장 (더 위까지 찍으려면 먼저 위로 스크롤해서 불러오기)';
-  btn.style.cssText='position:fixed;left:10px;bottom:150px;z-index:2147483000;padding:6px 10px;border-radius:14px;border:1px solid #d6d6d6;background:#fff;color:#222;font:600 12px -apple-system,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.15);cursor:pointer;opacity:.9';
+  btn.style.cssText='position:fixed;left:10px;bottom:150px;z-index:2147483000;padding:6px 10px;border-radius:14px;border:1px solid #e3c96a;background:#fff4c2;color:#5a4300;font:600 12px -apple-system,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.15);cursor:pointer;opacity:.9';
   btn.addEventListener('click',run);document.body.appendChild(btn);
 }
 setInterval(mount,1500);

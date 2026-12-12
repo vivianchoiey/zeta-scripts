@@ -4364,7 +4364,9 @@ const coreBoot=(async()=>{
     function esc(s){ return String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
     function bridgeBase(){ return (els.baseUrl.value.trim()||DEFAULTS.baseUrl).replace(/\/+$/,''); }
     function joinBridge(path){ const p=String(path||''); return /^https?:\/\//i.test(p)?p:`${bridgeBase()}${p.startsWith('/')?'':'/'}${p}`; }
-    function normalizeBlockText(value){ return String(value||'').replace(/\r/g,'').replace(/\u00a0/g,' ').replace(/[\u200B-\u200D\uFEFF]/g,'').replace(/[ \t]+\n/g,'\n').replace(/\n[ \t]+/g,'\n').replace(/[ \t]{2,}/g,' ').replace(/\n{3,}/g,'\n\n').trim(); }
+    // 아이폰에서 붙여넣거나 읽어온 글이 %EC%8B%A4… 처럼 주소 인코딩된 채로 들어오면 한글로 되돌림
+    function decodePercentRuns(v){ return String(v||'').replace(/(?:%[0-9A-Fa-f]{2}|[A-Za-z0-9.\-_~!*'()])*(?:%[0-9A-Fa-f]{2}){3,}(?:%[0-9A-Fa-f]{2}|[A-Za-z0-9.\-_~!*'()])*/g,run=>{try{return decodeURIComponent(run);}catch(_){try{return decodeURIComponent(run.replace(/%(?![0-9A-Fa-f]{2})/g,'%25'));}catch(__){return run;}}}); }
+    function normalizeBlockText(value){ return decodePercentRuns(String(value||'')).replace(/\r/g,'').replace(/\u00a0/g,' ').replace(/[\u200B-\u200D\uFEFF]/g,'').replace(/[ \t]+\n/g,'\n').replace(/\n[ \t]+/g,'\n').replace(/[ \t]{2,}/g,' ').replace(/\n{3,}/g,'\n\n').trim(); }
     function compactText(value){ return String(value||'').replace(/\s+/g,' ').trim(); }
 
     const config=loadConfig();
@@ -5373,7 +5375,7 @@ ${scene}`].filter(Boolean).join('\n\n');}
       addEventListener('resize',()=>{const r=els.fab.getBoundingClientRect();if(els.fab.style.left)applyFabPosition({x:r.left,y:r.top});});
     }
     shadow.querySelectorAll('.tab').forEach(btn=>btn.addEventListener('click',()=>switchTab(btn.dataset.tab)));
-    initFabDrag();try{initPanelDrag();initPanelResize();}catch(_){}els.close.addEventListener('click',()=>setOpen(false));els.pickRange.addEventListener('click',()=>startRangePicker().catch(e=>setConversationStatus(e?.message||String(e),'error')));els.clearScene.addEventListener('click',()=>{els.scene.value='';saveConfig();setConversationStatus('대화 내용을 지웠습니다.');});els.rangeCancel.addEventListener('click',()=>{finishPicker(true);setConversationStatus('구간 선택을 취소했습니다.');});
+    initFabDrag();try{initPanelDrag();initPanelResize();}catch(_){}try{els.scene.addEventListener('input',()=>{const d=decodePercentRuns(els.scene.value);if(d!==els.scene.value){els.scene.value=d;try{saveConfig();}catch(_){}}});const d0=decodePercentRuns(els.scene.value);if(d0!==els.scene.value)els.scene.value=d0;}catch(_){}els.close.addEventListener('click',()=>setOpen(false));els.pickRange.addEventListener('click',()=>startRangePicker().catch(e=>setConversationStatus(e?.message||String(e),'error')));els.clearScene.addEventListener('click',()=>{els.scene.value='';saveConfig();setConversationStatus('대화 내용을 지웠습니다.');});els.rangeCancel.addEventListener('click',()=>{finishPicker(true);setConversationStatus('구간 선택을 취소했습니다.');});
     els.checkStatus.addEventListener('click',()=>checkStatus(true));els.generate.addEventListener('click',generate);els.backCreate.addEventListener('click',()=>switchTab('create'));
     els.saveImage.addEventListener('click',()=>{if(!state.result?.imageUrl)return;downloadUrl(state.result.imageUrl,state.result.filename||'codex-image.png').catch(e=>setStatus(els.resultStatus,'err',e?.message||String(e)));});
     shadow.getElementById('refreshHistory').addEventListener('click',()=>fetchServerHistory(false));

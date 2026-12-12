@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.60.9
+// @version      1.61.0
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -1631,6 +1631,47 @@ function pickOutfit(){
   while(pick===last&&guard++<5)pick=makeOutfit();
   try{localStorage.setItem(LAST_KEY,pick);}catch(e){}
   return pick;
+}
+// ===== 권승재 방 최카야 평상복 (올드머니·스칸디 시크·발레코어). 이 방에서만 씀 =====
+// 기본 풀(매니시·프렌치)은 셔츠·슬랙스·블레이저·힐 위주라 이 방에서 정장처럼 나와서 따로 뺌. 검정·와이드 바지 반복 없이.
+const SJ_KAYA={
+  올드머니:{
+    top:['로로피아나 크림 캐시미어 케이블 니트','폴로 랄프로렌 네이비 케이블 크루넥 니트','브루넬로 쿠치넬리 오트밀 캐시미어 크루넥 니트','로로피아나 아이보리 캐시미어 터틀넥 니트','폴로 랄프로렌 크림 케이블 카디건(단추 잠금)','에르메스 아이보리 캐시미어 니트 + 어깨에 두른 네이비 니트'],
+    bottom:['폴로 랄프로렌 크림 울 미디 A라인 스커트','로로피아나 카멜 캐시미어 니트 미디 스커트','폴로 랄프로렌 연청 스트레이트 데님','브루넬로 쿠치넬리 그레이 플란넬 미디 스커트','폴로 랄프로렌 네이비 니트 미디 원피스','로로피아나 오트밀 캐시미어 니트 미디 원피스'],
+    outer:['막스마라 101801 카멜 코트','바버 올리브 비데일 왁스 재킷','폴로 랄프로렌 크림 케이블 니트 카디건 코트','로로피아나 베이지 캐시미어 랩 코트','벨스타프 로드마스터 올리브 왁스 재킷','없음','없음'],
+    shoes:['에르메스 브라운 가죽 라운드토 승마 부츠','르페토 아이보리 발레 플랫','더 로우 브라운 스웨이드 발레 플랫','로로피아나 베이지 스웨이드 앵클 부츠','에르메스 오란 골드 샌들'],
+    acc:['에르메스 실크 스카프(목에 가볍게)','에르메스 피코탄 에토프 토트백','얇은 진주 목걸이','없음'],
+  },
+  스칸디시크:{
+    top:['토템 크림 립 터틀넥 니트','아크네 스튜디오 라이트 블루 모헤어 카디건(단추 잠금)','토템 오트밀 캐시미어 크루넥 니트','가니 버터 옐로 울 크루넥 니트','르메르 세이지 그린 라운드넥 니트','토템 그레이 멜란지 캐시미어 니트'],
+    bottom:['토템 진청 스트레이트 데님','토템 크림 니트 미디 스커트','아크네 스튜디오 연청 스트레이트 데님','르메르 브라운 울 미디 스커트','토템 아이보리 니트 롱 원피스'],
+    outer:['토템 아이보리 퀼팅 재킷','아크네 스튜디오 그레이 울 오버사이즈 코트','토템 카멜 울 랩 코트','르메르 다크 브라운 가죽 재킷','가니 크림 테디 재킷','없음','없음'],
+    shoes:['토템 브라운 스웨이드 앵클 부츠','르페토 블랙 발레 플랫','뉴발란스 990v6 그레이','아크네 스튜디오 크림 가죽 앵클 부츠','토템 브라운 라운드토 니하이 부츠'],
+    acc:['르메르 크루아상 탄 백','토템 크림 가죽 숄더백','얇은 골드 후프 귀걸이','없음'],
+  },
+  발레코어:{
+    top:['미우미우 핑크 베이지 캐시미어 랩 카디건(리본 없이 옆에서 여밈)','르페토 아이보리 니트 랩 탑','더 로우 크림 저지 보트넥 탑','미우미우 그레이 크롭 카디건(단추 잠금) + 흰 슬리브리스 탑','더 로우 크림 캐시미어 보트넥 니트'],
+    bottom:['미우미우 크림 새틴 미디 스커트','더 로우 그레이 저지 미디 스커트','르페토 연분홍 니트 미디 스커트','미우미우 진청 스트레이트 데님','더 로우 아이보리 저지 미디 원피스','미우미우 더스티 핑크 니트 미디 원피스'],
+    outer:['미우미우 그레이 울 크롭 코트','더 로우 크림 캐시미어 롱 카디건','막스마라 아이보리 캐시미어 코트','미우미우 다크 브라운 가죽 재킷','없음','없음','없음'],
+    shoes:['미우미우 아이보리 새틴 발레 플랫','르페토 핑크 베이지 발레 플랫','알라이아 블랙 메쉬 발레 플랫','더 로우 브라운 스웨이드 발레 플랫','미우미우 브라운 라운드토 가죽 롱부츠'],
+    acc:['미우미우 아이보리 가죽 숄더백','작은 진주 귀걸이','얇은 새틴 머리끈','없음'],
+  },
+};
+const SJ_KAYA_LAST='chat2img_codex_last_sj_kaya';
+const SJ_KAYA_RULE='. 이 방 최카야는 올드머니·스칸디 시크·발레코어 결로 옷을 잘 입는다 — 부드러운 니트·스커트·원피스 위주의 여유로운 상류층 일상복. 사무실 정장·오피스룩처럼 보이지 않게 그린다: 블레이저+슬랙스 같은 정장 세트, 정장 바지, 펜슬 스커트, 하이힐, 빳빳한 정장 셔츠는 쓰지 않는다. 위아래 검정 한 벌·펑퍼짐한 와이드 바지 반복 금지. 크림·아이보리·오트밀·카멜·그레이·네이비·연분홍·세이지 같은 부드러운 색. 프릴·큰 리본·큰 로고·유치한 차림 금지. 적힌 옷 그대로, 핏과 비율로 잘 입어 보이게.';
+function pickSjKaya(scene){
+  const sc=scene||'';const summer=/여름|더운|더워|폭염/.test(sc),winter=/겨울|추워|추운|영하|눈 오|눈이/.test(sc);
+  let last='';try{last=localStorage.getItem(SJ_KAYA_LAST)||'';}catch(e){}
+  const names=Object.keys(SJ_KAYA).filter(n=>n!==last);const name=rnd(names);
+  try{localStorage.setItem(SJ_KAYA_LAST,name);}catch(e){}
+  const st=SJ_KAYA[name];const bottom=rnd(st.bottom);const parts=[];
+  if(/원피스/.test(bottom))parts.push(bottom);else parts.push(rnd(st.top),bottom);
+  let outer=summer?'없음':rnd(st.outer);
+  if(winter&&outer==='없음')outer=rnd(st.outer.filter(x=>x!=='없음'));
+  if(outer!=='없음')parts.push(outer);
+  parts.push(rnd(summer?st.shoes.filter(x=>!/부츠/.test(x)):winter?st.shoes.filter(x=>!/샌들/.test(x)):st.shoes));
+  const acc=rnd(st.acc);if(acc!=='없음')parts.push(acc);
+  return name+' 룩 — '+parts.join(', ');
 }
 // ===== 카야 미우미우식 분홍 룩 (모든 방: 5% 확률, 사혁 방: 12%, 두 번 연속 금지) =====
 const PINK={
@@ -3689,9 +3730,10 @@ window.fetch=function(input,init){
             let lastPink='';try{lastPink=localStorage.getItem('c2i_last_pink')||'';}catch(e){}
             const pinkOn=!formal&&!anchor&&lastPink!=='1'&&Math.random()<(p.slice(0,sceneIdx>=0?sceneIdx:p.length).includes('권사혁')?0.12:0.05);
             try{localStorage.setItem('c2i_last_pink',pinkOn?'1':'0');}catch(e){}
-            let outfit=formal?pickGown(sceneText):anchor?makeAnchorOutfit():pinkOn?makePinkOutfit(sceneText):pickOutfit();
+            const sjKaya=!formal&&!anchor&&p.slice(0,sceneIdx>=0?sceneIdx:p.length).includes('권승재');
+            let outfit=formal?pickGown(sceneText):anchor?makeAnchorOutfit():sjKaya?pickSjKaya(sceneText):pinkOn?makePinkOutfit(sceneText):pickOutfit();
             if(sharedKayaBag)outfit=withoutKayaBag(outfit);
-            add='\n\n유저(여주) 의상 (대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): '+outfit+(formal?GOWN_RULE:anchor?ANCHOR_RULE:pinkOn?PINK_RULE:OUTFIT_RULE);
+            add='\n\n유저(여주) 의상 (대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): '+outfit+(formal?GOWN_RULE:anchor?ANCHOR_RULE:sjKaya?SJ_KAYA_RULE:pinkOn?PINK_RULE:OUTFIT_RULE);
             const fh=pickFHair(sceneText,formal,anchor);
             if(sharedKayaBag)add+=' 가방은 최종 공통 가방 규칙을 따른다.';
             add+='\n유저(여주) 헤어: '+fh+F_HAIR_RULE;
@@ -4984,7 +5026,7 @@ ${scene}`].filter(Boolean).join('\n\n');}
       d.style.cssText='position:fixed;right:14px;bottom:90px;z-index:2147483646;background:#fff;border:1px solid #ddd;border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.18);padding:8px;display:flex;gap:8px;align-items:center;font:13px/1.35 -apple-system,BlinkMacSystemFont,sans-serif;color:#222;max-width:300px';
       d.innerHTML='<img style="width:64px;height:64px;object-fit:cover;border-radius:8px;flex:none"><div style="display:flex;flex-direction:column;gap:6px"><b>📸 자동으로 그렸어</b><div style="display:flex;gap:6px"><button data-a="go" style="border:1px solid #ccc;background:#f6f6f6;border-radius:7px;padding:3px 8px;cursor:pointer">장면 보기</button><button data-a="re" style="border:1px solid #b9c8e6;background:#f2f6ff;border-radius:7px;padding:3px 8px;cursor:pointer">🔄 다시</button><button data-a="del" style="border:1px solid #e2b4b4;background:#fff3f3;border-radius:7px;padding:3px 8px;cursor:pointer">🗑 지우기</button></div></div>';
       d.querySelector('img').src=info.imageUrl+'?t='+Date.now();
-      let timer=setTimeout(()=>d.remove(),7000);d.addEventListener('mouseenter',()=>clearTimeout(timer));d.addEventListener('mouseleave',()=>{timer=setTimeout(()=>d.remove(),3000);});
+      let timer=setTimeout(()=>d.remove(),3000);d.addEventListener('mouseenter',()=>clearTimeout(timer));d.addEventListener('mouseleave',()=>{timer=setTimeout(()=>d.remove(),1500);});
       d.addEventListener('click',async e=>{const a=e.target?.dataset?.a;if(!a)return;
         if(a==='go'){autoJump(anchor);}
         if(a==='re'){d.remove();autoRedo();return;}
@@ -5048,7 +5090,7 @@ ${scene}`].filter(Boolean).join('\n\n');}
         if(since<c.gap){autoNote(`지난 그림 뒤 ${since}턴째 (${c.gap}턴마다 그리게 설정됨) → 이번엔 안 그림`);return;}
       }
       AUTO.busy=true;autoNote('새 답장 → 그릴지 확인 중…');
-      const go=photo?true:await autoAsk(6);AUTO.busy=false;
+      const go=photo?true:await autoAsk(3);AUTO.busy=false;
       if(!go){autoNote('이번 답장은 안 그렸어요 · 다음 답장 기다리는 중');return;}
       autoNote('새 답장 → 그리는 중…');
       const pick=turns.slice(-c.turns),recs=[];for(const t of pick){recs.push(t.user,...t.responses);}

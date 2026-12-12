@@ -3733,6 +3733,7 @@ window.fetch=function(input,init){
             if(sharedKayaBag)add+=' 가방은 최종 공통 가방 규칙을 따른다.';
             add+='\n유저(여주) 헤어: '+fh+F_HAIR_RULE;
             if(damyoonRoom)add+='\n최카야는 백호 수인이다: 머리 위 새하얀 백호 귀(귀 전체가 흰 털, 안쪽은 연분홍. 검은 귀나 검은 귀 끝으로 그리지 않는다), 허리 뒤 꼬리뼈에서 한 줄기만 나오는 아주 굵고 풍성한 백호 꼬리 — 여우 꼬리처럼 털이 복슬복슬하게 부풀어 뿌리부터 끝까지 팔뚝보다 두 배는 두툼하고 부피감이 크다(흰 바탕에 검은 줄무늬, 끝은 검은색). 가늘고 매끈한 채찍 같은 꼬리로 그리지 않는다. 꼬리는 옷 밖으로 나온다. 꼬리를 어깨나 등 뒤로 솟게 그리거나 두 개로 그리지 않는다.';
+            if(sjKaya&&kayaHomeKind!=='home'&&isHomeScene(stripRuleLines(sceneText)))add+='\n최카야는 지금 집(저택) 안에 있다. 위 옷 그대로 입히되 코트·재킷 같은 겉옷과 가방은 빼고, 부츠·샌들 대신 맨발이나 실내 슬리퍼로 그린다.';
             if(kayaHomeKind==='home')add+='\n최카야는 지금 집 안에 있다. 위 옷 그대로 입히되 코트·재킷 같은 겉옷과 가방은 빼고, 신발 대신 맨발이나 양말로 그린다.';
             console.log('[Chat2Img-Codex] 여주 의상:',outfit,'/ 헤어:',fh);
           }

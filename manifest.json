@@ -34,6 +34,14 @@
       "default": true
     },
     {
+      "id": "chat2img-nai",
+      "name": "나냅샷 (NAI) — 대화로 NAI 그림 뽑기",
+      "file": "scripts/naisnap.js",
+      "runAt": "idle",
+      "group": "",
+      "default": true
+    },
+    {
       "id": "kakao-theme-pc",
       "name": "카톡테마 (PC)",
       "file": "scripts/kakao-theme-pc.js",

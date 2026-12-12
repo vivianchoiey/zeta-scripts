@@ -195,6 +195,15 @@
       "default": true
     },
     {
+      "id": "zeta-visible-join",
+      "name": "보이는 메시지 줄 합치기 (원작자 최신판 자동)",
+      "file": "scripts/zeta-visible-join.js",
+      "userscript": "https://zeta-line-clean.netlify.app/zeta-visible-join.user.js",
+      "runAt": "idle",
+      "group": "",
+      "default": true
+    },
+    {
       "id": "zeta-dice",
       "name": "랜덤 데이트 발생기 (주사위 버튼)",
       "file": "scripts/zeta-dice.js",

@@ -1698,7 +1698,7 @@ const SJ_KAYA_LOOKS={
 };
 const SJ_KAYA_LOOK_FIX=x=>x.replace('회색 후드 아닌 ','').replace('아이보리 케이블 니트 아닌 ','').replace('크림 아닌 ','').replace('진청 데님 아닌 ','');
 const SJ_KAYA_LAST='chat2img_codex_last_sj_kaya';
-const SJ_KAYA_RULE='. 이 방 최카야는 크리스탈(정수정) 사복처럼 심플하게 옷 잘 입는다 — 위에 적힌 코디 한 벌을 아이템·색·조합 그대로 그리고 다른 아이템을 더하거나 바꾸지 않는다. 핏은 상의는 몸에 맞거나 일부러 크게, 데님은 진청 스트레이트·와이드. 비서·오피스룩, 크림·베이지 한 톤, 뽀글이·시어링·퍼, 비니·모자, 발레 플랫, 연청, 미디 A라인 스커트, 검은 불투명 스타킹(선생님·비서 느낌), 크림·아이보리·베이지 두꺼운 꽈배기(케이블) 니트, 목까지 올라오는 두꺼운 터틀넥 니트, 터틀넥, 코트·재킷을 어깨에만 걸치는 연출(팔을 끼워 입는다), 굽 있는 부츠, 너무 차분하고 올드한 단정룩은 금지 재킷·코트 안 이너는 몸에 붙는 슬림한 탱크톱·티셔츠·셔츠로, 두꺼운 회색 스웨트셔츠나 니트를 재킷 안에 받쳐 입지 않는다.';
+const SJ_KAYA_RULE='. 이 방 최카야도 다른 방처럼 적힌 브랜드 옷 그대로, 상의는 몸에 맞거나 일부러 크게, 핏과 비율로 잘 입어 보이게 그린다. 비서·오피스룩, 크림·베이지 한 톤, 뽀글이·시어링·퍼, 비니·모자, 발레 플랫, 연청, 미디 A라인 스커트, 검은 불투명 스타킹(선생님·비서 느낌), 크림·아이보리·베이지 두꺼운 꽈배기(케이블) 니트, 목까지 올라오는 두꺼운 터틀넥 니트, 터틀넥, 코트·재킷을 어깨에만 걸치는 연출(팔을 끼워 입는다), 굽 있는 부츠, 너무 차분하고 올드한 단정룩은 금지 재킷·코트 안 이너는 몸에 붙는 슬림한 탱크톱·티셔츠·셔츠로, 두꺼운 회색 스웨트셔츠나 니트를 재킷 안에 받쳐 입지 않는다.';
 const SJ_MANSION_RE=/저택|자택|서재|드레스룩|드레스룸|응접실|복도|계단|세탁실|다림질|다리미|빨래|청소|설거지|요리|메이드|집안일|거실|부엌|주방|식탁|침실|소파|현관 안|집에서|집 안|집안/;
 const SJ_OUT_RE=/출근|외출|회사|사무실|회의|파티|행사|레스토랑|카페|쇼핑|공항|호텔|차 안|차에|운전|정원|산책|밖으로 나|밖에서|야외|거리|공원|백화점/;
 function sjAtHome(sc){sc=sc||'';return !SJ_OUT_RE.test(sc)&&((typeof isHomeScene==='function'&&isHomeScene(sc))||SJ_MANSION_RE.test(sc));}
@@ -1710,6 +1710,12 @@ function pickSjKaya(scene){
   const home=sjAtHome(sc);
   // 저택 안: 외출복에서 겉옷만 빼면 티셔츠+트위드 미니처럼 어정쩡해져서, 다른 방과 같은 고급 홈웨어 풀(위아래 맞춘 라운지 셋업·실크)로
   if(home&&typeof pickKayaSeolgiHome==='function'){try{return '실내복 — '+pickKayaSeolgiHome('home','chat2img_codex_last_sj_kaya_home').text+', '+rnd(['맨발','실내 슬리퍼']);}catch(_){}}
+  // 외출: 다른 방과 같은 기본 카야 풀(브랜드 아이템 대량 조합)을 쓰고, 이 방에서 싫다고 한 것만 걸러냄
+  if(typeof pickOutfit==='function'){
+    const BAD=/터틀넥|스타킹|타이츠|케이블|꽈배기|비니|베레모|시어링|무스탕|퍼 재킷|페이크 퍼|테디|카디건 코트|발레 플랫|연청|미디 스커트|A라인/;
+    let o=pickOutfit(),g=0;while(BAD.test(o)&&g++<30)o=pickOutfit();
+    if(!BAD.test(o))return o;
+  }
   {const L=summer?SJ_KAYA_LOOKS.warm:winter?SJ_KAYA_LOOKS.cold:SJ_KAYA_LOOKS[Math.random()<.5?'cold':'mild'];
    let prev='';try{prev=localStorage.getItem('chat2img_codex_last_sj_look')||'';}catch(_){}
    let pick=rnd(L),g=0;while(pick===prev&&g++<5)pick=rnd(L);

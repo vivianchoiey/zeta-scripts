@@ -2895,7 +2895,7 @@ function makeKayaModel(scene){
   if(KAYA_MODEL_EVENT_RE.test(sc))look=rnd(M.event);
   else if(KAYA_MODEL_SHOOT_RE.test(sc))look=rnd(Math.random()<.6?M.shoot:M.tailor);
   else if(KAYA_MODEL_TRAVEL_RE.test(sc))look=rnd(Math.random()<.7?M.offduty:M.tailor);
-  else{const r=Math.random();look=rnd(r<.4?M.offduty:r<.7?M.tailor:M.date);}
+  else{const r=Math.random();look=rnd(r<.6?M.offduty:r<.8?M.tailor:M.date);}
   const parts=[look];
   const winter=/겨울|눈 오|눈이|추워|추운|영하|크리스마스|연말|입김/.test(sc),summer=/여름|더운|더워|폭염|바다|해변/.test(sc);
   if(winter&&!/코트|트렌치/.test(look))parts.push('겉옷: '+rnd(M.coat));

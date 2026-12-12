@@ -1667,7 +1667,10 @@ function pickSjKaya(scene){
   let last='';try{last=localStorage.getItem(SJ_KAYA_LAST)||'';}catch(e){}
   const names=Object.keys(SJ_KAYA).filter(n=>n!==last);const name=rnd(names);
   try{localStorage.setItem(SJ_KAYA_LAST,name);}catch(e){}
-  const st=SJ_KAYA[name];const bottom=rnd(st.bottom);const parts=[];const home=typeof isHomeScene==='function'&&isHomeScene(sc);
+  const home=typeof isHomeScene==='function'&&isHomeScene(sc);
+  // 저택 안: 외출복에서 겉옷만 빼면 티셔츠+트위드 미니처럼 어정쩡해져서, 다른 방과 같은 고급 홈웨어 풀(위아래 맞춘 라운지 셋업·실크)로
+  if(home&&typeof pickKayaSeolgiHome==='function'){try{return '실내복 — '+pickKayaSeolgiHome('home','chat2img_codex_last_sj_kaya_home').text+', '+rnd(['맨발','실내 슬리퍼']);}catch(_){}}
+  const st=SJ_KAYA[name];const bottom=rnd(st.bottom);const parts=[];
   if(/원피스/.test(bottom))parts.push(bottom);else parts.push(rnd(st.top),bottom);
   let outer=(summer||home)?'없음':rnd(st.outer);
   if(winter&&!home&&outer==='없음')outer=rnd(st.outer.filter(x=>x!=='없음'));

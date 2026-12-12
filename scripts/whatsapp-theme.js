@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 왓츠앱 테마
 // @namespace    vivianchoiey-zeta-whatsapp
-// @version      1.9.39
+// @version      1.9.40
 // @description  제타 채팅방을 왓츠앱처럼 — 테마 10종(🌿로 고르기·랜덤), 글자 크기 조절, 낙서 배경, 시간·읽음 표시, 엔터 전송, 채팅방 밖 화면도 테마
 // @match        https://zeta-ai.io/*
 // @match        https://frame.pingpong.ai/*
@@ -889,7 +889,7 @@
     UBS +
     "[data-wa-time]{position:relative!important;}" +
     BUB +
-    "[data-wa-time]::after{content:attr(data-wa-time);position:static!important;inset:auto!important;opacity:1!important;background:none!important;border-radius:0!important;pointer-events:none!important;display:block;text-align:right;font-size:11px;line-height:1;margin-top:6px;color:var(--wa-sub);-webkit-text-fill-color:var(--wa-sub);font-weight:500;font-style:normal;letter-spacing:0;transform:none!important;}" +
+    "[data-wa-time]::after{content:none!important;display:none!important;}" +
     UBS +
     '[data-wa-time]::before{content:none!important;display:none!important;}' +
     BUB +
@@ -1003,13 +1003,15 @@
     CBS + '[data-wa-name]::before{content:attr(data-wa-name);display:block;font-size:calc(var(--wa-fs,16px) - 2px);font-weight:700;font-style:normal;line-height:1.3;margin-bottom:3px;letter-spacing:-.2px;color:var(--wa-n0);-webkit-text-fill-color:var(--wa-n0);}' +
     [0,1,2,3,4,5,6,7,8,9].map(function (i) { return CBS + '[data-wa-nc="' + i + '"]::before{color:var(--wa-n' + i + ');-webkit-text-fill-color:var(--wa-n' + i + ');}'; }).join('') +
     UBS + '{min-width:96px!important;}' + CBS + '{min-width:64px!important;}' +
-    UBS + '[data-wa-time]::after{padding-right:19px!important;background:var(--wa-tickimg) no-repeat right center/15px 10px!important;}' +
+    BUB + ' [data-wa-tm]{display:block!important;text-align:right!important;font-size:11px!important;line-height:1!important;margin-top:6px!important;color:var(--wa-sub)!important;-webkit-text-fill-color:var(--wa-sub)!important;font-weight:500!important;font-style:normal!important;letter-spacing:0!important;pointer-events:none!important;user-select:none!important;-webkit-user-select:none!important;}' +
+    BUB + ' [data-wa-tm]::before{content:attr(data-t);}' +
+    BUB + ' [data-wa-tm] svg{display:inline-block!important;width:15px!important;height:10px!important;margin-left:4px!important;vertical-align:-1px!important;color:var(--wa-tick)!important;}' +
     /* 폰: 말풍선 여백·줄간격을 줄여 원래 앱 크기에 가깝게 */
     /* 아이폰 사파리가 프레임 안 글씨를 멋대로 키우는 것(자동 글자 확대) 막기 */
     'html,body{-webkit-text-size-adjust:100%!important;text-size-adjust:100%!important;}' +
     '@media(max-width:600px){' + BUB + '{padding:7px 10px 5px!important;}' + BUB + ' *{line-height:1.42!important;}[data-sentry-component="NarratorBubble"]>div{padding:6px 11px!important;}' + UBS + '{max-width:84%!important;margin-right:6px!important;}' + CBS + '{max-width:90%!important;margin-left:6px!important;}}' +
     /* 상대 말풍선 시간: 왓츠앱처럼 오른쪽 아래 모서리에 바짝 */
-    CBS + '[data-wa-time]::after{transform:translateX(6px)!important;margin-top:2px!important;margin-bottom:-2px!important;}';
+    CBS + ' [data-wa-tm]{transform:translateX(6px)!important;margin-top:2px!important;margin-bottom:-2px!important;}';
   var MORE =
     /* 추천 답변: 한 칸씩 말풍선처럼 나눠 보이게 */
     '[data-testid="bottom-panel-slot"] .swiper-slide>div>[class*="min-h-[56px]"]:not(#wa_s):not(#wa_t):not(#wa_u){background:var(--wa-ub)!important;background-image:none!important;border:0!important;border-radius:18px 4px 18px 18px!important;box-shadow:0 1px 2px rgba(0,0,0,.12)!important;padding:10px 14px!important;}' +
@@ -1170,6 +1172,20 @@
       if (b.hasAttribute("data-wa-time")) return;
       for (var j = i + 1; j < arr.length; j++) { var t2 = arr[j].getAttribute("data-wa-time"); if (t2) { b.setAttribute("data-wa-time", t2); return; } }
       for (var k2 = i - 1; k2 >= 0; k2--) { var t3 = arr[k2].getAttribute("data-wa-time"); if (t3) { b.setAttribute("data-wa-time", t3); return; } }
+    });
+    /* 시간·✓✓를 가짜 글자(::after) 말고 진짜 칸으로 말풍선 맨 끝에 붙임 — 캡처해도 오른쪽 아래 그대로. 글자는 data-t 로만 넣어서 복사·줄합치기에 안 섞임 */
+    arr.forEach(function (b) {
+      var t = b.getAttribute("data-wa-time");
+      var st = null, ch = b.children;
+      for (var q = 0; q < ch.length; q++) if (ch[q].hasAttribute("data-wa-tm")) { st = ch[q]; break; }
+      if (!t) { if (st) st.remove(); return; }
+      if (!st) { st = document.createElement("span"); st.setAttribute("data-wa-tm", ""); st.setAttribute("aria-hidden", "true"); st.setAttribute("contenteditable", "false"); }
+      if (b.lastElementChild !== st) b.appendChild(st);
+      if (st.getAttribute("data-t") !== t) st.setAttribute("data-t", t);
+      var me = false; try { me = b.matches(UBS); } catch (e) {}
+      var sv = st.querySelector("svg");
+      if (me && !sv) st.insertAdjacentHTML("beforeend", "<svg viewBox='0 0 16 11' aria-hidden='true'><path d='M1 6.2l2.6 2.6L9.2 2.6' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/><path d='M6.6 8.4l.6.4L12.8 2.6' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/></svg>");
+      if (!me && sv) sv.remove();
     });
     if (dirty) {
       var ks = Object.keys(TM);

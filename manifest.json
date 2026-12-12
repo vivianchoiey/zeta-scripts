@@ -196,9 +196,9 @@
     },
     {
       "id": "raw-capture",
-      "name": "원본 긴 캡처 (프사·이름 안 가림)",
+      "name": "🖼️ 원본캡처 (익명 캡처 창을 프사·이름 안 가리고 열기)",
       "file": "scripts/raw-capture.js",
-      "runAt": "idle",
+      "runAt": "start",
       "group": "",
       "default": true
     },

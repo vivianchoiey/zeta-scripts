@@ -1604,7 +1604,38 @@ function fitShoes(shoes,list,bottom,outer){
   const alt=list.filter(x=>!FLAT_RE.test(x));
   return alt.length?pickShoeEven(alt):shoes;
 }
+// 조합 센스 검사: 아이템 하나하나는 괜찮아도 같이 놓으면 촌스러운 조합을 걸러냄
+const OUTFIT_ACCENT_RE=/버건디|올리브|코발트|버터 옐로|레드|그린|옐로|핑크|퍼플/;
+const OUTFIT_SOFT_RE=/크림|베이지|카멜|오트밀|아이보리|탄/;
+function outfitClashes(top,bottom,outer,shoes){
+  const t=top||'',b=bottom||'',o=outer||'',sh=shoes||'';
+  // 와이드·트라우저에 니하이·롱부츠·승마부츠 → 부츠가 묻히고 둔해 보임
+  if(/와이드|트라우저/.test(b)&&/니하이|롱부츠|승마 부츠/.test(sh))return 'wide+longboots';
+  // 패딩·퀼팅·왁스 재킷 같은 캐주얼 겉옷에 힐·슬링백·샌들
+  if(/패딩|퀼팅|왁스|리나일론/.test(o)&&/힐|슬링백|샌들|펌프스/.test(sh))return 'casualouter+heel';
+  // 셔츠·블라우스 + 슬랙스·트라우저 + 블레이저 → 출근룩
+  if(/(?<!티)셔츠|블라우스/.test(t)&&/슬랙스|트라우저|테일러드 팬츠/.test(b)&&/블레이저/.test(o))return 'office';
+  // 셔츠·블라우스 + 펜슬 스커트 → 비서룩
+  if(/(?<!티)셔츠|블라우스/.test(t)&&/펜슬/.test(b))return 'secretary';
+  // 포인트 색은 한 벌에 하나만
+  const acc=[t,b,o].filter(x=>OUTFIT_ACCENT_RE.test(x)).length;if(acc>=2)return 'accent2';
+  // 크림·베이지·카멜끼리 두 개 이상 겹치면 한 톤 아줌마룩
+  const soft=[t,b,o].filter(x=>OUTFIT_SOFT_RE.test(x)).length;if(soft>=2)return 'beige';
+  // 상하의 같은 색(블랙·화이트·진청 제외)
+  const col=x=>(x.match(/화이트|아이보리|크림|베이지|카멜|브라운|그레이|차콜|네이비|버건디|올리브/)||[''])[0];
+  if(col(t)&&col(t)===col(b))return 'sametone';
+  return '';
+}
+function styleShirt(x){
+  if(!/(?<!티)셔츠|블라우스/.test(x)||/니트|카디건/.test(x)||/단추 두세 개/.test(x))return x;
+  return x.replace(/\(단추[^)]*\)/,'')+'(위 단추 두세 개 풀어 쇄골이 보이게, 소매 걷어 올림, 단추 끝까지 잠그지 않음)';
+}
 function makeOutfit(){
+  let last='';
+  for(let i=0;i<30;i++){last=makeOutfitOnce();if(!last.__clash)break;}
+  return String(last);
+}
+function makeOutfitOnce(){
   const styleName=pickStyle();
   const st=STYLES[styleName];
   const [c1,c2]=twoColors();
@@ -1622,7 +1653,11 @@ function makeOutfit(){
   parts.push(shoes);
   const acc=rnd(st.acc||['없음']);
   if(acc!=='없음')parts.push(acc);
-  return `${styleName} 룩 — ${parts.join(', ')}`;
+  const topTxt=isDress?'':parts[0],botTxt=isDress?parts[0]:parts[1],outTxt=outer!=='없음'?parts[isDress?1:2]:'';
+  const clash=outfitClashes(topTxt,botTxt,outTxt,shoes);
+  if(!isDress)parts[0]=styleShirt(parts[0]);
+  const r=new String(`${styleName} 룩 — ${parts.join(', ')}`);if(clash)r.__clash=clash;
+  return r;
 }
 function pickOutfit(){
   let last='';
@@ -1722,7 +1757,7 @@ function pickSjKaya(scene){
       if(m&&TOPBAD.test(m[2]))o=m[1]+rnd(SJ_TOPS)+(m[3]||'');
       // 셔츠·블라우스는 단추 끝까지 잠그면 촌스러움 → 항상 풀어서
       const m2=o.match(/^(.*? — )([^,]+)(,.*)?$/);
-      if(m2&&/(?<!티)셔츠|블라우스/.test(m2[2]))o=m2[1]+m2[2].replace(/\(단추[^)]*\)/,'')+'(위 단추 두세 개 풀어 쇄골이 보이게, 소매는 걷어 올림, 단추 끝까지 잠그지 않음)'+(m2[3]||'');
+      if(m2&&/(?<!티)셔츠|블라우스/.test(m2[2])&&!/단추 두세 개/.test(m2[2]))o=m2[1]+m2[2].replace(/\(단추[^)]*\)/,'')+'(위 단추 두세 개 풀어 쇄골이 보이게, 소매는 걷어 올림, 단추 끝까지 잠그지 않음)'+(m2[3]||'');
       return o;
     }
   }

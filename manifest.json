@@ -195,6 +195,14 @@
       "default": true
     },
     {
+      "id": "raw-capture",
+      "name": "원본 긴 캡처 (프사·이름 안 가림)",
+      "file": "scripts/raw-capture.js",
+      "runAt": "idle",
+      "group": "",
+      "default": true
+    },
+    {
       "id": "zeta-visible-join",
       "name": "보이는 메시지 줄 합치기 (원작자 최신판 자동)",
       "file": "scripts/zeta-visible-join.js",

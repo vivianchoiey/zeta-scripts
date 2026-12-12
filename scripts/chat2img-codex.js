@@ -1751,7 +1751,7 @@ const SJ_KAYA_LOOKS={
 };
 const SJ_KAYA_LOOK_FIX=x=>x.replace('회색 후드 아닌 ','').replace('아이보리 케이블 니트 아닌 ','').replace('크림 아닌 ','').replace('진청 데님 아닌 ','');
 const SJ_KAYA_LAST='chat2img_codex_last_sj_kaya';
-const SJ_KAYA_RULE='. 적힌 브랜드 옷 그대로, 핏 좋게. 대화에 옷이 나와도 터틀넥, 니트·카디건 상의, 퍼·뽀글이, 칙칙한 롱코트, 크림 한 톤, 오피스룩·정장 같은 블레이저+슬랙스, 올블랙, 모자, 스타킹, 굽 있는 신발, 어깨에 걸친 코트는 그리지 말고 위 옷으로. 셔츠는 단추 두세 개 풀고 소매 걷음. 승재와 겉옷 색이 겹치지 않게. 브랜드명은 옷 결 참고용이라 로고·삼각 로고 패치·로고 프린트는 그리지 않는다.';
+const SJ_KAYA_RULE='. 적힌 브랜드 옷 그대로, 핏 좋게. 대화에 옷이 나와도 터틀넥, 니트·카디건 상의, 퍼·뽀글이, 칙칙한 롱코트, 크림 한 톤, 오피스룩·정장 같은 블레이저+슬랙스, 올블랙, 모자, 스타킹, 굽 있는 신발, 어깨에 걸친 코트는 그리지 말고 위 옷으로. 셔츠는 단추 두세 개 풀고 소매 걷음. 승재와 겉옷 색이 겹치지 않게.';
 const SJ_MANSION_RE=/저택|자택|서재|드레스룩|드레스룸|응접실|복도|계단|세탁실|다림질|다리미|빨래|청소|설거지|요리|메이드|집안일|거실|부엌|주방|식탁|침실|소파|현관 안|집에서|집 안|집안/;
 const SJ_OUT_RE=/출근|외출|회사|사무실|회의|파티|행사|레스토랑|카페|쇼핑|공항|호텔|차 안|차에|운전|정원|산책|밖으로 나|밖에서|야외|거리|공원|백화점/;
 function sjAtHome(sc){sc=sc||'';return !SJ_OUT_RE.test(sc)&&((typeof isHomeScene==='function'&&isHomeScene(sc))||SJ_MANSION_RE.test(sc));}
@@ -3894,6 +3894,7 @@ window.fetch=function(input,init){
             let outfit=formal?pickGown(sceneText):anchor?makeAnchorOutfit():sjKaya?pickSjKaya(sceneText):pinkOn?makePinkOutfit(sceneText):pickOutfit();
             if(sharedKayaBag)outfit=withoutKayaBag(outfit);
             add='\n\n유저(여주) 의상 (대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): '+outfit+(formal?GOWN_RULE:anchor?ANCHOR_RULE:sjKaya?SJ_KAYA_RULE:pinkOn?PINK_RULE:OUTFIT_RULE);
+            add+=' 셔츠·티 가슴에 대놓고 붙은 로고 패치(프라다 삼각 로고 등)나 큰 로고 프린트는 그리지 않는다. 가방 장식·작은 자수 같은 은은한 로고는 괜찮다.';
             const fh=pickFHair(sceneText,formal,anchor);
             if(sharedKayaBag)add+=' 가방은 최종 공통 가방 규칙을 따른다.';
             add+='\n유저(여주) 헤어: '+fh+F_HAIR_RULE;

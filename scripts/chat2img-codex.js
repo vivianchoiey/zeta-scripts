@@ -3658,6 +3658,42 @@ function applyC2IAnatomy(input,init){
   }
 }
 
+// ===== 남자 옷 조합 센스 검사 (모든 방 남자 의상 함수에 공통 적용) =====
+const M_ACCENT=/버건디|와인|올리브|레드|빨간|그린|초록|옐로|노란|코발트|퍼플|보라|오렌지|핑크|민트|하늘/g;
+const M_SOFT=/베이지|카멜|크림|아이보리|오트밀|탄(?!탄)/g;
+const M_PATTERN=/체크|스트라이프|헤링본|하운드투스|타탄|아가일|카모/g;
+const M_HAS_TIE=/(?<![넥노])타이(?!츠)|넥타이(?! 없이)/;
+function maleClash(r){
+  const x=String(r||'');
+  if(/패딩|아노락|바람막이|플리스|후드|트레이닝|조거/.test(x)&&/옥스퍼드|더비|로퍼|몽크|드레스 슈즈/.test(x))return 'sporty+dressshoes';
+  if(M_HAS_TIE.test(x)&&/후드|스웨트|맨투맨|패딩|트레이닝|티셔츠/.test(x))return 'tie+casual';
+  if(/수트|정장/.test(x)&&/카고|트레이닝|조거|스웨트팬츠|반바지/.test(x))return 'suit+casualpants';
+  if(/반바지|쇼츠/.test(x)&&/부츠/.test(x))return 'shorts+boots';
+  const acc=new Set(x.match(M_ACCENT)||[]);if(acc.size>=2)return 'accent2';
+  const soft=(x.match(M_SOFT)||[]).length;if(soft>=3)return 'beige';
+  const pat=(x.match(M_PATTERN)||[]).length;if(pat>=2)return 'pattern2';
+  return '';
+}
+function styleMaleShirt(r){
+  if(typeof r!=='string')return r;
+  if(!/(?<!티)셔츠/.test(r)||M_HAS_TIE.test(r)||/단추 한두 개|단추 두세 개|단추 하나 풀|단추 두 개 풀|단추 풀/.test(r))return r;
+  return r+' / 셔츠는 위 단추 한두 개 풀어 입음(목까지 다 잠그지 않음)';
+}
+function senseWrapMale(fn){
+  if(typeof fn!=='function'||fn.__sense)return fn;
+  const w=function(...a){let r;for(let i=0;i<25;i++){r=fn.apply(this,a);if(typeof r!=='string')return r;if(!maleClash(r))break;}return styleMaleShirt(r);};
+  w.__sense=1;return w;
+}
+try{
+  makeSuit=senseWrapMale(makeSuit);makeSjCasual=senseWrapMale(makeSjCasual);makeSjHome=senseWrapMale(makeSjHome);
+  makeMugyeomOutfit=senseWrapMale(makeMugyeomOutfit);makeJisuOutfit=senseWrapMale(makeJisuOutfit);makeWoohyunOutfit=senseWrapMale(makeWoohyunOutfit);
+  makeEdenOutfit=senseWrapMale(makeEdenOutfit);makeSuinOutfit=senseWrapMale(makeSuinOutfit);makeDaehanOutfit=senseWrapMale(makeDaehanOutfit);
+  makeHyunsuOutfit=senseWrapMale(makeHyunsuOutfit);makeIrimOutfit=senseWrapMale(makeIrimOutfit);makeIhyunOutfit=senseWrapMale(makeIhyunOutfit);
+  makeJeongwooOutfit=senseWrapMale(makeJeongwooOutfit);makeDohyungOutfit=senseWrapMale(makeDohyungOutfit);makeJiwooOutfit=senseWrapMale(makeJiwooOutfit);
+  makeJunheeOutfit=senseWrapMale(makeJunheeOutfit);makeChaegyeolOutfit=senseWrapMale(makeChaegyeolOutfit);makeJeongwonOutfit=senseWrapMale(makeJeongwonOutfit);
+  makeJaeiOutfit=senseWrapMale(makeJaeiOutfit);makeDamyoonOutfit=senseWrapMale(makeDamyoonOutfit);makeGudalSuit=senseWrapMale(makeGudalSuit);
+  makeBaekGuardSuit=senseWrapMale(makeBaekGuardSuit);makeYuniOutfit=senseWrapMale(makeYuniOutfit);makeVitaOutfit=senseWrapMale(makeVitaOutfit);
+}catch(e){console.warn('[Chat2Img-Codex] 남자 옷 센스 검사 연결 실패',e&&e.message);}
 const _fetch=window.fetch;
 // 제타 화면이 api.zeta-ai.io에 보내는 로그인 헤더를 기억 (아이폰처럼 저장소에서 토큰을 못 찾는 경우용)
 const _grabAuth=(h)=>{try{if(!h)return;const get=k=>typeof h.get==='function'?h.get(k):(Array.isArray(h)?(h.find(x=>String(x[0]).toLowerCase()===k)||[])[1]:(h[k]||h[k.replace(/^./,c=>c.toUpperCase())]));const v=get('authorization');if(v)window.__ZETA_AUTH__=String(v);}catch(_){}};

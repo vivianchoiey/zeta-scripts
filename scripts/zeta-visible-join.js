@@ -109,12 +109,7 @@
     // [Vivian 패치] 문단 띄우기: 한 덩어리로 붙은 긴 지문을 [대화]·문장 단위로 문단 나누기 (지문 합치기 꺼져 있을 때만)
     function zsSplitParas(text){
       const fence=/```[\s\S]*?```/g;let out='',last=0,m;
-      const doSeg=seg=>seg.split('\n').map(line=>{
-        if(line.length<150)return line;
-        const mm=line.match(/^([ \t]*(?:@[^:\n]*:[ \t]*)?)\*([\s\S]+)\*[ \t]*$/);
-        if(!mm||/\*/.test(mm[2]))return line;
-        const prefix=mm[1],body=mm[2];
-        // 단위: [대화] 덩어리와 문장
+      const splitItalic=body=>{
         const units=[];body.split(/(\[[^\]]*\][.]?)/).forEach(part=>{
           if(!part.trim())return;
           if(/^\[[^\]]*\][.]?$/.test(part.trim())){units.push({b:true,t:part.trim().replace(/\]\.$/,']')});return;}
@@ -127,14 +122,24 @@
           if(cur.length&&len>=35&&len+u.t.length>60)flush();
           cur.push(u.t);len+=u.t.length;
         }
-        flush();
+        flush();return paras.map(p=>'*'+p+'*');
+      };
+      const doSeg=seg=>seg.split('\n').map(line=>{
+        if(line.length<150)return line;
+        const pm=line.match(/^([ \t]*(?:@[^:\n]*:[ \t]*)?)([\s\S]*)$/);
+        const prefix=pm[1],rest=pm[2];
+        if((rest.match(/\*/g)||[]).length%2)return line; // 별표 짝이 안 맞으면 손대지 않음
+        const paras=[];const re=/\*([^*]+)\*|([^*]+)/g;let x;
+        while((x=re.exec(rest))){
+          if(x[1]!=null)paras.push(...splitItalic(x[1]));
+          else if(x[2].trim())paras.push(x[2].trim()); // 대사(별표 밖)는 따로 한 문단
+        }
         if(paras.length<2)return line;
-        return paras.map((p,i)=>(i===0?prefix:'')+'*'+p+'*').join('\n\n');
+        return prefix+paras.join('\n\n');
       }).join('\n');
       while((m=fence.exec(text))){out+=doSeg(text.slice(last,m.index))+m[0];last=m.index+m[0].length;}
       return out+doSeg(text.slice(last));
     }
-    
     window.__zsSplitParas = zsSplitParas;
     const ANCHOR = 'if (mode === "paragraphs" && speakerOptions.mergeParagraphActions) {';
     if (source.includes(ANCHOR)) {

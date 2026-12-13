@@ -3967,11 +3967,18 @@ function brandifyMaleList(txt){
     if(d===0&&(c===','||c==='/'||c==='+')){flush();out+=c;continue;}buf+=c;}
   flush();return out;
 }
+// 남자 로퍼·더비·첼시·구두엔 항상 양말 (Vivian 요청, 모든 방)
+const M_SOCKS=['화이트 코튼 크루 삭스','네이비 리브 삭스','그레이 리브 삭스','버건디 울 삭스','차콜 울 삭스','블랙 리브 삭스'];
+function sockMaleShoes(items){
+  if(/양말|삭스|맨발/.test(items))return items;
+  const sock=/수트|턱시도|정장/.test(items)?rnd(['네이비 드레스 삭스','차콜 드레스 삭스','블랙 드레스 삭스']):rnd(M_SOCKS);
+  return items.replace(/([^,]*(?:로퍼|더비|첼시|구두|브로그|몽크 스트랩|옥스퍼드 슈즈)[^,(]*(?:\([^)]*\))?)/,m=>m+'에 '+sock+'(양말 꼭 신음, 맨발 금지)');
+}
 function brandifyMaleOutfits(prompt){
   return String(prompt).replace(/(\n\n)([^\n:]{1,30}?) 의상 \((대화 내용에[^)]*)\): ([^\n]*)/g,(all,nl,name,note,rest)=>{
     if(/카야|여주|유저|최카야/.test(name))return all;
     const cut=rest.search(/\.\s/);const items=cut>=0?rest.slice(0,cut):rest,tail=cut>=0?rest.slice(cut):'';
-    return nl+name+' 의상 ('+note+'): '+brandifyMaleList(items)+tail;
+    return nl+name+' 의상 ('+note+'): '+sockMaleShoes(brandifyMaleList(items))+tail;
   });
 }
 

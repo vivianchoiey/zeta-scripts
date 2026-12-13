@@ -3030,6 +3030,53 @@ function makeDaehanOutfit(scene){
   return parts.join(' / ');
 }
 function pickDaehanOutfit(sc){const K='chat2img_codex_last_daehan';let l='';try{l=localStorage.getItem(K)||'';}catch(e){}let x=makeDaehanOutfit(sc),g=0;while(x===l&&g++<5)x=makeDaehanOutfit(sc);try{localStorage.setItem(K,x);}catch(e){}return x;}
+// ===== 영선우 방 (30세 국가대표 수영 선수, 191cm, 편하면서 세련된 스포티룩·필요할 땐 포멀) =====
+const SEONWOO_ROOM=(ct,cn)=>/영선우/.test(ct||'')||/영선우|^선우$/.test(cn||'');
+const SEONWOO_SWIM_RE=/수영장|훈련장|레인|물속|물 속|입수|턴|스트로크|결승|예선|준결승|터치패드|출발대|풀사이드|자유형|랩타임|수영모|고글/;
+const SEONWOO_FORMAL_RE=/광고|촬영|화보|촬영장|행사|시상식|기자회견|인터뷰|갈라|파티|연회|결혼식|레드카펫|만찬|모델 계약|금융권/;
+const SEONWOO={
+  swim:['아레나 블랙 경기용 재머 수영복(무릎 위 길이)','스피도 네이비 경기용 재머 수영복(무릎 위 길이)','아레나 블랙·네이비 투톤 경기용 재머 수영복'],
+  swimTop:['대한민국 국가대표 네이비 트레이닝 집업 재킷(가슴에 태극 마크, 지퍼 반쯤 열고)','대한민국 국가대표 화이트 트레이닝 집업 재킷(가슴에 태극 마크, 어깨에 걸침)','큰 화이트 타월을 어깨에 두름'],
+  swimAcc:['흰 실리콘 수영모(태극기 마크)와 이마 위로 올린 미러 고글','검은 실리콘 수영모와 목에 건 고글','젖은 흑발에 이마 위로 올린 고글'],
+  suit:['톰포드 블랙 슬림 싱글 수트, 화이트 셔츠(노타이, 단추 하나 풂)','프라다 블랙 싱글 수트, 블랙 크루넥 티셔츠','디올 옴므 네이비 슬림 수트, 화이트 셔츠(노타이)','르메르 차콜 울 셋업 재킷·팬츠, 블랙 크루넥 니트 탑','생로랑 블랙 턱시도 재킷, 화이트 셔츠, 블랙 보타이'],
+  suitShoes:['존 롭 블랙 가죽 로퍼','생로랑 블랙 첼시 부츠','프라다 블랙 브러시드 가죽 더비'],
+  top:['아워레가시 화이트 박스핏 티셔츠','르메르 그레이 크루넥 스웨트셔츠','아크네 스튜디오 블랙 크루넥 스웨트셔츠','나이키 블랙 드라이핏 반팔 티셔츠','더 로우 화이트 롱슬리브 티셔츠','스톤아일랜드 네이비 크루넥 스웨트셔츠'],
+  bottom:['아워레가시 블랙 와이드 트랙팬츠','나이키 테크 플리스 그레이 조거 팬츠','르메르 블랙 스트레이트 울 팬츠','아크네 스튜디오 진청 스트레이트 데님','아디다스 블랙 삼선 트랙팬츠'],
+  outer:['아크테릭스 블랙 베타 고어텍스 셸 재킷','아크테릭스 블랙 아톰 경량 패딩 재킷','르메르 블랙 오버사이즈 코튼 셔츠 재킷','스톤아일랜드 블랙 나일론 오버셔츠','대한민국 국가대표 네이비 트레이닝 집업 재킷','없음'],
+  winter:['몽클레르 블랙 다운 재킷','아크테릭스 블랙 세륨 다운 후디','르메르 다크 네이비 울 발마칸 코트'],
+  shoes:['뉴발란스 990v6 그레이','아식스 젤-카야노 14 실버','살로몬 XT-6 블랙','아디다스 삼바 블랙','나이키 에어포스 1 화이트'],
+  acc:['가민 블랙 스포츠 워치','블랙 나일론 더플백을 한쪽 어깨에','에어팟 프로','없음','없음'],
+  home:['아워레가시 그레이 스웨트셔츠와 같은 색 스웨트 팬츠','화이트 반팔 티셔츠와 블랙 트랙팬츠','블랙 반팔 티셔츠와 그레이 스웨트 쇼츠','네이비 롱슬리브 티셔츠와 그레이 조거 팬츠'],
+  sleep:['그레이 반팔 티셔츠와 블랙 코튼 쇼츠(체온이 높아 얇게)','화이트 민소매 티셔츠와 그레이 코튼 쇼츠','블랙 반팔 티셔츠와 네이비 코튼 파자마 팬츠'],
+};
+const SEONWOO_RULE='. 영선우는 30세 국가대표 수영 선수, 191cm. 옷은 편하면서 세련된 스포티룩으로 몸에 맞게 깔끔하게(후줄근한 츄리닝 느낌·모자 금지), 광고 촬영·행사 장면은 포멀하게.';
+function makeSeonwooOutfit(scene){
+  const sc=scene||'',S=SEONWOO;
+  if(/잠옷|파자마|잠자리|침대에 누|자려고|잠들/.test(sc)&&isHomeScene(sc))return '잠옷 — '+rnd(S.sleep)+', 맨발';
+  if(SEONWOO_SWIM_RE.test(sc)){
+    const inWater=/물속|물 속|입수|스트로크|턴|레인|자유형|랩타임|터치패드/.test(sc)&&!/풀사이드|대기|벤치/.test(sc);
+    const parts=['경기용 수영복 — '+rnd(S.swim),rnd(S.swimAcc)];
+    if(!inWater)parts.push(rnd(S.swimTop),'검은 슬라이드 샌들');
+    return parts.join(' / ');
+  }
+  if(isHomeScene(sc)&&!SEONWOO_FORMAL_RE.test(sc))return '집옷 — '+rnd(S.home)+', 맨발'+(/요리|부엌|주방|프라이팬|칼질/.test(sc)?', 블랙 코튼 앞치마':'');
+  const winter=/겨울|눈 오|눈이|추워|추운|영하|크리스마스|연말|입김/.test(sc),summer=/여름|더운|더워|폭염|바다|해변/.test(sc);
+  if(SEONWOO_FORMAL_RE.test(sc)){
+    const suits=/시상식|갈라|레드카펫/.test(sc)?S.suit:S.suit.filter(x=>!/턱시도/.test(x));
+    const parts=['수트 — '+rnd(suits),'신발: '+rnd(S.suitShoes)];if(winter)parts.push('겉옷: 르메르 다크 네이비 울 발마칸 코트');return parts.join(' / ');
+  }
+  for(let g=0;g<30;g++){
+    const top=rnd(S.top),bottom=rnd(S.bottom);let outer=summer?'없음':winter?rnd(S.winter):rnd(S.outer);
+    if(/울 팬츠/.test(bottom)&&/트레이닝 집업/.test(outer))continue;
+    if(/코트/.test(outer)&&/트랙팬츠|조거/.test(bottom))continue;
+    if(summer&&/스웨트셔츠|롱슬리브/.test(top))continue;
+    const parts=['상의: '+top,'하의: '+bottom];if(outer!=='없음')parts.push('겉옷: '+outer);parts.push('신발: '+rnd(S.shoes));
+    const a=rnd(S.acc);if(a!=='없음')parts.push(a);
+    return '스포티 사복 — '+parts.join(' / ');
+  }
+  return '스포티 사복 — 상의: '+S.top[0]+' / 하의: '+S.bottom[2]+' / 신발: '+S.shoes[0];
+}
+function pickSeonwooOutfit(sc){const K='chat2img_codex_last_seonwoo';let l='';try{l=localStorage.getItem(K)||'';}catch(e){}let x=makeSeonwooOutfit(sc),g=0;while(x===l&&g++<5)x=makeSeonwooOutfit(sc);try{localStorage.setItem(K,x);}catch(e){}return x;}
 // ===== 박대한 방 카야 — 25세 탑모델, 최소라 결(미니멀·매니시·더 로우/질샌더/버버리/프라다) =====
 const KAYA_MODEL={
   offduty:[
@@ -3985,6 +4032,12 @@ window.fetch=function(input,init){
               if(FORMAL_RE.test(sceneText))suit+=', '+rnd(POCKET_SQ);
               add+=SH_LBL+suit+SUIT_RULE.replace('38세 재벌','37세 그룹 회장');console.log('[Chat2Img-Codex] 사혁 수트:',suit);
             }
+          }
+          // 영선우 방: 수영 선수 — 수영장(경기용 수영복)·스포티 사복·광고/행사 수트·집옷
+          if(SEONWOO_ROOM(characterText,body.characterName)&&!/맨몸|상의\s*탈의|알몸|탈의 중|목욕|샤워|속옷만/.test(sceneText)){
+            const sw=pickSeonwooOutfit(sceneIdx>=0?stripRuleLines(sceneText):'');
+            add+='\n\n영선우 의상 (대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): '+sw+SEONWOO_RULE;
+            console.log('[Chat2Img-Codex] 영선우 의상:',sw);
           }
           // 박대한 방: 대표이사 수트·브랜드 사복·집옷
           if(DAEHAN_ROOM(characterText,body.characterName)&&!/맨몸|상의\s*탈의|알몸|탈의 중|목욕|샤워|속옷만|수영복/.test(sceneText)){

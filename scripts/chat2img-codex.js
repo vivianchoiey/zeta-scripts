@@ -2230,20 +2230,56 @@ const BSH_BAG_COLORS={
 const BSH_BAG_LAST='chat2img_codex_last_baek_kaya_bag';
 const BSH_BAG_RECENT='chat2img_codex_recent_baek_kaya_bag_models_v2';
 const BSH_BAG_KIND={handle:'단정한 톱핸들 또는 해당 모델의 고유한 손잡이 구조',shoulder:'해당 모델 고유의 숄더 실루엣과 스트랩',chain:'고유한 플랩·잠금장치 및 스트랩 구조',cross:'몸에 맞는 자연스러운 스트랩과 고유 실루엣',tote:'모델 고유의 토트 실루엣과 자연스러운 크기',evening:'모델 고유의 미니백 또는 클러치 형태'};
+// 코덱스가 실제로 알아보고 그릴 수 있는 아이코닉 명품 가방만 (모델별 생김새까지 적어 줌 — 무명 싸구려 가방처럼 나오는 것 방지, Vivian 요청)
+const KAYA_ICON_BAGS={
+  casual:[
+    '보테가 베네타 조디 블랙 가방(가죽 띠를 바구니처럼 엮은 인트레치아토 무늬, 손잡이가 매듭으로 묶인 둥근 호보 숄더백)',
+    '보테가 베네타 조디 캬라멜 브라운 가방(가죽 띠를 바구니처럼 엮은 인트레치아토 무늬, 손잡이가 매듭으로 묶인 둥근 호보 숄더백)',
+    '보테가 베네타 패디드 카세트 블랙 가방(도톰하게 부푼 굵은 인트레치아토 엮음 사각 크로스백, 금장 버클)',
+    '프라다 리에디션 2005 블랙 리나일론 가방(블랙 나일론 반달형 미니 숄더백, 작은 동전지갑 파우치가 달림, 작은 삼각 메탈 로고)',
+    '프라다 리나일론 블랙 토트백(블랙 나일론 큰 토트, 작은 삼각 메탈 로고)',
+    '로에베 퍼즐 탄 브라운 가방(가죽 조각을 기하학적으로 이어 붙인 각진 숄더백)',
+    '로에베 해먹 브라운 가방(양옆이 접혀 펼쳐지는 부드러운 가죽 숄더백)',
+    '르메르 크루아상 다크 초콜릿 가방(주름 잡힌 반달 크루아상 모양 부드러운 가죽 크로스백)',
+    '르메르 크루아상 블랙 가방(주름 잡힌 반달 크루아상 모양 부드러운 가죽 크로스백)',
+    '더 로우 마고 블랙 가방(로고 없는 부드러운 가죽 대형 토트, 둥근 손잡이 두 개, 각지게 서는 형태)',
+    '더 로우 파크 토트 다크 브라운 가방(로고 없는 매끈한 가죽 쇼퍼 토트)',
+    '에르메스 에블린 골드 가방(H 모양 구멍 펀칭이 뚫린 둥근 가죽 크로스백, 넓은 캔버스 스트랩)',
+    '에르메스 가든파티 네이비 가방(캔버스 몸체에 가죽 테두리를 두른 큰 토트)',
+    '디올 새들 블루 오블리크 가방(말안장 모양 곡선 숄더백, 옆에 CD 메탈 장식)',
+    '펜디 바게트 브라운 가방(겨드랑이에 끼는 납작하고 길쭉한 바게트 숄더백, FF 버클)',
+    '미우미우 완더 블랙 가방(마틀라세 퀼팅 가죽의 납작한 반달형 호보 숄더백)',
+    '생로랑 르 5 아 7 블랙 가방(매끈한 가죽 반달 호보 숄더백, 작은 YSL 메탈 로고)',
+    '고야드 생루이 블랙 토트백(Y자 셰브론 패턴이 빼곡한 코팅 캔버스 토트)',
+    '셀린느 아바 트리옹프 탄 가방(갈색 트리옹프 모노그램 캔버스의 길쭉한 바게트 숄더백)',
+    '샤넬 22 블랙 가방(퀼팅 가죽의 부드러운 큰 호보, 금장 체인 스트랩)',
+  ],
+  neat:[
+    '에르메스 버킨 30 에토프 가방(각진 톱핸들 가죽 백, 앞 덮개 위로 가죽 끈과 금장 자물쇠)',
+    '에르메스 켈리 28 블랙 가방(사다리꼴 톱핸들 가죽 백, 앞 덮개에 금장 잠금장치)',
+    '셀린느 16 탄 가방(각진 톱핸들 가죽 백, 앞 덮개 금장 버클)',
+    '프라다 갤러리아 사피아노 블랙 가방(빗살 결 사피아노 가죽의 각진 톱핸들 토트, 작은 삼각 로고)',
+    '디올 레이디 디올 블랙 가방(까나주 격자 퀼팅 가죽 톱핸들 백, D·I·O·R 금장 참 장식)',
+    '더 로우 마고 15 다크 브라운 가방(로고 없는 부드러운 가죽 톱핸들 토트)',
+    '샤넬 클래식 플랩 미디엄 블랙 가방(다이아몬드 퀼팅 가죽, CC 턴락, 가죽이 엮인 금장 체인)',
+    '로에베 퍼즐 블랙 가방(가죽 조각을 기하학적으로 이어 붙인 각진 숄더백)',
+    '보테가 베네타 안디아모 블랙 가방(인트레치아토 엮음 가죽 토트, 금속 매듭 장식)',
+  ],
+  evening:[
+    '보테가 베네타 노트 클러치 블랙(인트레치아토 엮음 작은 클러치, 매듭 모양 금속 잠금)',
+    '샤넬 클래식 플랩 미니 블랙 가방(다이아몬드 퀼팅, CC 턴락, 금장 체인)',
+    '디올 레이디 디올 미니 블랙 가방(까나주 격자 퀼팅, D·I·O·R 참)',
+    '생로랑 케이트 블랙 클러치(매끈한 가죽에 YSL 금장 로고 태슬)',
+  ],
+};
 function pickKayaDesignerBag(scene,style,formal){
   const sc=stripRuleLines(scene||'');
   if(!formal&&/침실|침대|잠옷|파자마|거실|집에서|집 안|집안|홈웨어|실내복|집옷|샤워|목욕|주방|부엌|식탁|운동 중|헬스장|체육관|수영 중/.test(sc)&&!/외출|출근|쇼핑|집을 나|현관|귀가|집에 돌아/.test(sc))return '';
-  let pool=formal?BSH_BAG_CATALOG.filter(x=>x[2]==='evening'||x[2]==='chain'):style==='casual'?BSH_BAG_CATALOG.filter(x=>x[2]==='shoulder'||x[2]==='tote'||x[2]==='cross'):BSH_BAG_CATALOG; // 캐주얼 옷엔 단정한 톱핸들·체인백·미니백 대신 숄더·토트·크로스 (조합 맞춤)
-  // 미우미우/샤넬 룩에서도 다른 명품 브랜드를 자연스럽게 섞는다.
-  const brand=style==='미우미우'||style==='샤넬'?style:'';
+  const pool=formal?KAYA_ICON_BAGS.evening:style==='casual'?KAYA_ICON_BAGS.casual:[...KAYA_ICON_BAGS.neat,...KAYA_ICON_BAGS.casual];
   let recent=[];try{recent=JSON.parse(localStorage.getItem(BSH_BAG_RECENT)||'[]');if(!Array.isArray(recent))recent=[];}catch(e){recent=[];}
-  const modelKey=x=>x[0]+' '+x[1];
-  let eligible=pool.filter(x=>!recent.includes(modelKey(x)));
-  if(!eligible.length)eligible=pool;
-  if(brand&&Math.random()<0.40){const preferred=eligible.filter(x=>x[0]===brand);if(preferred.length)eligible=preferred;}
-  const row=rnd(eligible),key=modelKey(row),color=rnd(BSH_BAG_COLORS[row[3]]);
-  const bag=key+' '+color+' 가방 ('+BSH_BAG_KIND[row[2]]+'; 해당 모델의 실제 디자인 기준)';
-  try{localStorage.setItem(BSH_BAG_LAST,bag);localStorage.setItem(BSH_BAG_RECENT,JSON.stringify([key,...recent.filter(x=>x!==key)].slice(0,30)));}catch(e){}
+  let eligible=pool.filter(x=>!recent.includes(x));if(!eligible.length)eligible=pool;
+  const bag=rnd(eligible);
+  try{localStorage.setItem(BSH_BAG_LAST,bag);localStorage.setItem(BSH_BAG_RECENT,JSON.stringify([bag,...recent.filter(x=>x!==bag)].slice(0,8)));}catch(e){}
   return bag;
 }
 // 동일한 카탈로그와 localStorage 최근 30회 기록을 모든 현대 성인 카야 방이 공유.
@@ -2282,7 +2318,7 @@ function globalKayaBagDirection(scene,kind,formal,keepClothes,home,casual){
   const active=!ctx.removed&&(ctx.bagMention||(!home&&!bridal&&kind!=='sleep'&&kind!=='swim'&&!keepClothes&&ctx.location!=='inside'&&ctx.location!=='sport'));
   // 가방을 명시한 장면이나 옷 고정 장면에도 사용할 수 있는 구체적인 모델을 항상 하나 제공한다.
   const bag=pickKayaDesignerBag('', casual?'casual':'', formal);
-  const rule='\n\n[공통 가방 규칙 — 모든 현대 성인 여주 방, 최종 우선] '+bag+'. 유저(최카야 등 여주)가 현재 장면에 실제 등장할 때만 적용한다. 가방이 보인다면 반드시 위에 지정된 실제 브랜드와 구체적인 모델의 고유 실루엣, 소재, 잠금장치, 손잡이, 스트랩을 정확하게 재현한다. 일반 무명 가방, 브랜드만 있는 막연한 디자인, 가짜 로고, 참조사진 속 임의의 가방, 다른 랜덤 가방으로 대체하지 않는다. 대화에 가방, 검은 가방, 숄더백 등 일반 표현만 있으면 이 모델을 사용하고, 대화에서 현재 여주의 구체적인 브랜드와 모델을 직접 명시한 경우에만 그 제품을 우선한다. 가방은 한 개만 사용하고 색상이 명시되면 해당 모델의 적절한 색상을 따른다. 다른 등장인물의 가방과 혼동하지 않는다. 옷 고정이나 지정된 의상은 그대로 유지한다.';
+  const rule='\n\n[공통 가방 규칙 — 모든 현대 성인 여주 방, 최종 우선] '+bag+'. 유저(최카야 등 여주)가 현재 장면에 실제 등장할 때만 적용한다. 가방이 보인다면 반드시 위에 지정된 실제 브랜드와 구체적인 모델의 고유 실루엣, 소재, 잠금장치, 손잡이, 스트랩을 정확하게 재현한다. 일반 무명 가방, 싸구려 합성가죽 같은 가방, 브랜드만 있는 막연한 디자인, 가짜 로고, 참조사진 속 임의의 가방, 다른 랜덤 가방으로 대체하지 않는다. 대화에 가방, 검은 가방, 숄더백 등 일반 표현만 있으면 이 모델을 사용하고, 대화에서 현재 여주의 구체적인 브랜드와 모델을 직접 명시한 경우에만 그 제품을 우선한다. 가방은 한 개만 사용하고 색상이 명시되면 해당 모델의 적절한 색상을 따른다. 다른 등장인물의 가방과 혼동하지 않는다. 옷 고정이나 지정된 의상은 그대로 유지한다.';
   return rule+(active?' 현재 외출 등 가방이 자연스럽게 필요한 장면이면 이 가방을 사용한다.':' 실내 휴식, 잠옷, 수영, 운동, 결혼식 본식, 가방을 내려놓거나 가방이 불필요한 장면에는 가방을 새로 추가하지 않는다. 단 현재 실제로 가방이 등장하는 장면에는 위 모델 규칙을 반드시 적용한다.');
 }
 

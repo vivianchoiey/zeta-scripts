@@ -3101,6 +3101,32 @@ function makeKayaFarm(scene){
   const h=rnd(F.hand);if(h!=='없음')parts.push(h);
   return '힙한 농사꾼 룩 — '+parts.join(', ')+' / 헤어 — '+hair;
 }
+// 영선우 방 카야 평상복: 캐주얼 비중 높게 (스포티·데님·스니커즈 위주, 브랜드 대량 조합)
+const KAYA_SW_CASUAL={
+  top:['더 로우 화이트 코튼 티셔츠','미우미우 화이트 슬림 티셔츠','셀린느 블랙 슬림 티셔츠','르메르 네이비 롱슬리브 티셔츠','아워레가시 그레이 오버핏 스웨트셔츠','아크네 스튜디오 그레이 멜란지 후드티','나이키 블랙 크롭 탱크톱','아크네 스튜디오 그레이 박시 크루넥 니트','토템 화이트 크롭 티셔츠'],
+  bottom:['아크네 스튜디오 1981 진청 와이드 데님','리바이스 501 진청 스트레이트 데님','아디다스 블랙 삼선 트랙팬츠','아워레가시 그레이 와이드 스웨트 팬츠','칼하트 WIP 블랙 카펜터 팬츠','나이키 블랙 나일론 파라슈트 팬츠','미우미우 블랙 나일론 미니 스커트','토템 진청 스트레이트 데님'],
+  outer:['아디다스 블랙 파이어버드 트랙 재킷','아크테릭스 블랙 베타 셸 재킷','칼하트 WIP 브라운 디트로이트 재킷','르메르 다크 브라운 가죽 재킷','아워레가시 블랙 오버사이즈 코튼 재킷','토템 카멜 오버사이즈 블레이저','없음','없음'],
+  winter:['노스페이스 블랙 눕시 숏 패딩','아크테릭스 블랙 세륨 다운 재킷','르메르 다크 브라운 가죽 재킷','토템 블랙 울 테일러드 코트'],
+  shoes:['아디다스 삼바 블랙','뉴발란스 530 화이트','나이키 코르테즈 화이트','아식스 젤-카야노 14 실버','살로몬 XT-6 블랙','미우미우 블랙 가죽 페니 로퍼'],
+  bag:['르메르 크루아상 블랙 백','프라다 리나일론 블랙 숄더백','로에베 퍼즐 브라운 백','더 로우 마고 블랙 토트백','없음','없음'],
+  acc:['블랙 선글라스(머리 위에 얹음)','얇은 금 후프 귀걸이','머리를 집게핀으로 틀어 올림','없음','없음'],
+};
+function makeKayaSwCasual(scene){
+  const sc=scene||'',C=KAYA_SW_CASUAL;const summer=/여름|더운|더워|폭염/.test(sc),winter=/겨울|추워|추운|영하|눈 오|눈이/.test(sc);
+  for(let g=0;g<50;g++){
+    const top=rnd(C.top),bottom=rnd(C.bottom);let outer=summer?'없음':winter?rnd(C.winter):rnd(C.outer);const shoes=rnd(C.shoes);
+    if(/트랙팬츠|스웨트 팬츠|파라슈트/.test(bottom)&&/로퍼|코트|블레이저/.test(shoes+outer))continue; // 운동복 바지+로퍼·코트·블레이저
+    if(/미니 스커트/.test(bottom)&&/패딩|다운|셸 재킷/.test(outer))continue;
+    if(/트랙 재킷/.test(outer)&&/트랙팬츠/.test(bottom))continue; // 위아래 트레이닝복 세트 금지
+    if(/후드티|스웨트셔츠/.test(top)&&/블레이저|코트/.test(outer))continue;
+    if([top,bottom,outer].every(x=>/블랙|차콜/.test(x)||x==='없음'))continue;
+    if(summer&&/후드|스웨트셔츠|니트|롱슬리브/.test(top))continue;
+    const parts=[top,bottom];if(outer!=='없음')parts.push(outer);parts.push(shoes);
+    const b=rnd(C.bag);if(b!=='없음')parts.push(b);const a=rnd(C.acc);if(a!=='없음')parts.push(a);
+    return '캐주얼 룩 — '+parts.join(', ');
+  }
+  return null;
+}
 const KAYA_FARM_RULE='. 일하는 장면이지만 화보처럼 힙하고 멋스럽게(칼하트·디키즈 워크웨어 결). 흙 조금 묻은 정도로 자연스럽게, 몸빼·꽃무늬 일바지·챙 넓은 농사 모자·버킷햇 같은 촌스러운 농사 차림은 금지.';
 // ===== 박대한 방 카야 — 25세 탑모델, 최소라 결(미니멀·매니시·더 로우/질샌더/버버리/프라다) =====
 const KAYA_MODEL={
@@ -4012,7 +4038,8 @@ window.fetch=function(input,init){
             try{localStorage.setItem('c2i_last_pink',pinkOn?'1':'0');}catch(e){}
             const sjKaya=!formal&&!anchor&&p.slice(0,sceneIdx>=0?sceneIdx:p.length).includes('권승재');
             const swFarm=!formal&&SEONWOO_ROOM(p.slice(0,sceneIdx>=0?sceneIdx:p.length),body.characterName)&&SEONWOO_FARM_RE.test(stripRuleLines(sceneText))&&!seonwooAtHome(stripRuleLines(sceneText));
-            let outfit=swFarm?makeKayaFarm(stripRuleLines(sceneText)):formal?pickGown(sceneText):anchor?makeAnchorOutfit():sjKaya?pickSjKaya(sceneText):pinkOn?makePinkOutfit(sceneText):pickOutfit();
+            const swCasual=!swFarm&&!formal&&!anchor&&SEONWOO_ROOM(p.slice(0,sceneIdx>=0?sceneIdx:p.length),body.characterName)&&!seonwooAtHome(stripRuleLines(sceneText))&&!SEONWOO_FORMAL_RE.test(stripRuleLines(sceneText))&&Math.random()<0.7;
+            let outfit=swFarm?makeKayaFarm(stripRuleLines(sceneText)):(swCasual&&makeKayaSwCasual(stripRuleLines(sceneText)))?makeKayaSwCasual(stripRuleLines(sceneText)):formal?pickGown(sceneText):anchor?makeAnchorOutfit():sjKaya?pickSjKaya(sceneText):pinkOn?makePinkOutfit(sceneText):pickOutfit();
             if(sharedKayaBag)outfit=withoutKayaBag(outfit);
             try{outfit=styleFlats(outfit);}catch(_){}
             add='\n\n유저(여주) 의상 (대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): '+outfit+(swFarm?KAYA_FARM_RULE:formal?GOWN_RULE:anchor?ANCHOR_RULE:sjKaya?SJ_KAYA_RULE:pinkOn?PINK_RULE:OUTFIT_RULE);

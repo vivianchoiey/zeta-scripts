@@ -203,14 +203,6 @@
       "default": true
     },
     {
-      "id": "my-clean",
-      "name": "¶ 내 전용 줄 정리 (문단 나누기 · 나레이터 삭제 · 짧게 줄이기)",
-      "file": "scripts/my-clean.js",
-      "runAt": "idle",
-      "group": "",
-      "default": true
-    },
-    {
       "id": "zeta-dice",
       "name": "랜덤 데이트 발생기 (주사위 버튼)",
       "file": "scripts/zeta-dice.js",

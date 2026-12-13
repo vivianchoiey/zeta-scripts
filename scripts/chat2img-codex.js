@@ -3204,6 +3204,7 @@ function makeKayaSwCasual(scene){
     const shoes=pickW(C.shoes,/닥터마틴/,0.3);
     if(/트랙팬츠|스웨트 팬츠|파라슈트/.test(bottom)&&/로퍼|코트|블레이저/.test(shoes+outer))continue; // 운동복 바지+로퍼·코트·블레이저
     if(/미니 스커트/.test(bottom)&&/패딩|다운|셸 재킷/.test(outer))continue;
+    if(/미니 스커트/.test(bottom)&&(winter||/후드|스웨트/.test(top)))continue; // 후드+미니스커트, 겨울 미니스커트(검정 타이츠 붙음) X
     if(/롱 스커트/.test(bottom)&&/삼바|뉴발란스|코르테즈|아식스|살로몬|트랙/.test(shoes+outer))continue; // 롱스커트는 부츠·로퍼로
     if(/롱 스커트/.test(bottom)&&/니트|카디건/.test(top)&&/패딩|다운/.test(outer))continue;
     if(/트랙 재킷/.test(outer)&&/트랙팬츠/.test(bottom))continue; // 위아래 트레이닝복 세트 금지
@@ -4249,6 +4250,7 @@ window.fetch=function(input,init){
             try{outfit=styleFlats(outfit);}catch(_){}
             add='\n\n유저(여주) 의상 (대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): '+outfit+((!sjKaya&&!formal&&!anchor)?' 카야가 셔츠를 입을 땐 단추를 잠그지 않고 전부 풀어 앞을 연 채 안에 티셔츠를 받쳐 입는다(단정한 셔츠 차림 금지).':'')+((swNy||defNy)?KAYA_NY_RULE:swHomeOutfit?'. 집 안이라 적힌 편한 캐주얼 그대로 — 외출복·겉옷·가방·구두·라운지웨어 세트·실크 잠옷 느낌은 금지.':swFarm?KAYA_FARM_RULE:formal?GOWN_RULE:anchor?ANCHOR_RULE:sjKaya?SJ_KAYA_RULE:pinkOn?PINK_RULE:OUTFIT_RULE);
             add+=' 셔츠·티 가슴에 대놓고 붙은 로고 패치(프라다 삼각 로고 등)나 큰 로고 프린트는 그리지 않는다. 가방 장식·작은 자수 같은 은은한 로고는 괜찮다.';
+            if(!formal&&!anchor)add+=' 신발은 적힌 신발 그대로 — 어그·털 슬리퍼·털 부츠·퍼 뮬로 바꾸지 않는다(집 안 장면 제외). 적히지 않은 불투명 검정 타이츠를 임의로 신기지 않는다.';
             const fh=pickFHair(sceneText,formal,anchor);
             if(sharedKayaBag)add+=' 가방은 최종 공통 가방 규칙을 따른다.';
             add+='\n유저(여주) 헤어: '+fh+F_HAIR_RULE;

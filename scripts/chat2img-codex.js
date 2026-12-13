@@ -3842,6 +3842,7 @@ function applyC2IAnatomy(input,init){
     if(!body||typeof body.prompt!=='string'||!Array.isArray(body.refs)||!['solo','scene'].includes(body.mode)||!body.prompt.includes('Scene description:'))return init;
     if(body.prompt.includes(C2I_ANATOMY_MARKER))return init;
     try{body.prompt=styleFlatsAll(body.prompt);}catch(_){}
+    try{body.prompt=brandifyMaleOutfits(body.prompt);}catch(_){}
     try{if(/영선우|김나영식 무심 캐주얼|집 캐주얼 —/.test(body.prompt))body.prompt=body.prompt.replace('데님 반바지, ','').replace('반바지·쇼츠(수영복·잠옷 제외)','반바지·쇼츠(수영복·잠옷 제외, 단 카야 의상에 적힌 반바지·쇼츠는 그대로 입힌다)');}catch(_){}
     // 대화/OOC에서 '실사'를 요청하면 고정 프롬프트·패널의 웹툰 화풍보다 실사를 우선한다(콜라주 칸마다 화풍이 섞이는 문제).
     const sIdx=body.prompt.indexOf('Scene description:');
@@ -3912,6 +3913,47 @@ function styleFlatsAll(t){return String(t||'').replace(/(발레(?:리나)? 플�
   const sock=FLAT_SOCKS[Math.floor(Math.random()*FLAT_SOCKS.length)];
   return par?name+par.replace(/\)$/,', '+sock+')'):name+'('+sock+')';});}
 function styleFlats(o){return String(o||'').replace(/([^,—]*발레(?:리나)? 플랫(?:\([^)]*\))?)/,m=>/삭스|양말/.test(o)?m:m.replace(/\s+$/,'')+'('+FLAT_SOCKS[Math.floor(Math.random()*FLAT_SOCKS.length)]+')');}
+// 남자 옷 브랜드 붙이기 (Vivian: 모든 방 남자 옷도 전부 브랜드로) — 최종 프롬프트의 "OOO 의상 (...): " 줄에서 브랜드 없는 아이템에 종류별 브랜드를 붙임
+const M_BRANDS=/파라부트|마가렛호웰|마가렛 호웰|아이미|에메|브룩스|제임스 퍼스|제임스|캡틴|타임 옴므|무인양품|클락스|글로버올|존 스메들리|존|크리켓|크로켓|막스마라|맥키지|맥|썬스펠|키톤|갭|에드워드 그린|A\.P\.C|아페쎄|G\.H|바스|스페리|세바고|커먼프로젝트|드레익스|아크로님|챔피온|스튜디오 니콜슨|히스테릭|톰\s?포드|톰포드|프라다|생로랑|디올|구찌|발렌시아가|버버리|브리오니|제냐|에르메스|로로피아나|로로 피아나|브루넬로|쿠치넬리|랄프로렌|폴로|퍼플라벨|르메르|아크네|더 로우|아워레가시|아워 레가시|질 샌더|보테가|발렌티노|돌체|아르마니|몽클레르|아크테릭스|파타고니아|노스페이스|스톤아일랜드|스톤 아일랜드|칼하트|디키즈|리바이스|아디다스|나이키|뉴발란스|아식스|살로몬|반스|컨버스|리복|오니츠카|닥터마틴|레드윙|처치스|존 롭|존롭|크로켓|알든|커먼 프로젝트|버켄스탁|벨스타프|바버|맥코이|엔지니어드|더블탭스|WTAPS|캐피탈|비즈빔|니들스|오라리|아페쎄|아미|메종 키츠네|마르지엘라|릭 오웬스|요지|꼼데|이세이|산드로|띠어리|코스|COS|유니클로|무지|데릭 로즈|짐머리|한로|스킨|롤렉스|오메가|까르띠에|IWC|브라이틀링|태그호이어|파텍|바쉐론|가민|애플워치|크롬하츠|티파니|불가리|마틴 로즈|대한민국 국가대표|스피도|아레나|헌터|르 샤모|휴고 보스|보스|캐나다구스|맥케이지|무스너클|헤리티지|오디에|카터|씨피 컴퍼니|씨피컴퍼니|비비안|우영미|준지|솔리드옴므|시스템옴므|타임옴므|앤더슨벨|아더에러|마뗑킴|노매뉴얼|디스이즈네버댓|그라미치|이스트팩|포터|토템|셀린느|미우미우|로에베|루이비통|펜디|발렌시아가|베르사체|모스키노|지방시|겐조|오프화이트|팜엔젤스|스투시|슈프림|키스|에메 레온 도르|에메레온도르|카사블랑카|와이쓰리|Y-3|살바토레|페라가모|토즈|산타니|발리|로저 비비에|오피신|뉴에라|카시나|윌슨|헤드|라코스테|프레드페리|타미|캘빈클라인|게스|자라|H&M/;
+const M_SKIP=/전투복|전술|홀스터|하네스|마스크|비니|랜야드|이어피스|무전|담요|ID 카드|제모|캐리어|크로스백|에코백|토트백|센터 재킷|기능성 셔츠|시계|반지|목걸이|팔찌|귀걸이|피어싱|안경|선글라스|맨발|양말|보조 스틱|지팡이|헤어|머리|수염|흉터|문신|타월|수건|고글|수영모|앞치마|우산|가방을|백팩|더플백|에어팟|넥타이핀|타이핀|커프스|장갑|손수건|향수|없음|맨몸|상의 탈의|모자|반다나|국가대표|제복|군복|정복|근무복|가운|의사|간호|소방|방화복|헬멧|교복|한복|도포|두루마기|갑옷|망토|로브|튜닉|더블릿|레인코트|우비/;
+const M_MAP=[
+  [/턱시도|보타이|라펠|쓰리피스|더블 브레스티드/,'톰포드'],[/더블 수트|싱글 수트|수트|정장|셋업/,'톰포드'],[/블레이저|테일러드 재킷|스포츠 재킷|콤비 재킷/,'로로피아나'],
+  [/트렌치/,'버버리'],[/왁스|오일드/,'바버'],[/스웨이드/,'브루넬로 쿠치넬리'],[/가죽|레더|라이더|바이커/,'생로랑'],
+  [/패딩|다운|푸퍼/,'몽클레르'],[/셸|바람막이|고어텍스|윈드브레이커|아노락/,'아크테릭스'],[/플리스/,'파타고니아'],
+  [/필드 재킷|M-65|초어|워크 재킷|디트로이트|커버올/,'칼하트 WIP'],[/코트|발마칸|체스터|피코트|더플코트|맥코트/,'르메르'],
+  [/트랙 재킷|트랙팬츠|트레이닝|저지/,'아디다스'],[/조거|스웨트 ?팬츠|츄리닝/,'나이키'],
+  [/후드|스웨트셔츠|맨투맨|스웻/,'아워레가시'],[/카디건|가디건|니트|스웨터|폴로 니트|터틀넥|모크넥/,'르메르'],
+  [/옥스퍼드 셔츠|린넨 셔츠|체크 셔츠|플란넬|데님 셔츠|샴브레이|셔츠/,'폴로 랄프로렌'],[/헨리넥|티셔츠|롱슬리브|반팔|탱크|민소매|나시|와플|긴팔/,'아워레가시'],[/베스트|조끼/,'르메르'],
+  [/청바지|데님|진청|흑청|501/,'리바이스'],[/치노/,'폴로 랄프로렌'],[/카고|카펜터|워크 팬츠|퍼티그|덕 캔버스/,'칼하트 WIP'],
+  [/쇼츠|반바지|버뮤다/,'폴로 랄프로렌'],[/니커보커/,'르메르'],[/슬랙스|트라우저|울 팬츠|이지 팬츠|와이드 팬츠|팬츠|바지/,'르메르'],
+  [/파자마|잠옷|라운지/,'데릭 로즈'],
+  [/로퍼/,'존 롭'],[/더비|옥스퍼드 구두|옥스퍼드 슈즈|브로그|구두|드레스 슈즈/,'처치스'],[/첼시/,'생로랑'],[/워크 부츠|레이스업 부츠|부츠/,'레드윙'],
+  [/화이트 스니커즈|레더 스니커즈|가죽 스니커즈/,'커먼 프로젝트'],[/스니커즈|운동화|러닝화|트레이닝화/,'뉴발란스'],[/슬립온/,'반스'],[/슬리퍼|슬라이드|샌들|쪼리/,'버켄스탁'],
+  [/재킷|자켓/,'르메르'],[/넥타이|타이/,'에르메스'],[/머플러|목도리|스카프/,'아크네 스튜디오']
+];
+function brandifyMaleItem(it){
+  const lead=it.match(/^\s*/)[0];let core=it.slice(lead.length),head='';
+  if(/^(허리에|목에|어깨에|셔츠는|몸에|같은|노타이|손에|팔에|등에)/.test(core.replace(/^[^—:()]{1,24}(?: — |: )/,'')))return it;
+  const hm=core.match(/^([^—:()]{1,24}(?: — |: ))/);if(hm){head=hm[1];core=core.slice(head.length);}
+  if(!core||M_BRANDS.test(core)||M_SKIP.test(core))return it;
+  for(const [re,b] of M_MAP)if(re.test(core.replace(/\([^)]*\)/g,'')))return lead+head+b+' '+core;
+  return it;
+}
+function brandifyMaleList(txt){
+  // 쉼표·슬래시·'와/과/에' 단위로 나눠서 (괄호 안은 건드리지 않음)
+  let out='',buf='',d=0;const flush=()=>{out+=brandifyMaleItem(buf);buf='';};
+  for(let i=0;i<txt.length;i++){const c=txt[i];if(c==='('){d++;buf+=c;continue;}if(c===')'){d--;buf+=c;continue;}
+    if(d===0&&(c===','||c==='/'||c==='+')){flush();out+=c;continue;}buf+=c;}
+  flush();return out;
+}
+function brandifyMaleOutfits(prompt){
+  return String(prompt).replace(/(\n\n)([^\n:]{1,30}?) 의상 \((대화 내용에[^)]*)\): ([^\n]*)/g,(all,nl,name,note,rest)=>{
+    if(/카야|여주|유저|최카야/.test(name))return all;
+    const cut=rest.search(/\.\s/);const items=cut>=0?rest.slice(0,cut):rest,tail=cut>=0?rest.slice(cut):'';
+    return nl+name+' 의상 ('+note+'): '+brandifyMaleList(items)+tail;
+  });
+}
+
 const _fetch=window.fetch;
 // 제타 화면이 api.zeta-ai.io에 보내는 로그인 헤더를 기억 (아이폰처럼 저장소에서 토큰을 못 찾는 경우용)
 const _grabAuth=(h)=>{try{if(!h)return;const get=k=>typeof h.get==='function'?h.get(k):(Array.isArray(h)?(h.find(x=>String(x[0]).toLowerCase()===k)||[])[1]:(h[k]||h[k.replace(/^./,c=>c.toUpperCase())]));const v=get('authorization');if(v)window.__ZETA_AUTH__=String(v);}catch(_){}};

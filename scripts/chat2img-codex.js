@@ -1796,7 +1796,8 @@ function pickSjKaya(scene){
   // 저택 안: 외출복에서 겉옷만 빼면 티셔츠+트위드 미니처럼 어정쩡해져서, 다른 방과 같은 고급 홈웨어 풀(위아래 맞춘 라운지 셋업·실크)로
   if(home&&typeof pickKayaSeolgiHome==='function'){try{return '실내복 — '+pickKayaSeolgiHome('home','chat2img_codex_last_sj_kaya_home').text+', '+rnd(['맨발','실내 슬리퍼']);}catch(_){}}
   // 외출: 김나영·크리스탈·최소라 결 매니시 스트릿 대량 조합 (같은 코디 연속 금지)
-  {let prevS='';try{prevS=localStorage.getItem('chat2img_codex_last_sj_street')||'';}catch(_){}let o=makeSjStreet(sc),gS=0;while(o&&o===prevS&&gS++<5)o=makeSjStreet(sc);if(o){try{localStorage.setItem('chat2img_codex_last_sj_street',o);}catch(_){}return o;}}
+  // (2026-12-13) 매니시 스트릿 전용 풀은 끔 — 이정원 부기장 방처럼 기본 카야 풀을 쓰고 이 방에서 싫다고 한 것만 거름
+  if(false){ {let prevS='';try{prevS=localStorage.getItem('chat2img_codex_last_sj_street')||'';}catch(_){}let o=makeSjStreet(sc),gS=0;while(o&&o===prevS&&gS++<5)o=makeSjStreet(sc);if(o){try{localStorage.setItem('chat2img_codex_last_sj_street',o);}catch(_){}return o;}}}
   // 외출: 다른 방과 같은 기본 카야 풀(브랜드 아이템 대량 조합)을 쓰고, 이 방에서 싫다고 한 것만 걸러냄
   if(typeof pickOutfit==='function'){
     const BAD=/터틀넥|스타킹|타이츠|케이블|꽈배기|비니|베레모|시어링|무스탕|퍼 재킷|페이크 퍼|테디|카디건 코트|연청|미디 스커트|A라인|펜슬|힐|뮬/;
@@ -1812,10 +1813,12 @@ function pickSjKaya(scene){
       // 셔츠·블라우스·니트·카디건 상의는 이 방에서 빼고 브랜드 티·탑으로 바꿔 끼움 (티셔츠는 유지)
       const TOPBAD=/니트|카디건/;
       const SJ_TOPS=['더 로우 화이트 코튼 티셔츠','셀린느 블랙 슬림 티셔츠','더 로우 블랙 롱슬리브 티셔츠','토템 화이트 롱슬리브 티셔츠','알라이아 블랙 바디수트','더 로우 블랙 슬리브리스 탑','질 샌더 화이트 탱크톱','미우미우 화이트 슬림 티셔츠','토템 블랙 크롭 탑'];
-      const m=o.match(/^(.*? — )([^,]+)(,.*)?$/);
-      if(m&&TOPBAD.test(m[2]))o=m[1]+rnd(SJ_TOPS)+(m[3]||'');
+      // 첫 옷(상의)을 괄호 안 쉼표까지 포함해서 통째로 잘라냄 (예전엔 괄호 중간에서 잘려 '…소매 걷어 올림)' 찌꺼기가 남았음)
+      const splitTop=x=>{const k=x.indexOf(' — ');if(k<0)return null;const head=x.slice(0,k+3),rest=x.slice(k+3);let d=0,i=0;for(;i<rest.length;i++){const c=rest[i];if(c==='(')d++;else if(c===')')d--;else if(c===','&&d===0)break;}return [head,rest.slice(0,i),rest.slice(i)];};
+      const m=splitTop(o);
+      if(m&&TOPBAD.test(m[1]))o=m[0]+rnd(SJ_TOPS)+m[2];
       // 셔츠·블라우스가 너무 자주 나온다고 해서 80%는 티·탑으로 바꿈
-      {const m3=o.match(/^(.*? — )([^,]+)(,.*)?$/);if(m3&&/(?<!티)셔츠|블라우스/.test(m3[2])&&Math.random()<0.9)o=m3[1]+rnd(SJ_TOPS)+(m3[3]||'');}
+      {const m3=splitTop(o);if(m3&&/(?<!티)셔츠|블라우스/.test(m3[1])&&Math.random()<0.9)o=m3[0]+rnd(SJ_TOPS)+m3[2];}
       // 셔츠·블라우스는 단추 끝까지 잠그면 촌스러움 → 항상 풀어서
       const m2=o.match(/^(.*? — )([^,]+)(,.*)?$/);
       if(m2&&/(?<!티)셔츠|블라우스/.test(m2[2])&&!/단추 두세 개/.test(m2[2]))o=m2[1]+m2[2].replace(/\(단추[^)]*\)/,'')+'(위 단추 두세 개 풀어 쇄골이 보이게, 소매는 걷어 올림, 단추 끝까지 잠그지 않음)'+(m2[3]||'');

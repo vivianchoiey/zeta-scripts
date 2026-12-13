@@ -4264,7 +4264,7 @@ window.fetch=function(input,init){
             }
             if(sharedKayaBag)outfit=withoutKayaBag(outfit);
             try{outfit=styleFlats(outfit);}catch(_){}
-            add='\n\n유저(여주) 의상 (대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): '+outfit+(openShirt?' 셔츠는 적힌 대로 단추를 전부 풀어 앞을 연 채 안에 티셔츠를 받쳐 입는다.':'')+((swNy||defNy)?KAYA_NY_RULE:swHomeOutfit?'. 집 안이라 적힌 편한 캐주얼 그대로 — 외출복·겉옷·가방·구두·라운지웨어 세트·실크 잠옷 느낌은 금지.':swFarm?KAYA_FARM_RULE:formal?GOWN_RULE:anchor?ANCHOR_RULE:sjKaya?SJ_KAYA_RULE:pinkOn?PINK_RULE:defCasual?'. 적힌 브랜드 옷 그대로, 무심하고 멋스럽게 — 적힌 아이템을 다른 옷으로 바꾸지 않는다. 큰 로고·유치한 소품 금지.':OUTFIT_RULE);
+            add='\n\n유저(여주) 의상 (대화에 이 인물이 입은 옷이 나와 있으면 대화에 나온 항목만 대화대로 그리고, 대화에 안 나온 항목(하의·신발·겉옷 등)은 아래 옷으로 채운다. 대화에 "블라우스·셔츠·원피스"처럼 종류만 나오면 종류만 지키고 디자인은 리본·타이·러플·퍼프소매 없는 심플하고 세련된 것으로, 색과 핏은 아래 옷 결에 맞춘다): '+outfit+(openShirt?' 셔츠는 적힌 대로 단추를 전부 풀어 앞을 연 채 안에 티셔츠를 받쳐 입는다.':'')+((swNy||defNy)?KAYA_NY_RULE:swHomeOutfit?'. 집 안이라 적힌 편한 캐주얼 그대로 — 외출복·겉옷·가방·구두·라운지웨어 세트·실크 잠옷 느낌은 금지.':swFarm?KAYA_FARM_RULE:formal?GOWN_RULE:anchor?ANCHOR_RULE:sjKaya?SJ_KAYA_RULE:pinkOn?PINK_RULE:defCasual?'. 적힌 브랜드 옷 그대로, 무심하고 멋스럽게 — 적힌 아이템을 다른 옷으로 바꾸지 않는다. 큰 로고·유치한 소품 금지.':OUTFIT_RULE);
             add+=' 셔츠·티 가슴에 대놓고 붙은 로고 패치(프라다 삼각 로고 등)나 큰 로고 프린트는 그리지 않는다. 가방 장식·작은 자수 같은 은은한 로고는 괜찮다.';
             if(!formal&&!anchor)add+=' 신발은 적힌 신발 그대로 — 어그·털 슬리퍼·털 부츠·퍼 뮬로 바꾸지 않는다(집 안 장면 제외). 적히지 않은 불투명 검정 타이츠를 임의로 신기지 않는다. 후드티·스웨트셔츠는 엉덩이를 덮는 넉넉한 기장으로 — 짧은 크롭 후드로 그리지 않는다.';
             const fh=pickFHair(sceneText,formal,anchor);

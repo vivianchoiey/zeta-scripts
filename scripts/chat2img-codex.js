@@ -1676,6 +1676,21 @@ function makeOutfitOnce(){
   const r=new String(`${styleName} 룩 — ${parts.join(', ')}`);if(clash)r.__clash=clash;
   return r;
 }
+// 기본 카야 방 기본 풀: 촌스러운 조합 막기 (Vivian: 블레이저+셔츠+슬랙스+로퍼 사무실룩, 시커먼 톤온톤 별로 — 아이템은 그대로, 조합만 재추첨)
+function kayaBaseBad(o){
+  o=String(o);const k=o.indexOf(' — ');const parts=(k>=0?o.slice(k+3):o).split(/,\s*(?![^()]*\))/);
+  const slacks=parts.some(x=>/슬랙스|트라우저|팬츠/.test(x)&&!/데님|진청|연청|흑청|카고|트랙|스웨트|조거|레깅스|바이커|쇼츠|반바지|오버올/.test(x));
+  const suity=/블레이저|테일러드 재킷|수트 재킷/.test(o)&&slacks;
+  const loaferSlacks=/로퍼/.test(o)&&slacks;
+  const office=slacks&&(/(?<!티)셔츠|블라우스|슬링백|펌프스|트렌치/.test(o)); // 셔츠·슬링백·트렌치+슬랙스 = 출근룩
+  const dark=parts.filter(x=>/블랙|차콜|다크 그레이|먹색/.test(x)&&!/백|가방|시계|목걸이|귀걸이|벨트/.test(x)).length>=3;
+  return suity||loaferSlacks||office||dark;
+}
+function pickKayaBaseClean(sc){
+  for(let i=0;i<25;i++){const o=pickOutfit();if(!kayaBaseBad(o))return o;}
+  try{const c=makeKayaSwCasual(sc||'');if(c)return c;}catch(_){}
+  return pickOutfit();
+}
 function pickOutfit(){
   let last='';
   try{last=localStorage.getItem(LAST_KEY)||'';}catch(e){}
@@ -2678,7 +2693,7 @@ const WOOHYUN_HOME={
   bottom:['오라리 그레이 스웻 팬츠','스튜디오 니콜슨 크림 이지 팬츠','아페쎄 네이비 코튼 이지 팬츠','리바이스 501 진청 스트레이트 데님'],
   extra:['무릎 담요','흰 양말','없음','없음'],
 };
-const WOOHYUN_RULE='. 선우현은 26살 미술 강사, 181cm에 다소 마른 체형. 적힌 옷 그대로(단정한 결이면 담백하고 차분하게, 캐주얼 결이면 편하고 멋스럽게 — 캐주얼에 셔츠가 있으면 단추를 다 풀어 티셔츠 위에 걸침). 로퍼·더비·첼시 부츠는 반드시 양말을 신긴다(맨발 금지). 항상 전동휠체어에 앉아 있으므로 앉은 자세에서 자연스럽게 떨어지는 여유 있는 핏으로 그린다. 181cm 키가 앉아 있어도 드러나게 다리가 길다 — 허벅지와 정강이가 길게 쭉 뻗어 무릎이 높고 발이 발판 앞쪽까지 닿는 비율, 상체보다 다리가 확실히 길어 보이게. 다리를 짧거나 뭉툭하게, 상체만 길게 그리지 않는다. 수트, 넥타이, 가죽 라이더 재킷, 체인, 큰 로고, 알록달록한 조잡한 조합, 트레이닝복 세트는 금지.';
+const WOOHYUN_RULE='. 선우현은 26살 미술 강사, 181cm에 다소 마른 체형. 적힌 옷 그대로(단정한 결이면 담백하고 차분하게, 캐주얼 결이면 편하고 멋스럽게 — 캐주얼에 셔츠가 있으면 단추를 다 풀어 티셔츠 위에 걸침). 로퍼·더비·첼시 부츠는 반드시 양말을 신긴다(맨발 금지). 항상 전동휠체어에 앉아 있으므로 앉은 자세에서 자연스럽게 떨어지는 여유 있는 핏으로 그린다. 181cm 키가 앉아 있어도 드러나게 다리가 길다 — 허벅지와 정강이가 길게 쭉 뻗어 무릎이 높고 발이 발판 앞쪽까지 닿는 비율, 상체보다 다리가 확실히 길어 보이게. 다리를 짧거나 뭉툭하게, 상체만 길게 그리지 않는다. 바지는 앉았을 때 무릎·정강이 라인이 보이게 떨어지는 핏으로(바짓단이 발등에 뭉치거나 통이 과하게 펑퍼짐해서 다리가 짧아 보이지 않게). 위아래를 시커멓게 한 톤으로 맞추지 않는다. 수트, 넥타이, 가죽 라이더 재킷, 체인, 큰 로고, 알록달록한 조잡한 조합, 트레이닝복 세트는 금지.';
 const W_SLEEP_RULE='. 181cm에 다소 마른 체형. 다리가 길고 비율 좋게(다리 짧게 그리지 않음). 하반신마비라 다리에 힘이 없는 자세로 자연스럽게 그린다.';
 const W_SWIM_RULE='. 181cm에 다소 마른 체형. 다리가 길고 비율 좋게(다리 짧게 그리지 않음). 하반신마비라 서 있지 않는다. 물가나 휠체어에 앉은 자세로 그린다.';
 function woohyunWithColor(c,item){if(BRAND_RE.test(item)||/스투시|노아|디키즈|반스|아식스|살로몬|클락스|노스페이스/.test(item))return item;return /데님|흰/.test(item)?item:`${c} ${item}`;}
@@ -2696,7 +2711,7 @@ function makeWoohyunOutfit(scene){
   let top=rnd(P.top),bottom=rnd(P.bottom),outer=rnd(P.outer);
   if(season==='summer'){top=rnd(PS.top);bottom=rnd(PS.bottom);outer='없음';}
   else if(season==='winter'&&(outer==='없음'||Math.random()<0.6))outer=rnd(PW);
-  {let g2=0;while(top.split(' ')[0]===bottom.split(' ')[0]&&g2++<8)bottom=rnd(season==='summer'?PS.bottom:P.bottom);} // 위아래 같은 브랜드 깔맞춤 방지
+  {const dk=x=>/블랙|차콜/.test(x);let g2=0;while((top.split(' ')[0]===bottom.split(' ')[0]||(dk(top)&&dk(bottom)))&&g2++<12)bottom=rnd(season==='summer'?PS.bottom:P.bottom);} // 위아래 같은 브랜드 깔맞춤·위아래 시커먼 조합 방지
   const parts=[woohyunWithColor(c1,top),woohyunWithColor(c2,bottom)];
   if(outer!=='없음')parts.push(woohyunWithColor(rnd(['카멜','차콜','네이비','베이지','브라운','그레이']),outer));
   let shoe=rnd(P.shoes);
@@ -4180,7 +4195,7 @@ window.fetch=function(input,init){
             const defMix=!isSw&&!formal&&!anchor&&!sjKaya&&!pinkOn?Math.random():1;
             const defNy=defMix<0.3&&!/겨울|추워|추운|영하|눈 오|눈이/.test(stripRuleLines(sceneText));
             const defCasual=!defNy&&defMix<0.65;
-            let outfit=swHomeOutfit?swHomeOutfit:swFarm?makeKayaFarm(stripRuleLines(sceneText)):(swNy||defNy)?makeKayaNayoung():(defCasual&&makeKayaSwCasual(stripRuleLines(sceneText)))?makeKayaSwCasual(stripRuleLines(sceneText)):(swCasual&&makeKayaSwCasual(stripRuleLines(sceneText)))?makeKayaSwCasual(stripRuleLines(sceneText)):formal?pickGown(sceneText):anchor?makeAnchorOutfit():sjKaya?pickSjKaya(sceneText):pinkOn?makePinkOutfit(sceneText):pickOutfit();
+            let outfit=swHomeOutfit?swHomeOutfit:swFarm?makeKayaFarm(stripRuleLines(sceneText)):(swNy||defNy)?makeKayaNayoung():(defCasual&&makeKayaSwCasual(stripRuleLines(sceneText)))?makeKayaSwCasual(stripRuleLines(sceneText)):(swCasual&&makeKayaSwCasual(stripRuleLines(sceneText)))?makeKayaSwCasual(stripRuleLines(sceneText)):formal?pickGown(sceneText):anchor?makeAnchorOutfit():sjKaya?pickSjKaya(sceneText):pinkOn?makePinkOutfit(sceneText):pickKayaBaseClean(stripRuleLines(sceneText));
             if(!sjKaya&&!formal&&!anchor){
               // 모든 카야 방(승재 방·드레스·아나운서 제외): 셔츠는 단정하게 말고 캐주얼하게 — 단추 다 풀어 열고 안에 티셔츠 레이어드
               const k=outfit.indexOf(' — ');if(k>=0){const head=outfit.slice(0,k+3),rest=outfit.slice(k+3);let d=0,i=0;for(;i<rest.length;i++){const c=rest[i];if(c==='(')d++;else if(c===')')d--;else if(c===','&&d===0)break;}

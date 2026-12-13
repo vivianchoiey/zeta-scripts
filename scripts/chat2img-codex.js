@@ -3085,14 +3085,15 @@ const KAYA_FARM={
   extra:['허리에 묶은 레드·블랙 체크 플란넬 셔츠','목에 두른 블랙 반다나','머리에 질끈 묶은 블랙 반다나','어깨에 건 하얀 수건','없음'],
   shoes:['헌터 블랙 오리지널 장화','헌터 올리브 숏 장화','르 샤모 블랙 고무 장화','살로몬 XT-6 블랙'],
   hand:['흙 묻은 면 장갑','라탄 바구니','손에 든 호미','없음'],
+  hair:['머리를 높게 하나로 묶은 포니테일','머리를 양 갈래로 낮게 땋음','머리를 대충 틀어 올린 똥머리(잔머리 몇 가닥)','머리를 낮게 묶고 블랙 반다나를 두름','머리를 집게핀으로 틀어 올림','머리를 하나로 땋아 어깨 앞으로 넘김'],
 };
 function makeKayaFarm(scene){
   const sc=scene||'',F=KAYA_FARM;const cold=/겨울|추워|추운|영하|눈 오|눈이/.test(sc);
   const parts=[rnd(F.overall),rnd(F.inner)];if(cold)parts.push('위에 걸친 칼하트 WIP 블랙 디트로이트 재킷');
-  const e=rnd(F.extra);if(e!=='없음')parts.push(e);
+  let e=rnd(F.extra);const hair=rnd(F.hair);if(/반다나/.test(hair)&&/머리에 질끈 묶은 블랙 반다나/.test(e))e='없음';if(e!=='없음')parts.push(e);
   parts.push(/갯벌|조개|바지락|그물|바닷/.test(sc)?rnd(F.shoes.filter(x=>/장화/.test(x))):rnd(F.shoes));
   const h=rnd(F.hand);if(h!=='없음')parts.push(h);
-  return '힙한 농사꾼 룩 — '+parts.join(', ');
+  return '힙한 농사꾼 룩 — '+parts.join(', ')+' / 헤어 — '+hair;
 }
 const KAYA_FARM_RULE='. 일하는 장면이지만 화보처럼 힙하고 멋스럽게(칼하트·디키즈 워크웨어 결). 흙 조금 묻은 정도로 자연스럽게, 몸빼·꽃무늬 일바지·챙 넓은 농사 모자·버킷햇 같은 촌스러운 농사 차림은 금지.';
 // ===== 박대한 방 카야 — 25세 탑모델, 최소라 결(미니멀·매니시·더 로우/질샌더/버버리/프라다) =====

@@ -3043,6 +3043,11 @@ const SEONWOO_SWIM_RE=/수영장|훈련장|레인에|물속|물 속|입수|플�
 // 대화에 장소가 여러 번 나오면 마지막에 나온 곳 기준 (수영장·밭 다녀와서 집 장면이면 집옷)
 const SEONWOO_HOME_RE=new RegExp(HOME_IN_RE.source+'|마루|툇마루|방 안|방에|밥상|상을 차|밥을 차|저녁을 차|밥 먹|한옥|대청|평상');
 function lastAt(re,sc){const g=new RegExp(re.source,'g');let m,i=-1;while((m=g.exec(sc||'')))i=m.index;return i;}
+// 수영장·밭이 아닌 다른 장소 (마지막에 이런 곳이 나오면 수영복·농사옷 안 입힘)
+const SEONWOO_ELSE_RE=/편의점|마트|슈퍼|가게|상점|시장|카페|식당|음식점|레스토랑|술집|포장마차|거리|길에|골목|공원|정류장|버스|택시|지하철|역 앞|차 안|차에|운전|주차장|백화점|쇼핑|영화관|병원|약국|은행|학교|회사|사무실|호텔|공항|바닷가 산책|산책|해변 카페|동네/;
+function seonwooLastPlace(sc){
+  const c={home:lastAt(SEONWOO_HOME_RE,sc),swim:lastAt(SEONWOO_SWIM_RE,sc),farm:lastAt(SEONWOO_FARM_RE_SRC,sc),formal:lastAt(SEONWOO_FORMAL_RE,sc),other:lastAt(SEONWOO_ELSE_RE,sc)};
+  let best='',bi=-1;for(const k in c)if(c[k]>bi){bi=c[k];best=k;}return bi<0?'':best;}
 function seonwooAtHome(sc){const h=lastAt(SEONWOO_HOME_RE,sc);return h>=0&&h>lastAt(SEONWOO_SWIM_RE,sc)&&h>lastAt(SEONWOO_FARM_RE_SRC,sc)&&h>lastAt(SEONWOO_FORMAL_RE,sc);}
 const SEONWOO_FORMAL_RE=/광고|촬영|화보|촬영장|행사|시상식|기자회견|인터뷰|갈라|파티|연회|결혼식|레드카펫|만찬|모델 계약|금융권/;
 const SEONWOO={
@@ -3060,12 +3065,12 @@ const SEONWOO={
   home:['아워레가시 그레이 스웨트셔츠와 같은 색 스웨트 팬츠','화이트 반팔 티셔츠와 블랙 트랙팬츠','블랙 반팔 티셔츠와 그레이 스웨트 쇼츠','네이비 롱슬리브 티셔츠와 그레이 조거 팬츠'],
   sleep:['그레이 반팔 티셔츠와 블랙 코튼 쇼츠(체온이 높아 얇게)','화이트 민소매 티셔츠와 그레이 코튼 쇼츠','블랙 반팔 티셔츠와 네이비 코튼 파자마 팬츠'],
 };
-const SEONWOO_RULE='. 영선우는 30세 국가대표 수영 선수, 191cm. 옷은 편하면서 세련된 스포티룩으로 몸에 맞게 깔끔하게(후줄근한 츄리닝 느낌·모자 금지), 광고 촬영·행사 장면은 포멀하게.';
+const SEONWOO_RULE='. 영선우는 30세 국가대표 수영 선수, 191cm. 수영장 안 장면이 아니면 수영복·수영모·고글 차림으로 그리지 않는다. 옷은 편하면서 세련된 스포티룩으로 몸에 맞게 깔끔하게(후줄근한 츄리닝 느낌·모자 금지), 광고 촬영·행사 장면은 포멀하게.';
 function makeSeonwooOutfit(scene){
   const sc=scene||'',S=SEONWOO;
   if(/잠옷|파자마|잠자리|침대에 누|자려고|잠들/.test(sc)&&isHomeScene(sc))return '잠옷 — '+rnd(S.sleep)+', 맨발';
   if(seonwooAtHome(sc))return '집옷 — '+rnd(S.home)+', 맨발'+(/요리|부엌|주방|프라이팬|칼질|밥을 차|상을 차/.test(sc.slice(lastAt(SEONWOO_HOME_RE,sc)))?', 블랙 코튼 앞치마':'');
-  if(SEONWOO_SWIM_RE.test(sc)){
+  if(seonwooLastPlace(sc)==='swim'){
     const inWater=/물속|물 속|입수|스트로크|턴|레인|자유형|랩타임|터치패드/.test(sc)&&!/풀사이드|대기|벤치/.test(sc);
     const parts=['경기용 수영복 — '+rnd(S.swim),rnd(S.swimAcc)];
     if(!inWater)parts.push(rnd(S.swimTop),'검은 슬라이드 샌들');
@@ -3096,7 +3101,7 @@ const KAYA_FARM={
   inner:['더 로우 화이트 반팔 티셔츠','토템 블랙 슬림 탱크톱','아워레가시 그레이 롱슬리브 티셔츠(소매 걷음)','토템 화이트 크롭 티셔츠'],
   extra:['허리에 묶은 칼하트 WIP 레드·블랙 체크 플란넬 셔츠','목에 두른 블랙 반다나','머리에 질끈 묶은 블랙 반다나','어깨에 건 하얀 수건','없음'],
   shoes:['헌터 블랙 오리지널 장화','헌터 올리브 숏 장화','르 샤모 블랙 고무 장화','살로몬 XT-6 블랙'],
-  hand:['흙 묻은 면 장갑','라탄 바구니','손에 든 호미','없음'],
+  hand:['라탄 바구니','없음','없음'],
   hair:['머리를 높게 하나로 묶은 포니테일','머리를 양 갈래로 낮게 땋음','머리를 대충 틀어 올린 똥머리(잔머리 몇 가닥)','머리를 낮게 묶고 블랙 반다나를 두름','머리를 집게핀으로 틀어 올림','머리를 하나로 땋아 어깨 앞으로 넘김'],
 };
 function makeKayaFarm(scene){
@@ -3168,7 +3173,7 @@ const KAYA_NY={
 };
 function makeKayaNayoung(){const N=KAYA_NY;return '김나영식 무심 캐주얼 — '+[rnd(N.top),rnd(N.shorts),rnd(N.boots),rnd(N.bag)].join(', ');}
 const KAYA_NY_RULE='. 김나영 사복처럼 대충 걸친 듯 무심하고 멋스럽게: 상의는 크게 헐렁하게, 반바지는 매니시하게 통 넓게, 롱부츠는 다리에 딱 붙지 않고 통이 넓은 승마 부츠 느낌(여성스러운 스틸레토·스키니 부츠 금지), 모자는 쓰지 않는다.';
-const KAYA_FARM_RULE='. 일하는 장면이지만 화보처럼 힙하고 멋스럽게(칼하트·디키즈 워크웨어 결). 흙 조금 묻은 정도로 자연스럽게, 몸빼·꽃무늬 일바지·챙 넓은 농사 모자·버킷햇 같은 촌스러운 농사 차림은 금지.';
+const KAYA_FARM_RULE='. 장갑은 끼지 않는다. 일하는 장면이지만 화보처럼 힙하고 멋스럽게(칼하트·디키즈 워크웨어 결). 흙 조금 묻은 정도로 자연스럽게, 몸빼·꽃무늬 일바지·챙 넓은 농사 모자·버킷햇 같은 촌스러운 농사 차림은 금지.';
 // ===== 박대한 방 카야 — 25세 탑모델, 최소라 결(미니멀·매니시·더 로우/질샌더/버버리/프라다) =====
 const KAYA_MODEL={
   offduty:[
@@ -4090,7 +4095,7 @@ window.fetch=function(input,init){
             const pinkOn=!formal&&!anchor&&lastPink!=='1'&&Math.random()<(p.slice(0,sceneIdx>=0?sceneIdx:p.length).includes('권사혁')?0.12:0.05);
             try{localStorage.setItem('c2i_last_pink',pinkOn?'1':'0');}catch(e){}
             const sjKaya=!formal&&!anchor&&p.slice(0,sceneIdx>=0?sceneIdx:p.length).includes('권승재');
-            const swFarm=!formal&&SEONWOO_ROOM(p.slice(0,sceneIdx>=0?sceneIdx:p.length),body.characterName)&&SEONWOO_FARM_RE.test(stripRuleLines(sceneText))&&!seonwooAtHome(stripRuleLines(sceneText));
+            const swFarm=!formal&&SEONWOO_ROOM(p.slice(0,sceneIdx>=0?sceneIdx:p.length),body.characterName)&&seonwooLastPlace(stripRuleLines(sceneText))==='farm';
             const swCasual=!swFarm&&!formal&&!anchor&&SEONWOO_ROOM(p.slice(0,sceneIdx>=0?sceneIdx:p.length),body.characterName)&&!seonwooAtHome(stripRuleLines(sceneText))&&!SEONWOO_FORMAL_RE.test(stripRuleLines(sceneText));
             const swHome=!swFarm&&!formal&&SEONWOO_ROOM(p.slice(0,sceneIdx>=0?sceneIdx:p.length),body.characterName)&&seonwooAtHome(stripRuleLines(sceneText));
             let swHomeOutfit='';if(swHome){try{let prevH='';try{prevH=localStorage.getItem('chat2img_codex_last_sw_kaya_home')||'';}catch(_){}let h=makeKayaSwHome(stripRuleLines(sceneText)),gh=0;while(h===prevH&&gh++<5)h=makeKayaSwHome(stripRuleLines(sceneText));try{localStorage.setItem('chat2img_codex_last_sw_kaya_home',h);}catch(_){}swHomeOutfit=h;}catch(_){}}

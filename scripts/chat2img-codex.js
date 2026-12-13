@@ -3031,8 +3031,13 @@ function makeDaehanOutfit(scene){
 }
 function pickDaehanOutfit(sc){const K='chat2img_codex_last_daehan';let l='';try{l=localStorage.getItem(K)||'';}catch(e){}let x=makeDaehanOutfit(sc),g=0;while(x===l&&g++<5)x=makeDaehanOutfit(sc);try{localStorage.setItem(K,x);}catch(e){}return x;}
 // ===== 영선우 방 (30세 국가대표 수영 선수, 191cm, 편하면서 세련된 스포티룩·필요할 땐 포멀) =====
+const SEONWOO_FARM_RE_SRC=/텃밭|밭에|밭을|밭일|논에|논일|모내기|김매기|호미|삽질|괭이|농사일|농사를|수확하|비닐하우스|과수원|감자 캐|고구마 캐|모종|물뿌리개|갯벌|조개 캐|바지락 캐|그물을|바닷일|바다 일/;
 const SEONWOO_ROOM=(ct,cn)=>/영선우/.test(ct||'')||/영선우|^선우$/.test(cn||'');
-const SEONWOO_SWIM_RE=/수영장|훈련장|레인|물속|물 속|입수|턴|스트로크|결승|예선|준결승|터치패드|출발대|풀사이드|자유형|랩타임|수영모|고글/;
+const SEONWOO_SWIM_RE=/수영장|훈련장|레인에|물속|물 속|입수|플립턴|스트로크|결승|예선|준결승|터치패드|출발대|풀사이드|자유형|랩타임|수영모/;
+// 대화에 장소가 여러 번 나오면 마지막에 나온 곳 기준 (수영장·밭 다녀와서 집 장면이면 집옷)
+const SEONWOO_HOME_RE=new RegExp(HOME_IN_RE.source+'|마루|툇마루|방 안|방에|밥상|상을 차|밥을 차|저녁을 차|밥 먹|한옥|대청|평상');
+function lastAt(re,sc){const g=new RegExp(re.source,'g');let m,i=-1;while((m=g.exec(sc||'')))i=m.index;return i;}
+function seonwooAtHome(sc){const h=lastAt(SEONWOO_HOME_RE,sc);return h>=0&&h>lastAt(SEONWOO_SWIM_RE,sc)&&h>lastAt(SEONWOO_FARM_RE_SRC,sc)&&h>lastAt(SEONWOO_FORMAL_RE,sc);}
 const SEONWOO_FORMAL_RE=/광고|촬영|화보|촬영장|행사|시상식|기자회견|인터뷰|갈라|파티|연회|결혼식|레드카펫|만찬|모델 계약|금융권/;
 const SEONWOO={
   swim:['아레나 블랙 경기용 재머 수영복(무릎 위 길이)','스피도 네이비 경기용 재머 수영복(무릎 위 길이)','아레나 블랙·네이비 투톤 경기용 재머 수영복'],
@@ -3053,6 +3058,7 @@ const SEONWOO_RULE='. 영선우는 30세 국가대표 수영 선수, 191cm. 옷�
 function makeSeonwooOutfit(scene){
   const sc=scene||'',S=SEONWOO;
   if(/잠옷|파자마|잠자리|침대에 누|자려고|잠들/.test(sc)&&isHomeScene(sc))return '잠옷 — '+rnd(S.sleep)+', 맨발';
+  if(seonwooAtHome(sc))return '집옷 — '+rnd(S.home)+', 맨발'+(/요리|부엌|주방|프라이팬|칼질|밥을 차|상을 차/.test(sc.slice(lastAt(SEONWOO_HOME_RE,sc)))?', 블랙 코튼 앞치마':'');
   if(SEONWOO_SWIM_RE.test(sc)){
     const inWater=/물속|물 속|입수|스트로크|턴|레인|자유형|랩타임|터치패드/.test(sc)&&!/풀사이드|대기|벤치/.test(sc);
     const parts=['경기용 수영복 — '+rnd(S.swim),rnd(S.swimAcc)];
@@ -3078,7 +3084,7 @@ function makeSeonwooOutfit(scene){
 }
 function pickSeonwooOutfit(sc){const K='chat2img_codex_last_seonwoo';let l='';try{l=localStorage.getItem(K)||'';}catch(e){}let x=makeSeonwooOutfit(sc),g=0;while(x===l&&g++<5)x=makeSeonwooOutfit(sc);try{localStorage.setItem(K,x);}catch(e){}return x;}
 // 영선우 방 카야: 텃밭·밭·논·바다(갯벌) 일할 때만 힙한 농사꾼 룩 (멜빵 오버롤 등)
-const SEONWOO_FARM_RE=/텃밭|밭에|밭을|밭일|논에|논일|모내기|김매기|호미|삽질|괭이|농사|수확|비닐하우스|과수원|감자 캐|고구마 캐|상추|모종|씨앗|물뿌리개|갯벌|조개 캐|바지락|그물|바닷일|바다 일/;
+const SEONWOO_FARM_RE=SEONWOO_FARM_RE_SRC;
 const KAYA_FARM={
   overall:['칼하트 WIP 진청 데님 멜빵바지(한쪽 어깨끈 내림)','칼하트 WIP 브라운 덕캔버스 멜빵바지','디키즈 블랙 덕캔버스 멜빵바지','칼하트 WIP 블랙 캔버스 멜빵바지(밑단 롤업)','르메르 크림 코튼 캔버스 워크 점프수트(소매 걷음)','아워레가시 올리브 워크 점프수트'],
   inner:['더 로우 화이트 반팔 티셔츠','토템 블랙 슬림 탱크톱','그레이 롱슬리브 티셔츠(소매 걷음)','화이트 크롭 티셔츠'],
@@ -4005,7 +4011,7 @@ window.fetch=function(input,init){
             const pinkOn=!formal&&!anchor&&lastPink!=='1'&&Math.random()<(p.slice(0,sceneIdx>=0?sceneIdx:p.length).includes('권사혁')?0.12:0.05);
             try{localStorage.setItem('c2i_last_pink',pinkOn?'1':'0');}catch(e){}
             const sjKaya=!formal&&!anchor&&p.slice(0,sceneIdx>=0?sceneIdx:p.length).includes('권승재');
-            const swFarm=!formal&&SEONWOO_ROOM(p.slice(0,sceneIdx>=0?sceneIdx:p.length),body.characterName)&&SEONWOO_FARM_RE.test(stripRuleLines(sceneText));
+            const swFarm=!formal&&SEONWOO_ROOM(p.slice(0,sceneIdx>=0?sceneIdx:p.length),body.characterName)&&SEONWOO_FARM_RE.test(stripRuleLines(sceneText))&&!seonwooAtHome(stripRuleLines(sceneText));
             let outfit=swFarm?makeKayaFarm(stripRuleLines(sceneText)):formal?pickGown(sceneText):anchor?makeAnchorOutfit():sjKaya?pickSjKaya(sceneText):pinkOn?makePinkOutfit(sceneText):pickOutfit();
             if(sharedKayaBag)outfit=withoutKayaBag(outfit);
             try{outfit=styleFlats(outfit);}catch(_){}

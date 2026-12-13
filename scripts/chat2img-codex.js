@@ -3107,14 +3107,20 @@ const KAYA_SW_CASUAL={
   bottom:['아크네 스튜디오 1981 진청 와이드 데님','리바이스 501 진청 스트레이트 데님','아디다스 블랙 삼선 트랙팬츠','아워레가시 그레이 와이드 스웨트 팬츠','칼하트 WIP 블랙 카펜터 팬츠','나이키 블랙 나일론 파라슈트 팬츠','미우미우 블랙 나일론 미니 스커트','토템 진청 스트레이트 데님','써스데이 아일랜드 진청 패치워크 와이드 데님','써스데이 아일랜드 브라운 코듀로이 와이드 팬츠','써스데이 아일랜드 카키 플라워 프린트 롱 스커트'],
   outer:['르메르 다크 브라운 오버사이즈 코튼 셔츠(단추 다 풀어 걸침)','셀린느 블루 스트라이프 오버사이즈 셔츠(단추 다 풀어 걸침)','더 로우 화이트 포플린 오버사이즈 셔츠(단추 다 풀어 걸침, 소매 걷음)','칼하트 WIP 레드·블랙 체크 플란넬 셔츠(단추 다 풀어 걸침)','벨스타프 트라이얼마스터 블랙 왁스 재킷','벨스타프 로드마스터 올리브 왁스 재킷','벨스타프 블랙 퀼팅 재킷','써스데이 아일랜드 브라운 포켓 레더 재킷','써스데이 아일랜드 카키 빈티지 사파리 재킷','아디다스 블랙 파이어버드 트랙 재킷','아크테릭스 블랙 베타 셸 재킷','칼하트 WIP 브라운 디트로이트 재킷','르메르 다크 브라운 가죽 재킷','아워레가시 블랙 오버사이즈 코튼 재킷','토템 카멜 오버사이즈 블레이저','없음','없음'],
   winter:['노스페이스 블랙 눕시 숏 패딩','아크테릭스 블랙 세륨 다운 재킷','르메르 다크 브라운 가죽 재킷','토템 블랙 울 테일러드 코트'],
-  shoes:['닥터마틴 1460 블랙 8홀 부츠','닥터마틴 제이든 블랙 플랫폼 8홀 부츠','닥터마틴 2976 블랙 첼시 부츠','닥터마틴 1460 체리레드 8홀 부츠','닥터마틴 1461 블랙 3홀 더비','닥터마틴 1460 블랙 8홀 부츠','닥터마틴 제이든 블랙 플랫폼 8홀 부츠','아디다스 삼바 블랙','뉴발란스 530 화이트','나이키 코르테즈 화이트','아식스 젤-카야노 14 실버','살로몬 XT-6 블랙','미우미우 블랙 가죽 페니 로퍼'],
+  shoes:['닥터마틴 1460 블랙 8홀 부츠','닥터마틴 제이든 블랙 플랫폼 8홀 부츠','닥터마틴 2976 블랙 첼시 부츠','닥터마틴 1460 체리레드 8홀 부츠','닥터마틴 1461 블랙 3홀 더비','아디다스 삼바 블랙','뉴발란스 530 화이트','나이키 코르테즈 화이트','아식스 젤-카야노 14 실버','살로몬 XT-6 블랙','미우미우 블랙 가죽 페니 로퍼'],
   bag:['르메르 크루아상 블랙 백','프라다 리나일론 블랙 숄더백','로에베 퍼즐 브라운 백','더 로우 마고 블랙 토트백','없음','없음'],
   acc:['써스데이 아일랜드 페이즐리 반다나 스카프(목에)','블랙 선글라스(머리 위에 얹음)','얇은 금 후프 귀걸이','머리를 집게핀으로 틀어 올림','없음','없음'],
 };
 function makeKayaSwCasual(scene){
   const sc=scene||'',C=KAYA_SW_CASUAL;const summer=/여름|더운|더워|폭염/.test(sc),winter=/겨울|추워|추운|영하|눈 오|눈이/.test(sc);
   for(let g=0;g<50;g++){
-    const top=rnd(C.top),bottom=rnd(C.bottom);let outer=summer?'없음':winter?rnd(C.winter):rnd(C.outer);const shoes=rnd(C.shoes);
+    // 골고루: 써스데이·벨스타프·닥마가 한 벌에 몰리지 않게 칸마다 확률을 낮춰 뽑음
+    const pickW=(list,re,pr)=>{const sp=list.filter(x=>re.test(x)),ot=list.filter(x=>!re.test(x));return sp.length&&(Math.random()<pr||!ot.length)?rnd(sp):rnd(ot);};
+    const TI=/써스데이/;
+    const top=pickW(C.top,TI,0.12),bottom=pickW(C.bottom,TI,0.12);
+    let outer=summer?'없음':winter?rnd(C.winter):pickW(C.outer,/써스데이|벨스타프/,0.25);
+    if(TI.test(top+bottom)&&TI.test(outer))continue; // 써스데이는 한 벌에 한 개만
+    const shoes=pickW(C.shoes,/닥터마틴/,0.3);
     if(/트랙팬츠|스웨트 팬츠|파라슈트/.test(bottom)&&/로퍼|코트|블레이저/.test(shoes+outer))continue; // 운동복 바지+로퍼·코트·블레이저
     if(/미니 스커트/.test(bottom)&&/패딩|다운|셸 재킷/.test(outer))continue;
     if(/롱 스커트/.test(bottom)&&/삼바|뉴발란스|코르테즈|아식스|살로몬|트랙/.test(shoes+outer))continue; // 롱스커트는 부츠·로퍼로
@@ -3124,7 +3130,7 @@ function makeKayaSwCasual(scene){
     if([top,bottom,outer].every(x=>/블랙|차콜/.test(x)||x==='없음'))continue;
     if(summer&&/후드|스웨트셔츠|니트|롱슬리브/.test(top))continue;
     const parts=[top,bottom];if(outer!=='없음')parts.push(outer);parts.push(shoes);
-    const b=rnd(C.bag);if(b!=='없음')parts.push(b);const a=rnd(C.acc);if(a!=='없음')parts.push(a);
+    const b=rnd(C.bag);if(b!=='없음')parts.push(b);let a=rnd(C.acc);if(/써스데이/.test(a)&&/써스데이/.test(parts.join()))a='없음';if(a!=='없음')parts.push(a);
     return '캐주얼 룩 — '+parts.join(', ');
   }
   return null;

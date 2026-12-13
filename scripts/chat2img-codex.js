@@ -2231,7 +2231,7 @@ const BSH_BAG_KIND={handle:'단정한 톱핸들 또는 해당 모델의 고유�
 function pickKayaDesignerBag(scene,style,formal){
   const sc=stripRuleLines(scene||'');
   if(!formal&&/침실|침대|잠옷|파자마|거실|집에서|집 안|집안|홈웨어|실내복|집옷|샤워|목욕|주방|부엌|식탁|운동 중|헬스장|체육관|수영 중/.test(sc)&&!/외출|출근|쇼핑|집을 나|현관|귀가|집에 돌아/.test(sc))return '';
-  let pool=formal?BSH_BAG_CATALOG.filter(x=>x[2]==='evening'||x[2]==='chain'):BSH_BAG_CATALOG;
+  let pool=formal?BSH_BAG_CATALOG.filter(x=>x[2]==='evening'||x[2]==='chain'):style==='casual'?BSH_BAG_CATALOG.filter(x=>x[2]==='shoulder'||x[2]==='tote'||x[2]==='cross'):BSH_BAG_CATALOG; // 캐주얼 옷엔 단정한 톱핸들·체인백·미니백 대신 숄더·토트·크로스 (조합 맞춤)
   // 미우미우/샤넬 룩에서도 다른 명품 브랜드를 자연스럽게 섞는다.
   const brand=style==='미우미우'||style==='샤넬'?style:'';
   let recent=[];try{recent=JSON.parse(localStorage.getItem(BSH_BAG_RECENT)||'[]');if(!Array.isArray(recent))recent=[];}catch(e){recent=[];}
@@ -2274,12 +2274,12 @@ function kayaGlobalBagContext(scene){
   }
   return {location,bagMention,removed};
 }
-function globalKayaBagDirection(scene,kind,formal,keepClothes,home){
+function globalKayaBagDirection(scene,kind,formal,keepClothes,home,casual){
   const ctx=kayaGlobalBagContext(scene);
   const bridal=/신부|웨딩드레스|우리 결혼식|본식|웨딩 촬영|웨딩촬영/.test(stripRuleLines(scene));
   const active=!ctx.removed&&(ctx.bagMention||(!home&&!bridal&&kind!=='sleep'&&kind!=='swim'&&!keepClothes&&ctx.location!=='inside'&&ctx.location!=='sport'));
   // 가방을 명시한 장면이나 옷 고정 장면에도 사용할 수 있는 구체적인 모델을 항상 하나 제공한다.
-  const bag=pickKayaDesignerBag('', '', formal);
+  const bag=pickKayaDesignerBag('', casual?'casual':'', formal);
   const rule='\n\n[공통 가방 규칙 — 모든 현대 성인 여주 방, 최종 우선] '+bag+'. 유저(최카야 등 여주)가 현재 장면에 실제 등장할 때만 적용한다. 가방이 보인다면 반드시 위에 지정된 실제 브랜드와 구체적인 모델의 고유 실루엣, 소재, 잠금장치, 손잡이, 스트랩을 정확하게 재현한다. 일반 무명 가방, 브랜드만 있는 막연한 디자인, 가짜 로고, 참조사진 속 임의의 가방, 다른 랜덤 가방으로 대체하지 않는다. 대화에 가방, 검은 가방, 숄더백 등 일반 표현만 있으면 이 모델을 사용하고, 대화에서 현재 여주의 구체적인 브랜드와 모델을 직접 명시한 경우에만 그 제품을 우선한다. 가방은 한 개만 사용하고 색상이 명시되면 해당 모델의 적절한 색상을 따른다. 다른 등장인물의 가방과 혼동하지 않는다. 옷 고정이나 지정된 의상은 그대로 유지한다.';
   return rule+(active?' 현재 외출 등 가방이 자연스럽게 필요한 장면이면 이 가방을 사용한다.':' 실내 휴식, 잠옷, 수영, 운동, 결혼식 본식, 가방을 내려놓거나 가방이 불필요한 장면에는 가방을 새로 추가하지 않는다. 단 현재 실제로 가방이 등장하는 장면에는 위 모델 규칙을 반드시 적용한다.');
 }
@@ -2718,7 +2718,11 @@ function makeWoohyunOutfit(scene){
   if(/로퍼|더비|첼시/.test(shoe))shoe+='에 '+rnd(['화이트 코튼 크루 삭스','네이비 리브 삭스','그레이 리브 삭스','버건디 울 삭스','차콜 울 삭스'])+'(양말 꼭 신음, 맨발 금지)';
   parts.push(shoe);
   if(season==='winter'&&Math.random()<0.5)parts.push('무릎 위에 덮은 부드러운 울 담요');
-  if(/학원|화실|수업|그림 그리|붓|물감|캔버스|이젤/.test(sc))parts.push('옷 위에 물감이 살짝 묻은 리넨 앞치마');
+  { // 앞치마는 지금 학원·화실 안에서 그림 그리거나 수업 중일 때만 (학원에서 나와 밥 먹는 장면 등엔 안 맴)
+    const li=re=>{let m,i=-1;const g=new RegExp(re.source,'g');while((m=g.exec(sc)))i=m.index;return i;};
+    const work=li(/화실 안|학원 안|수업 중|수업하|그림을 그리|그림 그리|붓을|물감을|이젤|캔버스 앞|작업 중/),away=li(/나와|나왔|나서|퇴근|끝나고|마치고|식당|카페|레스토랑|밥|먹|거리|길|차에|차 안|집|데이트|외출/);
+    if(work>=0&&work>away)parts.push('옷 위에 물감이 살짝 묻은 리넨 앞치마');
+  }
   const acc=rnd(P.acc);if(acc!=='없음')parts.push(acc);
   return parts.join(', ');
 }
@@ -4496,7 +4500,9 @@ window.fetch=function(input,init){
           init={...init,body:JSON.stringify(body)};
         }else if(sharedKayaBag&&!daisukeRoom){
           const home=!!(kayaHomeKind||baekHomeKind||['home','sleep','swim','training'].includes(gudalMode));
-          body.prompt+=globalKayaBagDirection(sceneText,sceneKind,FORMAL_RE.test(sceneText),off||skip,home);
+          {const km=(String(body.prompt).match(/(?:유저\(여주\)|최카야) 의상[^\n]*/)||[''])[0];
+           const kCasual=/김나영식|집 캐주얼|데님|진청|연청|닥터마틴|스니커즈|삼바|뉴발란스|아식스|살로몬|코르테즈|트랙|후드|스웨트|칼하트|카고|파라슈트|플란넬|왁스 재킷|럭비|오버올|티셔츠/.test(km);
+           body.prompt+=globalKayaBagDirection(sceneText,sceneKind,FORMAL_RE.test(sceneText),off||skip,home,kCasual);}
           init={...init,body:JSON.stringify(body)};
         }
         if(noSeason&&!collage){

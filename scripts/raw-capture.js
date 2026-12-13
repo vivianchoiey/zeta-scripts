@@ -41,7 +41,7 @@ fetch(ENGINE+'?v='+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok)throw new Er
 }).catch(e=>console.warn('[원본캡처] 엔진 못 받음',e));
 
 if(IN_FRAME)return;}
-// ===== 바깥 화면(익명 캡처 📷 버튼이 있는 곳): 🖼️ 원본캡처 버튼 =====
+// ===== 바깥 화면: 📷 익명 캡처 버튼 길게 누르기 = 원본 모드 =====
 if(window.top!==window)return;
 const sendRaw=v=>{window.__zpcRaw=v;document.querySelectorAll('iframe').forEach(f=>{try{if(/frame\.pingpong\.ai/.test(f.src))f.contentWindow.postMessage({__zsRaw:v},'*');}catch(_){}});};
 const launcherHost=()=>document.getElementById('zpc-userscript-launcher');
@@ -49,24 +49,19 @@ const launcherBtn=()=>{const h=launcherHost();return h&&(h.shadowRoot?h.shadowRo
 let toast;
 const say=(t,ms)=>{if(!toast){toast=document.createElement('div');toast.style.cssText='position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:2147483001;background:#fff4c2;color:#5a4300;border:1px solid #e3c96a;border-radius:10px;padding:7px 12px;font:600 13px -apple-system,sans-serif;box-shadow:0 3px 12px rgba(0,0,0,.18)';document.documentElement.appendChild(toast);}
   toast.textContent=t;toast.style.display='block';clearTimeout(toast._t);toast._t=setTimeout(()=>{toast.style.display='none';},ms||3000);};
-function openRaw(ev){
-  if(ev){ev.preventDefault();ev.stopPropagation();}
-  const b=launcherBtn();if(!b){say('익명 캡처 버튼을 못 찾았어요. 익명 캡처가 켜져 있어야 해요');return;}
-  sendRaw(true);setTimeout(()=>b.click(),150);
-  say('🖼️ 원본 모드 — 프사·이름 안 가리고 찍어요',3500);
-}
-// 원래 📷 버튼을 직접 누르면 다시 익명(가림) 모드
-let hooked=null;
+// 📷 익명 캡처 버튼: 짧게 누르면 원래대로(가림), 길게 누르면(폰·PC) 또는 오른쪽 클릭(PC) 원본 모드(안 가림)
+let hooked=null,timer=0,longFired=false,swallowUntil=0;
+function openRawNow(){const b=launcherBtn();if(!b)return;sendRaw(true);setTimeout(()=>{b.click();},120);say('🖼️ 원본 모드 — 프사·이름 안 가리고 찍어요',3500);}
 const hookLauncher=()=>{const h=launcherHost();if(!h||h===hooked)return;hooked=h;
-  h.addEventListener('pointerdown',()=>sendRaw(false),true);};
-function mount(){
-  hookLauncher();
-  if(document.getElementById('zs-raw-capture')||!launcherHost())return;
-  const btn=document.createElement('button');btn.id='zs-raw-capture';btn.type='button';btn.textContent='🖼️ 원본캡처';
-  btn.title='익명 캡처 창을 프사·이름 안 가리는 모드로 열기';
-  btn.style.cssText='position:fixed;left:10px;bottom:150px;z-index:2147483000;padding:6px 10px;border-radius:14px;border:1px solid #e3c96a;background:#fff4c2;color:#5a4300;font:600 12px -apple-system,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.15);cursor:pointer';
-  btn.addEventListener('click',openRaw,true);btn.addEventListener('pointerdown',e=>e.stopPropagation(),true);
-  document.documentElement.appendChild(btn);
-}
+  try{h.style.setProperty('-webkit-touch-callout','none');h.style.setProperty('-webkit-user-select','none');h.style.setProperty('user-select','none');}catch(_){}
+  const cancel=()=>{clearTimeout(timer);timer=0;};
+  h.addEventListener('pointerdown',e=>{if(e.button&&e.button!==0)return;longFired=false;sendRaw(false);cancel();
+    timer=setTimeout(()=>{timer=0;longFired=true;swallowUntil=Date.now()+1500;try{navigator.vibrate&&navigator.vibrate(15);}catch(_){}openRawNow();},550);},true);
+  ['pointerup','pointercancel','pointerleave'].forEach(t=>h.addEventListener(t,cancel,true));
+  // 길게 눌러서 이미 열었으면, 손 뗄 때 따라오는 클릭은 막음(안 그러면 창이 바로 닫힘)
+  h.addEventListener('click',e=>{if(longFired&&Date.now()<swallowUntil&&e.isTrusted){e.stopPropagation();e.preventDefault();longFired=false;}},true);
+  h.addEventListener('contextmenu',e=>{e.preventDefault();e.stopPropagation();cancel();if(longFired)return;openRawNow();},true);
+};
+function mount(){hookLauncher();const old=document.getElementById('zs-raw-capture');if(old)old.remove();}
 setInterval(mount,1500);
 })();

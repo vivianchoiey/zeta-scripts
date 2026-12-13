@@ -3117,8 +3117,8 @@ function makeKayaSwCasual(scene){
     // 골고루: 써스데이·벨스타프·닥마가 한 벌에 몰리지 않게 칸마다 확률을 낮춰 뽑음
     const pickW=(list,re,pr)=>{const sp=list.filter(x=>re.test(x)),ot=list.filter(x=>!re.test(x));return sp.length&&(Math.random()<pr||!ot.length)?rnd(sp):rnd(ot);};
     const TI=/써스데이/;
-    const top=pickW(C.top,TI,0.12),bottom=pickW(C.bottom,TI,0.12);
-    let outer=summer?'없음':winter?rnd(C.winter):pickW(C.outer,/써스데이|벨스타프/,0.25);
+    const top=pickW(C.top,TI,0.07),bottom=pickW(C.bottom,TI,0.06);
+    let outer=summer?'없음':winter?rnd(C.winter):(Math.random()<0.12?pickW(C.outer,/벨스타프/,1):pickW(C.outer.filter(x=>!/벨스타프/.test(x)),TI,0.06));
     if(TI.test(top+bottom)&&TI.test(outer))continue; // 써스데이는 한 벌에 한 개만
     const shoes=pickW(C.shoes,/닥터마틴/,0.3);
     if(/트랙팬츠|스웨트 팬츠|파라슈트/.test(bottom)&&/로퍼|코트|블레이저/.test(shoes+outer))continue; // 운동복 바지+로퍼·코트·블레이저
@@ -3130,7 +3130,7 @@ function makeKayaSwCasual(scene){
     if([top,bottom,outer].every(x=>/블랙|차콜/.test(x)||x==='없음'))continue;
     if(summer&&/후드|스웨트셔츠|니트|롱슬리브/.test(top))continue;
     const parts=[top,bottom];if(outer!=='없음')parts.push(outer);parts.push(shoes);
-    const b=rnd(C.bag);if(b!=='없음')parts.push(b);let a=rnd(C.acc);if(/써스데이/.test(a)&&/써스데이/.test(parts.join()))a='없음';if(a!=='없음')parts.push(a);
+    const b=rnd(C.bag);if(b!=='없음')parts.push(b);let a=rnd(C.acc);if(/써스데이/.test(a)&&(/써스데이/.test(parts.join())||Math.random()<0.6))a='없음';if(a!=='없음')parts.push(a);
     return '캐주얼 룩 — '+parts.join(', ');
   }
   return null;

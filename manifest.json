@@ -204,9 +204,9 @@
     },
     {
       "id": "zeta-visible-join",
-      "name": "보이는 메시지 줄 합치기 (원작자 최신판 자동)",
+      "name": "보이는 메시지 줄 합치기 (원작자 최신판 자동 + 문단 띄우기 때 긴 지문 문단 나누기)",
       "file": "scripts/zeta-visible-join.js",
-      "userscript": "https://zeta-line-clean.netlify.app/zeta-visible-join.user.js",
+      "userscript": "https://vivianchoiey.github.io/zeta-scripts/scripts/zeta-visible-join.js",
       "runAt": "idle",
       "group": "",
       "default": true

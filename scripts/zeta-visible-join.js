@@ -105,7 +105,43 @@
   }
 
   try {
-    const source = await loadLatestSource();
+    let source = await loadLatestSource();
+    // [Vivian 패치] 문단 띄우기: 한 덩어리로 붙은 긴 지문을 [대화]·문장 단위로 문단 나누기 (지문 합치기 꺼져 있을 때만)
+    function zsSplitParas(text){
+      const fence=/```[\s\S]*?```/g;let out='',last=0,m;
+      const doSeg=seg=>seg.split('\n').map(line=>{
+        if(line.length<150)return line;
+        const mm=line.match(/^([ \t]*(?:@[^:\n]*:[ \t]*)?)\*([\s\S]+)\*[ \t]*$/);
+        if(!mm||/\*/.test(mm[2]))return line;
+        const prefix=mm[1],body=mm[2];
+        // 단위: [대화] 덩어리와 문장
+        const units=[];body.split(/(\[[^\]]*\][.]?)/).forEach(part=>{
+          if(!part.trim())return;
+          if(/^\[[^\]]*\][.]?$/.test(part.trim())){units.push({b:true,t:part.trim().replace(/\]\.$/,']')});return;}
+          part.trim().split(/(?<=[.!?…])\s+/).forEach(s=>{if(s.trim())units.push({b:false,t:s.trim()});});
+        });
+        const paras=[];let cur=[],len=0;
+        const flush=()=>{if(cur.length){paras.push(cur.join(' '));cur=[];len=0;}};
+        for(const u of units){
+          if(u.b){flush();paras.push(u.t);continue;}
+          if(cur.length&&len>=35&&len+u.t.length>60)flush();
+          cur.push(u.t);len+=u.t.length;
+        }
+        flush();
+        if(paras.length<2)return line;
+        return paras.map((p,i)=>(i===0?prefix:'')+'*'+p+'*').join('\n\n');
+      }).join('\n');
+      while((m=fence.exec(text))){out+=doSeg(text.slice(last,m.index))+m[0];last=m.index+m[0].length;}
+      return out+doSeg(text.slice(last));
+    }
+    
+    window.__zsSplitParas = zsSplitParas;
+    const ANCHOR = 'if (mode === "paragraphs" && speakerOptions.mergeParagraphActions) {';
+    if (source.includes(ANCHOR)) {
+      source = source.replace(ANCHOR, 'if (mode === "paragraphs" && !speakerOptions.mergeParagraphActions && typeof window.__zsSplitParas === "function") { try { transformed = window.__zsSplitParas(transformed); } catch (e) {} }\n    ' + ANCHOR);
+    } else console.warn("[ZETA 줄 정리] 문단 나누기 패치 위치를 못 찾음(원작자 업데이트)");
+    // [Vivian 패치] *[카톡 대사]* 뒤에 마침표 붙이지 않기
+    source = source.replace('!/[.!?…。！？,;:~]$/.test(content)', '!/[.!?…。！？,;:~\\]]$/.test(content)');
     (0, eval)(`${source}\n//# sourceURL=${cleanUrl}`);
   } catch (error) {
     showLoadError(error);

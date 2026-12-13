@@ -4252,7 +4252,7 @@ window.fetch=function(input,init){
             const swNy=swCasual&&!/겨울|추워|추운|영하|눈 오|눈이/.test(stripRuleLines(sceneText))&&Math.random()<0.3;
             // 모든 기본 카야 방: 기본 풀 70% · 캐주얼 풀 15% · 김나영식 무심룩 15%
             const isSw=SEONWOO_ROOM(p.slice(0,sceneIdx>=0?sceneIdx:p.length),body.characterName);
-            const defMix=!isSw&&!formal&&!anchor&&!sjKaya&&!pinkOn?Math.random():1;
+            const defMix=1; // 기본 카야 방: 새 기본 목록(인플루언서 5결)만 — 캐주얼·김나영 풀 안 섞음
             const defNy=defMix<0.15&&!/겨울|추워|추운|영하|눈 오|눈이/.test(stripRuleLines(sceneText));
             const defCasual=!defNy&&defMix<0.3; // 기본 풀 70 · 캐주얼 15 · 김나영 15 (원래 잘 나오던 기본 풀 위주로)
             let outfit=swHomeOutfit?swHomeOutfit:swFarm?makeKayaFarm(stripRuleLines(sceneText)):(swNy||defNy)?makeKayaNayoung():(defCasual&&makeKayaSwCasual(stripRuleLines(sceneText)))?makeKayaSwCasual(stripRuleLines(sceneText)):(swCasual&&makeKayaSwCasual(stripRuleLines(sceneText)))?makeKayaSwCasual(stripRuleLines(sceneText)):formal?pickGown(sceneText):anchor?makeAnchorOutfit():sjKaya?pickSjKaya(sceneText):pinkOn?makePinkOutfit(sceneText):pickOutfit();

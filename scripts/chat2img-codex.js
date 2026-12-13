@@ -3831,7 +3831,7 @@ function applyC2IAnatomy(input,init){
     if(!body||typeof body.prompt!=='string'||!Array.isArray(body.refs)||!['solo','scene'].includes(body.mode)||!body.prompt.includes('Scene description:'))return init;
     if(body.prompt.includes(C2I_ANATOMY_MARKER))return init;
     try{body.prompt=styleFlatsAll(body.prompt);}catch(_){}
-    try{if(/영선우/.test(body.prompt))body.prompt=body.prompt.replace('데님 반바지, ','').replace('반바지·쇼츠(수영복·잠옷 제외)','반바지·쇼츠(수영복·잠옷 제외, 단 영선우 방에서 적힌 반바지·쇼츠는 입힌다)');}catch(_){}
+    try{if(/영선우|김나영식 무심 캐주얼|집 캐주얼 —/.test(body.prompt))body.prompt=body.prompt.replace('데님 반바지, ','').replace('반바지·쇼츠(수영복·잠옷 제외)','반바지·쇼츠(수영복·잠옷 제외, 단 카야 의상에 적힌 반바지·쇼츠는 그대로 입힌다)');}catch(_){}
     // 대화/OOC에서 '실사'를 요청하면 고정 프롬프트·패널의 웹툰 화풍보다 실사를 우선한다(콜라주 칸마다 화풍이 섞이는 문제).
     const sIdx=body.prompt.indexOf('Scene description:');
     const sTxt=body.prompt.slice(sIdx).replace(C2I_PHOTO_NEG,'');
@@ -4063,7 +4063,12 @@ window.fetch=function(input,init){
               add+='\n유저(여주) 헤어: '+fh+F_HAIR_RULE;
             }else add=baekKayaDirection(sceneText);
           }else if(kayaHomeKind){
-            add=kayaSeolgiHomeDirection(kayaHomeKind,'최카야');
+            if(kayaHomeKind!=='sleep'&&typeof makeKayaSwHome==='function'){
+              // 모든 카야 방 집옷: 라운지웨어 대신 편한 캐주얼 (Vivian 요청)
+              let prevH='';try{prevH=localStorage.getItem('chat2img_codex_last_kaya_home_casual')||'';}catch(_){}let h=makeKayaSwHome(stripRuleLines(sceneText)).replace('선우 화이트 오버사이즈','남자친구 화이트 오버사이즈'),gh=0;while(h===prevH&&gh++<5)h=makeKayaSwHome(stripRuleLines(sceneText)).replace('선우 화이트 오버사이즈','남자친구 화이트 오버사이즈');try{localStorage.setItem('chat2img_codex_last_kaya_home_casual',h);}catch(_){}
+              add='\n\n[최카야 집옷 — 이번 장면 우선 적용] '+h+'. 집 안이라 적힌 편한 캐주얼 그대로 — 외출복·겉옷·가방·구두·라운지웨어 세트·실크 잠옷 느낌은 금지.';
+              console.log('[Chat2Img-Codex] 최카야 집 캐주얼:',h);
+            }else add=kayaSeolgiHomeDirection(kayaHomeKind,'최카야');
             const fh=pickFHair(sceneText,false,false);
             add+='\n유저(여주) 헤어: '+fh+F_HAIR_RULE;
           }else{
@@ -4078,15 +4083,20 @@ window.fetch=function(input,init){
             const swHome=!swFarm&&!formal&&SEONWOO_ROOM(p.slice(0,sceneIdx>=0?sceneIdx:p.length),body.characterName)&&seonwooAtHome(stripRuleLines(sceneText));
             let swHomeOutfit='';if(swHome){try{let prevH='';try{prevH=localStorage.getItem('chat2img_codex_last_sw_kaya_home')||'';}catch(_){}let h=makeKayaSwHome(stripRuleLines(sceneText)),gh=0;while(h===prevH&&gh++<5)h=makeKayaSwHome(stripRuleLines(sceneText));try{localStorage.setItem('chat2img_codex_last_sw_kaya_home',h);}catch(_){}swHomeOutfit=h;}catch(_){}}
             const swNy=swCasual&&!/겨울|추워|추운|영하|눈 오|눈이/.test(stripRuleLines(sceneText))&&Math.random()<0.3;
-            let outfit=swHomeOutfit?swHomeOutfit:swFarm?makeKayaFarm(stripRuleLines(sceneText)):swNy?makeKayaNayoung():(swCasual&&makeKayaSwCasual(stripRuleLines(sceneText)))?makeKayaSwCasual(stripRuleLines(sceneText)):formal?pickGown(sceneText):anchor?makeAnchorOutfit():sjKaya?pickSjKaya(sceneText):pinkOn?makePinkOutfit(sceneText):pickOutfit();
-            if(SEONWOO_ROOM(p.slice(0,sceneIdx>=0?sceneIdx:p.length),body.characterName)){
-              // 영선우 방 카야: 셔츠는 단정하게 말고 캐주얼하게 — 단추 다 풀어 열고 안에 티셔츠 레이어드
+            // 모든 기본 카야 방: 기본 풀 40% · 캐주얼 풀(써스데이·벨스타프·닥마·오픈 셔츠) 40% · 김나영식 무심룩 20% (겨울엔 무심룩 대신 캐주얼)
+            const isSw=SEONWOO_ROOM(p.slice(0,sceneIdx>=0?sceneIdx:p.length),body.characterName);
+            const defMix=!isSw&&!formal&&!anchor&&!sjKaya&&!pinkOn?Math.random():1;
+            const defNy=defMix<0.2&&!/겨울|추워|추운|영하|눈 오|눈이/.test(stripRuleLines(sceneText));
+            const defCasual=!defNy&&defMix<0.6;
+            let outfit=swHomeOutfit?swHomeOutfit:swFarm?makeKayaFarm(stripRuleLines(sceneText)):(swNy||defNy)?makeKayaNayoung():(defCasual&&makeKayaSwCasual(stripRuleLines(sceneText)))?makeKayaSwCasual(stripRuleLines(sceneText)):(swCasual&&makeKayaSwCasual(stripRuleLines(sceneText)))?makeKayaSwCasual(stripRuleLines(sceneText)):formal?pickGown(sceneText):anchor?makeAnchorOutfit():sjKaya?pickSjKaya(sceneText):pinkOn?makePinkOutfit(sceneText):pickOutfit();
+            if(!sjKaya&&!formal&&!anchor){
+              // 모든 카야 방(승재 방·드레스·아나운서 제외): 셔츠는 단정하게 말고 캐주얼하게 — 단추 다 풀어 열고 안에 티셔츠 레이어드
               const k=outfit.indexOf(' — ');if(k>=0){const head=outfit.slice(0,k+3),rest=outfit.slice(k+3);let d=0,i=0;for(;i<rest.length;i++){const c=rest[i];if(c==='(')d++;else if(c===')')d--;else if(c===','&&d===0)break;}
                 if(/(?<!티)셔츠|블라우스/.test(rest.slice(0,i))){const sh=rest.slice(0,i).replace(/\([^)]*\)/g,'').trim();outfit=head+sh+'(단추를 전부 풀어 앞을 열고 걸침, 소매 걷음) 안에 '+rnd(['더 로우 화이트 코튼 티셔츠','셀린느 블랙 슬림 티셔츠','토템 화이트 크롭 티셔츠','블랙 슬림 탱크톱','그레이 크루넥 티셔츠'])+rest.slice(i);}}
             }
             if(sharedKayaBag)outfit=withoutKayaBag(outfit);
             try{outfit=styleFlats(outfit);}catch(_){}
-            add='\n\n유저(여주) 의상 (대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): '+outfit+(SEONWOO_ROOM(p.slice(0,sceneIdx>=0?sceneIdx:p.length),body.characterName)?' 카야가 셔츠를 입을 땐 단추를 잠그지 않고 전부 풀어 앞을 연 채 안에 티셔츠를 받쳐 입는다(단정한 셔츠 차림 금지).':'')+(swNy?KAYA_NY_RULE:swHomeOutfit?'. 집 안이라 적힌 편한 캐주얼 그대로 — 외출복·겉옷·가방·구두·라운지웨어 세트·실크 잠옷 느낌은 금지.':swFarm?KAYA_FARM_RULE:formal?GOWN_RULE:anchor?ANCHOR_RULE:sjKaya?SJ_KAYA_RULE:pinkOn?PINK_RULE:OUTFIT_RULE);
+            add='\n\n유저(여주) 의상 (대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): '+outfit+((!sjKaya&&!formal&&!anchor)?' 카야가 셔츠를 입을 땐 단추를 잠그지 않고 전부 풀어 앞을 연 채 안에 티셔츠를 받쳐 입는다(단정한 셔츠 차림 금지).':'')+((swNy||defNy)?KAYA_NY_RULE:swHomeOutfit?'. 집 안이라 적힌 편한 캐주얼 그대로 — 외출복·겉옷·가방·구두·라운지웨어 세트·실크 잠옷 느낌은 금지.':swFarm?KAYA_FARM_RULE:formal?GOWN_RULE:anchor?ANCHOR_RULE:sjKaya?SJ_KAYA_RULE:pinkOn?PINK_RULE:OUTFIT_RULE);
             add+=' 셔츠·티 가슴에 대놓고 붙은 로고 패치(프라다 삼각 로고 등)나 큰 로고 프린트는 그리지 않는다. 가방 장식·작은 자수 같은 은은한 로고는 괜찮다.';
             const fh=pickFHair(sceneText,formal,anchor);
             if(sharedKayaBag)add+=' 가방은 최종 공통 가방 규칙을 따른다.';

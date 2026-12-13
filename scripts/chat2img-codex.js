@@ -3967,12 +3967,15 @@ function brandifyMaleList(txt){
     if(d===0&&(c===','||c==='/'||c==='+')){flush();out+=c;continue;}buf+=c;}
   flush();return out;
 }
-// 남자 로퍼·더비·첼시·구두엔 항상 양말 (Vivian 요청, 모든 방)
+// 남자 신발엔 항상 양말 — 로퍼·구두·부츠·스니커즈 전부 (샌들·슬리퍼 제외, Vivian 요청, 모든 방)
 const M_SOCKS=['화이트 코튼 크루 삭스','네이비 리브 삭스','그레이 리브 삭스','버건디 울 삭스','차콜 울 삭스','블랙 리브 삭스'];
 function sockMaleShoes(items){
   if(/양말|삭스|맨발/.test(items))return items;
   const sock=/수트|턱시도|정장/.test(items)?rnd(['네이비 드레스 삭스','차콜 드레스 삭스','블랙 드레스 삭스']):rnd(M_SOCKS);
-  return items.replace(/([^,]*(?:로퍼|더비|첼시|구두|브로그|몽크 스트랩|옥스퍼드 슈즈)[^,(]*(?:\([^)]*\))?)/,m=>m+'에 '+sock+'(양말 꼭 신음, 맨발 금지)');
+  const re=/([^,]*(?:로퍼|더비|첼시|구두|브로그|몽크 스트랩|옥스퍼드 슈즈|스니커즈|운동화|부츠|워커|왈라비|보트 슈즈|러닝화|트레이너)[^,(]*(?:\([^)]*\))?)/;
+  const m0=items.match(re);if(!m0||/샌들|슬리퍼|슬라이드|아딜렛|쪼리|플립플롭|맨발/.test(m0[1]))return items;
+  const sk=/스니커즈|운동화|러닝화|트레이너/.test(m0[1])&&!/수트|턱시도|정장/.test(items)?rnd(['화이트 코튼 크루 삭스','화이트 스포츠 삭스','그레이 크루 삭스','블랙 크루 삭스']):sock;
+  return items.replace(re,m=>m+'에 '+sk+'(양말 꼭 신음, 맨발 금지)');
 }
 function brandifyMaleOutfits(prompt){
   return String(prompt).replace(/(\n\n)([^\n:]{1,30}?) 의상 \((대화 내용에[^)]*)\): ([^\n]*)/g,(all,nl,name,note,rest)=>{

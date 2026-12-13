@@ -40,16 +40,15 @@ addEventListener('message',e=>{
   if(kind==='start'){before=new Set(editAreas());startedAt=Date.now();return;}
   if(kind==='end'){
     if(!startedAt||Date.now()-startedAt>10*60*1000)return;startedAt=0;
-    setTimeout(async()=>{
-      const targets=editAreas().filter(t=>!before.has(t));
-      let n=0;
-      for(const t of targets){
-        const b=saveButtonFor(t);if(!b)continue;
-        b.click();n++;
-        await new Promise(r=>setTimeout(r,350));
-      }
-      console.log('[줄 합치기 자동 저장] 저장 누름:',n+'개');
-    },400);
+    // 정리 끝 신호가 수정창보다 먼저 올 때가 있어서, 최대 8초 동안 새로 열린 수정창을 계속 찾아서 ✓를 누름
+    const done=new Set();let tries=0,n=0;
+    const tick=async()=>{
+      tries++;
+      const targets=editAreas().filter(t=>!before.has(t)&&!done.has(t));
+      for(const t of targets){const b=saveButtonFor(t);if(!b)continue;done.add(t);b.click();n++;await new Promise(r=>setTimeout(r,350));}
+      if(tries<27)setTimeout(tick,300);else console.log('[줄 합치기 자동 저장] 저장 누름:',n+'개');
+    };
+    setTimeout(tick,300);
   }
 });
 })();

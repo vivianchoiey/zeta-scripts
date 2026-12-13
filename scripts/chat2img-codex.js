@@ -4092,10 +4092,12 @@ window.fetch=function(input,init){
             console.log('[Chat2Img-Codex] 카야(한복) 의상:',kh);
           }else if(DAEHAN_ROOM(p.slice(0,sceneIdx>=0?sceneIdx:p.length),body.characterName)){
             const dsc=stripRuleLines(sceneText),dWinter=/겨울|추워|추운|영하|눈 오|눈이/.test(dsc);
-            // 박대한 방 카야: 모델 룩 35% · 캐주얼 풀 35% · 김나영식 무심룩 30% (집·행사 장면은 모델 풀 그대로)
+            // 박대한 방 카야: 모델 룩 35% · 캐주얼 풀 35% · 김나영식 무심룩 30% (집 장면은 집옷 풀, 행사·잠옷은 모델 풀)
             const dr=(isHomeScene(dsc)||DAEHAN_WORK_RE.test(dsc))?1:Math.random();
             let km,kRule=KAYA_MODEL_RULE;
-            if(dr<0.3&&!dWinter){km=makeKayaNayoung();kRule=KAYA_NY_RULE;}
+            const dHome=isHomeScene(dsc)&&!DAEHAN_WORK_RE.test(dsc)&&kayaHomeKind!=='sleep'&&typeof makeKayaSwHome==='function';
+            if(dHome){let prevH='';try{prevH=localStorage.getItem('chat2img_codex_last_kaya_home_casual')||'';}catch(_){}km=makeKayaSwHome(dsc).replace('선우 화이트 오버사이즈','박대한 화이트 오버사이즈');let gh=0;while(km===prevH&&gh++<5)km=makeKayaSwHome(dsc).replace('선우 화이트 오버사이즈','박대한 화이트 오버사이즈');try{localStorage.setItem('chat2img_codex_last_kaya_home_casual',km);}catch(_){}kRule='. 집 안이라 적힌 편한 캐주얼 그대로 — 외출복·겉옷·가방·구두·라운지웨어 세트·실크 잠옷 느낌은 금지.';}
+            else if(dr<0.3&&!dWinter){km=makeKayaNayoung();kRule=KAYA_NY_RULE;}
             else if(dr<0.65&&makeKayaSwCasual(dsc)){km=makeKayaSwCasual(dsc);kRule='. 적힌 옷 그대로, 톱모델답게 무심하고 멋스럽게. 셔츠는 단추를 다 풀어 앞을 열고 안에 티셔츠를 받쳐 입는다.';}
             else km=pickKayaModel(dsc);
             add='\n\n최카야 의상 (대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): '+km+kRule;

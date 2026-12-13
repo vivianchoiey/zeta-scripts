@@ -2741,12 +2741,14 @@ function makeWoohyunOutfit(scene){
     const e=rnd(WOOHYUN_HOME.extra);if(e!=='없음')parts.push(e);
     return `집 편한 차림 — ${parts.join(', ')}`;
   }
-  const season=/여름|더운|더워|폭염|바다|해변|반팔|장마/.test(sc)?'summer':/겨울|눈 오|눈이|추워|추운|영하|패딩|크리스마스|연말|입김/.test(sc)?'winter':'mid';
+  const mo=Number(new Date().toLocaleString('en-US',{timeZone:'Asia/Seoul',month:'numeric'}));
+  const season=/여름|더운|더워|폭염|바다|해변|반팔|장마/.test(sc)?'summer':/겨울|눈 오|눈이|추워|추운|영하|패딩|크리스마스|연말|입김/.test(sc)?'winter':/봄|가을|선선/.test(sc)?'mid':(mo<=2||mo===12)?'winter':(mo>=6&&mo<=8)?'summer':'mid'; // 계절 말 없으면 오늘 날짜로
   const neat=Math.random()<0.5; // 단정한 결 50 : 캐주얼 결 50
   const P=neat?WOOHYUN_NEAT:WOOHYUN_OUT,PS=neat?WOOHYUN_NEAT_SUMMER:WOOHYUN_SUMMER,PW=neat?WOOHYUN_NEAT_WINTER:WOOHYUN_WINTER_OUTER;
   let top=rnd(P.top),bottom=rnd(P.bottom),outer=rnd(P.outer);
   if(season==='summer'){top=rnd(PS.top);bottom=rnd(PS.bottom);outer='없음';}
   else if(season==='winter'&&(outer==='없음'||Math.random()<0.6))outer=rnd(PW);
+  if(season!=='summer')top=top.replace(/반팔 /g,'긴팔 ').replace(/(?<!긴팔 |롱슬리브 |그래픽 롱슬리브 )티셔츠/,'긴팔 티셔츠'); // 여름 아니면 반팔 금지
   {const dk=x=>/블랙|차콜/.test(x);let g2=0;while((top.split(' ')[0]===bottom.split(' ')[0]||(dk(top)&&dk(bottom)))&&g2++<12)bottom=rnd(season==='summer'?PS.bottom:P.bottom);} // 위아래 같은 브랜드 깔맞춤·위아래 시커먼 조합 방지
   const parts=[woohyunWithColor(c1,top),woohyunWithColor(c2,bottom)];
   if(outer!=='없음')parts.push(woohyunWithColor(rnd(['카멜','차콜','네이비','베이지','브라운','그레이']),outer));

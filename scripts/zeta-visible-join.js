@@ -106,7 +106,7 @@
 
   try {
     let source = await loadLatestSource();
-    // [Vivian 패치] 문단 띄우기: 한 덩어리로 붙은 긴 지문을 [대화]·문장 단위로 문단 나누기 (지문 합치기 꺼져 있을 때만)
+    // [Vivian 패치] 문단 띄우기: 한 덩어리로 붙은 긴 지문을 [대화]·대사·문장 단위로 문단 나누기
     function zsSplitParas(text){
       const fence=/```[\s\S]*?```/g;let out='',last=0,m;
       const splitItalic=body=>{
@@ -143,8 +143,10 @@
     window.__zsSplitParas = zsSplitParas;
     const ANCHOR = 'if (mode === "paragraphs" && speakerOptions.mergeParagraphActions) {';
     if (source.includes(ANCHOR)) {
-      source = source.replace(ANCHOR, 'if (mode === "paragraphs" && !speakerOptions.mergeParagraphActions && typeof window.__zsSplitParas === "function") { try { transformed = window.__zsSplitParas(transformed); } catch (e) {} }\n    ' + ANCHOR);
+      source = source.replace(ANCHOR, 'if (mode === "paragraphs" && typeof window.__zsSplitParas === "function") { try { transformed = window.__zsSplitParas(transformed); } catch (e) {} }\n    ' + ANCHOR);
     } else console.warn("[ZETA 줄 정리] 문단 나누기 패치 위치를 못 찾음(원작자 업데이트)");
+    // [Vivian 패치] 지문 합치기: 빈 줄(문단) 너머까지 몽땅 합치던 것 → 같은 문단 안에서 이어진 지문만 합치기
+    source = source.replace('\\*[ \\t\\r\\n]+\\*(', '\\*(?:[ \\t]+|[ \\t]*\\r?\\n[ \\t]*)\\*(');
     // [Vivian 패치] *[카톡 대사]* 뒤에 마침표 붙이지 않기
     source = source.replace('!/[.!?…。！？,;:~]$/.test(content)', '!/[.!?…。！？,;:~\\]]$/.test(content)');
     (0, eval)(`${source}\n//# sourceURL=${cleanUrl}`);

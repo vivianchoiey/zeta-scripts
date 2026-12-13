@@ -926,7 +926,7 @@ const SEASON_WORDS={
 };
 const SEASON_TAG={'겨울':' (계절: 겨울, 추운 날, 영하의 날씨)','여름':' (계절: 여름, 더운 날, 무더위)','봄':' (계절: 봄)','가을':' (계절: 가을)'};
 const SEASON_DIR={
-  '겨울':'겨울이다. 밖에 있는 사람은 위에서 정한 겨울 겉옷(코트·가죽 재킷·패딩 등)을 입고, 목도리·머플러·니트를 새로 추가하지 않으며 맨다리·반팔·샌들·얇은 소재는 쓰지 않는다. 실내에서는 겉옷을 벗어도 된다. 위에서 정한 상의·하의는 그대로 두고 니트로 바꾸지 않는다.',
+  '겨울':'겨울이다. 밖에 있는 사람은 위에서 정한 겨울 겉옷(코트·가죽 재킷·패딩 등)을 입고, 목도리·머플러·니트를 새로 추가하지 않으며 반팔·샌들·얇은 소재는 쓰지 않는다. 스타킹·타이츠는 옷에 적혀 있을 때만 신긴다(살색·검정 스타킹을 임의로 추가하지 않는다). 실내에서는 겉옷을 벗어도 된다. 위에서 정한 상의·하의는 그대로 두고 니트로 바꾸지 않는다.',
   '여름':'여름이다. 코트·패딩·목도리·두꺼운 니트·부츠는 쓰지 않는다. 반팔·린넨·얇은 셔츠·얇은 원피스·샌들처럼 가벼운 여름 옷으로 그린다.',
   '봄':'봄이다. 가벼운 트렌치코트·재킷·카디건·얇은 니트 정도의 간절기 옷으로 그린다. 패딩·두꺼운 목도리·민소매만 입은 한여름 차림은 쓰지 않는다.',
   '가을':'가을이다. 트렌치코트·재킷·가디건·니트 정도의 간절기 옷으로 그린다. 패딩·두꺼운 목도리·민소매만 입은 한여름 차림은 쓰지 않는다.'
@@ -1662,7 +1662,8 @@ function makeOutfitOnce(){
   const shoes=fitShoes(pickShoeEven(st.shoes),st.shoes,bottom,outer);
   let parts=[];
   if(isDress){parts.push(withColor(c1,bottom));}
-  else{parts.push(withColor(c1,rnd(st.top)),withColor(c2,bottom));}
+  else{let tp=rnd(st.top);const nonShirt=st.top.filter(x=>!/(?<!티)셔츠|블라우스/.test(x));if(/(?<!티)셔츠|블라우스/.test(tp)&&nonShirt.length&&Math.random()<0.6)tp=rnd(nonShirt); // 셔츠 비중 줄이기 (59%→약 25%)
+    parts.push(withColor(c1,tp),withColor(c2,bottom));}
   if(outer!=='없음'){
     const c3=rnd(OUTER_COLORS.filter(c=>c!==c1&&c!==c2))||'베이지';
     parts.push(withColor(c3,outer));

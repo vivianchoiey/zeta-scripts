@@ -2660,12 +2660,25 @@ const WOOHYUN_SUMMER={
   bottom:['리바이스 501 연청 스트레이트 데님','칼하트 WIP 베이지 캔버스 팬츠','스투시 올리브 카고 팬츠','르메르 베이지 트위스트 팬츠'],
 };
 const WOOHYUN_WINTER_OUTER=['노스페이스 1996 눕시 블랙 패딩','칼하트 WIP 액티브 브라운 후드 재킷','아크네 스튜디오 오트밀 숏 패딩','바버 비데일 올리브 왁스 재킷','아워레가시 차콜 울 코트'];
+// 단정한 결(원래 옷) — 캐주얼 결과 50:50
+const WOOHYUN_NEAT={
+  top:['르메르 크림 오버핏 코튼 셔츠','르메르 차콜 오버핏 셔츠','오라리 하늘색 코튼 셔츠','오라리 흰색 옥스퍼드 셔츠','마가렛호웰 아이보리 코튼 셔츠','마가렛호웰 그레이 린넨 셔츠','아페쎄 네이비 크루넥 맨투맨','스튜디오 니콜슨 오트밀 헨리넥 긴팔 티','아워레가시 차콜 모크넥 니트','오라리 아이보리 캐시미어 니트'],
+  bottom:['르메르 베이지 트위스트 팬츠','르메르 차콜 울 와이드 팬츠','오라리 크림 와이드 팬츠','스튜디오 니콜슨 네이비 와이드 코튼 팬츠','마가렛호웰 브라운 코듀로이 팬츠','아페쎄 진청 와이드 데님','아워레가시 블랙 와이드 팬츠'],
+  outer:['르메르 카멜 울 오버코트','아워레가시 차콜 울 코트','마가렛호웰 베이지 코튼 맥코트','아페쎄 네이비 셔츠 재킷','스튜디오 니콜슨 오트밀 초어 재킷','오라리 오트밀 캐시미어 카디건','없음','없음','없음'],
+  shoes:['알든 버건디 코도반 페니 로퍼','르메르 브라운 가죽 로퍼','크로켓앤존스 다크 브라운 스웨이드 첼시 부츠','파라부트 브라운 미카엘 더비','커먼프로젝트 화이트 아킬레스 로우 스니커즈','컨버스 척70 오프화이트 스니커즈'],
+  acc:['노모스 탕겐테 갈색 가죽 스트랩 시계','얇은 실버 반지','없음','없음','없음'],
+};
+const WOOHYUN_NEAT_SUMMER={
+  top:['마가렛호웰 흰색 린넨 셔츠','오라리 하늘색 반팔 셔츠','스튜디오 니콜슨 크림 반팔 티','아페쎄 네이비 반팔 헨리넥 티','르메르 아이보리 반팔 셔츠'],
+  bottom:['마가렛호웰 베이지 린넨 팬츠','오라리 크림 와이드 팬츠','르메르 베이지 트위스트 팬츠','스튜디오 니콜슨 네이비 와이드 코튼 팬츠'],
+};
+const WOOHYUN_NEAT_WINTER=['르메르 카멜 울 오버코트','아워레가시 차콜 울 코트','마가렛호웰 네이비 울 코트','바버 비데일 올리브 왁스 재킷'];
 const WOOHYUN_HOME={
   top:['아페쎄 그레이 맨투맨','스튜디오 니콜슨 오트밀 긴팔 티','오라리 아이보리 스웻셔츠','르메르 크림 긴팔 티','칼하트 WIP 그레이 후드티','아워레가시 화이트 오버핏 티셔츠'],
   bottom:['오라리 그레이 스웻 팬츠','스튜디오 니콜슨 크림 이지 팬츠','아페쎄 네이비 코튼 이지 팬츠','리바이스 501 진청 스트레이트 데님'],
   extra:['무릎 담요','흰 양말','없음','없음'],
 };
-const WOOHYUN_RULE='. 선우현은 26살 미술 강사, 181cm에 다소 마른 체형. 편하고 멋스러운 캐주얼(티·맨투맨·후드·데님·캔버스 팬츠·스니커즈 위주), 셔츠는 단추를 다 풀어 티셔츠 위에 걸친다. 항상 전동휠체어에 앉아 있으므로 앉은 자세에서 자연스럽게 떨어지는 여유 있는 핏으로 그린다. 수트, 넥타이, 블레이저, 슬랙스, 로퍼·구두, 단정한 셔츠 차림, 가죽 라이더 재킷, 체인, 큰 로고, 알록달록한 조잡한 조합, 트레이닝복 세트는 금지.';
+const WOOHYUN_RULE='. 선우현은 26살 미술 강사, 181cm에 다소 마른 체형. 적힌 옷 그대로(단정한 결이면 담백하고 차분하게, 캐주얼 결이면 편하고 멋스럽게 — 캐주얼에 셔츠가 있으면 단추를 다 풀어 티셔츠 위에 걸침). 로퍼·더비·첼시 부츠는 반드시 양말을 신긴다(맨발 금지). 항상 전동휠체어에 앉아 있으므로 앉은 자세에서 자연스럽게 떨어지는 여유 있는 핏으로 그린다. 수트, 넥타이, 가죽 라이더 재킷, 체인, 큰 로고, 알록달록한 조잡한 조합, 트레이닝복 세트는 금지.';
 const W_SLEEP_RULE='. 181cm에 다소 마른 체형. 하반신마비라 다리에 힘이 없는 자세로 자연스럽게 그린다.';
 const W_SWIM_RULE='. 181cm에 다소 마른 체형. 하반신마비라 서 있지 않는다. 물가나 휠체어에 앉은 자세로 그린다.';
 function woohyunWithColor(c,item){if(BRAND_RE.test(item)||/스투시|노아|디키즈|반스|아식스|살로몬|클락스|노스페이스/.test(item))return item;return /데님|흰/.test(item)?item:`${c} ${item}`;}
@@ -2678,21 +2691,20 @@ function makeWoohyunOutfit(scene){
     return `집 편한 차림 — ${parts.join(', ')}`;
   }
   const season=/여름|더운|더워|폭염|바다|해변|반팔|장마/.test(sc)?'summer':/겨울|눈 오|눈이|추워|추운|영하|패딩|크리스마스|연말|입김/.test(sc)?'winter':'mid';
-  let top=rnd(WOOHYUN_OUT.top),bottom=rnd(WOOHYUN_OUT.bottom),outer=rnd(WOOHYUN_OUT.outer);
-  {let g2=0;while(top.split(' ')[0]===bottom.split(' ')[0]&&g2++<8)bottom=rnd(WOOHYUN_OUT.bottom);} // 위아래 같은 브랜드 깔맞춤 방지
-  if(season==='summer'){
-    top=rnd(WOOHYUN_SUMMER.top);
-    bottom=rnd(WOOHYUN_SUMMER.bottom);
-    outer='없음';
-  }else if(season==='winter'&&(outer==='없음'||Math.random()<0.6)){
-    outer=rnd(WOOHYUN_WINTER_OUTER);
-  }
+  const neat=Math.random()<0.5; // 단정한 결 50 : 캐주얼 결 50
+  const P=neat?WOOHYUN_NEAT:WOOHYUN_OUT,PS=neat?WOOHYUN_NEAT_SUMMER:WOOHYUN_SUMMER,PW=neat?WOOHYUN_NEAT_WINTER:WOOHYUN_WINTER_OUTER;
+  let top=rnd(P.top),bottom=rnd(P.bottom),outer=rnd(P.outer);
+  if(season==='summer'){top=rnd(PS.top);bottom=rnd(PS.bottom);outer='없음';}
+  else if(season==='winter'&&(outer==='없음'||Math.random()<0.6))outer=rnd(PW);
+  {let g2=0;while(top.split(' ')[0]===bottom.split(' ')[0]&&g2++<8)bottom=rnd(season==='summer'?PS.bottom:P.bottom);} // 위아래 같은 브랜드 깔맞춤 방지
   const parts=[woohyunWithColor(c1,top),woohyunWithColor(c2,bottom)];
   if(outer!=='없음')parts.push(woohyunWithColor(rnd(['카멜','차콜','네이비','베이지','브라운','그레이']),outer));
-  parts.push(rnd(WOOHYUN_OUT.shoes));
+  let shoe=rnd(P.shoes);
+  if(/로퍼|더비|첼시/.test(shoe))shoe+='에 '+rnd(['화이트 코튼 크루 삭스','네이비 리브 삭스','그레이 리브 삭스','버건디 울 삭스','차콜 울 삭스'])+'(양말 꼭 신음, 맨발 금지)';
+  parts.push(shoe);
   if(season==='winter'&&Math.random()<0.5)parts.push('무릎 위에 덮은 부드러운 울 담요');
   if(/학원|화실|수업|그림 그리|붓|물감|캔버스|이젤/.test(sc))parts.push('옷 위에 물감이 살짝 묻은 리넨 앞치마');
-  const acc=rnd(WOOHYUN_OUT.acc);if(acc!=='없음')parts.push(acc);
+  const acc=rnd(P.acc);if(acc!=='없음')parts.push(acc);
   return parts.join(', ');
 }
 const LAST_WOOHYUN_KEY='chat2img_codex_last_woohyun';
@@ -3565,7 +3577,8 @@ const RL_HOME_BOTTOM=['폴로 랄프로렌 그레이 스웻 팬츠','폴로 랄�
   add(JISU_STYLES['캐주얼'].outer,[...BEL_WAX,...BEL_LEATHER]);add(JISU_STYLES['캐주얼'].top,BEL_TOP);
   add(JISU_HOME.top,RL_HOME_TOP);add(JISU_HOME.bottom,RL_HOME_BOTTOM);
   // 선우현 (가죽 라이더 금지 규칙 유지 → 왁스·퀼팅만)
-  add(WOOHYUN_OUT.outer,['벨스타프 트라이얼마스터 올리브 왁스 재킷']); // 우현은 캐주얼 위주로 바꿈 — 랄프로렌 셔츠·니트·트위드 등 단정한 옷은 안 넣음
+  add(WOOHYUN_NEAT.outer,[...BEL_WAX,'폴로 랄프로렌 네이비 케이블 카디건','폴로 랄프로렌 헤링본 트위드 재킷']);add(WOOHYUN_NEAT.top,[...RL_TOP,...BEL_TOP]);add(WOOHYUN_NEAT.bottom,RL_BOTTOM);
+  add(WOOHYUN_OUT.outer,['벨스타프 트라이얼마스터 올리브 왁스 재킷']);
   add(WOOHYUN_HOME.top,RL_HOME_TOP);add(WOOHYUN_HOME.bottom,RL_HOME_BOTTOM);
   // 이든 (모노톤이라 블랙 벨스타프만, 니트 제외)
   add(EDEN_CASUAL.outer,['벨스타프 트라이얼마스터 블랙 왁스 재킷','벨스타프 로드마스터 블랙 왁스 재킷','벨스타프 블랙 퀼팅 재킷',...BEL_LEATHER]);

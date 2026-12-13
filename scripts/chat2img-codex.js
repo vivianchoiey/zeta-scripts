@@ -3757,7 +3757,7 @@ try{
 }catch(e){console.warn('[Chat2Img-Codex] 남자 옷 센스 검사 연결 실패',e&&e.message);}
 // 카야 발레 플랫은 맨발로 휑하게 신기지 않고 항상 양말을 센스 있게 매치 (루즈삭스 등)
 const FLAT_SOCKS=['화이트 루즈삭스를 발목에 주름지게 내려 신고','블랙 시어 삭스(살짝 비치는 얇은 양말)를 신고','화이트 코튼 크루 삭스를 짧게 접어 신고','그레이 리브 삭스를 발목 위로 살짝 보이게 신고','블랙 루즈삭스를 발목에 주름지게 내려 신고','아이보리 시어 삭스를 신고'];
-function styleFlats(o){return String(o||'').replace(/([^,—]*발레(?:리나)? 플랫(?:\([^)]*\))?)/,m=>/삭스|양말/.test(o)?m:m.trim()+'('+FLAT_SOCKS[Math.floor(Math.random()*FLAT_SOCKS.length)]+')');}
+function styleFlats(o){return String(o||'').replace(/([^,—]*발레(?:리나)? 플랫(?:\([^)]*\))?)/,m=>/삭스|양말/.test(o)?m:m.replace(/\s+$/,'')+'('+FLAT_SOCKS[Math.floor(Math.random()*FLAT_SOCKS.length)]+')');}
 const _fetch=window.fetch;
 // 제타 화면이 api.zeta-ai.io에 보내는 로그인 헤더를 기억 (아이폰처럼 저장소에서 토큰을 못 찾는 경우용)
 const _grabAuth=(h)=>{try{if(!h)return;const get=k=>typeof h.get==='function'?h.get(k):(Array.isArray(h)?(h.find(x=>String(x[0]).toLowerCase()===k)||[])[1]:(h[k]||h[k.replace(/^./,c=>c.toUpperCase())]));const v=get('authorization');if(v)window.__ZETA_AUTH__=String(v);}catch(_){}};

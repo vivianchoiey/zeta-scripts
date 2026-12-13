@@ -3105,7 +3105,7 @@ function makeKayaFarm(scene){
 const KAYA_SW_CASUAL={
   top:['더 로우 화이트 코튼 티셔츠','미우미우 화이트 슬림 티셔츠','셀린느 블랙 슬림 티셔츠','르메르 네이비 롱슬리브 티셔츠','아워레가시 그레이 오버핏 스웨트셔츠','아크네 스튜디오 그레이 멜란지 후드티','나이키 블랙 크롭 탱크톱','아크네 스튜디오 그레이 박시 크루넥 니트','토템 화이트 크롭 티셔츠'],
   bottom:['아크네 스튜디오 1981 진청 와이드 데님','리바이스 501 진청 스트레이트 데님','아디다스 블랙 삼선 트랙팬츠','아워레가시 그레이 와이드 스웨트 팬츠','칼하트 WIP 블랙 카펜터 팬츠','나이키 블랙 나일론 파라슈트 팬츠','미우미우 블랙 나일론 미니 스커트','토템 진청 스트레이트 데님'],
-  outer:['아디다스 블랙 파이어버드 트랙 재킷','아크테릭스 블랙 베타 셸 재킷','칼하트 WIP 브라운 디트로이트 재킷','르메르 다크 브라운 가죽 재킷','아워레가시 블랙 오버사이즈 코튼 재킷','토템 카멜 오버사이즈 블레이저','없음','없음'],
+  outer:['르메르 다크 브라운 오버사이즈 코튼 셔츠(단추 다 풀어 걸침)','셀린느 블루 스트라이프 오버사이즈 셔츠(단추 다 풀어 걸침)','더 로우 화이트 포플린 오버사이즈 셔츠(단추 다 풀어 걸침, 소매 걷음)','칼하트 WIP 레드·블랙 체크 플란넬 셔츠(단추 다 풀어 걸침)','아디다스 블랙 파이어버드 트랙 재킷','아크테릭스 블랙 베타 셸 재킷','칼하트 WIP 브라운 디트로이트 재킷','르메르 다크 브라운 가죽 재킷','아워레가시 블랙 오버사이즈 코튼 재킷','토템 카멜 오버사이즈 블레이저','없음','없음'],
   winter:['노스페이스 블랙 눕시 숏 패딩','아크테릭스 블랙 세륨 다운 재킷','르메르 다크 브라운 가죽 재킷','토템 블랙 울 테일러드 코트'],
   shoes:['아디다스 삼바 블랙','뉴발란스 530 화이트','나이키 코르테즈 화이트','아식스 젤-카야노 14 실버','살로몬 XT-6 블랙','미우미우 블랙 가죽 페니 로퍼'],
   bag:['르메르 크루아상 블랙 백','프라다 리나일론 블랙 숄더백','로에베 퍼즐 브라운 백','더 로우 마고 블랙 토트백','없음','없음'],
@@ -4061,13 +4061,13 @@ window.fetch=function(input,init){
             let swHomeOutfit='';if(swHome){try{let prevH='';try{prevH=localStorage.getItem('chat2img_codex_last_sw_kaya_home')||'';}catch(_){}let h=makeKayaSwHome(stripRuleLines(sceneText)),gh=0;while(h===prevH&&gh++<5)h=makeKayaSwHome(stripRuleLines(sceneText));try{localStorage.setItem('chat2img_codex_last_sw_kaya_home',h);}catch(_){}swHomeOutfit=h;}catch(_){}}
             let outfit=swHomeOutfit?swHomeOutfit:swFarm?makeKayaFarm(stripRuleLines(sceneText)):(swCasual&&makeKayaSwCasual(stripRuleLines(sceneText)))?makeKayaSwCasual(stripRuleLines(sceneText)):formal?pickGown(sceneText):anchor?makeAnchorOutfit():sjKaya?pickSjKaya(sceneText):pinkOn?makePinkOutfit(sceneText):pickOutfit();
             if(SEONWOO_ROOM(p.slice(0,sceneIdx>=0?sceneIdx:p.length),body.characterName)){
-              // 영선우 방 카야: 셔츠·블라우스 금지 — 상의가 셔츠면 티·탑으로 바꿈 (괄호 안 쉼표까지 통째로)
+              // 영선우 방 카야: 셔츠는 단정하게 말고 캐주얼하게 — 단추 다 풀어 열고 안에 티셔츠 레이어드
               const k=outfit.indexOf(' — ');if(k>=0){const head=outfit.slice(0,k+3),rest=outfit.slice(k+3);let d=0,i=0;for(;i<rest.length;i++){const c=rest[i];if(c==='(')d++;else if(c===')')d--;else if(c===','&&d===0)break;}
-                if(/(?<!티)셔츠|블라우스/.test(rest.slice(0,i)))outfit=head+rnd(['더 로우 화이트 코튼 티셔츠','셀린느 블랙 슬림 티셔츠','토템 화이트 크롭 티셔츠','더 로우 블랙 슬리브리스 탑','미우미우 화이트 슬림 티셔츠','르메르 네이비 롱슬리브 티셔츠'])+rest.slice(i);}
+                if(/(?<!티)셔츠|블라우스/.test(rest.slice(0,i))){const sh=rest.slice(0,i).replace(/\([^)]*\)/g,'').trim();outfit=head+sh+'(단추를 전부 풀어 앞을 열고 걸침, 소매 걷음) 안에 '+rnd(['더 로우 화이트 코튼 티셔츠','셀린느 블랙 슬림 티셔츠','토템 화이트 크롭 티셔츠','블랙 슬림 탱크톱','그레이 크루넥 티셔츠'])+rest.slice(i);}}
             }
             if(sharedKayaBag)outfit=withoutKayaBag(outfit);
             try{outfit=styleFlats(outfit);}catch(_){}
-            add='\n\n유저(여주) 의상 (대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): '+outfit+(SEONWOO_ROOM(p.slice(0,sceneIdx>=0?sceneIdx:p.length),body.characterName)?' 카야는 셔츠·블라우스를 입지 않는다(재킷 안에도 넣지 않음).':'')+(swHomeOutfit?'. 집 안이라 적힌 편한 캐주얼 그대로 — 외출복·겉옷·가방·구두·라운지웨어 세트·실크 잠옷 느낌은 금지.':swFarm?KAYA_FARM_RULE:formal?GOWN_RULE:anchor?ANCHOR_RULE:sjKaya?SJ_KAYA_RULE:pinkOn?PINK_RULE:OUTFIT_RULE);
+            add='\n\n유저(여주) 의상 (대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): '+outfit+(SEONWOO_ROOM(p.slice(0,sceneIdx>=0?sceneIdx:p.length),body.characterName)?' 카야가 셔츠를 입을 땐 단추를 잠그지 않고 전부 풀어 앞을 연 채 안에 티셔츠를 받쳐 입는다(단정한 셔츠 차림 금지).':'')+(swHomeOutfit?'. 집 안이라 적힌 편한 캐주얼 그대로 — 외출복·겉옷·가방·구두·라운지웨어 세트·실크 잠옷 느낌은 금지.':swFarm?KAYA_FARM_RULE:formal?GOWN_RULE:anchor?ANCHOR_RULE:sjKaya?SJ_KAYA_RULE:pinkOn?PINK_RULE:OUTFIT_RULE);
             add+=' 셔츠·티 가슴에 대놓고 붙은 로고 패치(프라다 삼각 로고 등)나 큰 로고 프린트는 그리지 않는다. 가방 장식·작은 자수 같은 은은한 로고는 괜찮다.';
             const fh=pickFHair(sceneText,formal,anchor);
             if(sharedKayaBag)add+=' 가방은 최종 공통 가방 규칙을 따른다.';

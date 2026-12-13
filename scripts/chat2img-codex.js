@@ -4148,10 +4148,11 @@ window.fetch=function(input,init){
             add+='\n\n이지수 의상 (대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): '+jo+(kind==='sleep'?J_SLEEP_RULE:J_SWIM_RULE);
             console.log('[Chat2Img-Codex] 이지수 '+kind+':',jo);
           }
-          if(head.includes('선우현')){
+          // 선우현 방 + 같은 스토리 이정원 방(부기장 아님)
+          for(const WN of ['선우현','이정원'])if(head.includes(WN)&&!(WN==='이정원'&&head.includes('부기장'))){
             const wj=makeYuniSpecial(kind).replace(/\(토끼 귀가 밖으로 나오게\)/g,'');
-            add+='\n\n선우현 의상 (대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): '+wj+(kind==='sleep'?W_SLEEP_RULE:W_SWIM_RULE);
-            console.log('[Chat2Img-Codex] 선우현 '+kind+':',wj);
+            add+='\n\n'+WN+' 의상 (대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): '+wj+(kind==='sleep'?W_SLEEP_RULE:W_SWIM_RULE);
+            console.log('[Chat2Img-Codex] '+WN+' '+kind+':',wj);
           }
           if(damyoonRoom){
             const dj=makeYuniSpecial(kind).replace(/\(토끼 귀가 밖으로 나오게\)/g,'');
@@ -4340,10 +4341,10 @@ window.fetch=function(input,init){
             console.log('[Chat2Img-Codex] 이지수 의상:',jo);
           }
           // 선우현: 부드럽고 차분한 담백한 옷, 휠체어에 앉은 핏
-          if(characterText.includes('선우현')&&!/맨몸|상의\s*탈의|알몸|탈의 중|목욕|샤워|속옷만|잠옷|파자마|수영복/.test(sceneText)){
+          for(const WN of ['선우현','이정원'])if(characterText.includes(WN)&&!(WN==='이정원'&&characterText.includes('부기장'))&&!/맨몸|상의\s*탈의|알몸|탈의 중|목욕|샤워|속옷만|잠옷|파자마|수영복/.test(sceneText)){
             const wh=pickWoohyunOutfit(sceneIdx>=0?sceneText:'');
-            add+='\n\n선우현 의상 (대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): '+wh+WOOHYUN_RULE;
-            console.log('[Chat2Img-Codex] 선우현 의상:',wh);
+            add+='\n\n'+WN+' 의상 (대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): '+wh+WOOHYUN_RULE.split('선우현').join(WN);
+            console.log('[Chat2Img-Codex] '+WN+' 의상:',wh);
           }
           // 이든(EDEN-5409): 은발 휴머노이드, 모노톤 브랜드
           if((EDEN_RE.test(characterText)||EDEN_RE.test(body.characterName||''))&&(p.includes('#본체')||(EDEN_BODY_RE.test(stripRuleLines(sceneText))&&!EDEN_DRESSED_RE.test(stripRuleLines(sceneText))))){
@@ -5465,6 +5466,8 @@ ${scene}`].filter(Boolean).join('\n\n');}
       let c=String(charName||'');const pz=String(personaName||'');
       if(!c){try{c=String(document.title||'').replace(/\s*[-|·]\s*제타.*$/,'').trim();}catch(_){}}
       if(/구달/.test(c)&&/모아/.test(pz))return 'moagudal';
+      // 이정원 ♥ 최카야 방(선우현과 같은 스토리, 휠체어 이정원) — 부기장 방과 이름이 같아서 방 ID로 구분
+      if(/82d55cf6-0ee6-49db-a6d0-26a91f7148b1/.test(String(room||''))||/82d55cf6-0ee6-49db-a6d0-26a91f7148b1/.test(location.href))return 'jeongwon';
       for(const [re,key] of MINIHOME_COUPLES)if(re.test(c))return key;
       try{const extra=String(document.getElementById('chat2img-codex-root')?.shadowRoot?.getElementById('extraPrompt')?.value||'');for(const [re,key] of MINIHOME_COUPLES)if(re.test(extra))return key;}catch(_){}
       return '';

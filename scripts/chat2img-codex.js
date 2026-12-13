@@ -3118,7 +3118,7 @@ function makeKayaSwCasual(scene){
     if(/트랙팬츠|스웨트 팬츠|파라슈트/.test(bottom)&&/로퍼|코트|블레이저/.test(shoes+outer))continue; // 운동복 바지+로퍼·코트·블레이저
     if(/미니 스커트/.test(bottom)&&/패딩|다운|셸 재킷/.test(outer))continue;
     if(/트랙 재킷/.test(outer)&&/트랙팬츠/.test(bottom))continue; // 위아래 트레이닝복 세트 금지
-    if(/후드티|스웨트셔츠/.test(top)&&/블레이저|코트/.test(outer))continue;
+    if(/후드티|스웨트셔츠|니트/.test(top)&&/블레이저|코트|셔츠\(/.test(outer))continue; // 스웨트·후드·니트 위에 셔츠·블레이저 X
     if([top,bottom,outer].every(x=>/블랙|차콜/.test(x)||x==='없음'))continue;
     if(summer&&/후드|스웨트셔츠|니트|롱슬리브/.test(top))continue;
     const parts=[top,bottom];if(outer!=='없음')parts.push(outer);parts.push(shoes);

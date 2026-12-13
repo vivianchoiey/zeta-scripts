@@ -1793,8 +1793,6 @@ function makeSjStreet(scene){
     if(/블레이저/.test(outer)&&/트라우저/.test(bottom))continue;
     if(/블레이저/.test(outer)&&/미니 스커트/.test(bottom))continue; // 블레이저+미니+롱부츠는 올드한 오피스룩
     if([top,bottom,outer].every(x=>/블랙|차콜/.test(x)||x==='없음'))continue;
-    if(/셔츠\(단추 다 풀어/.test(outer)&&!/데님|스커트/.test(bottom))continue; // 풀어 걸친 셔츠는 데님·스커트랑만 (셔츠+블랙 와이드 바지 X)
-    if(/블랙/.test(top)&&/블랙/.test(bottom)&&!/데님/.test(bottom))continue; // 위아래 블랙 몰빵 X
     if(/티셔츠|탑/.test(top)&&/그레이 울 와이드 트라우저/.test(bottom))continue;
     if((all.match(/크림|아이보리|카멜|베이지/g)||[]).length>=2)continue;
     if(/셔츠/.test(top)&&!/티셔츠|스웨트/.test(top)&&/블랙 와이드 트라우저|그레이 울 와이드/.test(bottom))continue;
@@ -3204,14 +3202,11 @@ function makeKayaSwCasual(scene){
     const shoes=pickW(C.shoes,/닥터마틴/,0.3);
     if(/트랙팬츠|스웨트 팬츠|파라슈트/.test(bottom)&&/로퍼|코트|블레이저/.test(shoes+outer))continue; // 운동복 바지+로퍼·코트·블레이저
     if(/미니 스커트/.test(bottom)&&/패딩|다운|셸 재킷/.test(outer))continue;
-    if(/미니 스커트/.test(bottom)&&(winter||/후드|스웨트/.test(top)))continue; // 후드+미니스커트, 겨울 미니스커트(검정 타이츠 붙음) X
     if(/롱 스커트/.test(bottom)&&/삼바|뉴발란스|코르테즈|아식스|살로몬|트랙/.test(shoes+outer))continue; // 롱스커트는 부츠·로퍼로
     if(/롱 스커트/.test(bottom)&&/니트|카디건/.test(top)&&/패딩|다운/.test(outer))continue;
     if(/트랙 재킷/.test(outer)&&/트랙팬츠/.test(bottom))continue; // 위아래 트레이닝복 세트 금지
     if(/후드티|스웨트셔츠|니트/.test(top)&&/블레이저|코트|셔츠\(/.test(outer))continue; // 스웨트·후드·니트 위에 셔츠·블레이저 X
     if([top,bottom,outer].every(x=>/블랙|차콜/.test(x)||x==='없음'))continue;
-    if(/셔츠\(단추 다 풀어/.test(outer)&&!/데님|스커트/.test(bottom))continue; // 풀어 걸친 셔츠는 데님·스커트랑만 (셔츠+블랙 와이드 바지 X)
-    if(/블랙/.test(top)&&/블랙/.test(bottom)&&!/데님/.test(bottom))continue; // 위아래 블랙 몰빵 X
     if(summer&&/후드|스웨트셔츠|니트|롱슬리브/.test(top))continue;
     const parts=[top,bottom];if(outer!=='없음')parts.push(outer);parts.push(shoes);
     const b=rnd(C.bag);if(b!=='없음')parts.push(b);let a=rnd(C.acc);if(/써스데이/.test(a)&&(/써스데이/.test(parts.join())||Math.random()<0.6))a='없음';if(a!=='없음')parts.push(a);
@@ -4235,12 +4230,12 @@ window.fetch=function(input,init){
             const swHome=!swFarm&&!formal&&SEONWOO_ROOM(p.slice(0,sceneIdx>=0?sceneIdx:p.length),body.characterName)&&seonwooAtHome(stripRuleLines(sceneText));
             let swHomeOutfit='';if(swHome){try{let prevH='';try{prevH=localStorage.getItem('chat2img_codex_last_sw_kaya_home')||'';}catch(_){}let h=makeKayaSwHome(stripRuleLines(sceneText)),gh=0;while(h===prevH&&gh++<5)h=makeKayaSwHome(stripRuleLines(sceneText));try{localStorage.setItem('chat2img_codex_last_sw_kaya_home',h);}catch(_){}swHomeOutfit=h;}catch(_){}}
             const swNy=swCasual&&!/겨울|추워|추운|영하|눈 오|눈이/.test(stripRuleLines(sceneText))&&Math.random()<0.3;
-            // 모든 기본 카야 방: 기본 풀 35% · 캐주얼 풀(써스데이·벨스타프·닥마·오픈 셔츠) 35% · 김나영식 무심룩 30% (겨울엔 무심룩 대신 캐주얼)
+            // 모든 기본 카야 방: 기본 풀 70% · 캐주얼 풀 15% · 김나영식 무심룩 15%
             const isSw=SEONWOO_ROOM(p.slice(0,sceneIdx>=0?sceneIdx:p.length),body.characterName);
             const defMix=!isSw&&!formal&&!anchor&&!sjKaya&&!pinkOn?Math.random():1;
-            const defNy=defMix<0.3&&!/겨울|추워|추운|영하|눈 오|눈이/.test(stripRuleLines(sceneText));
-            const defCasual=!defNy&&defMix<0.65;
-            let outfit=swHomeOutfit?swHomeOutfit:swFarm?makeKayaFarm(stripRuleLines(sceneText)):(swNy||defNy)?makeKayaNayoung():(defCasual&&makeKayaSwCasual(stripRuleLines(sceneText)))?makeKayaSwCasual(stripRuleLines(sceneText)):(swCasual&&makeKayaSwCasual(stripRuleLines(sceneText)))?makeKayaSwCasual(stripRuleLines(sceneText)):formal?pickGown(sceneText):anchor?makeAnchorOutfit():sjKaya?pickSjKaya(sceneText):pinkOn?makePinkOutfit(sceneText):pickKayaBaseClean(stripRuleLines(sceneText));
+            const defNy=defMix<0.15&&!/겨울|추워|추운|영하|눈 오|눈이/.test(stripRuleLines(sceneText));
+            const defCasual=!defNy&&defMix<0.3; // 기본 풀 70 · 캐주얼 15 · 김나영 15 (원래 잘 나오던 기본 풀 위주로)
+            let outfit=swHomeOutfit?swHomeOutfit:swFarm?makeKayaFarm(stripRuleLines(sceneText)):(swNy||defNy)?makeKayaNayoung():(defCasual&&makeKayaSwCasual(stripRuleLines(sceneText)))?makeKayaSwCasual(stripRuleLines(sceneText)):(swCasual&&makeKayaSwCasual(stripRuleLines(sceneText)))?makeKayaSwCasual(stripRuleLines(sceneText)):formal?pickGown(sceneText):anchor?makeAnchorOutfit():sjKaya?pickSjKaya(sceneText):pinkOn?makePinkOutfit(sceneText):pickOutfit();
             if(!sjKaya&&!formal&&!anchor){
               // 모든 카야 방(승재 방·드레스·아나운서 제외): 셔츠는 단정하게 말고 캐주얼하게 — 단추 다 풀어 열고 안에 티셔츠 레이어드
               const k=outfit.indexOf(' — ');if(k>=0){const head=outfit.slice(0,k+3),rest=outfit.slice(k+3);let d=0,i=0;for(;i<rest.length;i++){const c=rest[i];if(c==='(')d++;else if(c===')')d--;else if(c===','&&d===0)break;}
@@ -4248,7 +4243,7 @@ window.fetch=function(input,init){
             }
             if(sharedKayaBag)outfit=withoutKayaBag(outfit);
             try{outfit=styleFlats(outfit);}catch(_){}
-            add='\n\n유저(여주) 의상 (대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): '+outfit+((!sjKaya&&!formal&&!anchor)?' 카야가 셔츠를 입을 땐 단추를 잠그지 않고 전부 풀어 앞을 연 채 안에 티셔츠를 받쳐 입는다(단정한 셔츠 차림 금지).':'')+((swNy||defNy)?KAYA_NY_RULE:swHomeOutfit?'. 집 안이라 적힌 편한 캐주얼 그대로 — 외출복·겉옷·가방·구두·라운지웨어 세트·실크 잠옷 느낌은 금지.':swFarm?KAYA_FARM_RULE:formal?GOWN_RULE:anchor?ANCHOR_RULE:sjKaya?SJ_KAYA_RULE:pinkOn?PINK_RULE:OUTFIT_RULE);
+            add='\n\n유저(여주) 의상 (대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): '+outfit+((!sjKaya&&!formal&&!anchor)?' 카야가 셔츠를 입을 땐 단추를 잠그지 않고 전부 풀어 앞을 연 채 안에 티셔츠를 받쳐 입는다(단정한 셔츠 차림 금지).':'')+((swNy||defNy)?KAYA_NY_RULE:swHomeOutfit?'. 집 안이라 적힌 편한 캐주얼 그대로 — 외출복·겉옷·가방·구두·라운지웨어 세트·실크 잠옷 느낌은 금지.':swFarm?KAYA_FARM_RULE:formal?GOWN_RULE:anchor?ANCHOR_RULE:sjKaya?SJ_KAYA_RULE:pinkOn?PINK_RULE:(defCasual||swCasual)?'. 적힌 브랜드 옷 그대로, 무심하고 멋스럽게 — 적힌 아이템을 다른 옷으로 바꾸지 않는다. 큰 로고·유치한 소품 금지.':OUTFIT_RULE);
             add+=' 셔츠·티 가슴에 대놓고 붙은 로고 패치(프라다 삼각 로고 등)나 큰 로고 프린트는 그리지 않는다. 가방 장식·작은 자수 같은 은은한 로고는 괜찮다.';
             if(!formal&&!anchor)add+=' 신발은 적힌 신발 그대로 — 어그·털 슬리퍼·털 부츠·퍼 뮬로 바꾸지 않는다(집 안 장면 제외). 적히지 않은 불투명 검정 타이츠를 임의로 신기지 않는다. 후드티·스웨트셔츠는 엉덩이를 덮는 넉넉한 기장으로 — 짧은 크롭 후드로 그리지 않는다.';
             const fh=pickFHair(sceneText,formal,anchor);

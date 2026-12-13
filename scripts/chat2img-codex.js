@@ -1671,7 +1671,7 @@ function makeOutfitOnce(){
   const acc=rnd(st.acc||['없음']);
   if(acc!=='없음')parts.push(acc);
   const topTxt=isDress?'':parts[0],botTxt=isDress?parts[0]:parts[1],outTxt=outer!=='없음'?parts[isDress?1:2]:'';
-  const clash=outfitClashes(topTxt,botTxt,outTxt,shoes)||(/트렌치/.test(outTxt)&&/롱부츠|니하이|승마 부츠/.test(shoes)&&/블랙/.test(botTxt)&&!/데님/.test(botTxt)?'트렌치+블랙 바지+롱부츠':'');
+  const clash=outfitClashes(topTxt,botTxt,outTxt,shoes)||(/트렌치/.test(outTxt)&&/롱부츠|니하이|승마 부츠/.test(shoes)&&/블랙/.test(botTxt)&&!/데님/.test(botTxt)?'트렌치+블랙 바지+롱부츠':'')||(/(?<!티)셔츠|블라우스/.test(topTxt)&&/재킷|블레이저/.test(outTxt)&&(/슬링백|펌프스|힐/.test(shoes)||(/슬랙스|트라우저|팬츠/.test(botTxt)&&!/데님/.test(botTxt)))?'셔츠+재킷+힐/슬랙스 비서룩':'');
   if(!isDress)parts[0]=styleShirt(parts[0]);
   const r=new String(`${styleName} 룩 — ${parts.join(', ')}`);if(clash)r.__clash=clash;
   return r;

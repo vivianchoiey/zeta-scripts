@@ -3077,6 +3077,24 @@ function makeSeonwooOutfit(scene){
   return '스포티 사복 — 상의: '+S.top[0]+' / 하의: '+S.bottom[2]+' / 신발: '+S.shoes[0];
 }
 function pickSeonwooOutfit(sc){const K='chat2img_codex_last_seonwoo';let l='';try{l=localStorage.getItem(K)||'';}catch(e){}let x=makeSeonwooOutfit(sc),g=0;while(x===l&&g++<5)x=makeSeonwooOutfit(sc);try{localStorage.setItem(K,x);}catch(e){}return x;}
+// 영선우 방 카야: 텃밭·밭·논·바다(갯벌) 일할 때만 힙한 농사꾼 룩 (멜빵 오버롤 등)
+const SEONWOO_FARM_RE=/텃밭|밭에|밭을|밭일|논에|논일|모내기|김매기|호미|삽질|괭이|농사|수확|비닐하우스|과수원|감자 캐|고구마 캐|상추|모종|씨앗|물뿌리개|갯벌|조개 캐|바지락|그물|바닷일|바다 일/;
+const KAYA_FARM={
+  overall:['칼하트 WIP 진청 데님 멜빵바지(한쪽 어깨끈 내림)','칼하트 WIP 브라운 덕캔버스 멜빵바지','디키즈 블랙 덕캔버스 멜빵바지','칼하트 WIP 블랙 캔버스 멜빵바지(밑단 롤업)','르메르 크림 코튼 캔버스 워크 점프수트(소매 걷음)','아워레가시 올리브 워크 점프수트'],
+  inner:['더 로우 화이트 반팔 티셔츠','토템 블랙 슬림 탱크톱','그레이 롱슬리브 티셔츠(소매 걷음)','화이트 크롭 티셔츠'],
+  extra:['허리에 묶은 레드·블랙 체크 플란넬 셔츠','목에 두른 블랙 반다나','머리에 질끈 묶은 블랙 반다나','어깨에 건 하얀 수건','없음'],
+  shoes:['헌터 블랙 오리지널 장화','헌터 올리브 숏 장화','르 샤모 블랙 고무 장화','살로몬 XT-6 블랙'],
+  hand:['흙 묻은 면 장갑','라탄 바구니','손에 든 호미','없음'],
+};
+function makeKayaFarm(scene){
+  const sc=scene||'',F=KAYA_FARM;const cold=/겨울|추워|추운|영하|눈 오|눈이/.test(sc);
+  const parts=[rnd(F.overall),rnd(F.inner)];if(cold)parts.push('위에 걸친 칼하트 WIP 블랙 디트로이트 재킷');
+  const e=rnd(F.extra);if(e!=='없음')parts.push(e);
+  parts.push(/갯벌|조개|바지락|그물|바닷/.test(sc)?rnd(F.shoes.filter(x=>/장화/.test(x))):rnd(F.shoes));
+  const h=rnd(F.hand);if(h!=='없음')parts.push(h);
+  return '힙한 농사꾼 룩 — '+parts.join(', ');
+}
+const KAYA_FARM_RULE='. 일하는 장면이지만 화보처럼 힙하고 멋스럽게(칼하트·디키즈 워크웨어 결). 흙 조금 묻은 정도로 자연스럽게, 몸빼·꽃무늬 일바지·챙 넓은 농사 모자·버킷햇 같은 촌스러운 농사 차림은 금지.';
 // ===== 박대한 방 카야 — 25세 탑모델, 최소라 결(미니멀·매니시·더 로우/질샌더/버버리/프라다) =====
 const KAYA_MODEL={
   offduty:[
@@ -3985,10 +4003,11 @@ window.fetch=function(input,init){
             const pinkOn=!formal&&!anchor&&lastPink!=='1'&&Math.random()<(p.slice(0,sceneIdx>=0?sceneIdx:p.length).includes('권사혁')?0.12:0.05);
             try{localStorage.setItem('c2i_last_pink',pinkOn?'1':'0');}catch(e){}
             const sjKaya=!formal&&!anchor&&p.slice(0,sceneIdx>=0?sceneIdx:p.length).includes('권승재');
-            let outfit=formal?pickGown(sceneText):anchor?makeAnchorOutfit():sjKaya?pickSjKaya(sceneText):pinkOn?makePinkOutfit(sceneText):pickOutfit();
+            const swFarm=!formal&&SEONWOO_ROOM(p.slice(0,sceneIdx>=0?sceneIdx:p.length),body.characterName)&&SEONWOO_FARM_RE.test(stripRuleLines(sceneText));
+            let outfit=swFarm?makeKayaFarm(stripRuleLines(sceneText)):formal?pickGown(sceneText):anchor?makeAnchorOutfit():sjKaya?pickSjKaya(sceneText):pinkOn?makePinkOutfit(sceneText):pickOutfit();
             if(sharedKayaBag)outfit=withoutKayaBag(outfit);
             try{outfit=styleFlats(outfit);}catch(_){}
-            add='\n\n유저(여주) 의상 (대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): '+outfit+(formal?GOWN_RULE:anchor?ANCHOR_RULE:sjKaya?SJ_KAYA_RULE:pinkOn?PINK_RULE:OUTFIT_RULE);
+            add='\n\n유저(여주) 의상 (대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): '+outfit+(swFarm?KAYA_FARM_RULE:formal?GOWN_RULE:anchor?ANCHOR_RULE:sjKaya?SJ_KAYA_RULE:pinkOn?PINK_RULE:OUTFIT_RULE);
             add+=' 셔츠·티 가슴에 대놓고 붙은 로고 패치(프라다 삼각 로고 등)나 큰 로고 프린트는 그리지 않는다. 가방 장식·작은 자수 같은 은은한 로고는 괜찮다.';
             const fh=pickFHair(sceneText,formal,anchor);
             if(sharedKayaBag)add+=' 가방은 최종 공통 가방 규칙을 따른다.';

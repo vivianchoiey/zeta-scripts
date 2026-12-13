@@ -1793,6 +1793,8 @@ function makeSjStreet(scene){
     if(/블레이저/.test(outer)&&/트라우저/.test(bottom))continue;
     if(/블레이저/.test(outer)&&/미니 스커트/.test(bottom))continue; // 블레이저+미니+롱부츠는 올드한 오피스룩
     if([top,bottom,outer].every(x=>/블랙|차콜/.test(x)||x==='없음'))continue;
+    if(/셔츠\(단추 다 풀어/.test(outer)&&!/데님|스커트/.test(bottom))continue; // 풀어 걸친 셔츠는 데님·스커트랑만 (셔츠+블랙 와이드 바지 X)
+    if(/블랙/.test(top)&&/블랙/.test(bottom)&&!/데님/.test(bottom))continue; // 위아래 블랙 몰빵 X
     if(/티셔츠|탑/.test(top)&&/그레이 울 와이드 트라우저/.test(bottom))continue;
     if((all.match(/크림|아이보리|카멜|베이지/g)||[]).length>=2)continue;
     if(/셔츠/.test(top)&&!/티셔츠|스웨트/.test(top)&&/블랙 와이드 트라우저|그레이 울 와이드/.test(bottom))continue;
@@ -3171,6 +3173,8 @@ function makeKayaSwCasual(scene){
     if(/트랙 재킷/.test(outer)&&/트랙팬츠/.test(bottom))continue; // 위아래 트레이닝복 세트 금지
     if(/후드티|스웨트셔츠|니트/.test(top)&&/블레이저|코트|셔츠\(/.test(outer))continue; // 스웨트·후드·니트 위에 셔츠·블레이저 X
     if([top,bottom,outer].every(x=>/블랙|차콜/.test(x)||x==='없음'))continue;
+    if(/셔츠\(단추 다 풀어/.test(outer)&&!/데님|스커트/.test(bottom))continue; // 풀어 걸친 셔츠는 데님·스커트랑만 (셔츠+블랙 와이드 바지 X)
+    if(/블랙/.test(top)&&/블랙/.test(bottom)&&!/데님/.test(bottom))continue; // 위아래 블랙 몰빵 X
     if(summer&&/후드|스웨트셔츠|니트|롱슬리브/.test(top))continue;
     const parts=[top,bottom];if(outer!=='없음')parts.push(outer);parts.push(shoes);
     const b=rnd(C.bag);if(b!=='없음')parts.push(b);let a=rnd(C.acc);if(/써스데이/.test(a)&&(/써스데이/.test(parts.join())||Math.random()<0.6))a='없음';if(a!=='없음')parts.push(a);

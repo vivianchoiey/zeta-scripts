@@ -3854,8 +3854,9 @@ window.fetch=function(input,init){
         // 계절 통일: 이번 장면 계절을 한 번만 정하고, 모든 인물 의상 풀이 같은 계절을 보도록 장면 텍스트에 계절 표시를 붙임
         const SEASON=detectSeason(p,stripRuleLines(sceneText));
         const pernoxRoom=(()=>{const ct=sceneIdx>=0?p.slice(0,sceneIdx):p;return ct.includes('정재이')&&ct.includes('페르녹스');})();
+        const seonwooNoSeason=SEONWOO_ROOM(sceneIdx>=0?p.slice(0,sceneIdx):p,body.characterName)&&SEASON.src==='날짜'; // 영선우 방: 대화에 계절 말이 없으면 오늘 날짜(12월=겨울)로 계절을 박지 않음
         const noSeason=pernoxRoom&&SEASON.src!=='지시'; // 페르녹스 방은 특수 배경이라 계절 자동 적용 안 함 (#겨울 같은 지시만 적용)
-        if(SEASON.tag&&!noSeason)sceneText+=SEASON.tag;
+        if(SEASON.tag&&!noSeason&&!seonwooNoSeason)sceneText+=SEASON.tag;
         const characterText=sceneIdx>=0?p.slice(0,sceneIdx):p;
         // 담윤 방: 고정 프롬프트·방 캐릭터 이름·대화 말머리(@서담윤) 중 어디서든 담윤이 보이면 이 방으로
         const damyoonRoom=/담윤/.test(characterText)||/담윤/.test(body.characterName||'')||/(?:^|\n)\s*@?서담윤\s*[:：]/m.test(sceneText)||/서담윤/.test(stripRuleLines(sceneText));
@@ -4307,7 +4308,7 @@ window.fetch=function(input,init){
         if(noSeason&&!collage){
           body.prompt+='\n\n[배경 계절] 페르녹스 세계관의 특수한 배경이다. 눈·낙엽·벚꽃 같은 지구의 계절 풍경을 넣지 않고, 계절 때문에 인물 옷을 패딩·목도리·코트로 바꾸지 않는다. 위에서 정한 옷을 그대로 입힌다.';
           init={...init,body:JSON.stringify(body)};
-        }else if(!collage&&!daisukeRoom&&!p.includes('[계절 통일]')){
+        }else if(!collage&&!daisukeRoom&&!seonwooNoSeason&&!p.includes('[계절 통일]')){
           body.prompt+='\n\n[계절 통일 — 그림에 나오는 모든 인물에게 똑같이 적용] '+SEASON_DIR[SEASON.season]+' 위에서 정한 각 인물의 옷이 이 계절과 맞지 않으면 같은 브랜드·스타일 결을 유지한 채 계절에 맞는 옷으로 바꾼다. 한 그림 안에서 한 사람은 겨울옷, 다른 사람은 여름옷처럼 계절이 섞이지 않게 한다. 대화에 옷이 직접 나와 있으면 그 옷을 우선한다.';
           init={...init,body:JSON.stringify(body)};
           console.log('[Chat2Img-Codex] 계절 통일:',SEASON.season,'('+SEASON.src+')');

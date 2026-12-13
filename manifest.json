@@ -203,26 +203,9 @@
       "default": true
     },
     {
-      "id": "zeta-visible-join",
-      "name": "보이는 메시지 줄 합치기 (원작자 최신판 자동 + 문단 띄우기 때 긴 지문 문단 나누기)",
-      "file": "scripts/zeta-visible-join.js",
-      "userscript": "https://vivianchoiey.github.io/zeta-scripts/scripts/zeta-visible-join.js",
-      "runAt": "idle",
-      "group": "",
-      "default": true
-    },
-    {
-      "id": "visible-join-drag",
-      "name": "줄 합치기 설정 창 옮기기 (끄지 마세요)",
-      "file": "scripts/visible-join-drag.js",
-      "runAt": "idle",
-      "group": "",
-      "default": true
-    },
-    {
-      "id": "visible-join-autosave",
-      "name": "줄 합치기 정리 후 자동 저장(✓ 자동으로 누름)",
-      "file": "scripts/visible-join-autosave.js",
+      "id": "my-clean",
+      "name": "¶ 내 전용 줄 정리 (문단 나누기 · 나레이터 삭제 · 짧게 줄이기)",
+      "file": "scripts/my-clean.js",
       "runAt": "idle",
       "group": "",
       "default": true

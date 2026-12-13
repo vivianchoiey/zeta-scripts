@@ -3755,6 +3755,9 @@ try{
   makeJaeiOutfit=senseWrapMale(makeJaeiOutfit);makeDamyoonOutfit=senseWrapMale(makeDamyoonOutfit);makeGudalSuit=senseWrapMale(makeGudalSuit);
   makeBaekGuardSuit=senseWrapMale(makeBaekGuardSuit);makeYuniOutfit=senseWrapMale(makeYuniOutfit);makeVitaOutfit=senseWrapMale(makeVitaOutfit);
 }catch(e){console.warn('[Chat2Img-Codex] 남자 옷 센스 검사 연결 실패',e&&e.message);}
+// 카야 발레 플랫은 맨발로 휑하게 신기지 않고 항상 양말을 센스 있게 매치 (루즈삭스 등)
+const FLAT_SOCKS=['화이트 루즈삭스를 발목에 주름지게 내려 신고','블랙 시어 삭스(살짝 비치는 얇은 양말)를 신고','화이트 코튼 크루 삭스를 짧게 접어 신고','그레이 리브 삭스를 발목 위로 살짝 보이게 신고','블랙 루즈삭스를 발목에 주름지게 내려 신고','아이보리 시어 삭스를 신고'];
+function styleFlats(o){return String(o||'').replace(/([^,—]*발레(?:리나)? 플랫(?:\([^)]*\))?)/,m=>/삭스|양말/.test(o)?m:m.trim()+'('+FLAT_SOCKS[Math.floor(Math.random()*FLAT_SOCKS.length)]+')');}
 const _fetch=window.fetch;
 // 제타 화면이 api.zeta-ai.io에 보내는 로그인 헤더를 기억 (아이폰처럼 저장소에서 토큰을 못 찾는 경우용)
 const _grabAuth=(h)=>{try{if(!h)return;const get=k=>typeof h.get==='function'?h.get(k):(Array.isArray(h)?(h.find(x=>String(x[0]).toLowerCase()===k)||[])[1]:(h[k]||h[k.replace(/^./,c=>c.toUpperCase())]));const v=get('authorization');if(v)window.__ZETA_AUTH__=String(v);}catch(_){}};
@@ -3928,6 +3931,7 @@ window.fetch=function(input,init){
             const sjKaya=!formal&&!anchor&&p.slice(0,sceneIdx>=0?sceneIdx:p.length).includes('권승재');
             let outfit=formal?pickGown(sceneText):anchor?makeAnchorOutfit():sjKaya?pickSjKaya(sceneText):pinkOn?makePinkOutfit(sceneText):pickOutfit();
             if(sharedKayaBag)outfit=withoutKayaBag(outfit);
+            try{outfit=styleFlats(outfit);}catch(_){}
             add='\n\n유저(여주) 의상 (대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): '+outfit+(formal?GOWN_RULE:anchor?ANCHOR_RULE:sjKaya?SJ_KAYA_RULE:pinkOn?PINK_RULE:OUTFIT_RULE);
             add+=' 셔츠·티 가슴에 대놓고 붙은 로고 패치(프라다 삼각 로고 등)나 큰 로고 프린트는 그리지 않는다. 가방 장식·작은 자수 같은 은은한 로고는 괜찮다.';
             const fh=pickFHair(sceneText,formal,anchor);

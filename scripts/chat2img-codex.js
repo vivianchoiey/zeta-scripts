@@ -4177,7 +4177,7 @@ window.fetch=function(input,init){
             const dHome=isHomeScene(dsc)&&!DAEHAN_WORK_RE.test(dsc)&&kayaHomeKind!=='sleep'&&typeof makeKayaSwHome==='function';
             if(dHome){let prevH='';try{prevH=localStorage.getItem('chat2img_codex_last_kaya_home_casual')||'';}catch(_){}km=makeKayaSwHome(dsc).replace('선우 화이트 오버사이즈','박대한 화이트 오버사이즈');let gh=0;while(km===prevH&&gh++<5)km=makeKayaSwHome(dsc).replace('선우 화이트 오버사이즈','박대한 화이트 오버사이즈');try{localStorage.setItem('chat2img_codex_last_kaya_home_casual',km);}catch(_){}kRule='. 집 안이라 적힌 편한 캐주얼 그대로 — 외출복·겉옷·가방·구두·라운지웨어 세트·실크 잠옷 느낌은 금지.';}
             else if(dr<0.3&&!dWinter){km=makeKayaNayoung();kRule=KAYA_NY_RULE;}
-            else if(dr<0.65&&makeKayaSwCasual(dsc)){km=makeKayaSwCasual(dsc);kRule='. 적힌 옷 그대로, 톱모델답게 무심하고 멋스럽게. 셔츠는 단추를 다 풀어 앞을 열고 안에 티셔츠를 받쳐 입는다.';}
+            else if(dr<0.65&&makeKayaSwCasual(dsc)){km=makeKayaSwCasual(dsc);kRule='. 적힌 옷 그대로, 톱모델답게 무심하고 멋스럽게. 셔츠는 적힌 대로 입힌다.';}
             else km=pickKayaModel(dsc);
             add='\n\n최카야 의상 (대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): '+km+kRule;
             const fh=pickFHair(sceneText,false,false);add+='\n유저(여주) 헤어: '+fh+F_HAIR_RULE;
@@ -4236,14 +4236,15 @@ window.fetch=function(input,init){
             const defNy=defMix<0.15&&!/겨울|추워|추운|영하|눈 오|눈이/.test(stripRuleLines(sceneText));
             const defCasual=!defNy&&defMix<0.3; // 기본 풀 70 · 캐주얼 15 · 김나영 15 (원래 잘 나오던 기본 풀 위주로)
             let outfit=swHomeOutfit?swHomeOutfit:swFarm?makeKayaFarm(stripRuleLines(sceneText)):(swNy||defNy)?makeKayaNayoung():(defCasual&&makeKayaSwCasual(stripRuleLines(sceneText)))?makeKayaSwCasual(stripRuleLines(sceneText)):(swCasual&&makeKayaSwCasual(stripRuleLines(sceneText)))?makeKayaSwCasual(stripRuleLines(sceneText)):formal?pickGown(sceneText):anchor?makeAnchorOutfit():sjKaya?pickSjKaya(sceneText):pinkOn?makePinkOutfit(sceneText):pickOutfit();
-            if(!sjKaya&&!formal&&!anchor){
-              // 모든 카야 방(승재 방·드레스·아나운서 제외): 셔츠는 단정하게 말고 캐주얼하게 — 단추 다 풀어 열고 안에 티셔츠 레이어드
+            let openShirt=false;
+            if(!sjKaya&&!formal&&!anchor&&Math.random()<0.4){
+              // 카야 셔츠: 가끔(40%)만 단추 다 풀어 티셔츠 위에 걸치기 — 무조건 아님 (Vivian)
               const k=outfit.indexOf(' — ');if(k>=0){const head=outfit.slice(0,k+3),rest=outfit.slice(k+3);let d=0,i=0;for(;i<rest.length;i++){const c=rest[i];if(c==='(')d++;else if(c===')')d--;else if(c===','&&d===0)break;}
-                if(/(?<!티)셔츠|블라우스/.test(rest.slice(0,i))){const sh=rest.slice(0,i).replace(/\([^)]*\)/g,'').trim();outfit=head+sh+'(단추를 전부 풀어 앞을 열고 걸침, 소매 걷음) 안에 '+rnd(['더 로우 화이트 코튼 티셔츠','셀린느 블랙 슬림 티셔츠','토템 화이트 크롭 티셔츠','토템 블랙 슬림 탱크톱','아워레가시 그레이 크루넥 티셔츠'])+rest.slice(i);}}
+                if(/(?<!티)셔츠|블라우스/.test(rest.slice(0,i))){const sh=rest.slice(0,i).replace(/\([^)]*\)/g,'').trim();openShirt=true;outfit=head+sh+'(단추를 전부 풀어 앞을 열고 걸침, 소매 걷음) 안에 '+rnd(['더 로우 화이트 코튼 티셔츠','셀린느 블랙 슬림 티셔츠','토템 화이트 크롭 티셔츠','토템 블랙 슬림 탱크톱','아워레가시 그레이 크루넥 티셔츠'])+rest.slice(i);}}
             }
             if(sharedKayaBag)outfit=withoutKayaBag(outfit);
             try{outfit=styleFlats(outfit);}catch(_){}
-            add='\n\n유저(여주) 의상 (대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): '+outfit+((!sjKaya&&!formal&&!anchor)?' 카야가 셔츠를 입을 땐 단추를 잠그지 않고 전부 풀어 앞을 연 채 안에 티셔츠를 받쳐 입는다(단정한 셔츠 차림 금지).':'')+((swNy||defNy)?KAYA_NY_RULE:swHomeOutfit?'. 집 안이라 적힌 편한 캐주얼 그대로 — 외출복·겉옷·가방·구두·라운지웨어 세트·실크 잠옷 느낌은 금지.':swFarm?KAYA_FARM_RULE:formal?GOWN_RULE:anchor?ANCHOR_RULE:sjKaya?SJ_KAYA_RULE:pinkOn?PINK_RULE:(defCasual||swCasual)?'. 적힌 브랜드 옷 그대로, 무심하고 멋스럽게 — 적힌 아이템을 다른 옷으로 바꾸지 않는다. 큰 로고·유치한 소품 금지.':OUTFIT_RULE);
+            add='\n\n유저(여주) 의상 (대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): '+outfit+(openShirt?' 셔츠는 적힌 대로 단추를 전부 풀어 앞을 연 채 안에 티셔츠를 받쳐 입는다.':'')+((swNy||defNy)?KAYA_NY_RULE:swHomeOutfit?'. 집 안이라 적힌 편한 캐주얼 그대로 — 외출복·겉옷·가방·구두·라운지웨어 세트·실크 잠옷 느낌은 금지.':swFarm?KAYA_FARM_RULE:formal?GOWN_RULE:anchor?ANCHOR_RULE:sjKaya?SJ_KAYA_RULE:pinkOn?PINK_RULE:(defCasual||swCasual)?'. 적힌 브랜드 옷 그대로, 무심하고 멋스럽게 — 적힌 아이템을 다른 옷으로 바꾸지 않는다. 큰 로고·유치한 소품 금지.':OUTFIT_RULE);
             add+=' 셔츠·티 가슴에 대놓고 붙은 로고 패치(프라다 삼각 로고 등)나 큰 로고 프린트는 그리지 않는다. 가방 장식·작은 자수 같은 은은한 로고는 괜찮다.';
             if(!formal&&!anchor)add+=' 신발은 적힌 신발 그대로 — 어그·털 슬리퍼·털 부츠·퍼 뮬로 바꾸지 않는다(집 안 장면 제외). 적히지 않은 불투명 검정 타이츠를 임의로 신기지 않는다. 후드티·스웨트셔츠는 엉덩이를 덮는 넉넉한 기장으로 — 짧은 크롭 후드로 그리지 않는다.';
             const fh=pickFHair(sceneText,formal,anchor);

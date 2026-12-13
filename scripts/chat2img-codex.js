@@ -3065,18 +3065,18 @@ const SEONWOO={
   home:['아워레가시 그레이 스웨트셔츠와 같은 색 스웨트 팬츠','화이트 반팔 티셔츠와 블랙 트랙팬츠','블랙 반팔 티셔츠와 그레이 스웨트 쇼츠','네이비 롱슬리브 티셔츠와 그레이 조거 팬츠'],
   sleep:['그레이 반팔 티셔츠와 블랙 코튼 쇼츠(체온이 높아 얇게)','화이트 민소매 티셔츠와 그레이 코튼 쇼츠','블랙 반팔 티셔츠와 네이비 코튼 파자마 팬츠'],
 };
-const SEONWOO_RULE='. 영선우는 30세 국가대표 수영 선수, 191cm. 수영장 안 장면이 아니면 수영복·수영모·고글 차림으로 그리지 않는다. 옷은 편하면서 세련된 스포티룩으로 몸에 맞게 깔끔하게(후줄근한 츄리닝 느낌·모자 금지), 광고 촬영·행사 장면은 포멀하게.';
+const SEONWOO_RULE='. 영선우는 30세 국가대표 수영 선수, 191cm. 수영장 안 장면이 아니면 수영복·수영모·고글 차림으로 그리지 않는다. 맨발로 그리지 말고 적힌 신발·슬리퍼를 꼭 신긴다(침대에 누운 장면만 예외). 옷은 편하면서 세련된 스포티룩으로 몸에 맞게 깔끔하게(후줄근한 츄리닝 느낌·모자 금지), 광고 촬영·행사 장면은 포멀하게.';
 function makeSeonwooOutfit(scene){
   const sc=scene||'',S=SEONWOO;
-  if(/잠옷|파자마|잠자리|침대에 누|자려고|잠들/.test(sc)&&isHomeScene(sc))return '잠옷 — '+rnd(S.sleep)+', 맨발';
-  if(seonwooAtHome(sc))return '집옷 — '+rnd(S.home)+', 맨발'+(/요리|부엌|주방|프라이팬|칼질|밥을 차|상을 차/.test(sc.slice(lastAt(SEONWOO_HOME_RE,sc)))?', 블랙 코튼 앞치마':'');
+  if(/잠옷|파자마|잠자리|침대에 누|자려고|잠들/.test(sc)&&isHomeScene(sc))return '잠옷 — '+rnd(S.sleep)+(/침대에 누|잠들|이불/.test(sc)?'':', 그레이 펠트 실내 슬리퍼');
+  if(seonwooAtHome(sc))return '집옷 — '+rnd(S.home)+', '+rnd(['블랙 버켄스탁 아리조나 슬리퍼','그레이 펠트 실내 슬리퍼','블랙 아디다스 아딜렛 슬리퍼'])+(/요리|부엌|주방|프라이팬|칼질|밥을 차|상을 차/.test(sc.slice(lastAt(SEONWOO_HOME_RE,sc)))?', 블랙 코튼 앞치마':'');
   if(seonwooLastPlace(sc)==='swim'){
     const inWater=/물속|물 속|입수|스트로크|턴|레인|자유형|랩타임|터치패드/.test(sc)&&!/풀사이드|대기|벤치/.test(sc);
     const parts=['경기용 수영복 — '+rnd(S.swim),rnd(S.swimAcc)];
     if(!inWater)parts.push(rnd(S.swimTop),'검은 슬라이드 샌들');
     return parts.join(' / ');
   }
-  if(isHomeScene(sc)&&!SEONWOO_FORMAL_RE.test(sc))return '집옷 — '+rnd(S.home)+', 맨발'+(/요리|부엌|주방|프라이팬|칼질/.test(sc)?', 블랙 코튼 앞치마':'');
+  if(isHomeScene(sc)&&!SEONWOO_FORMAL_RE.test(sc))return '집옷 — '+rnd(S.home)+', '+rnd(['블랙 버켄스탁 아리조나 슬리퍼','그레이 펠트 실내 슬리퍼','블랙 아디다스 아딜렛 슬리퍼'])+(/요리|부엌|주방|프라이팬|칼질/.test(sc)?', 블랙 코튼 앞치마':'');
   const winter=/겨울|눈 오|눈이|추워|추운|영하|크리스마스|연말|입김/.test(sc),summer=/여름|더운|더워|폭염|바다|해변/.test(sc);
   if(SEONWOO_FORMAL_RE.test(sc)){
     const suits=/시상식|갈라|레드카펫/.test(sc)?S.suit:S.suit.filter(x=>!/턱시도/.test(x));

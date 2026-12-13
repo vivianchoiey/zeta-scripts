@@ -3127,6 +3127,24 @@ function makeKayaSwCasual(scene){
   }
   return null;
 }
+// 영선우 방 카야 집옷: 라운지웨어 말고 편한 캐주얼 (티·스웨트·데님, 머리는 대충 묶음)
+const KAYA_SW_HOME={
+  top:['선우 화이트 오버사이즈 티셔츠(크게 늘어지게)','아워레가시 그레이 오버핏 스웨트셔츠','토템 화이트 크롭 티셔츠','블랙 슬림 탱크톱','아크네 스튜디오 그레이 후드티','르메르 네이비 롱슬리브 티셔츠','아크네 스튜디오 그레이 박시 크루넥 니트','미우미우 화이트 슬림 티셔츠'],
+  bottom:['그레이 와이드 스웨트 팬츠','블랙 바이커 쇼츠','그레이 코튼 스웨트 쇼츠','아디다스 블랙 삼선 트랙팬츠','리바이스 501 진청 스트레이트 데님','아크네 스튜디오 1981 진청 와이드 데님','블랙 코튼 이지 팬츠'],
+  feet:['맨발','흰 양말','그레이 리브 양말','실내 슬리퍼'],
+  hair:['머리를 집게핀으로 대충 틀어 올림','머리를 낮게 하나로 묶음','대충 틀어 올린 똥머리(잔머리 몇 가닥)','머리를 풀어 내림'],
+};
+function makeKayaSwHome(scene){
+  const sc=scene||'',H=KAYA_SW_HOME;const summer=/여름|더운|더워|폭염/.test(sc);
+  for(let g=0;g<30;g++){
+    const top=rnd(H.top),bottom=rnd(H.bottom);
+    if(/오버사이즈 티셔츠/.test(top)&&/데님|트랙팬츠/.test(bottom))continue;
+    if(/후드|스웨트셔츠|니트/.test(top)&&summer)continue;
+    if([top,bottom].every(x=>/블랙/.test(x)))continue;
+    return '집 캐주얼 — '+[top,bottom,rnd(H.feet)].join(', ')+' / 헤어 — '+rnd(H.hair);
+  }
+  return '집 캐주얼 — 토템 화이트 크롭 티셔츠, 그레이 와이드 스웨트 팬츠, 맨발';
+}
 const KAYA_FARM_RULE='. 일하는 장면이지만 화보처럼 힙하고 멋스럽게(칼하트·디키즈 워크웨어 결). 흙 조금 묻은 정도로 자연스럽게, 몸빼·꽃무늬 일바지·챙 넓은 농사 모자·버킷햇 같은 촌스러운 농사 차림은 금지.';
 // ===== 박대한 방 카야 — 25세 탑모델, 최소라 결(미니멀·매니시·더 로우/질샌더/버버리/프라다) =====
 const KAYA_MODEL={
@@ -4039,12 +4057,12 @@ window.fetch=function(input,init){
             const sjKaya=!formal&&!anchor&&p.slice(0,sceneIdx>=0?sceneIdx:p.length).includes('권승재');
             const swFarm=!formal&&SEONWOO_ROOM(p.slice(0,sceneIdx>=0?sceneIdx:p.length),body.characterName)&&SEONWOO_FARM_RE.test(stripRuleLines(sceneText))&&!seonwooAtHome(stripRuleLines(sceneText));
             const swCasual=!swFarm&&!formal&&!anchor&&SEONWOO_ROOM(p.slice(0,sceneIdx>=0?sceneIdx:p.length),body.characterName)&&!seonwooAtHome(stripRuleLines(sceneText))&&!SEONWOO_FORMAL_RE.test(stripRuleLines(sceneText))&&Math.random()<0.7;
-            const swHome=!swFarm&&!formal&&SEONWOO_ROOM(p.slice(0,sceneIdx>=0?sceneIdx:p.length),body.characterName)&&seonwooAtHome(stripRuleLines(sceneText))&&typeof pickKayaSeolgiHome==='function';
-            let swHomeOutfit='';if(swHome){try{swHomeOutfit='집옷 — '+pickKayaSeolgiHome('home','chat2img_codex_last_sw_kaya_home').text+', '+rnd(['맨발','실내 슬리퍼']);}catch(_){}}
+            const swHome=!swFarm&&!formal&&SEONWOO_ROOM(p.slice(0,sceneIdx>=0?sceneIdx:p.length),body.characterName)&&seonwooAtHome(stripRuleLines(sceneText));
+            let swHomeOutfit='';if(swHome){try{let prevH='';try{prevH=localStorage.getItem('chat2img_codex_last_sw_kaya_home')||'';}catch(_){}let h=makeKayaSwHome(stripRuleLines(sceneText)),gh=0;while(h===prevH&&gh++<5)h=makeKayaSwHome(stripRuleLines(sceneText));try{localStorage.setItem('chat2img_codex_last_sw_kaya_home',h);}catch(_){}swHomeOutfit=h;}catch(_){}}
             let outfit=swHomeOutfit?swHomeOutfit:swFarm?makeKayaFarm(stripRuleLines(sceneText)):(swCasual&&makeKayaSwCasual(stripRuleLines(sceneText)))?makeKayaSwCasual(stripRuleLines(sceneText)):formal?pickGown(sceneText):anchor?makeAnchorOutfit():sjKaya?pickSjKaya(sceneText):pinkOn?makePinkOutfit(sceneText):pickOutfit();
             if(sharedKayaBag)outfit=withoutKayaBag(outfit);
             try{outfit=styleFlats(outfit);}catch(_){}
-            add='\n\n유저(여주) 의상 (대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): '+outfit+(swHomeOutfit?'. 집 안이라 외출복·겉옷·가방·구두는 입지 않고 적힌 집옷 그대로 그린다.':swFarm?KAYA_FARM_RULE:formal?GOWN_RULE:anchor?ANCHOR_RULE:sjKaya?SJ_KAYA_RULE:pinkOn?PINK_RULE:OUTFIT_RULE);
+            add='\n\n유저(여주) 의상 (대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): '+outfit+(swHomeOutfit?'. 집 안이라 적힌 편한 캐주얼 그대로 — 외출복·겉옷·가방·구두·라운지웨어 세트·실크 잠옷 느낌은 금지.':swFarm?KAYA_FARM_RULE:formal?GOWN_RULE:anchor?ANCHOR_RULE:sjKaya?SJ_KAYA_RULE:pinkOn?PINK_RULE:OUTFIT_RULE);
             add+=' 셔츠·티 가슴에 대놓고 붙은 로고 패치(프라다 삼각 로고 등)나 큰 로고 프린트는 그리지 않는다. 가방 장식·작은 자수 같은 은은한 로고는 괜찮다.';
             const fh=pickFHair(sceneText,formal,anchor);
             if(sharedKayaBag)add+=' 가방은 최종 공통 가방 규칙을 따른다.';

@@ -1701,6 +1701,87 @@ function pickOutfit(){
   try{localStorage.setItem(LAST_KEY,pick);}catch(e){}
   return pick;
 }
+
+// ===== (2026-12-14) 기본 카야 방 옷: 12/1(제일 잘 나오던 때) 목록·규칙·뽑기 그대로 (Vivian: 12/1 최고, 12/6까지 굿) =====
+const STYLES01={
+  // 크리스탈 결 — 매니시 시크. 오버핏 셔츠·테일러드 팬츠·가죽, 무채색 위주
+  매니시시크:{
+    top:['더 로우 화이트 오버핏 포플린 셔츠','토템 블랙 캐시미어 크루넥 니트','셀린느 화이트 코튼 티셔츠','생로랑 블랙 실크 블라우스(단추 하나 풀림)','르메르 크림 트위스트 셔츠','질 샌더 블랙 슬리브리스 니트 탑','토템 그레이 캐시미어 브이넥 니트','더 로우 블랙 롱슬리브 티셔츠','셀린느 네이비 스트라이프 셔츠','카이트 아이보리 캐시미어 크루넥 니트'],
+    bottom:['더 로우 블랙 울 와이드 트라우저','토템 크림 울 와이드 트라우저','셀린느 블랙 슬림 슬랙스','생로랑 블랙 가죽 스트레이트 팬츠','토템 진청 스트레이트 데님','르메르 차콜 울 테일러드 팬츠','카이트 블랙 미디 펜슬 스커트'],
+    outer:['생로랑 블랙 가죽 라이더 재킷','셀린느 블랙 오버핏 울 블레이저','토템 카멜 울 랩 코트','더 로우 차콜 캐시미어 롱 코트','막스마라 101801 카멜 코트','버버리 베이지 클래식 트렌치코트','벨스타프 트라이얼마스터 블랙 왁스 재킷','벨스타프 블랙 가죽 바이커 재킷','벨스타프 블랙 퀼팅 재킷','없음','없음'],
+    shoes:['더 로우 블랙 가죽 로퍼','셀린느 블랙 첼시 부츠','토템 블랙 스퀘어토 앵클 부츠','보테가 베네타 블랙 리프트 첼시 부츠','더 로우 블랙 라운드토 가죽 니하이 부츠','토템 블랙 가죽 로퍼','프라다 블랙 브러시드 레더 로퍼','생로랑 블랙 라운드토 승마 부츠'],
+    acc:['셀린느 트리옹프 블랙 숄더백','더 로우 마고 블랙 토트백','보테가 베네타 블랙 미니 조디','생로랑 블랙 선글라스','얇은 블랙 가죽 벨트','없음'],
+  },
+  // 김나영 결 — 프렌치 시크. 스트라이프·트렌치·와이드 팬츠, 은은한 색 포인트
+  프렌치시크:{
+    top:['아페쎄 네이비 화이트 스트라이프 보트넥 티셔츠','르메르 아이보리 트위스트 셔츠','토템 크림 케이블 니트','아크네 스튜디오 블랙 크롭 카디건(단추 잠금)','셀린느 화이트 코튼 셔츠','막스마라 카멜 캐시미어 니트','더 로우 블랙 보트넥 니트','폴로 랄프로렌 화이트 옥스퍼드 셔츠','미우미우 네이비 케이블 니트(셔츠 칼라 레이어드)'],
+    bottom:['토템 진청 배럴 데님','르메르 베이지 와이드 트라우저','더 로우 블랙 와이드 트라우저','셀린느 블랙 플리츠 미디 스커트','토템 차콜 울 스트레이트 팬츠','막스마라 카멜 와이드 팬츠'],
+    outer:['버버리 베이지 클래식 트렌치코트','막스마라 101801 카멜 코트','르메르 다크 브라운 가죽 재킷','토템 블랙 울 오버사이즈 블레이저','아크네 스튜디오 블랙 가죽 재킷','벨스타프 트라이얼마스터 네이비 왁스 재킷','벨스타프 로드마스터 올리브 왁스 재킷','없음','없음'],
+    shoes:['르페토 블랙 발레 플랫','더 로우 블랙 가죽 로퍼','토템 블랙 라운드토 앵클 부츠','셀린느 블랙 가죽 로퍼','알라이아 블랙 메쉬 발레 플랫','토템 브라운 스웨이드 앵클 부츠','에르메스 브라운 가죽 라운드토 승마 부츠'],
+    acc:['르메르 크루아상 블랙 백','셀린느 트리옹프 탄 숄더백','에르메스 실크 스카프(가방에 묶음)','얇은 골드 후프 귀걸이','없음','없음'],
+  },
+  // 미우미우 결 — 트렌디하지만 성숙하게. 니트 폴로·펜슬 미니·가죽, 삭스·체크·넥타이 없이
+  미우미우:{
+    top:['미우미우 크림 케이블 크루넥 니트','미우미우 그레이 크루넥 니트','미우미우 화이트 포플린 셔츠','미우미우 블랙 브이넥 카디건(단추 잠금)','프라다 블랙 리나일론 셔츠'],
+    bottom:['미우미우 그레이 울 플리츠 미디 스커트','미우미우 블랙 가죽 미니 스커트','프라다 블랙 슬림 슬랙스','미우미우 네이비 울 플리츠 미디 스커트','미우미우 진청 로우라이즈 데님'],
+    outer:['미우미우 다크 브라운 가죽 재킷','미우미우 그레이 울 크롭 코트','프라다 블랙 리나일론 재킷','미우미우 블랙 울 블레이저','벨스타프 블랙 퀼팅 재킷','없음','없음'],
+    shoes:['미우미우 블랙 가죽 발레 플랫','미우미우 브라운 가죽 로퍼','미우미우 블랙 메리제인 힐','프라다 블랙 브러시드 레더 로퍼','미우미우 브라운 라운드토 가죽 롱부츠','미우미우 블랙 라운드토 가죽 니하이 부츠','프라다 블랙 몬올리스 첼시 부츠'],
+    acc:['미우미우 블랙 가죽 숄더백','미우미우 브라운 가죽 토트백','작은 진주 귀걸이','얇은 프레임 안경','없음'],
+  },
+};
+const OUTFIT_RULE01='. 크리스탈·김나영·미우미우 같은 세련된 성인 여성의 옷. 적힌 고급 브랜드 옷을 심플하게, 핏과 비율로 잘 입어 보이게. 무채색·네이비·카멜·크림 위주로 차분하게. 유치하거나 어려 보이는 차림(니삭스·흰 삭스, 체크 미니스커트, 셔츠에 넥타이, 럭비 셔츠, 카라 달린 니트 폴로·피케 셔츠, 레그워머, 그래픽·밴드 티, 크롭 스웨트셔츠, 원색, 귀여운 캐릭터 소품), 프릴·리본·레이스, 큰 로고, 펑퍼짐한 롱스커트, 아줌마 같은 조합은 금지. 부츠는 앞코가 둥글거나 각진 시크한 디자인만 쓰고, 앞코가 뾰족한 부츠는 금지.';
+function twoColors01(){
+  const a=rnd(COLORS);let b=rnd(COLORS);
+  let guard=0;while((b===a||(a==='블랙'&&b==='블랙'))&&guard++<10)b=rnd(COLORS);
+  if(a==='블랙'&&b==='블랙')b='아이보리';
+  return [a,b];
+}
+function pickStyle01(){
+  let last='';try{last=localStorage.getItem('chat2img_codex_last_style01')||'';}catch(e){}
+  // 매니시·프렌치 시크가 기본, 미우미우는 가끔 (40:40:20), 같은 결 연속 금지
+  const W={매니시시크:4,프렌치시크:4,미우미우:2};
+  const names=Object.keys(STYLES01).filter(n=>n!==last);
+  const pool=names.length?names:Object.keys(STYLES01);
+  let tot=pool.reduce((a,n)=>a+(W[n]||1),0),r=Math.random()*tot,name=pool[0];
+  for(const n of pool){r-=(W[n]||1);if(r<0){name=n;break;}}
+  try{localStorage.setItem('chat2img_codex_last_style01',name);}catch(e){}
+  return name;
+}
+function fitShoes01(shoes,list,bottom,outer){
+  if(!FLAT_RE.test(shoes))return shoes;
+  const ok=/스커트|원피스/.test(bottom||'')&&!/블레이저|라이더|가죽 재킷|롱 코트|오버코트|왁스 재킷/.test(outer||'')&&Math.random()<0.35;
+  if(ok)return shoes;
+  const alt=list.filter(x=>!FLAT_RE.test(x));
+  return alt.length?rnd(alt):shoes;
+}
+function makeOutfit01(){
+  const styleName=pickStyle01();
+  const st=STYLES01[styleName];
+  const [c1,c2]=twoColors01();
+  const bottom=rnd(st.bottom);
+  const isDress=/원피스/.test(bottom);
+  const outer=rnd(st.outer);
+  const shoes=fitShoes01(rnd(st.shoes),st.shoes,bottom,outer);
+  let parts=[];
+  if(isDress){parts.push(withColor(c1,bottom));}
+  else{parts.push(withColor(c1,rnd(st.top)),withColor(c2,bottom));}
+  if(outer!=='없음'){
+    const c3=rnd(OUTER_COLORS.filter(c=>c!==c1&&c!==c2))||'베이지';
+    parts.push(withColor(c3,outer));
+  }
+  parts.push(shoes);
+  const acc=rnd(st.acc||['없음']);
+  if(acc!=='없음')parts.push(acc);
+  return `${styleName} 룩 — ${parts.join(', ')}`;
+}
+function pickOutfit01(){
+  let last='';
+  try{last=localStorage.getItem('chat2img_codex_last_outfit01')||'';}catch(e){}
+  let pick=makeOutfit01();let guard=0;
+  while(pick===last&&guard++<5)pick=makeOutfit01();
+  try{localStorage.setItem('chat2img_codex_last_outfit01',pick);}catch(e){}
+  return pick;
+}
 // ===== 권승재 방 최카야 평상복 (올드머니·스칸디 시크·발레코어). 이 방에서만 씀 =====
 // 기본 풀(매니시·프렌치)은 셔츠·슬랙스·블레이저·힐 위주라 이 방에서 정장처럼 나와서 따로 뺌. 검정·와이드 바지 반복 없이.
 const SJ_KAYA={
@@ -4239,17 +4320,20 @@ window.fetch=function(input,init){
             const defNy=defMix<0.15&&!/겨울|추워|추운|영하|눈 오|눈이/.test(stripRuleLines(sceneText));
             const defCasual=!defNy&&defMix<0.3; // 기본 풀 70 · 캐주얼 15 · 김나영 15 (원래 잘 나오던 기본 풀 위주로)
             let outfit=swHomeOutfit?swHomeOutfit:swFarm?makeKayaFarm(stripRuleLines(sceneText)):(swNy||defNy)?makeKayaNayoung():(defCasual&&makeKayaSwCasual(stripRuleLines(sceneText)))?makeKayaSwCasual(stripRuleLines(sceneText)):swCasual?pickOutfit():formal?pickGown(sceneText):anchor?makeAnchorOutfit():sjKaya?pickSjKaya(sceneText):pinkOn?makePinkOutfit(sceneText):pickOutfit();
+            const def01=!swHomeOutfit&&!swFarm&&!swCasual&&!isSw&&!formal&&!anchor&&!sjKaya&&!pinkOn;
+            if(def01)outfit=pickOutfit01();
             let openShirt=false;
-            if(!sjKaya&&!formal&&!anchor&&Math.random()<0.4){
+            if(!def01&&!sjKaya&&!formal&&!anchor&&Math.random()<0.4){
               // 카야 셔츠: 가끔(40%)만 단추 다 풀어 티셔츠 위에 걸치기 — 무조건 아님 (Vivian)
               const k=outfit.indexOf(' — ');if(k>=0){const head=outfit.slice(0,k+3),rest=outfit.slice(k+3);let d=0,i=0;for(;i<rest.length;i++){const c=rest[i];if(c==='(')d++;else if(c===')')d--;else if(c===','&&d===0)break;}
                 if(/(?<!티)셔츠|블라우스/.test(rest.slice(0,i))){const sh=rest.slice(0,i).replace(/\([^)]*\)/g,'').trim();openShirt=true;outfit=head+sh+'(단추를 전부 풀어 앞을 열고 걸침, 소매 걷음) 안에 '+rnd(['더 로우 화이트 코튼 티셔츠','셀린느 블랙 슬림 티셔츠','토템 화이트 크롭 티셔츠','토템 블랙 슬림 탱크톱','아워레가시 그레이 크루넥 티셔츠'])+rest.slice(i);}}
             }
             if(sharedKayaBag)outfit=withoutKayaBag(outfit);
-            try{outfit=styleFlats(outfit);}catch(_){}
-            add='\n\n유저(여주) 의상 (대화에 이 인물이 입은 옷이 나와 있으면 대화에 나온 항목만 대화대로 그리고, 대화에 안 나온 항목(하의·신발·겉옷 등)은 아래 옷으로 채운다. 대화에 "블라우스·셔츠·원피스·코트·목도리"처럼 종류만 나오면 종류만 지키고 디자인은 리본·타이·러플·퍼프소매 없는 심플하고 세련된 것으로, 색과 핏은 아래 옷 결에 맞춘다. 대화에 "코트"만 나오면 아래 겉옷이 있으면 그 겉옷을 코트로 보고 그리고, 없으면 블랙·차콜·초콜릿 브라운 숏~미디 길이로 그린다. 크림·베이지·아이보리 롱코트에 크림 목도리를 두른 차림은 금지): '+outfit+(openShirt?' 셔츠는 적힌 대로 단추를 전부 풀어 앞을 연 채 안에 티셔츠를 받쳐 입는다.':'')+((swNy||defNy)?KAYA_NY_RULE:swHomeOutfit?'. 집 안이라 적힌 편한 캐주얼 그대로 — 외출복·겉옷·가방·구두·라운지웨어 세트·실크 잠옷 느낌은 금지.':swFarm?KAYA_FARM_RULE:formal?GOWN_RULE:anchor?ANCHOR_RULE:sjKaya?SJ_KAYA_RULE:pinkOn?PINK_RULE:defCasual?'. 적힌 브랜드 옷 그대로, 무심하고 멋스럽게 — 적힌 아이템을 다른 옷으로 바꾸지 않는다. 큰 로고·유치한 소품 금지.':OUTFIT_RULE);
-            add+=' 셔츠·티 가슴에 대놓고 붙은 로고 패치(프라다 삼각 로고 등)나 큰 로고 프린트는 그리지 않는다. 가방 장식·작은 자수 같은 은은한 로고는 괜찮다.';
-            if(!formal&&!anchor)add+=' 신발은 적힌 신발 그대로 — 어그·털 슬리퍼·털 부츠·퍼 뮬로 바꾸지 않는다(집 안 장면 제외). 적히지 않은 불투명 검정 타이츠를 임의로 신기지 않는다. 후드티·스웨트셔츠는 엉덩이를 덮는 넉넉한 기장으로 — 짧은 크롭 후드로 그리지 않는다.';
+            if(!def01){try{outfit=styleFlats(outfit);}catch(_){}}
+            if(def01)add='\n\n유저(여주) 의상 (대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): '+outfit+OUTFIT_RULE01;
+            else add='\n\n유저(여주) 의상 (대화에 이 인물이 입은 옷이 나와 있으면 대화에 나온 항목만 대화대로 그리고, 대화에 안 나온 항목(하의·신발·겉옷 등)은 아래 옷으로 채운다. 대화에 "블라우스·셔츠·원피스·코트·목도리"처럼 종류만 나오면 종류만 지키고 디자인은 리본·타이·러플·퍼프소매 없는 심플하고 세련된 것으로, 색과 핏은 아래 옷 결에 맞춘다. 대화에 "코트"만 나오면 아래 겉옷이 있으면 그 겉옷을 코트로 보고 그리고, 없으면 블랙·차콜·초콜릿 브라운 숏~미디 길이로 그린다. 크림·베이지·아이보리 롱코트에 크림 목도리를 두른 차림은 금지): '+outfit+(openShirt?' 셔츠는 적힌 대로 단추를 전부 풀어 앞을 연 채 안에 티셔츠를 받쳐 입는다.':'')+((swNy||defNy)?KAYA_NY_RULE:swHomeOutfit?'. 집 안이라 적힌 편한 캐주얼 그대로 — 외출복·겉옷·가방·구두·라운지웨어 세트·실크 잠옷 느낌은 금지.':swFarm?KAYA_FARM_RULE:formal?GOWN_RULE:anchor?ANCHOR_RULE:sjKaya?SJ_KAYA_RULE:pinkOn?PINK_RULE:defCasual?'. 적힌 브랜드 옷 그대로, 무심하고 멋스럽게 — 적힌 아이템을 다른 옷으로 바꾸지 않는다. 큰 로고·유치한 소품 금지.':OUTFIT_RULE);
+            if(!def01)add+=' 셔츠·티 가슴에 대놓고 붙은 로고 패치(프라다 삼각 로고 등)나 큰 로고 프린트는 그리지 않는다. 가방 장식·작은 자수 같은 은은한 로고는 괜찮다.';
+            if(!def01&&!formal&&!anchor)add+=' 신발은 적힌 신발 그대로 — 어그·털 슬리퍼·털 부츠·퍼 뮬로 바꾸지 않는다(집 안 장면 제외). 적히지 않은 불투명 검정 타이츠를 임의로 신기지 않는다. 후드티·스웨트셔츠는 엉덩이를 덮는 넉넉한 기장으로 — 짧은 크롭 후드로 그리지 않는다.';
             const fh=pickFHair(sceneText,formal,anchor);
             if(sharedKayaBag)add+=' 가방은 최종 공통 가방 규칙을 따른다.';
             add+='\n유저(여주) 헤어: '+fh+F_HAIR_RULE;

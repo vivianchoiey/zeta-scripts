@@ -1754,17 +1754,27 @@ function fitShoes01(shoes,list,bottom,outer){
   const alt=list.filter(x=>!FLAT_RE.test(x));
   return alt.length?rnd(alt):shoes;
 }
+// 종류별 비율 맞춤 (슬랙스·흰 셔츠·로퍼 몰림 줄이고 스커트·데님·니트·부츠 골고루)
+function pickW01(list,cats){
+  const cat=x=>{for(let i=0;i<cats.length;i++)if(cats[i][0].test(x))return i;return -1;};
+  const cnt={};list.forEach(x=>{const k=cat(x);cnt[k]=(cnt[k]||0)+1;});
+  const w=list.map(x=>{const k=cat(x);return (k<0?1:cats[k][1])/cnt[k];});
+  let r=Math.random()*w.reduce((a,b)=>a+b,0);for(let i=0;i<list.length;i++){r-=w[i];if(r<0)return list[i];}return list[list.length-1];
+}
+const W01_TOP=[[/(화이트|아이보리).*(셔츠|블라우스)/,0.35],[/(?<!티)셔츠|블라우스/,0.45],[/니트|카디건/,1],[/티셔츠|탑|탱크/,1]];
+const W01_BOTTOM=[[/스커트|원피스/,1.2],[/데님/,1],[/트라우저|팬츠|슬랙스/,0.7]];
+const W01_SHOES=[[/부츠/,1],[/로퍼/,0.4],[/플랫/,0.5],[/힐|펌프스|샌들/,0.6]];
 function makeOutfit01(){
   const styleName=pickStyle01();
   const st=STYLES01[styleName];
   const [c1,c2]=twoColors01();
-  const bottom=rnd(st.bottom);
+  const bottom=pickW01(st.bottom,W01_BOTTOM);
   const isDress=/원피스/.test(bottom);
   const outer=rnd(st.outer);
-  const shoes=fitShoes01(rnd(st.shoes),st.shoes,bottom,outer);
+  const shoes=fitShoes01(pickW01(st.shoes,W01_SHOES),st.shoes,bottom,outer);
   let parts=[];
   if(isDress){parts.push(withColor(c1,bottom));}
-  else{parts.push(withColor(c1,rnd(st.top)),withColor(c2,bottom));}
+  else{parts.push(withColor(c1,pickW01(st.top,W01_TOP)),withColor(c2,bottom));}
   if(outer!=='없음'){
     const c3=rnd(OUTER_COLORS.filter(c=>c!==c1&&c!==c2))||'베이지';
     parts.push(withColor(c3,outer));

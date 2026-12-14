@@ -55,9 +55,18 @@
   .bar .grp i{font:700 11px/1 Pretendard,system-ui,sans-serif;font-style:normal;color:#1a8fd0;margin-right:3px}
   .bar .grp button{font:700 14px/1 Pretendard,system-ui,sans-serif!important;width:22px;height:20px;padding:0!important;margin:0!important;color:#5d6f9a!important;background:none;border:0;cursor:pointer;display:grid;place-items:center}
   .bar .grp button:hover{color:#e3309c!important}
+
+  /* 테두리·모서리 끌어서 크기 조절 / 폰은 손잡이로 높이 조절 */
+  .rz{position:absolute;z-index:3;touch-action:none}
+  .rz.rl{left:-4px;top:40px;bottom:14px;width:9px;cursor:ew-resize}.rz.rr{right:-4px;top:40px;bottom:14px;width:9px;cursor:ew-resize}
+  .rz.rb{left:14px;right:14px;bottom:-4px;height:9px;cursor:ns-resize}
+  .grip{width:18px!important;height:18px!important;z-index:4}
+  .pill{display:none;justify-content:center;align-items:center;height:18px;cursor:ns-resize;touch-action:none;background:linear-gradient(180deg,#fdfeff,#e4eaf7)}
+  .pill i{width:44px;height:5px;border-radius:9px;background:#b9c4dc}
+  @media (max-width:640px){.rz,.grip{display:none!important}.pill{display:flex}.pane{border-radius:20px 20px 0 0!important}}
 </style>
   <button class="fab" title="랜덤 데이트 발생기" aria-label="랜덤 데이트 발생기 열기"><svg viewBox="0 0 64 64"><defs><linearGradient id="hp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb3e0"/><stop offset=".5" stop-color="#ff58b8"/><stop offset="1" stop-color="#e3309c"/></linearGradient></defs><path d="M32 54 C10 40 7 24 17 16 C24 11 30 14 32 20 C34 14 40 11 47 16 C57 24 54 40 32 54Z" fill="url(#hp)"/><ellipse cx="22" cy="23" rx="5" ry="3" fill="#fff" opacity=".6" transform="rotate(-30 22 23)"/></svg></button>
-  <div class="pane" hidden><div class="bar"><b>랜덤 데이트</b><span class="fz grp"><i>글씨</i><button class="fm" title="글씨 작게" aria-label="글씨 작게">−</button><button class="fp" title="글씨 크게" aria-label="글씨 크게">＋</button></span><span class="sz grp"><i>창</i><button class="sm" title="창 작게" aria-label="창 작게">−</button><button class="lg" title="창 크게" aria-label="창 크게">＋</button></span><button class="x" title="닫기" aria-label="닫기">×</button></div><div class="body"></div><div class="grip" title="끌어서 크기 조절"></div><div class="grip gr" title="끌어서 크기 조절"></div></div>
+  <div class="pane" hidden><div class="pill" title="위아래로 끌어서 높이 조절"><i></i></div><div class="bar"><b>랜덤 데이트</b><span class="fz grp"><i>글씨</i><button class="fm" title="글씨 작게" aria-label="글씨 작게">−</button><button class="fp" title="글씨 크게" aria-label="글씨 크게">＋</button></span><button class="x" title="닫기" aria-label="닫기">×</button></div><div class="body"></div><div class="rz rl" data-d="l"></div><div class="rz rr" data-d="r"></div><div class="rz rb" data-d="b"></div><div class="grip" data-d="bl" title="끌어서 크기 조절"></div><div class="grip gr" data-d="br" title="끌어서 크기 조절"></div></div>
   <div class="toast"></div>`;
   (document.body || document.documentElement).appendChild(host);
   const fab = sh.querySelector('.fab'), pane = sh.querySelector('.pane'), body = sh.querySelector('.body'), toastEl = sh.querySelector('.toast');
@@ -102,39 +111,33 @@
   bar.addEventListener('pointerup', () => { pd = null; pane.classList.remove('drag'); });
 
 
-  // 왼쪽 아래 모서리를 끌어서 창 크기 조절 (크기 기억)
-  const SKEY = 'rde-pane-size', grip = sh.querySelector('.grip');
+  // 테두리(왼쪽·오른쪽·아래)와 아래 두 모서리를 끌어서 창 크기 조절 (크기 기억)
+  const SKEY = 'rde-pane-size';
   const ss = (ls.get(SKEY) || '').split(',').map(Number);
   if (ss.length === 2 && ss.every(n => n > 0)) { pane.style.width = ss[0] + 'px'; pane.style.height = ss[1] + 'px'; }
   let rs = null;
   const save = () => ls.set(SKEY, Math.round(pane.offsetWidth) + ',' + Math.round(pane.offsetHeight));
-  sh.querySelectorAll('.grip').forEach(g => {
-    const right = g.classList.contains('gr');
+  sh.querySelectorAll('.grip,.rz').forEach(g => {
+    const d = g.dataset.d;
     g.addEventListener('pointerdown', e => { const r = pane.getBoundingClientRect();
-      if (right && !pane.style.left) { pane.style.left = r.left + 'px'; pane.style.right = 'auto'; }
-      rs = { x: e.clientX, y: e.clientY, w: r.width, h: r.height, right: r.right, gr: right }; pane.classList.add('drag'); g.setPointerCapture(e.pointerId); e.preventDefault(); });
-    g.addEventListener('pointermove', e => { if (!rs) return;
-      const w = Math.min(innerWidth - 20, Math.max(300, rs.gr ? rs.w + (e.clientX - rs.x) : rs.w + (rs.x - e.clientX))), h = Math.min(innerHeight - 20, Math.max(320, rs.h + (e.clientY - rs.y)));
-      pane.style.width = w + 'px'; pane.style.height = h + 'px'; if (!rs.gr && pane.style.left) pane.style.left = (rs.right - w) + 'px'; });
-    g.addEventListener('pointerup', () => { if (!rs) return; rs = null; pane.classList.remove('drag'); save(); });
+      pane.style.left = r.left + 'px'; pane.style.top = r.top + 'px'; pane.style.right = 'auto';
+      rs = { x: e.clientX, y: e.clientY, w: r.width, h: r.height, l: r.left, r: r.right, d }; pane.classList.add('drag'); g.setPointerCapture(e.pointerId); e.preventDefault(); e.stopPropagation(); });
+    g.addEventListener('pointermove', e => { if (!rs) return; const dx = e.clientX - rs.x, dy = e.clientY - rs.y;
+      if (rs.d.includes('l')) { const w = Math.min(rs.r - 4, Math.max(300, rs.w - dx)); pane.style.width = w + 'px'; pane.style.left = (rs.r - w) + 'px'; }
+      if (rs.d.includes('r')) { const w = Math.min(innerWidth - rs.l - 4, Math.max(300, rs.w + dx)); pane.style.width = w + 'px'; }
+      if (rs.d.includes('b')) { const h = Math.min(innerHeight - parseFloat(pane.style.top) - 4, Math.max(320, rs.h + dy)); pane.style.height = h + 'px'; } });
+    const end = () => { if (!rs) return; rs = null; pane.classList.remove('drag'); save(); };
+    g.addEventListener('pointerup', end); g.addEventListener('pointercancel', end);
   });
-  // －/＋ 버튼: PC는 창 크기 단계, 폰은 아래 시트 높이 단계
-  const STEPS = [[320, 420], [360, 540], [440, 680], [540, 820], [680, 960]], VH = [40, 58, 75, 90], VKEY = 'rde-sheet-h';
-  const mob = () => matchMedia('(max-width:640px)').matches;
-  let vh = +(ls.get(VKEY) || 58); if (!VH.includes(vh)) vh = 58; pane.style.setProperty('--shh', vh + 'vh');
-  const step = d => {
-    if (mob()) { const i = Math.max(0, Math.min(VH.length - 1, VH.indexOf(vh) + d)); vh = VH[i]; pane.style.setProperty('--shh', vh + 'vh'); ls.set(VKEY, vh); return; }
-    const W = pane.offsetWidth; let i = STEPS.findIndex(s => s[0] >= W - 10); if (i < 0) i = STEPS.length - 1;
-    i = Math.max(0, Math.min(STEPS.length - 1, i + (STEPS[i][0] > W + 10 && d > 0 ? 0 : d)));
-    const r = pane.getBoundingClientRect(), w = Math.min(innerWidth - 20, STEPS[i][0]), h = Math.min(innerHeight - 20, STEPS[i][1]);
-    pane.style.width = w + 'px'; pane.style.height = h + 'px';
-    if (pane.style.left) pane.style.left = Math.max(10, Math.min(innerWidth - w - 10, r.right - w)) + 'px';
-    if (pane.style.top) pane.style.top = Math.max(10, Math.min(innerHeight - h - 10, parseFloat(pane.style.top))) + 'px';
-    save();
-  };
-  sh.querySelector('.sm').addEventListener('click', e => { e.stopPropagation(); step(-1); });
-  sh.querySelector('.lg').addEventListener('click', e => { e.stopPropagation(); step(1); });
-  ['pointerdown', 'mousedown', 'touchstart'].forEach(ev => sh.querySelectorAll('.sz,.fz').forEach(x => x.addEventListener(ev, e => e.stopPropagation())));
+  // 폰: 위쪽 손잡이를 위아래로 끌어서 시트 높이 조절 (높이 기억)
+  const VKEY = 'rde-sheet-h', pill = sh.querySelector('.pill');
+  let vh = +(ls.get(VKEY) || 58); if (!(vh >= 30 && vh <= 95)) vh = 58; pane.style.setProperty('--shh', vh + 'vh');
+  let ph = null;
+  pill.addEventListener('pointerdown', e => { ph = { y: e.clientY, h: pane.offsetHeight }; pane.classList.add('drag'); pill.setPointerCapture(e.pointerId); e.preventDefault(); });
+  pill.addEventListener('pointermove', e => { if (!ph) return; vh = Math.max(30, Math.min(95, Math.round((ph.h + (ph.y - e.clientY)) / innerHeight * 100))); pane.style.setProperty('--shh', vh + 'vh'); });
+  const pend = () => { if (!ph) return; ph = null; pane.classList.remove('drag'); ls.set(VKEY, vh); };
+  pill.addEventListener('pointerup', pend); pill.addEventListener('pointercancel', pend);
+  ['pointerdown', 'mousedown', 'touchstart'].forEach(ev => sh.querySelectorAll('.fz').forEach(x => x.addEventListener(ev, e => e.stopPropagation())));
   // 가−/가＋: 창 안 글씨(화면 전체 배율) 작게·크게 — 크기는 발생기 쪽에서 기억함
   const zoom = d => { if (frame && frame.contentWindow) frame.contentWindow.postMessage({ src: 'rde', type: 'zoom', d }, ORIGIN); if (popup && !popup.closed) popup.postMessage({ src: 'rde', type: 'zoom', d }, ORIGIN); };
   sh.querySelector('.fm').addEventListener('click', e => { e.stopPropagation(); zoom(-1); });

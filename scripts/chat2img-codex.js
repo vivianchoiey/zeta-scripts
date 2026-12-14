@@ -1784,11 +1784,23 @@ function makeOutfit01(){
   if(acc!=='없음')parts.push(acc);
   return `${styleName} 룩 — ${parts.join(', ')}`;
 }
+// 구린 조합만 다시 뽑기 (2026-12-14 Vivian: 구린 조합 빼)
+function bad01(o){
+  const x=String(o).split(' — ')[1]||'';const ps=x.split(', ');const top=ps[0]||'',bot=ps[1]||'';
+  const slacks=/트라우저|팬츠|슬랙스/.test(bot)&&!/데님/.test(bot);
+  const heavyOuter=/블레이저|코트|가죽 재킷|라이더|퀼팅|왁스 재킷/.test(x);
+  if(slacks&&/슬링백|스트랩|샌들 힐|펌프스/.test(x))return 1;            // 슬랙스+스트랩·슬링백 힐 (메리제인처럼 나옴)
+  if(heavyOuter&&/니트|카디건/.test(top)&&/와이드/.test(bot)&&!/데님/.test(bot))return 2; // 겉옷+니트+와이드 슬랙스 (무겁고 둔함)
+  if(/블레이저/.test(x)&&/(?<!티)셔츠|블라우스/.test(top)&&slacks)return 3;   // 셔츠+슬랙스+블레이저 (출근룩)
+  if(/(?<!티)셔츠|블라우스/.test(top)&&/퀼팅/.test(x)&&/로퍼/.test(x))return 4; // 셔츠+퀼팅+로퍼 (밋밋)
+  if(/스웨이드 앵클 부츠|브라운 스웨이드/.test(x)&&/블랙|차콜/.test(bot)&&slacks)return 5; // 차콜·블랙 슬랙스+브라운 스웨이드 부츠
+  return 0;
+}
 function pickOutfit01(){
   let last='';
   try{last=localStorage.getItem('chat2img_codex_last_outfit01')||'';}catch(e){}
   let pick=makeOutfit01();let guard=0;
-  while(pick===last&&guard++<5)pick=makeOutfit01();
+  while((pick===last||bad01(pick))&&guard++<20)pick=makeOutfit01();
   try{localStorage.setItem('chat2img_codex_last_outfit01',pick);}catch(e){}
   return pick;
 }

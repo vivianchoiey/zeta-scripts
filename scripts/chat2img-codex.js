@@ -93,7 +93,7 @@ const STYLES={
 // 이미 색이 정해진 아이템엔 색을 안 붙임
 function hasOwnColor(item){return /화이트|블랙|네이비|데님|청|트렌치|스트라이프|블루|버건디|브라운|옐로|핑크|하늘색|베이지|페어아일|스웨이드|코듀로이|가젤|밴드|삭스|그레이|체크|카키|그래픽|뉴발란스|실버/.test(item);}
 // 뽑힌 옷 뒤에 항상 붙는 문장
-const OUTFIT_RULE='. 패션 인플루언서 사복처럼(적힌 룩 이름의 결로) — 편안한 기본템에 포인트 하나(볼드한 금 액세서리·컬러 카디건·흰 양말+로퍼·컬러 선글라스 등)가 살아 있는 무심하고 위트 있는 믹스앤매치(스포티+클래식). 적힌 브랜드 옷 그대로, 핏은 넉넉하고 비율 좋게. 적힌 아이템을 다른 옷으로 바꾸거나 없는 옷(스타킹·타이츠·목도리·머플러·모자·넥타이)을 더하지 않는다 — 겨울이어도 목도리·머플러는 적혀 있을 때만. 상의가 티셔츠·탱크톱·스웨트셔츠·니트로 적혀 있으면 셔츠로 바꾸거나 블레이저·코트 안에 셔츠를 받쳐 그리지 않는다. 쇼츠·스커트일 때 맨다리 또는 적힌 양말 그대로. 출근룩·비서룩, 크림 롱코트+크림 목도리, 프릴·리본 범벅, 큰 로고, 앞코 뾰족한 부츠, 부츠컷·플레어 데님은 금지.';
+const OUTFIT_RULE='. 적힌 브랜드 아이템 그대로 — 편안한 기본템에 포인트 하나(볼드한 금 액세서리·컬러 카디건·흰 양말+로퍼·컬러 선글라스 등)가 살아 있는 무심하고 위트 있는 믹스앤매치(스포티+클래식). 적힌 브랜드 옷 그대로, 핏은 넉넉하고 비율 좋게. 적힌 아이템을 다른 옷으로 바꾸거나 없는 옷(스타킹·타이츠·목도리·머플러·모자·넥타이)을 더하지 않는다 — 겨울이어도 목도리·머플러는 적혀 있을 때만. 상의가 티셔츠·탱크톱·스웨트셔츠·니트로 적혀 있으면 셔츠로 바꾸거나 블레이저·코트 안에 셔츠를 받쳐 그리지 않는다. 쇼츠·스커트일 때 맨다리 또는 적힌 양말 그대로. 출근룩·비서룩, 크림 롱코트+크림 목도리, 프릴·리본 범벅, 큰 로고, 앞코 뾰족한 부츠, 부츠컷·플레어 데님은 금지.';
 
 // ===== 여주 드레스 (파티·행사·결혼식 등 격식 있는 장면에서만) =====
 // 심플하지만 고급스러운 하이엔드 브랜드 드레스. 하객 장면에서는 흰색 계열 제외, 본인 결혼식이면 베라 왕 웨딩드레스.
@@ -1720,7 +1720,7 @@ function makeOutfitOnce(){
   const topTxt=isDress?'':parts[0],botTxt=isDress?parts[0]:parts[1],outTxt=outer!=='없음'?parts[isDress?1:2]:'';
   const clash=outfitClashes(topTxt,botTxt,outTxt,shoes)||(/트렌치/.test(outTxt)&&/롱부츠|니하이|승마 부츠/.test(shoes)&&/블랙/.test(botTxt)&&!/데님/.test(botTxt)?'트렌치+블랙 바지+롱부츠':'')||(/(?<!티)셔츠|블라우스/.test(topTxt)&&/재킷|블레이저/.test(outTxt)&&(/슬링백|펌프스|힐/.test(shoes)||(/슬랙스|트라우저|팬츠/.test(botTxt)&&!/데님/.test(botTxt)))?'셔츠+재킷+힐/슬랙스 비서룩':'')||(/(그린|버터 옐로) 크루넥 니트/.test(topTxt)&&/미니 스커트/.test(botTxt)?'컬러 니트+미니스커트':'');
   if(!isDress)parts[0]=styleShirt(parts[0]);
-  const LOOK_LABEL={켄달제너:'미니멀 모던',김나영:'스포티 믹스',차정원:'내추럴 프렌치',헤일리비버:'모던 캐주얼',벨라하디드:'Y2K 빈티지'};const r=new String(`${LOOK_LABEL[styleName]||styleName} 룩 — ${parts.join(', ')}`);if(clash)r.__clash=clash;
+  const LOOK_LABEL={켄달제너:'미니멀 모던',김나영:'스포티 믹스',차정원:'내추럴 프렌치',헤일리비버:'모던 캐주얼',벨라하디드:'Y2K 빈티지'};const r=new String(`${LOOK_LABEL[styleName]?'코디':styleName+' 룩'} — ${parts.join(', ')}`);if(clash)r.__clash=clash;
   return r;
 }
 // 기본 카야 방 기본 풀: 촌스러운 조합 막기 (Vivian: 블레이저+셔츠+슬랙스+로퍼 사무실룩, 시커먼 톤온톤 별로 — 아이템은 그대로, 조합만 재추첨)
@@ -3967,7 +3967,7 @@ function applyC2IAnatomy(input,init){
     if(body.prompt.includes(C2I_ANATOMY_MARKER))return init;
     try{body.prompt=styleFlatsAll(body.prompt);}catch(_){}
     try{body.prompt=brandifyMaleOutfits(body.prompt);}catch(_){}
-    try{if(/영선우|김나영식 무심 캐주얼|집 캐주얼 —|(미니멀 모던|스포티 믹스|내추럴 프렌치|모던 캐주얼|Y2K 빈티지|켄달제너|김나영|차정원|헤일리비버|벨라하디드|매니시시크|프렌치시크|미우미우|런던캐주얼) 룩 —/.test(body.prompt))body.prompt=body.prompt.replace('데님 반바지, ','').replace('반바지·쇼츠(수영복·잠옷 제외)','반바지·쇼츠(수영복·잠옷 제외, 단 카야 의상에 적힌 반바지·쇼츠는 그대로 입힌다)');}catch(_){}
+    try{if(/영선우|김나영식 무심 캐주얼|집 캐주얼 —|(코디|켄달제너|김나영|차정원|헤일리비버|벨라하디드|매니시시크|프렌치시크|미우미우|런던캐주얼) 룩 —/.test(body.prompt))body.prompt=body.prompt.replace('데님 반바지, ','').replace('반바지·쇼츠(수영복·잠옷 제외)','반바지·쇼츠(수영복·잠옷 제외, 단 카야 의상에 적힌 반바지·쇼츠는 그대로 입힌다)');}catch(_){}
     // 대화/OOC에서 '실사'를 요청하면 고정 프롬프트·패널의 웹툰 화풍보다 실사를 우선한다(콜라주 칸마다 화풍이 섞이는 문제).
     const sIdx=body.prompt.indexOf('Scene description:');
     const sTxt=body.prompt.slice(sIdx).replace(C2I_PHOTO_NEG,'');

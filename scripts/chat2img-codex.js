@@ -2632,7 +2632,7 @@ function makeYuniSpecial(kind){
 // =====================================================
 
 const CAR_RULE='\n\n차 안 장면일 때: 앞 유리 밖에서 정면으로 들여다보는 구도는 절대 금지(핸들 엠블럼이 정면으로 보이는 구도). 반드시 둘 중 하나로 찍는다. 1) 뒷좌석에서 앞좌석 두 사람의 뒷모습·옆얼굴을 찍는 구도. 2) 옆 창문 쪽에서 비스듬하게 찍는 구도. 최카야의 차(메르세데스 G클래스, 지바겐)이거나 지바겐 실내가 보일 때: 시트는 반드시 블랙 가죽 시트, 대시보드·도어 트림·천장까지 블랙 내장으로 그린다. 베이지·크림·아이보리·탄·브라운 시트와 밝은 색 내장은 절대 금지.';
-const NO_BUCKET='\n\n모든 인물(남녀 모두): 버킷햇(벙거지 모자), 볼캡(야구 모자), 데님 재킷, 데님 베스트, 데님 치마(청치마), 데님 셔츠, 데님 반바지, 연청·흑청·물 빠진 워싱 데님·해진 데님(청바지는 진청이나 깨끗한 원톤 중청만 허용), 반바지·쇼츠(수영복·잠옷 제외), 아가일 무늬 옷, 블루종·봄버 재킷·해링턴 재킷·코치 재킷 같은 허리 밴드 짧은 집업 점퍼는 절대 입히지 않는다. 여자 인물(최카야 등)에게 주름이 잡힌 플리츠 스커트·주름 롱스커트는 입히지 않는다(교복 치마만 예외).'+CAR_RULE;
+const NO_BUCKET='\n\n모든 인물(남녀 모두): 버킷햇(벙거지 모자), 볼캡(야구 모자), 데님 재킷, 데님 베스트, 데님 치마(청치마), 데님 셔츠, 데님 반바지, 연청·흑청·물 빠진 워싱 데님·해진 데님(청바지는 진청이나 깨끗한 원톤 중청만 허용), 반바지·쇼츠(수영복·잠옷 제외), 아가일 무늬 옷, 블루종·봄버 재킷·해링턴 재킷·코치 재킷 같은 허리 밴드 짧은 집업 점퍼는 절대 입히지 않는다.'+CAR_RULE;
 // 권이림 방만 봄버 재킷 허용 (나머지 금지는 그대로)
 const NO_BUCKET_IRIM=NO_BUCKET.replace('블루종·봄버 재킷·해링턴 재킷·코치 재킷 같은 허리 밴드 짧은 집업 점퍼는 절대 입히지 않는다.','블루종·해링턴 재킷·코치 재킷은 절대 입히지 않는다. 단, 권이림의 MA-1·A-2 같은 봄버 재킷은 예외로 허용한다.');
 // ===== 이지수 전용 풀 (고정 프롬프트에 '이지수'가 있을 때만 작동) =====
@@ -4254,7 +4254,7 @@ window.fetch=function(input,init){
             const kh=pickKayaHanbok(sceneText);
             add='\n\n최카야 의상 (대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): '+kh+KAYA_HANBOK_RULE;
             console.log('[Chat2Img-Codex] 카야(한복) 의상:',kh);
-          }else if(DAEHAN_ROOM(p.slice(0,sceneIdx>=0?sceneIdx:p.length),body.characterName)){
+          }else if(false&&DAEHAN_ROOM(p.slice(0,sceneIdx>=0?sceneIdx:p.length),body.characterName)){ // 박대한 방도 12/1 기본 카야 옷으로
             const dsc=stripRuleLines(sceneText),dWinter=/겨울|추워|추운|영하|눈 오|눈이/.test(dsc);
             // 박대한 방 카야: 모델 룩 35% · 새 기본 목록 65% (집 장면은 집옷 풀, 행사·잠옷은 모델 풀)
             const dr=(isHomeScene(dsc)||DAEHAN_WORK_RE.test(dsc))?1:Math.random();
@@ -4306,7 +4306,7 @@ window.fetch=function(input,init){
             const formal=FORMAL_RE.test(sceneText);
             const anchor=!formal&&p.slice(0,sceneIdx>=0?sceneIdx:p.length).includes('아나운서')&&ANCHOR_RE.test(sceneText);
             let lastPink='';try{lastPink=localStorage.getItem('c2i_last_pink')||'';}catch(e){}
-            const pinkOn=!formal&&!anchor&&lastPink!=='1'&&Math.random()<(p.slice(0,sceneIdx>=0?sceneIdx:p.length).includes('권사혁')?0.12:0.05);
+            const pinkOn=!formal&&!anchor&&lastPink!=='1'&&Math.random()<(p.slice(0,sceneIdx>=0?sceneIdx:p.length).includes('권사혁')?0.25:0.12);
             try{localStorage.setItem('c2i_last_pink',pinkOn?'1':'0');}catch(e){}
             const sjKaya=!formal&&!anchor&&p.slice(0,sceneIdx>=0?sceneIdx:p.length).includes('권승재');
             const swFarm=!formal&&SEONWOO_ROOM(p.slice(0,sceneIdx>=0?sceneIdx:p.length),body.characterName)&&seonwooLastPlace(stripRuleLines(sceneText))==='farm';
@@ -4320,7 +4320,7 @@ window.fetch=function(input,init){
             const defNy=defMix<0.15&&!/겨울|추워|추운|영하|눈 오|눈이/.test(stripRuleLines(sceneText));
             const defCasual=!defNy&&defMix<0.3; // 기본 풀 70 · 캐주얼 15 · 김나영 15 (원래 잘 나오던 기본 풀 위주로)
             let outfit=swHomeOutfit?swHomeOutfit:swFarm?makeKayaFarm(stripRuleLines(sceneText)):(swNy||defNy)?makeKayaNayoung():(defCasual&&makeKayaSwCasual(stripRuleLines(sceneText)))?makeKayaSwCasual(stripRuleLines(sceneText)):swCasual?pickOutfit():formal?pickGown(sceneText):anchor?makeAnchorOutfit():sjKaya?pickSjKaya(sceneText):pinkOn?makePinkOutfit(sceneText):pickOutfit();
-            const def01=!swHomeOutfit&&!swFarm&&!swCasual&&!isSw&&!formal&&!anchor&&!sjKaya&&!pinkOn;
+            const def01=!swHomeOutfit&&!formal&&!anchor&&!pinkOn; // 승재·영선우·우현 방 포함 모든 기본 카야 방 (집옷만 예외)
             if(def01)outfit=pickOutfit01();
             let openShirt=false;
             if(!def01&&!sjKaya&&!formal&&!anchor&&Math.random()<0.4){
@@ -4338,7 +4338,7 @@ window.fetch=function(input,init){
             if(sharedKayaBag)add+=' 가방은 최종 공통 가방 규칙을 따른다.';
             add+='\n유저(여주) 헤어: '+fh+F_HAIR_RULE;
             if(damyoonRoom)add+='\n최카야는 백호 수인이다: 머리 위 새하얀 백호 귀(귀 전체가 흰 털, 안쪽은 연분홍. 검은 귀나 검은 귀 끝으로 그리지 않는다), 허리 뒤 꼬리뼈에서 한 줄기만 나오는 아주 굵고 풍성한 백호 꼬리 — 여우 꼬리처럼 털이 복슬복슬하게 부풀어 뿌리부터 끝까지 팔뚝보다 두 배는 두툼하고 부피감이 크다(흰 바탕에 검은 줄무늬, 끝은 검은색). 가늘고 매끈한 채찍 같은 꼬리로 그리지 않는다. 꼬리는 옷 밖으로 나온다. 꼬리를 어깨나 등 뒤로 솟게 그리거나 두 개로 그리지 않는다.';
-            if(sjKaya&&kayaHomeKind!=='home'&&isHomeScene(stripRuleLines(sceneText)))add+='\n최카야는 지금 집(저택) 안에 있다. 위 옷 그대로 입히되 코트·재킷 같은 겉옷과 가방은 빼고, 부츠·샌들 대신 맨발이나 실내 슬리퍼로 그린다.';
+            if(!def01&&sjKaya&&kayaHomeKind!=='home'&&isHomeScene(stripRuleLines(sceneText)))add+='\n최카야는 지금 집(저택) 안에 있다. 위 옷 그대로 입히되 코트·재킷 같은 겉옷과 가방은 빼고, 부츠·샌들 대신 맨발이나 실내 슬리퍼로 그린다.';
             if(kayaHomeKind==='home')add+='\n최카야는 지금 집 안에 있다. 위 옷 그대로 입히되 코트·재킷 같은 겉옷과 가방은 빼고, 신발 대신 맨발이나 양말로 그린다.';
             console.log('[Chat2Img-Codex] 여주 의상:',outfit,'/ 헤어:',fh);
           }

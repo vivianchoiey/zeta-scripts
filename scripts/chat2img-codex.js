@@ -1639,7 +1639,7 @@ function twoColors(){
 function pickStyle(){
   let last='';try{last=localStorage.getItem(LAST_STYLE_KEY)||'';}catch(e){}
   // 매니시·프렌치 시크가 기본, 미우미우는 가끔 (40:40:20), 같은 결 연속 금지
-  const W={켄달제너:1,김나영:1,차정원:1,헤일리비버:1,벨라하디드:1}; // 다섯 명 골고루 (나머지 결은 안 씀)
+  const W={켄달제너:1,김나영:1,차정원:1.45,헤일리비버:1,벨라하디드:1}; // 다섯 명 골고루 (나머지 결은 안 씀)
   const ALL=Object.keys(W),names=ALL.filter(n=>n!==last);
   const pool=names.length?names:ALL;
   let tot=pool.reduce((a,n)=>a+(W[n]||1),0),r=Math.random()*tot,name=pool[0];

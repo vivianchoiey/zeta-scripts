@@ -4303,7 +4303,7 @@ window.fetch=function(input,init){
               const fh=pickFHair(sceneText,false,false);
               add+='\n유저(여주) 헤어: '+fh+F_HAIR_RULE;
             }else add=baekKayaDirection(sceneText);
-          }else if(kayaHomeKind){
+          }else if(kayaHomeKind&&!(kayaHomeKind==='home'&&!SEOLGI_NAME_RE.test(characterText+' '+sceneText))){ // 12/1처럼: 집 장면 집옷 풀은 설기 방만, 다른 방은 기본 옷에서 겉옷·가방만 뺌
             if(kayaHomeKind!=='sleep'&&typeof makeKayaSwHome==='function'){
               // 모든 카야 방 집옷: 라운지웨어 대신 편한 캐주얼 (Vivian 요청)
               let prevH='';try{prevH=localStorage.getItem('chat2img_codex_last_kaya_home_casual')||'';}catch(_){}let h=makeKayaSwHome(stripRuleLines(sceneText)).replace('선우 화이트 오버사이즈','남자친구 화이트 오버사이즈'),gh=0;while(h===prevH&&gh++<5)h=makeKayaSwHome(stripRuleLines(sceneText)).replace('선우 화이트 오버사이즈','남자친구 화이트 오버사이즈');try{localStorage.setItem('chat2img_codex_last_kaya_home_casual',h);}catch(_){}
@@ -4330,7 +4330,7 @@ window.fetch=function(input,init){
             const defNy=defMix<0.15&&!/겨울|추워|추운|영하|눈 오|눈이/.test(stripRuleLines(sceneText));
             const defCasual=!defNy&&defMix<0.3; // 기본 풀 70 · 캐주얼 15 · 김나영 15 (원래 잘 나오던 기본 풀 위주로)
             let outfit=swHomeOutfit?swHomeOutfit:swFarm?makeKayaFarm(stripRuleLines(sceneText)):(swNy||defNy)?makeKayaNayoung():(defCasual&&makeKayaSwCasual(stripRuleLines(sceneText)))?makeKayaSwCasual(stripRuleLines(sceneText)):swCasual?pickOutfit():formal?pickGown(sceneText):anchor?makeAnchorOutfit():sjKaya?pickSjKaya(sceneText):pinkOn?makePinkOutfit(sceneText):pickOutfit();
-            const def01=!swHomeOutfit&&!formal&&!anchor&&!pinkOn; // 승재·영선우·우현 방 포함 모든 기본 카야 방 (집옷만 예외)
+            const def01=!formal&&!anchor&&!pinkOn; // 승재·영선우·우현 방 포함 모든 기본 카야 방 (집옷만 예외)
             if(def01)outfit=pickOutfit01();
             let openShirt=false;
             if(!def01&&!sjKaya&&!formal&&!anchor&&Math.random()<0.4){

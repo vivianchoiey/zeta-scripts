@@ -1768,13 +1768,13 @@ function makeOutfit01(){
   const styleName=pickStyle01();
   const st=STYLES01[styleName];
   const [c1,c2]=twoColors01();
-  const bottom=pickW01(st.bottom,W01_BOTTOM);
+  const bottom=rnd(st.bottom);
   const isDress=/원피스/.test(bottom);
   const outer=rnd(st.outer);
-  const shoes=fitShoes01(pickW01(st.shoes,W01_SHOES),st.shoes,bottom,outer);
+  const shoes=fitShoes01(rnd(st.shoes),st.shoes,bottom,outer);
   let parts=[];
   if(isDress){parts.push(withColor(c1,bottom));}
-  else{parts.push(withColor(c1,pickW01(st.top,W01_TOP)),withColor(c2,bottom));}
+  else{parts.push(withColor(c1,rnd(st.top)),withColor(c2,bottom));}
   if(outer!=='없음'){
     const c3=rnd(OUTER_COLORS.filter(c=>c!==c1&&c!==c2))||'베이지';
     parts.push(withColor(c3,outer));

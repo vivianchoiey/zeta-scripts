@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.63.5
+// @version      1.63.6
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -3600,7 +3600,7 @@ function pickDugangKaya(sc){
   return '수수한 꾸안꾸 — '+parts.join(', ');
 }
 function pickDugangMan(sc){const S=sc||'';if(dgHome(S))return '집 — '+rnd(DG_MEN.home);if(DG_WORK_RE.test(S))return '노가다 작업복 — '+rnd(DG_MEN.work);let o=rnd(DG_MEN.out);if(Math.random()<0.65){const a=o.split(', ');a[a.length-1]=rnd(DG_KAYA.workers);o=a.join(', ');}return o;}
-const DG_HOME_RE=/장판|단칸방|반지하|옥탑|방 안|방에|방바닥|이불|집에|집 안|자취방/;
+const DG_HOME_RE=/장판|단칸방|반지하|옥탑|방 안|방에|방바닥|이불|집에|집 안|자취방|현관|부엌|싱크대|냉장고|들어왔|퇴근하고 들어|문을 열고 들어/;
 function dgHome(S){return isHomeScene(S)||(DG_HOME_RE.test(S)&&!HOME_OUT_RE.test(S));}
 const DG_RULE='. 세 사람 다 가난하다. 옷은 브랜드 옷이지만 오래 입어 살짝 바래고 구김 있는 꾸안꾸 차림이다. 명품·고급 소재·정장·하이힐은 그리지 않는다.';
 function makeKayaHanbok(scene){
@@ -4499,7 +4499,7 @@ window.fetch=function(input,init){
           if(DUGANG_ROOM(characterText,body.characterName)){
             const st=stripRuleLines(sceneText);const a=pickDugangMan(st);let b=pickDugangMan(st),g=0;while(b===a&&g++<5)b=pickDugangMan(st);
             add+='\n\n김두강 의상 (대화에 옷이 나오면 대화대로): '+a+'\n양석민 의상 (대화에 옷이 나오면 대화대로): '+b+DG_RULE;
-            if(dgHome(st))add+=' 지금은 집(장판 방) 안이다. 세 사람 모두 신발을 벗고 맨발이나 양말 차림이다. 운동화·워커·안전화 등 신발은 절대 신기지 않는다(현관에 벗어 둔 신발은 괜찮다).';
+            add+=dgHome(st)?' 지금은 집(장판 방) 안이다. 세 사람 모두 신발을 벗고 맨발이나 양말 차림이다. 운동화·워커·안전화 등 신발은 절대 신기지 않는다(현관에 벗어 둔 신발은 괜찮다).':' 그림 배경이 집 안(노란 장판 방·부엌·현관 안쪽)이면 위에 적힌 신발은 무시하고 세 사람 모두 신발을 벗은 맨발이나 양말 차림으로 그린다. 신발은 현관 바닥에 벗어 둔 것으로만 그린다.';
             console.log('[Chat2Img-Codex] 두강·석민 의상:',a,'/',b);
           }
           // 도연호(퇴마남): 한복 브랜드만 + 주흔은 항상
@@ -5602,7 +5602,7 @@ ${scene}`].filter(Boolean).join('\n\n');}
       // 이정원 ♥ 최카야 방(선우현과 같은 스토리, 휠체어 이정원) — 부기장 방과 이름이 같아서 방 ID로 구분
       if(/82d55cf6-0ee6-49db-a6d0-26a91f7148b1/.test(String(room||''))||/82d55cf6-0ee6-49db-a6d0-26a91f7148b1/.test(location.href))return 'jeongwon';
       // 김두강·양석민·카야 세 명 방 — 캐릭터 이름이 달라도 방 ID나 추가 지시로 찾음
-      if(/d75fdfc0-202a-42f1-93f7-a4b89656534a/.test(String(room||''))||/d75fdfc0-202a-42f1-93f7-a4b89656534a/.test(location.href))return 'dugang';
+      if(/d75fdfc0-202a-42f1-93f7-a4b89656534a|f185bfce-f738-402e-b214-aa2d17094405/.test(String(room||''))||/d75fdfc0-202a-42f1-93f7-a4b89656534a|f185bfce-f738-402e-b214-aa2d17094405/.test(location.href))return 'dugang';
       try{const ex2=String(document.getElementById('chat2img-codex-root')?.shadowRoot?.getElementById('extraPrompt')?.value||'');if(/김두강/.test(ex2)&&/양석민/.test(ex2))return 'dugang';}catch(_){}
       for(const [re,key] of MINIHOME_COUPLES)if(re.test(c))return key;
       try{const extra=String(document.getElementById('chat2img-codex-root')?.shadowRoot?.getElementById('extraPrompt')?.value||'');for(const [re,key] of MINIHOME_COUPLES)if(re.test(extra))return key;}catch(_){}

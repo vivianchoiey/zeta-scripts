@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.62.2
+// @version      1.62.3
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -3568,12 +3568,15 @@ function makeYeonhoOutfit(scene){
     const [kind,shape]=rnd(H.outer);
     parts.push(`겉옷: ${rnd(H.color)} ${kind} (${shape}) — 원단은 ${rnd(H.fabric)}`,'장식: '+rnd(H.detail));
     const bt=rnd(H.belt);if(!/없음/.test(bt))parts.push('허리띠: '+bt);
+    if(season!=='summer'&&Math.random()<0.35)parts.push('그 위에 걸친 아우터: '+rnd(YEONHO_BEL)+' — 한복 겉옷 위에 열어서 걸침');
   }
   const sh=rnd(H.shoes);parts.push('바지 밑단: '+(/부츠/.test(sh)?rnd(H.legs):'대님으로 묶음'),'신발: '+sh);
   if(season==='winter')parts.push(rnd(H.winter));
   const ac=H.acc.slice().sort(()=>Math.random()-.5).slice(0,Math.floor(Math.random()*3));if(ac.length)parts.push('소품: '+ac.join(', '));
   return parts.join(' / ');
 }
+// 한복 위에 걸치는 벨스타프 (2026-12-15 Vivian: 연호·카야 둘 다, 확률로)
+const YEONHO_BEL=['벨스타프 트라이얼마스터 블랙 왁스 재킷','벨스타프 로드마스터 블랙 왁스 재킷','벨스타프 블랙 V 레이서 가죽 재킷','벨스타프 블랙 퀼팅 재킷','벨스타프 트라이얼마스터 올리브 왁스 재킷'];
 function makeKayaHanbok(scene){
   const sc=scene||'',H=KAYA_HB;
   if(HYUNSU_SLEEP_RE.test(sc)&&isHomeScene(sc))return '잠옷 — '+rnd(H.sleep)+', 맨발';
@@ -3581,7 +3584,8 @@ function makeKayaHanbok(scene){
   const season=yeonhoSeason(sc),[top,bot]=rnd(H.sil),[c1,c2]=rnd(H.pair),fab=rnd(H.fabric),parts=[];
   if(bot)parts.push(`상의: ${c1} ${top}`,`하의: ${c2} ${bot}`);else parts.push(`원피스: ${c1} ${top}`);
   parts.push('원단: '+fab,'장식: '+rnd(H.detail));
-  if(season==='winter')parts.push(rnd(H.winter));else if(season!=='summer'&&!/답호/.test(top)){const o=rnd(H.outer);if(o)parts.push(o);}
+  if(season!=='summer'&&Math.random()<0.35)parts.push('한복 위에 걸친 아우터: '+rnd(YEONHO_BEL)+' — 앞을 열어서 걸침');
+  else if(season==='winter')parts.push(rnd(H.winter));else if(season!=='summer'&&!/답호/.test(top)){const o=rnd(H.outer);if(o)parts.push(o);}
   const ksh=rnd(H.shoes);let sock='';
   // 루즈삭스: 로퍼·더비·첼시·앵클·8홀처럼 발목이 드러나는 신발 + 치마·원피스일 때만, 절반 정도 확률
   if(!/바지/.test(bot||'')&&/로퍼|더비|첼시|앵클|8홀|퍼들/.test(ksh)&&Math.random()<.55)sock=', '+rnd(['흰색 루즈삭스','검은색 루즈삭스','아이보리 루즈삭스'])+'를 발목에 주름지게 내려 신음';

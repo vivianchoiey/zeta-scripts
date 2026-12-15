@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.62.1
+// @version      1.62.2
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -5822,11 +5822,13 @@ ${scene}`].filter(Boolean).join('\n\n');}
     async function blobToDataUrl(b){return await new Promise((r,j)=>{const fr=new FileReader();fr.onload=()=>r(String(fr.result));fr.onerror=j;fr.readAsDataURL(b);});}
     async function fixAnatomy(src,ctx){
       if(state.loading){alert('지금 그리는 중이라 끝나고 눌러주세요');return null;}
+      const what=(prompt('어디가 이상해요? 콕 집어 적을수록 잘 고쳐져요.\n예: 카야 팔이 3개 / 이정원 왼손 손가락 6개 / 두 사람 다리가 붙음','')||'').trim();
+      if(what===''&&!confirm('적은 게 없어요. 전체적으로만 고쳐볼까요?'))return null;
       state.loading=true;els.generate.disabled=true;try{els.fixBody.disabled=true;els.fixBody.textContent='🩹 고치는 중…';}catch(_){}
       try{
         let blob=await (await fetch(src)).blob();
         if(blob.size>10*1024*1024){const bmp=await createImageBitmap(blob);const sc=2048/Math.max(bmp.width,bmp.height);const cv=document.createElement('canvas');cv.width=Math.round(bmp.width*sc);cv.height=Math.round(bmp.height*sc);cv.getContext('2d').drawImage(bmp,0,0,cv.width,cv.height);blob=await new Promise(r=>cv.toBlob(r,'image/png'));}
-        const payload={prompt:FIX_PROMPT,roomId:ctx.room||'',characterName:ctx.characterName||'',personaName:ctx.personaName||'',mode:'scene',soloTarget:'char',sizeHint:ctx.sizeHint||'auto',qualityHint:ctx.qualityHint||'auto',refs:[{slot:'edit',dataUrl:await blobToDataUrl(blob)}],c2iFix:true};
+        const payload={prompt:(what?'【반드시 고칠 것】 '+what+' — 원본에서 이 부분이 잘못 그려졌다. 이 부분을 정상적인 사람 몸으로 확실히 고친다(예: 팔이 3개면 남는 팔을 완전히 지우고 그 자리는 옷·배경으로 자연스럽게 채운다).\n\n':'')+FIX_PROMPT,roomId:ctx.room||'',characterName:ctx.characterName||'',personaName:ctx.personaName||'',mode:'scene',soloTarget:'char',sizeHint:ctx.sizeHint||'auto',qualityHint:ctx.qualityHint||'auto',refs:[{slot:'edit',dataUrl:await blobToDataUrl(blob)}],c2iFix:true};
         const res=await fetch(`${bridgeBase()}/generate`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
         const data=await res.json().catch(()=>({ok:false,error:`HTTP ${res.status}`}));if(!res.ok||!data.ok)throw new Error(data.error||`HTTP ${res.status}`);
         const imageUrl=joinBridge(data.imageUrl);

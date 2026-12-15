@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.62.0
+// @version      1.62.1
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -4021,6 +4021,7 @@ function applyC2IAnatomy(input,init){
     const url=typeof input==='string'?input:(input&&input.url)||'';
     if(!/\/generate(\?|$)/.test(url)||!init||typeof init.body!=='string')return init;
     const body=JSON.parse(init.body);
+    if(body&&body.c2iFix)return init; // 🩹 인체 수정 요청은 손대지 않음
     if(!body||typeof body.prompt!=='string'||!Array.isArray(body.refs)||!['solo','scene'].includes(body.mode)||!body.prompt.includes('Scene description:'))return init;
     if(body.prompt.includes(C2I_ANATOMY_MARKER))return init;
     try{body.prompt=styleFlatsAll(body.prompt);}catch(_){}
@@ -4159,7 +4160,7 @@ window.fetch=function(input,init){
     if(/api\.zeta-ai\.io/.test(url)){_grabAuth(init&&init.headers);if(input&&typeof input==='object')_grabAuth(input.headers);}
     if(/\/generate(\?|$)/.test(url)&&init&&init.body&&typeof init.body==='string'){
       const body=JSON.parse(init.body);
-      if(body&&typeof body.prompt==='string'){
+      if(body&&typeof body.prompt==='string'&&!body.c2iFix){
         const p=body.prompt;
         // 대화 부분(Scene description 이후)에서만 건너뛰기 단어를 찾음 — 고정 프롬프트에 있는 단어는 무시
         const sceneIdx=p.indexOf('Scene description:');
@@ -5825,7 +5826,7 @@ ${scene}`].filter(Boolean).join('\n\n');}
       try{
         let blob=await (await fetch(src)).blob();
         if(blob.size>10*1024*1024){const bmp=await createImageBitmap(blob);const sc=2048/Math.max(bmp.width,bmp.height);const cv=document.createElement('canvas');cv.width=Math.round(bmp.width*sc);cv.height=Math.round(bmp.height*sc);cv.getContext('2d').drawImage(bmp,0,0,cv.width,cv.height);blob=await new Promise(r=>cv.toBlob(r,'image/png'));}
-        const payload={prompt:FIX_PROMPT,roomId:ctx.room||'',characterName:ctx.characterName||'',personaName:ctx.personaName||'',mode:'scene',soloTarget:'char',sizeHint:ctx.sizeHint||'auto',qualityHint:ctx.qualityHint||'auto',refs:[{slot:'edit',dataUrl:await blobToDataUrl(blob)}]};
+        const payload={prompt:FIX_PROMPT,roomId:ctx.room||'',characterName:ctx.characterName||'',personaName:ctx.personaName||'',mode:'scene',soloTarget:'char',sizeHint:ctx.sizeHint||'auto',qualityHint:ctx.qualityHint||'auto',refs:[{slot:'edit',dataUrl:await blobToDataUrl(blob)}],c2iFix:true};
         const res=await fetch(`${bridgeBase()}/generate`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
         const data=await res.json().catch(()=>({ok:false,error:`HTTP ${res.status}`}));if(!res.ok||!data.ok)throw new Error(data.error||`HTTP ${res.status}`);
         const imageUrl=joinBridge(data.imageUrl);

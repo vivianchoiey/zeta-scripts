@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.63.0
+// @version      1.63.1
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -3585,6 +3585,7 @@ const DG_KAYA={
   bottom:['물 빠진 리바이스 501 진청 스트레이트 데님','아디다스 블랙 삼선 트랙팬츠','나이키 그레이 스웨트팬츠','리바이스 진청 와이드 데님','유니클로 차콜 와이드 치노 팬츠','디키즈 블랙 874 워크 팬츠'],
   outer:['오래 입은 노스페이스 1996 눕시 블랙 패딩','칼하트 WIP 블랙 디트로이트 재킷','유니클로 블랙 울 블렌드 코트','챔피온 블랙 코치 재킷','',''],
   shoes:['낡은 컨버스 척70 블랙 하이','뉴발란스 530 그레이','나이키 코르테즈 화이트','반스 올드스쿨 블랙','아디다스 삼바 블랙'],
+  workers:['닥터마틴 1460 블랙 8홀 워커','닥터마틴 1460 체리레드 8홀 워커','팀버랜드 6인치 프리미엄 위트 워커','레드윙 875 오로라셋 목토 워커','닥터마틴 2976 블랙 첼시 워커'],
   home:['챔피온 그레이 후드티에 아디다스 블랙 트랙팬츠','목 늘어난 리바이스 흰 티에 나이키 회색 츄리닝 바지','유니클로 회색 스웨트셔츠에 무릎 나온 검정 츄리닝 바지','두강의 큰 칼하트 WIP 블랙 후드를 빌려 입고 회색 츄리닝 바지']
 };
 const DG_MEN={
@@ -3592,12 +3593,13 @@ const DG_MEN={
   home:['목 늘어난 챔피온 흰 반팔 티, 무릎 나온 나이키 회색 츄리닝 바지, 맨발','낡은 아디다스 검정 트랙팬츠에 늘어난 회색 민소매 티, 맨발','보풀 난 챔피온 회색 후드, 검정 츄리닝 바지, 맨발'],
   out:['아디다스 블랙 트랙탑, 아디다스 블랙 삼선 트랙팬츠, 나이키 코르테즈','보풀 난 챔피온 그레이 후드, 무릎 나온 회색 츄리닝 바지, 반스 올드스쿨','낡은 칼하트 WIP 블랙 디트로이트 재킷, 흰 티, 물 빠진 리바이스 501 진청, 닥터마틴 1460','시장에서 산 검정 점퍼, 회색 맨투맨, 검정 츄리닝 바지, 낡은 나이키 운동화','오래 입은 노스페이스 눕시 블랙 패딩, 회색 후드, 디키즈 블랙 워크 팬츠, 반스 올드스쿨']
 };
+function dropGwagon(t){const i=t.indexOf(' 최카야의 차(메르세데스 G클래스');if(i<0)return t;const j=t.indexOf('절대 금지.',i);return j<0?t:t.slice(0,i)+t.slice(j+6);}
 function pickDugangKaya(sc){
   const S=sc||'';if(dgHome(S))return '집 — '+rnd(DG_KAYA.home)+', 맨발';
-  const parts=[rnd(DG_KAYA.top),rnd(DG_KAYA.bottom)];const o=rnd(DG_KAYA.outer);if(o)parts.push(o);parts.push(rnd(DG_KAYA.shoes));
+  const parts=[rnd(DG_KAYA.top),rnd(DG_KAYA.bottom)];const o=rnd(DG_KAYA.outer);if(o)parts.push(o);parts.push(Math.random()<0.65?rnd(DG_KAYA.workers):rnd(DG_KAYA.shoes));
   return '수수한 꾸안꾸 — '+parts.join(', ');
 }
-function pickDugangMan(sc){const S=sc||'';return DG_WORK_RE.test(S)?'노가다 작업복 — '+rnd(DG_MEN.work):dgHome(S)?'집 — '+rnd(DG_MEN.home):rnd(DG_MEN.out);}
+function pickDugangMan(sc){const S=sc||'';if(DG_WORK_RE.test(S))return '노가다 작업복 — '+rnd(DG_MEN.work);if(dgHome(S))return '집 — '+rnd(DG_MEN.home);let o=rnd(DG_MEN.out);if(Math.random()<0.65){const a=o.split(', ');a[a.length-1]=rnd(DG_KAYA.workers);o=a.join(', ');}return o;}
 const DG_HOME_RE=/장판|단칸방|반지하|옥탑|방 안|방에|방바닥|이불|집에|집 안|자취방/;
 function dgHome(S){return isHomeScene(S)||(DG_HOME_RE.test(S)&&!HOME_OUT_RE.test(S));}
 const DG_RULE='. 세 사람 다 가난하다. 옷은 브랜드 옷이지만 오래 입어 살짝 바래고 구김 있는 꾸안꾸 차림이다. 명품·고급 소재·정장·하이힐은 그리지 않는다.';
@@ -4280,6 +4282,7 @@ window.fetch=function(input,init){
             console.log('[Chat2Img-Codex] 윤이 '+kind+':',yo);
           }
           body.prompt=p+add+(/권이림|권지우|백준희|비타|권유진/.test(p)?NO_BUCKET_IRIM.replace('권이림의',/권유진/.test(p)?'권유진의':'권이림·권지우의').replace('(수영복·잠옷 제외)','(수영복·잠옷·축구 경기복·동화풍 반바지 제외)'):NO_BUCKET);
+          if(/김두강|양석민/.test(body.prompt))body.prompt=dropGwagon(body.prompt); // 두강 방은 가난한 설정이라 지바겐 문장 뺌
           init={...init,body:JSON.stringify(body)};
         }else if(!off&&!skip&&!sceneKind){
           let add='';
@@ -4621,6 +4624,7 @@ window.fetch=function(input,init){
             console.log('[Chat2Img-Codex] 권도형 의상:',dh);
           }
           body.prompt=p+add+(/권이림|권지우|권유진/.test(p)?NO_BUCKET_IRIM.replace('권이림의',/권유진/.test(p)?'권유진의':'권이림·권지우의').replace('(수영복·잠옷 제외)','(수영복·잠옷·축구 경기복·동화풍 반바지 제외)'):NO_BUCKET);
+          if(/김두강|양석민/.test(body.prompt))body.prompt=dropGwagon(body.prompt); // 두강 방은 가난한 설정이라 지바겐 문장 뺌
           init={...init,body:JSON.stringify(body)};
         }
         // 윤결: 실제 방 프로필 확인을 우선. 이름 없는 경우 기존 프롬프트/대화의 이름으로 감지.

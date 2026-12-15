@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.61.0
+// @version      1.62.0
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -4938,7 +4938,7 @@ const coreBoot=(async()=>{
           <div id="resultEmpty" class="resultEmpty">아직 생성된 이미지가 없습니다.</div>
           <div id="resultContent" class="hidden">
             <img id="resultImg" class="resultImage" alt="generated image">
-            <div class="resultActions"><button class="btn grow" id="saveImage">PNG 저장</button><button class="btn secondary" id="backCreate">다시 생성</button></div>
+            <div class="resultActions"><button class="btn grow" id="saveImage">PNG 저장</button><button class="btn secondary" id="fixBody" title="얼굴·옷·구도는 그대로 두고 손가락·팔·다리 같은 인체 오류만 코덱스가 고쳐서 다시 그려요. 고친 그림이 미니홈피에 올라가고 원래 그림은 휴지통으로 가요.">🩹 인체 수정</button><button class="btn secondary" id="backCreate">다시 생성</button></div>
             <div id="resultMeta" class="resultMeta"></div>
             <div id="resultStatus" class="status hidden" style="margin-top:8px"></div>
           </div>
@@ -4958,7 +4958,7 @@ const coreBoot=(async()=>{
       fab:$('fab'),panel:$('panel'),close:$('close'),baseUrl:$('baseUrl'),checkStatus:$('checkStatus'),statusBox:$('statusBox'),
       pickRange:$('pickRange'),clearScene:$('clearScene'),scene:$('scene'),conversationStatus:$('conversationStatus'),
       modeScene:$('modeScene'),modeSolo:$('modeSolo'),soloTarget:$('soloTarget'),soloTargetWrap:$('soloTargetWrap'),genre:$('genre'),stylePreset:$('stylePreset'),sizeHint:$('sizeHint'),qualityHint:$('qualityHint'),extraPrompt:$('extraPrompt'),
-      generate:$('generate'),autoOn:$('autoOn'),autoTurns:$('autoTurns'),autoGap:$('autoGap'),autoCap:$('autoCap'),autoStatus:$('autoStatus'),runStatus:$('runStatus'),resultEmpty:$('resultEmpty'),resultContent:$('resultContent'),resultImg:$('resultImg'),resultMeta:$('resultMeta'),resultStatus:$('resultStatus'),saveImage:$('saveImage'),backCreate:$('backCreate'),
+      generate:$('generate'),autoOn:$('autoOn'),autoTurns:$('autoTurns'),autoGap:$('autoGap'),autoCap:$('autoCap'),autoStatus:$('autoStatus'),runStatus:$('runStatus'),resultEmpty:$('resultEmpty'),resultContent:$('resultContent'),resultImg:$('resultImg'),resultMeta:$('resultMeta'),resultStatus:$('resultStatus'),saveImage:$('saveImage'),fixBody:$('fixBody'),backCreate:$('backCreate'),
       historyList:$('historyList'),clearHistory:$('clearHistory'),rangeBanner:$('rangeBanner'),rangeBannerText:$('rangeBannerText'),rangeCancel:$('rangeCancel'),
       charThumb:$('charThumb'),personaThumb:$('personaThumb'),styleThumb:$('styleThumb'),charMeta:$('charMeta'),personaMeta:$('personaMeta'),styleMeta:$('styleMeta'),
       charPlaceholder:$('charPlaceholder'),personaPlaceholder:$('personaPlaceholder'),stylePlaceholder:$('stylePlaceholder'),charUse:$('charUse'),personaUse:$('personaUse'),styleUse:$('styleUse'),charUrl:$('charUrl'),personaUrl:$('personaUrl'),loadProfiles:$('loadProfiles'),
@@ -5592,7 +5592,7 @@ ${scene}`].filter(Boolean).join('\n\n');}
     async function generate(opts={}){
       if(state.loading)return false;let prompt='';try{saveConfig();prompt=buildPrompt();state.loading=true;els.generate.disabled=true;setStatus(els.runStatus,'','Codex 이미지 생성 중...');
         const generationRoom=historyRoomId(roomIdNow());const characterName=historyRoomId(ROOM_PROF.room)===generationRoom?ROOM_PROF.charName:'';const personaName=historyRoomId(ROOM_PROF.room)===generationRoom?ROOM_PROF.personaName:'';const payload={prompt,roomId:generationRoom,characterName,personaName,mode:els.modeSolo.checked?'solo':'scene',soloTarget:els.soloTarget.value,sizeHint:els.sizeHint.value,qualityHint:els.qualityHint.value,refs:gatherRefs()};const res=await fetch(`${bridgeBase()}/generate`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});const data=await res.json().catch(()=>({ok:false,error:`HTTP ${res.status}`}));if(!res.ok||!data.ok)throw new Error(data.error||`HTTP ${res.status}`);
-        const imageUrl=joinBridge(data.imageUrl);state.result={...data,imageUrl,createdAt:Date.now()};const upP=uploadToMinihome(imageUrl,generationRoom,characterName,personaName,payload);els.resultImg.src=imageUrl+'?t='+Date.now();els.resultEmpty.classList.add('hidden');els.resultContent.classList.remove('hidden');els.resultMeta.textContent=`완료 · ${(Number(data.elapsedMs||0)/1000).toFixed(1)}초${data.filename?' · '+data.filename:''}`;const details=[];if(data.warning)details.push(`warning: ${data.warning}`);setStatus(els.resultStatus,details.length?'':'ok',details.join('\n\n')||'이미지 생성 완료');addHistory(data,generationRoom);setStatus(els.runStatus,'ok','이미지 생성 완료');
+        const imageUrl=joinBridge(data.imageUrl);state.result={...data,imageUrl,createdAt:Date.now()};const upP=uploadToMinihome(imageUrl,generationRoom,characterName,personaName,payload);state.result.ctx={room:generationRoom,characterName,personaName,mode:payload.mode,soloTarget:payload.soloTarget,sizeHint:payload.sizeHint,qualityHint:payload.qualityHint,upP};els.resultImg.src=imageUrl+'?t='+Date.now();els.resultEmpty.classList.add('hidden');els.resultContent.classList.remove('hidden');els.resultMeta.textContent=`완료 · ${(Number(data.elapsedMs||0)/1000).toFixed(1)}초${data.filename?' · '+data.filename:''}`;const details=[];if(data.warning)details.push(`warning: ${data.warning}`);setStatus(els.resultStatus,details.length?'':'ok',details.join('\n\n')||'이미지 생성 완료');addHistory(data,generationRoom);setStatus(els.runStatus,'ok','이미지 생성 완료');
         if(opts.auto){try{opts.onDone&&opts.onDone({imageUrl,historyId:data.id,room:generationRoom,upP});}catch(_){}}else switchTab('result');
         return true;
       }catch(e){state.lastErr=e?.message||String(e);setStatus(els.runStatus,'err',e?.message||String(e));if(!opts.auto)switchTab('create');else console.warn('[Chat2Img-Codex] 자동 그리기 실패',e);return false;}finally{state.loading=false;els.generate.disabled=false;}
@@ -5669,12 +5669,13 @@ ${scene}`].filter(Boolean).join('\n\n');}
       try{document.getElementById('c2i-auto-toast')?.remove();}catch(_){}
       const d=document.createElement('div');d.id='c2i-auto-toast';
       d.style.cssText='position:fixed;right:14px;bottom:90px;z-index:2147483646;background:#fff;border:1px solid #ddd;border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.18);padding:8px;display:flex;gap:8px;align-items:center;font:13px/1.35 -apple-system,BlinkMacSystemFont,sans-serif;color:#222;max-width:300px';
-      d.innerHTML='<img style="width:64px;height:64px;object-fit:cover;border-radius:8px;flex:none"><div style="display:flex;flex-direction:column;gap:6px"><b>📸 자동으로 그렸어</b><div style="display:flex;gap:6px"><button data-a="go" style="border:1px solid #ccc;background:#f6f6f6;border-radius:7px;padding:3px 8px;cursor:pointer">장면 보기</button><button data-a="re" style="border:1px solid #b9c8e6;background:#f2f6ff;border-radius:7px;padding:3px 8px;cursor:pointer">🔄 다시</button><button data-a="del" style="border:1px solid #e2b4b4;background:#fff3f3;border-radius:7px;padding:3px 8px;cursor:pointer">🗑 지우기</button></div></div>';
+      d.innerHTML='<img style="width:64px;height:64px;object-fit:cover;border-radius:8px;flex:none"><div style="display:flex;flex-direction:column;gap:6px"><b>📸 자동으로 그렸어</b><div style="display:flex;gap:6px"><button data-a="go" style="border:1px solid #ccc;background:#f6f6f6;border-radius:7px;padding:3px 8px;cursor:pointer">장면 보기</button><button data-a="re" style="border:1px solid #b9c8e6;background:#f2f6ff;border-radius:7px;padding:3px 8px;cursor:pointer">🔄 다시</button><button data-a="fix" title="인체 오류만 고쳐서 다시 그리기" style="border:1px solid #cdb9e6;background:#f7f2ff;border-radius:7px;padding:3px 8px;cursor:pointer">🩹 수정</button><button data-a="del" style="border:1px solid #e2b4b4;background:#fff3f3;border-radius:7px;padding:3px 8px;cursor:pointer">🗑 지우기</button></div></div>';
       d.querySelector('img').src=info.imageUrl+'?t='+Date.now();
-      let timer=setTimeout(()=>d.remove(),3000);d.addEventListener('mouseenter',()=>clearTimeout(timer));d.addEventListener('mouseleave',()=>{timer=setTimeout(()=>d.remove(),1500);});
+      let fixRunning=false;let timer=setTimeout(()=>{if(!fixRunning)d.remove();},3000);d.addEventListener('mouseenter',()=>clearTimeout(timer));d.addEventListener('mouseleave',()=>{timer=setTimeout(()=>d.remove(),1500);});
       d.addEventListener('click',async e=>{const a=e.target?.dataset?.a;if(!a)return;
         if(a==='go'){autoJump(anchor);}
         if(a==='re'){d.remove();autoRedo();return;}
+        if(a==='fix'){if(fixRunning)return;fixRunning=true;e.target.textContent='🩹 고치는 중…';const R=state.result;const nf=await fixAnatomy(info.imageUrl,(R&&R.imageUrl===info.imageUrl&&R.ctx)?R.ctx:{room:info.room,upP:info.upP});fixRunning=false;if(nf){try{syncHistoryRoom();state.history=state.history.filter(x=>x.id!==info.historyId);saveHistory();renderHistory();}catch(_){}if(AUTO.last&&AUTO.last.info===info)AUTO.last.info=nf;d.remove();autoToast(nf,anchor);}else e.target.textContent='🩹 수정';return;}
         if(a==='del'){e.target.textContent='지우는 중…';await autoTrash(info);if(AUTO.last&&AUTO.last.info===info)AUTO.last.info=null;d.remove();}
       });
       document.body.appendChild(d);autoApplyPos(d,'toast');autoDraggable(d,'toast');
@@ -5814,6 +5815,33 @@ ${scene}`].filter(Boolean).join('\n\n');}
     shadow.querySelectorAll('.tab').forEach(btn=>btn.addEventListener('click',()=>switchTab(btn.dataset.tab)));
     initFabDrag();try{initPanelDrag();initPanelResize();}catch(_){}try{els.scene.addEventListener('input',()=>{const d=decodePercentRuns(els.scene.value);if(d!==els.scene.value){els.scene.value=d;try{saveConfig();}catch(_){}}});const d0=decodePercentRuns(els.scene.value);if(d0!==els.scene.value)els.scene.value=d0;}catch(_){}els.close.addEventListener('click',()=>setOpen(false));els.pickRange.addEventListener('click',()=>startRangePicker().catch(e=>setConversationStatus(e?.message||String(e),'error')));els.clearScene.addEventListener('click',()=>{els.scene.value='';saveConfig();setConversationStatus('대화 내용을 지웠습니다.');});els.rangeCancel.addEventListener('click',()=>{finishPicker(true);setConversationStatus('구간 선택을 취소했습니다.');});
     els.checkStatus.addEventListener('click',()=>checkStatus(true));els.generate.addEventListener('click',generate);els.backCreate.addEventListener('click',()=>switchTab('create'));
+
+    // ===== 🩹 인체 수정: 방금 그림을 코덱스에 원본으로 보내 인체 오류만 고쳐서 다시 그림 → 미니홈피는 고친 걸로 교체 =====
+    const FIX_PROMPT='첨부한 원본 그림(EDIT SOURCE)을 그대로 다시 그린다. 인물의 얼굴·머리·표정·옷·포즈·구도·배경·화풍·색감·조명은 원본과 똑같이 유지하고, 인체 오류만 고친다: 한 손 손가락 5개(엄지 1개+나머지 4개)와 자연스러운 손 모양, 팔 2개·다리 2개가 몸에 제대로 이어짐, 관절이 실제로 꺾이는 방향, 두 사람 몸이 녹아 붙은 부분 분리, 왼손·오른손 뒤바뀜, 어색한 신체 비율. 이 외에는 아무것도 바꾸거나 더하지 않는다. 글자·워터마크 금지.';
+    async function blobToDataUrl(b){return await new Promise((r,j)=>{const fr=new FileReader();fr.onload=()=>r(String(fr.result));fr.onerror=j;fr.readAsDataURL(b);});}
+    async function fixAnatomy(src,ctx){
+      if(state.loading){alert('지금 그리는 중이라 끝나고 눌러주세요');return null;}
+      state.loading=true;els.generate.disabled=true;try{els.fixBody.disabled=true;els.fixBody.textContent='🩹 고치는 중…';}catch(_){}
+      try{
+        let blob=await (await fetch(src)).blob();
+        if(blob.size>10*1024*1024){const bmp=await createImageBitmap(blob);const sc=2048/Math.max(bmp.width,bmp.height);const cv=document.createElement('canvas');cv.width=Math.round(bmp.width*sc);cv.height=Math.round(bmp.height*sc);cv.getContext('2d').drawImage(bmp,0,0,cv.width,cv.height);blob=await new Promise(r=>cv.toBlob(r,'image/png'));}
+        const payload={prompt:FIX_PROMPT,roomId:ctx.room||'',characterName:ctx.characterName||'',personaName:ctx.personaName||'',mode:'scene',soloTarget:'char',sizeHint:ctx.sizeHint||'auto',qualityHint:ctx.qualityHint||'auto',refs:[{slot:'edit',dataUrl:await blobToDataUrl(blob)}]};
+        const res=await fetch(`${bridgeBase()}/generate`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+        const data=await res.json().catch(()=>({ok:false,error:`HTTP ${res.status}`}));if(!res.ok||!data.ok)throw new Error(data.error||`HTTP ${res.status}`);
+        const imageUrl=joinBridge(data.imageUrl);
+        const upP=uploadToMinihome(imageUrl,ctx.room,ctx.characterName,ctx.personaName,{mode:ctx.mode,soloTarget:ctx.soloTarget});
+        // 원래 그림은 미니홈피 휴지통으로
+        (async()=>{try{const j=await ctx.upP;const nj=await upP;if(nj&&j&&j.id&&!j.duplicate)await fetch(MINIHOME+'/api/trash',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:j.id})});}catch(err){console.warn('[Chat2Img-Codex] 원래 그림 휴지통 이동 실패',err);}})();
+        state.result={...data,imageUrl,createdAt:Date.now(),ctx:{...ctx,upP}};
+        els.resultImg.src=imageUrl+'?t='+Date.now();els.resultEmpty.classList.add('hidden');els.resultContent.classList.remove('hidden');
+        els.resultMeta.textContent=`🩹 인체 수정 완료 · ${(Number(data.elapsedMs||0)/1000).toFixed(1)}초`;
+        try{addHistory(data,ctx.room);}catch(_){}
+        setStatus(els.resultStatus,'ok','인체 오류 고친 그림으로 바꿨어요');
+        return {imageUrl,historyId:data.id,room:ctx.room,upP};
+      }catch(e){setStatus(els.resultStatus,'err','인체 수정 실패 · '+(e?.message||e));try{alert('인체 수정 실패 · '+(e?.message||e));}catch(_){}return null;}
+      finally{state.loading=false;els.generate.disabled=false;try{els.fixBody.disabled=false;els.fixBody.textContent='🩹 인체 수정';}catch(_){}}
+    }
+    els.fixBody.addEventListener('click',()=>{const R=state.result;if(!R?.imageUrl)return;fixAnatomy(R.imageUrl,R.ctx||{room:historyRoomId(roomIdNow())});});
     els.saveImage.addEventListener('click',()=>{if(!state.result?.imageUrl)return;downloadUrl(state.result.imageUrl,state.result.filename||'codex-image.png').catch(e=>setStatus(els.resultStatus,'err',e?.message||String(e)));});
     shadow.getElementById('refreshHistory').addEventListener('click',()=>fetchServerHistory(false));
     // 구형 서버의 전역 /history/clear는 절대 호출하지 않는다.

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.63.3
+// @version      1.63.4
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -3599,7 +3599,7 @@ function pickDugangKaya(sc){
   const parts=[rnd(DG_KAYA.top),rnd(DG_KAYA.bottom)];const o=rnd(DG_KAYA.outer);if(o)parts.push(o);parts.push(Math.random()<0.65?rnd(DG_KAYA.workers):rnd(DG_KAYA.shoes));
   return '수수한 꾸안꾸 — '+parts.join(', ');
 }
-function pickDugangMan(sc){const S=sc||'';if(DG_WORK_RE.test(S))return '노가다 작업복 — '+rnd(DG_MEN.work);if(dgHome(S))return '집 — '+rnd(DG_MEN.home);let o=rnd(DG_MEN.out);if(Math.random()<0.65){const a=o.split(', ');a[a.length-1]=rnd(DG_KAYA.workers);o=a.join(', ');}return o;}
+function pickDugangMan(sc){const S=sc||'';if(dgHome(S))return '집 — '+rnd(DG_MEN.home);if(DG_WORK_RE.test(S))return '노가다 작업복 — '+rnd(DG_MEN.work);let o=rnd(DG_MEN.out);if(Math.random()<0.65){const a=o.split(', ');a[a.length-1]=rnd(DG_KAYA.workers);o=a.join(', ');}return o;}
 const DG_HOME_RE=/장판|단칸방|반지하|옥탑|방 안|방에|방바닥|이불|집에|집 안|자취방/;
 function dgHome(S){return isHomeScene(S)||(DG_HOME_RE.test(S)&&!HOME_OUT_RE.test(S));}
 const DG_RULE='. 세 사람 다 가난하다. 옷은 브랜드 옷이지만 오래 입어 살짝 바래고 구김 있는 꾸안꾸 차림이다. 명품·고급 소재·정장·하이힐은 그리지 않는다.';

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.64.1
+// @version      1.64.2
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -4253,6 +4253,7 @@ window.fetch=function(input,init){
         const skip=collage||SKIP_WORDS.some(w=>/환자복|병원복/.test(w)?kayaPatient:skipScene.includes(w))||(SKIP_GENRES.some(w=>p.includes(w))&&!/담윤/.test(p));
         // 선우현·카야 방: 다른 옷 스크립트는 다 끄고 카야만 고른 완성 코디로
         if(woohyunNoOutfit&&!skip&&!p.includes(OFF_WORD)&&!p.includes('#옷지정')){const wk=Math.random()<0.5?pickWhKaya(stripRuleLines(sceneText)):String(pickOutfit01());body.prompt+='\n\n최카야 의상 (대화 내용에 카야가 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 한 벌을 그대로 입힌다. 아이템을 바꾸거나 더하지 않는다): '+wk;console.log('[Chat2Img-Codex] 카야(우현 방) 의상:',wk);}
+        if(woohyunNoOutfit)body.prompt+='\n\n선우현 체형 (옷과 상관없이 항상 지킨다): 항상 전동휠체어에 앉아 있다. 181cm 키가 앉아 있어도 드러나게 다리가 아주 길다 — 무릎이 좌석보다 높이 올라오고, 무릎에서 발끝까지 정강이가 허벅지만큼 길게 비스듬히 앞으로 뻗어 휠체어 앞쪽 낮은 발판에 발이 놓인다(발판은 바닥 가까이, 좌석보다 확실히 앞쪽). 발이 좌석 바로 밑에 붙거나 정강이가 짧게 접힌 모습 금지. 다리를 짧거나 뭉툭하게, 상체만 길게 그리지 않는다. 담요를 덮어도 다리가 길게 보여야 한다 — 담요는 허벅지 위에 얇게 얹고, 그 아래로 무릎과 긴 정강이가 쭉 내려와 발판에 닿게. 바지는 앉았을 때 무릎·정강이 라인이 보이게 떨어지는 핏으로 그린다(바짓단이 발등에 뭉치거나 통이 과하게 펑퍼짐해서 다리가 짧아 보이지 않게). 침대·소파에 있을 때도 다리는 길게 그린다.';
         if(collage&&!p.includes('[콜라주 의상]')){body.prompt+='\n\n[콜라주 의상]\n여러 장 콜라주다. 옷은 한 벌로 통일하지 말고 칸마다 그 사진의 날짜·장소·상황에 맞춰 정한다. 같은 날 같은 장소 칸은 같은 옷, 날짜나 상황이 다른 칸은 서로 다른 옷을 입힌다.';if(p.includes('권승재')){const L=[...SJ_KAYA_LOOKS.cold,...SJ_KAYA_LOOKS.mild].map(SJ_KAYA_LOOK_FIX).filter(x=>!/니트|카디건/.test(x)).sort(()=>Math.random()-.5).slice(0,4);body.prompt+='\n[콜라주 — 최카야 옷] 최카야가 나오는 칸은 아래 코디 중에서 골라 칸마다 다르게 입힌다(집 안 칸은 몸에 맞는 고급 홈웨어, 잠자리 칸은 실크 잠옷): '+L.map((x,i)=>(i+1)+') '+x).join(' / ')+'. 크림·아이보리·베이지 두꺼운 꽈배기(케이블) 니트, 목까지 올라오는 두꺼운 터틀넥 니트, 크림·베이지 한 톤 코디, 비니, 베이지 퀼팅 체인백은 금지.';}init={...init,body:JSON.stringify(body)};console.log('[Chat2Img-Codex] 콜라주 감지: 옷 랜덤 대신 칸별 의상');}
         // 다이스케 방에서는 일반 현대 의상 풀 대신 1980년 전용 분기를 사용.
         const profileText=sceneIdx>=0?p.slice(0,sceneIdx):p;

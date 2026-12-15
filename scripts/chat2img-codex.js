@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.63.4
+// @version      1.63.5
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -4499,6 +4499,7 @@ window.fetch=function(input,init){
           if(DUGANG_ROOM(characterText,body.characterName)){
             const st=stripRuleLines(sceneText);const a=pickDugangMan(st);let b=pickDugangMan(st),g=0;while(b===a&&g++<5)b=pickDugangMan(st);
             add+='\n\n김두강 의상 (대화에 옷이 나오면 대화대로): '+a+'\n양석민 의상 (대화에 옷이 나오면 대화대로): '+b+DG_RULE;
+            if(dgHome(st))add+=' 지금은 집(장판 방) 안이다. 세 사람 모두 신발을 벗고 맨발이나 양말 차림이다. 운동화·워커·안전화 등 신발은 절대 신기지 않는다(현관에 벗어 둔 신발은 괜찮다).';
             console.log('[Chat2Img-Codex] 두강·석민 의상:',a,'/',b);
           }
           // 도연호(퇴마남): 한복 브랜드만 + 주흔은 항상

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.64.0
+// @version      1.64.1
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -4252,7 +4252,7 @@ window.fetch=function(input,init){
         const collage=/콜라[주쥬]|갤러리|분할\s*컷|\d+\s*칸/.test(skipScene);
         const skip=collage||SKIP_WORDS.some(w=>/환자복|병원복/.test(w)?kayaPatient:skipScene.includes(w))||(SKIP_GENRES.some(w=>p.includes(w))&&!/담윤/.test(p));
         // 선우현·카야 방: 다른 옷 스크립트는 다 끄고 카야만 고른 완성 코디로
-        if(woohyunNoOutfit&&!skip&&!p.includes(OFF_WORD)&&!p.includes('#옷지정')){const wk=pickWhKaya(stripRuleLines(sceneText));body.prompt+='\n\n최카야 의상 (대화 내용에 카야가 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 한 벌을 그대로 입힌다. 아이템을 바꾸거나 더하지 않는다): '+wk;console.log('[Chat2Img-Codex] 카야(우현 방) 의상:',wk);}
+        if(woohyunNoOutfit&&!skip&&!p.includes(OFF_WORD)&&!p.includes('#옷지정')){const wk=Math.random()<0.5?pickWhKaya(stripRuleLines(sceneText)):String(pickOutfit01());body.prompt+='\n\n최카야 의상 (대화 내용에 카야가 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 한 벌을 그대로 입힌다. 아이템을 바꾸거나 더하지 않는다): '+wk;console.log('[Chat2Img-Codex] 카야(우현 방) 의상:',wk);}
         if(collage&&!p.includes('[콜라주 의상]')){body.prompt+='\n\n[콜라주 의상]\n여러 장 콜라주다. 옷은 한 벌로 통일하지 말고 칸마다 그 사진의 날짜·장소·상황에 맞춰 정한다. 같은 날 같은 장소 칸은 같은 옷, 날짜나 상황이 다른 칸은 서로 다른 옷을 입힌다.';if(p.includes('권승재')){const L=[...SJ_KAYA_LOOKS.cold,...SJ_KAYA_LOOKS.mild].map(SJ_KAYA_LOOK_FIX).filter(x=>!/니트|카디건/.test(x)).sort(()=>Math.random()-.5).slice(0,4);body.prompt+='\n[콜라주 — 최카야 옷] 최카야가 나오는 칸은 아래 코디 중에서 골라 칸마다 다르게 입힌다(집 안 칸은 몸에 맞는 고급 홈웨어, 잠자리 칸은 실크 잠옷): '+L.map((x,i)=>(i+1)+') '+x).join(' / ')+'. 크림·아이보리·베이지 두꺼운 꽈배기(케이블) 니트, 목까지 올라오는 두꺼운 터틀넥 니트, 크림·베이지 한 톤 코디, 비니, 베이지 퀼팅 체인백은 금지.';}init={...init,body:JSON.stringify(body)};console.log('[Chat2Img-Codex] 콜라주 감지: 옷 랜덤 대신 칸별 의상');}
         // 다이스케 방에서는 일반 현대 의상 풀 대신 1980년 전용 분기를 사용.
         const profileText=sceneIdx>=0?p.slice(0,sceneIdx):p;
@@ -4741,6 +4741,8 @@ window.fetch=function(input,init){
         if(noSeason&&!collage){
           body.prompt+='\n\n[배경 계절] 페르녹스 세계관의 특수한 배경이다. 눈·낙엽·벚꽃 같은 지구의 계절 풍경을 넣지 않고, 계절 때문에 인물 옷을 패딩·목도리·코트로 바꾸지 않는다. 위에서 정한 옷을 그대로 입힌다.';
           init={...init,body:JSON.stringify(body)};
+        }else if(woohyunNoOutfit&&SEASON.src==='날짜'){
+          // 우현 방: 대화에 계절 말이 없으면 '겨울이다, 옷을 계절에 맞게 바꾼다' 문장을 안 붙임 — 이 문장이 뽑힌 조합을 코덱스가 두꺼운 겨울옷으로 바꿔 그리게 만든 원인
         }else if(!collage&&!daisukeRoom&&!seonwooNoSeason&&!p.includes('[계절 통일]')){
           body.prompt+='\n\n[계절 통일 — 그림에 나오는 모든 인물에게 똑같이 적용] '+SEASON_DIR[SEASON.season]+' 위에서 정한 각 인물의 옷이 이 계절과 맞지 않으면 같은 브랜드·스타일 결을 유지한 채 계절에 맞는 옷으로 바꾼다. 한 그림 안에서 한 사람은 겨울옷, 다른 사람은 여름옷처럼 계절이 섞이지 않게 한다. 대화에 옷이 직접 나와 있으면 그 옷을 우선한다.';
           init={...init,body:JSON.stringify(body)};

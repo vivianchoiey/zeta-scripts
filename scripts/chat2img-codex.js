@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.63.6
+// @version      1.63.7
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -4204,7 +4204,9 @@ window.fetch=function(input,init){
         const characterText=sceneIdx>=0?p.slice(0,sceneIdx):p;
         // 담윤 방: 고정 프롬프트·방 캐릭터 이름·대화 말머리(@서담윤) 중 어디서든 담윤이 보이면 이 방으로
         const damyoonRoom=/담윤/.test(characterText)||/담윤/.test(body.characterName||'')||/(?:^|\n)\s*@?서담윤\s*[:：]/m.test(sceneText)||/서담윤/.test(stripRuleLines(sceneText));
-        const off=p.includes(OFF_WORD)||p.includes('#옷지정');
+        // 선우현·카야 방(0dba83f4): 옷 스크립트 전부 끔 (2026-12-15 Vivian) — 옷은 고정 프롬프트·대화대로
+        const woohyunNoOutfit=/0dba83f4-fe00-4e1c-8139-d6e2c47bb297/.test(location.href)||(characterText.includes('선우현')&&!characterText.includes('이정원'));
+        const off=p.includes(OFF_WORD)||p.includes('#옷지정')||woohyunNoOutfit;
         // 환자복·병원복은 '그 옷을 입은 사람'만 건너뜀. 남주가 환자인 병문안 장면에서 카야 옷까지 끄지 않는다.
         const skipScene=stripRuleLines(sceneText);
         const kayaPatient=/(?:카야|최카야|여주|유저)[^.\n]{0,25}(?:환자복|병원복|입원)|(?:환자복|병원복)[^.\n]{0,15}(?:입은|차림의?) (?:카야|최카야)/.test(skipScene);

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.63.2
+// @version      1.63.3
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -5600,6 +5600,9 @@ ${scene}`].filter(Boolean).join('\n\n');}
       if(/구달/.test(c)&&/모아/.test(pz))return 'moagudal';
       // 이정원 ♥ 최카야 방(선우현과 같은 스토리, 휠체어 이정원) — 부기장 방과 이름이 같아서 방 ID로 구분
       if(/82d55cf6-0ee6-49db-a6d0-26a91f7148b1/.test(String(room||''))||/82d55cf6-0ee6-49db-a6d0-26a91f7148b1/.test(location.href))return 'jeongwon';
+      // 김두강·양석민·카야 세 명 방 — 캐릭터 이름이 달라도 방 ID나 추가 지시로 찾음
+      if(/d75fdfc0-202a-42f1-93f7-a4b89656534a/.test(String(room||''))||/d75fdfc0-202a-42f1-93f7-a4b89656534a/.test(location.href))return 'dugang';
+      try{const ex2=String(document.getElementById('chat2img-codex-root')?.shadowRoot?.getElementById('extraPrompt')?.value||'');if(/김두강/.test(ex2)&&/양석민/.test(ex2))return 'dugang';}catch(_){}
       for(const [re,key] of MINIHOME_COUPLES)if(re.test(c))return key;
       try{const extra=String(document.getElementById('chat2img-codex-root')?.shadowRoot?.getElementById('extraPrompt')?.value||'');for(const [re,key] of MINIHOME_COUPLES)if(re.test(extra))return key;}catch(_){}
       return '';

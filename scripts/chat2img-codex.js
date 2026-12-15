@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.62.3
+// @version      1.63.0
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -3577,6 +3577,30 @@ function makeYeonhoOutfit(scene){
 }
 // 한복 위에 걸치는 벨스타프 (2026-12-15 Vivian: 연호·카야 둘 다, 확률로)
 const YEONHO_BEL=['벨스타프 트라이얼마스터 블랙 왁스 재킷','벨스타프 로드마스터 블랙 왁스 재킷','벨스타프 블랙 V 레이서 가죽 재킷','벨스타프 블랙 퀼팅 재킷','벨스타프 트라이얼마스터 올리브 왁스 재킷'];
+// ===== 김두강·양석민·최카야 세 명 방 (노랑장판) — 셋 다 수수하고 누추하지만 브랜드 꾸안꾸, 두 남자는 노가다 작업복·츄리닝·싸구려 점퍼 (2026-12-15) =====
+const DUGANG_ROOM=(ct,cn)=>/김두강|양석민/.test(ct||'')||/두강|석민/.test(cn||'');
+const DG_WORK_RE=/노가다|공사장|공사 현장|현장에|현장으로|일당|막노동|인력사무소|작업복|안전화|철근|시멘트|벽돌/;
+const DG_KAYA={
+  top:['오래 입어 살짝 바랜 챔피온 리버스위브 그레이 후드티','칼하트 WIP 차콜 포켓 반팔 티셔츠','목이 살짝 늘어난 리바이스 화이트 크루넥 티셔츠','구제로 산 폴로 랄프로렌 네이비 케이블 니트','아디다스 블랙 파이어버드 트랙탑','유니클로 U 아이보리 크루넥 스웨트셔츠','나이키 그레이 크루넥 맨투맨','칼하트 WIP 블랙 후드집업'],
+  bottom:['물 빠진 리바이스 501 진청 스트레이트 데님','아디다스 블랙 삼선 트랙팬츠','나이키 그레이 스웨트팬츠','리바이스 진청 와이드 데님','유니클로 차콜 와이드 치노 팬츠','디키즈 블랙 874 워크 팬츠'],
+  outer:['오래 입은 노스페이스 1996 눕시 블랙 패딩','칼하트 WIP 블랙 디트로이트 재킷','유니클로 블랙 울 블렌드 코트','챔피온 블랙 코치 재킷','',''],
+  shoes:['낡은 컨버스 척70 블랙 하이','뉴발란스 530 그레이','나이키 코르테즈 화이트','반스 올드스쿨 블랙','아디다스 삼바 블랙'],
+  home:['챔피온 그레이 후드티에 아디다스 블랙 트랙팬츠','목 늘어난 리바이스 흰 티에 나이키 회색 츄리닝 바지','유니클로 회색 스웨트셔츠에 무릎 나온 검정 츄리닝 바지','두강의 큰 칼하트 WIP 블랙 후드를 빌려 입고 회색 츄리닝 바지']
+};
+const DG_MEN={
+  work:['먼지 묻은 칼하트 WIP 회색 포켓 티셔츠, 디키즈 카키 874 워크 팬츠(무릎 해짐), 목에 두른 수건, 목장갑, 낡은 안전화','칼하트 WIP 브라운 덕 캔버스 작업 조끼, 먼지 묻은 흰 반팔 티, 디키즈 네이비 워크 팬츠, 목장갑, 안전화','팔을 걷어 올린 낡은 회색 긴팔 작업 티, 카키 카고 워크 팬츠, 허리에 찬 공구 벨트, 목장갑, 안전화'],
+  home:['목 늘어난 챔피온 흰 반팔 티, 무릎 나온 나이키 회색 츄리닝 바지, 맨발','낡은 아디다스 검정 트랙팬츠에 늘어난 회색 민소매 티, 맨발','보풀 난 챔피온 회색 후드, 검정 츄리닝 바지, 맨발'],
+  out:['아디다스 블랙 트랙탑, 아디다스 블랙 삼선 트랙팬츠, 나이키 코르테즈','보풀 난 챔피온 그레이 후드, 무릎 나온 회색 츄리닝 바지, 반스 올드스쿨','낡은 칼하트 WIP 블랙 디트로이트 재킷, 흰 티, 물 빠진 리바이스 501 진청, 닥터마틴 1460','시장에서 산 검정 점퍼, 회색 맨투맨, 검정 츄리닝 바지, 낡은 나이키 운동화','오래 입은 노스페이스 눕시 블랙 패딩, 회색 후드, 디키즈 블랙 워크 팬츠, 반스 올드스쿨']
+};
+function pickDugangKaya(sc){
+  const S=sc||'';if(dgHome(S))return '집 — '+rnd(DG_KAYA.home)+', 맨발';
+  const parts=[rnd(DG_KAYA.top),rnd(DG_KAYA.bottom)];const o=rnd(DG_KAYA.outer);if(o)parts.push(o);parts.push(rnd(DG_KAYA.shoes));
+  return '수수한 꾸안꾸 — '+parts.join(', ');
+}
+function pickDugangMan(sc){const S=sc||'';return DG_WORK_RE.test(S)?'노가다 작업복 — '+rnd(DG_MEN.work):dgHome(S)?'집 — '+rnd(DG_MEN.home):rnd(DG_MEN.out);}
+const DG_HOME_RE=/장판|단칸방|반지하|옥탑|방 안|방에|방바닥|이불|집에|집 안|자취방/;
+function dgHome(S){return isHomeScene(S)||(DG_HOME_RE.test(S)&&!HOME_OUT_RE.test(S));}
+const DG_RULE='. 세 사람 다 가난하다. 옷은 브랜드 옷이지만 오래 입어 살짝 바래고 구김 있는 꾸안꾸 차림이다. 명품·고급 소재·정장·하이힐은 그리지 않는다.';
 function makeKayaHanbok(scene){
   const sc=scene||'',H=KAYA_HB;
   if(HYUNSU_SLEEP_RE.test(sc)&&isHomeScene(sc))return '잠옷 — '+rnd(H.sleep)+', 맨발';
@@ -4277,6 +4301,10 @@ window.fetch=function(input,init){
             const medic=characterText.includes('군의관');const civ=jaeiOffScene(stripRuleLines(sceneText))&&!JAEI_POOL_RE.test(sceneText);const kp=civ?('비번 사복 — '+pickOutfit()+' / 헤어 — '+rnd(medic?KAYA_MEDIC.hair:KAYA_PILOT.hair)):medic?makeKayaMedicOutfit(sceneText):makeKayaPilotOutfit(sceneText);
             add='\n\n최카야 의상 (대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): '+kp+(civ?OUTFIT_RULE+' 최카야는 170cm 성인 여성으로 8등신에 가까운 늘씬한 비율이다. 머리가 작고 목과 팔다리가 길며 허리선이 높다.'+(medic?' 머리는 턱선 길이의 흑발 단발이다.':''):medic?KAYA_MEDIC_RULE:KAYA_PILOT_RULE);
             console.log('[Chat2Img-Codex] 카야(조종사) 군복:',kp);
+          }else if(DUGANG_ROOM(characterText,body.characterName)){
+            const kd=pickDugangKaya(sceneText);
+            add='\n\n최카야 의상 (대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): '+kd+DG_RULE;
+            console.log('[Chat2Img-Codex] 카야(두강 방) 의상:',kd);
           }else if(YEONHO_ROOM(characterText,body.characterName)){
             const kh=pickKayaHanbok(sceneText);
             add='\n\n최카야 의상 (대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): '+kh+KAYA_HANBOK_RULE;
@@ -4463,6 +4491,12 @@ window.fetch=function(input,init){
               console.log('[Chat2Img-Codex] '+R.label+' 의상:',so);
             }
             break;
+          }
+          // 김두강·양석민 방: 두 남자 옷 (대화에 나온 사람만 그림)
+          if(DUGANG_ROOM(characterText,body.characterName)){
+            const st=stripRuleLines(sceneText);const a=pickDugangMan(st);let b=pickDugangMan(st),g=0;while(b===a&&g++<5)b=pickDugangMan(st);
+            add+='\n\n김두강 의상 (대화에 옷이 나오면 대화대로): '+a+'\n양석민 의상 (대화에 옷이 나오면 대화대로): '+b+DG_RULE;
+            console.log('[Chat2Img-Codex] 두강·석민 의상:',a,'/',b);
           }
           // 도연호(퇴마남): 한복 브랜드만 + 주흔은 항상
           if(YEONHO_ROOM(characterText,body.characterName)){

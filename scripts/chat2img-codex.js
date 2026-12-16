@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.65.7
+// @version      1.65.8
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -5787,6 +5787,12 @@ ${scene}`].filter(Boolean).join('\n\n');}
       const id='c2i'+Date.now()+Math.random().toString(36).slice(2,6);
       return new Promise(res=>{const h=e=>{if(e.origin==='https://frame.pingpong.ai'&&e.data&&e.data.type===resType&&e.data.id===id){window.removeEventListener('message',h);res(e.data);}};window.addEventListener('message',h);try{f.contentWindow.postMessage({type,id,...extra},'https://frame.pingpong.ai');}catch(_){}setTimeout(()=>{window.removeEventListener('message',h);res(null);},timeout);});
     }
+    // 유저가 한동안 말을 안 해서(상대 캐릭터·나레이션만 이어짐) 읽어온 말풍선 안에 유저 말풍선이 하나도 없을 때: 실패로 처리하지 않고 최근 말풍선 묶음을 한 턴으로 본다
+    function autoTurns(records){
+      const t=groupTurns(records);if(t.length)return t;
+      const rs=(records||[]).filter(r=>r&&r.type!=='user'&&r.type!=='status');if(rs.length<2)return [];
+      const tail=rs.slice(-12);return [{user:tail[0],responses:tail.slice(1),pseudo:true}];
+    }
     async function autoRecords(){
       const r=await frameAsk('c2i-frame-records',{max:80},'c2i-frame-records-result');
       if(r&&Array.isArray(r.records)&&r.records.length)return r.records;
@@ -5849,7 +5855,7 @@ ${scene}`].filter(Boolean).join('\n\n');}
     async function autoTick(){
       const room=roomIdNow();
       if(!room||!autoRooms()[room]||AUTO.busy||state.loading){if(room!==AUTO.room){AUTO.room=room;AUTO.done='';AUTO.sig='';}return;}
-      let turns;try{turns=groupTurns(await autoRecords());}catch(e){autoNote('대화를 못 읽었어요: '+(e?.message||e));return;}
+      let turns;try{turns=autoTurns(await autoRecords());}catch(e){autoNote('대화를 못 읽었어요: '+(e?.message||e));return;}
       if(!turns.length){autoNote('대화를 못 읽었어요 (말풍선을 못 찾음 · 프로필 다리 스크립트가 켜져 있는지 확인)');return;}
       const last=turns[turns.length-1],resp=last.responses.map(recText).join('\n');
       const sig=turns.length+'|'+recordKey(last.user)+'|'+resp.length;

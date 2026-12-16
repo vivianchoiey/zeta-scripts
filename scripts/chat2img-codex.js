@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.65.2
+// @version      1.65.3
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -3648,7 +3648,9 @@ const WHB={
   tights:['핑크 발레 타이츠','핑크 발레 타이츠','블랙 발레 타이츠','핑크 발레 타이츠(발목까지 걷어 올림)'],
   warm:['레페토 연핑크 니트 랩 가디건','레페토 블랙 니트 랩 가디건','크림 니트 볼레로','그레이 니트 레그워머','블랙 니트 레그워머','한쪽 어깨가 흘러내린 헐렁한 그레이 스웨트셔츠','','',''],
   shoes:['프리드 오브 런던 핑크 새틴 토슈즈(리본을 발목에 묶음)','게이너 민든 핑크 새틴 토슈즈(리본을 발목에 묶음)','그리쉬코 핑크 새틴 토슈즈(리본을 발목에 묶음)','블락 핑크 캔버스 소프트 발레 슈즈','레페토 핑크 가죽 소프트 발레 슈즈'],
-  hair:['낮게 틀어 올린 단정한 발레 번 머리','높게 틀어 올린 발레 번 머리','잔머리가 흘러내린 느슨한 번 머리'],
+  hair:['낮게 틀어 올린 단정한 발레 번 머리','높게 틀어 올린 발레 번 머리','잔머리가 흘러내린 느슨한 번 머리','높게 묶은 포니테일','낮게 묶은 포니테일','한쪽으로 느슨하게 땋아 내린 머리','집게핀으로 대충 틀어 올린 머리','반묶음 머리','얇은 헤어밴드를 하고 틀어 올린 번 머리','프렌치 트위스트로 올린 머리','땋아서 둥글게 말아 올린 번 머리'],
+  hairStage:['낮게 틀어 올린 단정한 발레 번 머리','높게 틀어 올린 발레 번 머리','가운데 가르마를 타고 귀를 덮어 낮게 묶은 시뇽 머리','땋아서 둥글게 말아 올린 번 머리'],
+  hairOff:['머리를 풀어 내림','머리를 풀어 내림(번을 풀어 굵은 웨이브 자국이 남음)','잔머리가 흘러내린 느슨한 번 머리','낮게 묶은 포니테일','높게 묶은 포니테일','집게핀으로 대충 틀어 올린 머리','반묶음 머리','한쪽으로 느슨하게 땋아 내린 머리','낮게 틀어 올린 단정한 번 머리'],
   stage:['백조의 호수 오데트 — 흰 깃털 장식 클래식 팬케이크 튀튀, 흰 깃털 헤드피스','백조의 호수 오딜 — 검정 벨벳 보디스에 금 자수가 들어간 블랙 팬케이크 튀튀, 작은 티아라','지젤 — 흰 튤 로맨틱 롱 튀튀, 작은 날개 장식, 머리에 흰 꽃','돈키호테 키트리 — 빨강과 검정 레이스 튀튀, 귀 옆에 빨간 꽃','잠자는 숲속의 미녀 오로라 — 연핑크 클래식 튀튀, 금빛 티아라','라 바야데르 니키야 — 흰 튤 클래식 튀튀에 팔에 흰 베일','호두까기 인형 사탕요정 — 연보라 클래식 튀튀, 은빛 티아라','해적 메도라 — 하늘색 클래식 튀튀, 보석 장식 보디스','파키타 — 아이보리와 금 자수 클래식 튀튀, 금빛 티아라','로미오와 줄리엣 줄리엣 — 아이보리 시폰 엠파이어 드레스, 머리에 진주 망'],
   offTop:['레페토 블랙 니트 랩 가디건(안에 유미코 블랙 레오타드가 살짝 보임)','레페토 연핑크 니트 랩 가디건(안에 웨어무아 화이트 레오타드가 살짝 보임)','유미코 블랙 긴팔 레오타드를 보디수트처럼 입음','더 로우 크림 캐시미어 니트(한쪽 어깨가 살짝 흘러내림)','토템 그레이 오버사이즈 캐시미어 카디건(안에 블랙 레오타드)','르메르 블랙 슬림 니트','미우미우 그레이 크롭 니트 카디건'],
   offBot:['더 로우 블랙 와이드 트라우저','토템 크림 와이드 울 팬츠','알로 블랙 플레어 레깅스','미우미우 그레이 울 플리츠 미디스커트','레페토 블랙 시폰 랩스커트에 블랙 타이츠','아크네 스튜디오 진청 스트레이트 데님','그레이 와이드 스웨트 팬츠'],
@@ -3662,10 +3664,10 @@ const WHB_BALLET_RE=/발레|연습실|스튜디오|레오타드|토슈즈|포인
 function pickWhBallet(sc){
   const S=sc||'',B=WHB,j=a=>a.filter(Boolean).join(', ');
   const tail=' (발레복은 리본·튤·프릴 금지 규칙의 예외다)';
-  if(WHB_STAGE_RE.test(S)&&Math.random()<0.8)return '발레 무대 의상 — '+rnd(B.stage)+', 핑크 발레 타이츠, '+rnd(B.shoes.slice(0,3))+', '+rnd(B.hair.slice(0,2))+tail;
+  if(WHB_STAGE_RE.test(S)&&Math.random()<0.8)return '발레 무대 의상 — '+rnd(B.stage)+', 핑크 발레 타이츠, '+rnd(B.shoes.slice(0,3))+', '+rnd(B.hairStage)+tail;
   if(WHB_STAGE_RE.test(S)||WHB_BALLET_RE.test(S))return '발레 연습복 — '+j([rnd(B.leo),rnd(B.skirt),rnd(B.tights),rnd(B.warm),rnd(B.shoes),rnd(B.hair)])+tail;
-  if(isHomeScene(S))return Math.random()<0.4?'집에서 스트레칭하던 발레리나 차림 — '+rnd(B.home)+', 맨발, '+rnd(B.hair)+tail:null;
-  if(Math.random()<0.6)return '연습 오가는 발레리나 사복 — '+j([rnd(B.offOuter),rnd(B.offTop),rnd(B.offBot),rnd(B.offShoes),rnd(B.offBag),rnd(B.hair)])+tail;
+  if(isHomeScene(S))return Math.random()<0.4?'집에서 스트레칭하던 발레리나 차림 — '+rnd(B.home)+', 맨발, '+rnd(B.hairOff)+tail:null;
+  if(Math.random()<0.6)return '연습 오가는 발레리나 사복 — '+j([rnd(B.offOuter),rnd(B.offTop),rnd(B.offBot),rnd(B.offShoes),rnd(B.offBag),rnd(B.hairOff)])+tail;
   return null;
 }
 function makeKayaHanbok(scene){

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.65.3
+// @version      1.65.4
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -3663,7 +3663,7 @@ const WHB_STAGE_RE=/공연|무대|커튼콜|막이 오르|막이 내리|갈라|�
 const WHB_BALLET_RE=/발레|연습실|스튜디오|레오타드|토슈즈|포인트 슈즈|발레단|무용|리허설|플리에|아라베스크|피루엣|바 워크|클래스|연습복|턴아웃/;
 function pickWhBallet(sc){
   const S=sc||'',B=WHB,j=a=>a.filter(Boolean).join(', ');
-  const tail=' (발레복은 리본·튤·프릴 금지 규칙의 예외다)';
+  const tail=' (발레복은 리본·튤·프릴 금지 규칙의 예외다). 이 옷과 머리는 최카야 한 사람만 해당한다. 선우현은 남자이고 발레를 하지 않는다 — 선우현에게 레오타드·타이츠·튀튀·토슈즈·레그워머·랩 가디건·번 머리를 절대 입히거나 하지 않고, 선우현은 평소 남자 옷 그대로 그린다';
   if(WHB_STAGE_RE.test(S)&&Math.random()<0.8)return '발레 무대 의상 — '+rnd(B.stage)+', 핑크 발레 타이츠, '+rnd(B.shoes.slice(0,3))+', '+rnd(B.hairStage)+tail;
   if(WHB_STAGE_RE.test(S)||WHB_BALLET_RE.test(S))return '발레 연습복 — '+j([rnd(B.leo),rnd(B.skirt),rnd(B.tights),rnd(B.warm),rnd(B.shoes),rnd(B.hair)])+tail;
   if(isHomeScene(S))return Math.random()<0.4?'집에서 스트레칭하던 발레리나 차림 — '+rnd(B.home)+', 맨발, '+rnd(B.hairOff)+tail:null;

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.65.12
+// @version      1.65.13
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -3681,6 +3681,7 @@ const HJ_KAYA={
   shoes:['샤넬 베이지 블랙 투톤 슬링백','샤넬 블랙 투톤 발레리나 플랫','디올 자도르 블랙 슬링백','에르메스 브라운 가죽 승마 부츠','에르메스 블랙 가죽 승마 부츠','로로피아나 서머 참스 베이지 스웨이드 로퍼','보테가 베네타 블랙 가죽 앵클부츠','발렌티노 블랙 가죽 펌프스','지방시 블랙 가죽 니하이 부츠'],
   bag:['샤넬 블랙 클래식 플랩백','샤넬 블랙 22백','디올 블랙 레이디 디올백','에르메스 블랙 버킨백','에르메스 골드(탠) 켈리백','에르메스 에토프 버킨백','보테가 베네타 블랙 안디아모백','보테가 베네타 인트레치아토 블랙 클러치','로로피아나 베이지 엑스트라 포켓 백']
 };
+const HJ_HAIR=['풀어 내린 머리','귀 뒤로 넘긴 풀어 내린 머리','굵은 웨이브를 넣어 풀어 내린 머리','낮게 묶은 포니테일','높게 묶은 포니테일','에르메스 실크 스카프로 묶은 낮은 포니테일','느슨하게 틀어 올린 로우 번','집게핀으로 틀어 올린 머리','반묶음 머리','한쪽으로 느슨하게 땋아 내린 머리','얇은 블랙 헤어밴드를 한 풀어 내린 머리','단정하게 빗어 넘긴 슬릭 번'];
 function pickHjKaya(){
   const H=HJ_KAYA,K='chat2img_codex_last_hjkaya';let l='';try{l=localStorage.getItem(K)||'';}catch(e){}
   let out='',g=0;
@@ -4477,6 +4478,7 @@ window.fetch=function(input,init){
             const def01=!formal&&!anchor&&!pinkOn; // 승재·영선우·우현 방 포함 모든 기본 카야 방 (집옷만 예외)
             if(def01)outfit=pickOutfit01();
             if(def01&&(characterText.includes('남해진')||String(body.characterName||'').includes('남해진'))&&Math.random()<0.5){outfit=pickHjKaya();console.log('[Chat2Img-Codex] 카야(해진 방) 명품 룩:',outfit);}
+            if(def01&&(characterText.includes('남해진')||String(body.characterName||'').includes('남해진'))){outfit=String(outfit)+', 머리: '+rnd(HJ_HAIR);}
             let openShirt=false;
             if(!def01&&!sjKaya&&!formal&&!anchor&&Math.random()<0.4){
               // 카야 셔츠: 가끔(40%)만 단추 다 풀어 티셔츠 위에 걸치기 — 무조건 아님 (Vivian)

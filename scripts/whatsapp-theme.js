@@ -1569,22 +1569,25 @@
       return;
     var ta = e.target;
     if (!ta || ta.tagName !== "TEXTAREA") return;
+    /* 메시지 수정 칸(입력창과 같은 하단 묶음 안에 뜸): 엔터 = 수정 완료(체크 버튼), Shift+엔터 = 줄바꿈. PC에서만 */
+    if (!ta.closest('[data-testid="composer-input-box"]')) {
+      var ed = ta.closest("[data-wa-edit]");
+      if (ed) {
+        if (window.innerWidth <= 860) return;
+        var bs = [].slice.call(ed.querySelectorAll("button"));
+        var okb = bs.filter(function (x) { var l = (x.getAttribute("aria-label") || "") + " " + (x.textContent || ""); return /save|confirm|submit|done|apply|확인|저장|완료/i.test(l) && !/cancel|close|취소|닫기/i.test(l); })[0] || bs[bs.length - 1];
+        if (!okb) return;
+        try { parent.postMessage({ type: "wa-dbg", pick: bs.indexOf(okb), b: bs.map(function (x) { return { l: x.getAttribute("aria-label"), t: (x.textContent || "").slice(0, 20), d: x.disabled }; }) }, "*"); } catch (_) {}
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        if (!okb.disabled) okb.click();
+        return;
+      }
+    }
     var box = ta.closest(
       ':is([data-sentry-component="ChatComposer"],[data-wa-dock]),[data-sentry-component="ChatInput"]',
     );
-    if (!box) {
-      /* 메시지 수정 칸: 엔터 = 수정 완료(체크 버튼), Shift+엔터 = 줄바꿈. PC에서만 */
-      var ed = ta.closest("[data-wa-edit]");
-      if (!ed || window.innerWidth <= 860) return;
-      var bs = [].filter.call(ed.querySelectorAll("button"), function (x) { return !x.disabled; });
-      var okb = bs.filter(function (x) { var l = (x.getAttribute("aria-label") || "") + " " + (x.textContent || ""); return /save|confirm|submit|done|apply|확인|저장|완료|수정/i.test(l) && !/cancel|close|취소|닫기/i.test(l); })[0] || bs[bs.length - 1];
-      if (!okb) return;
-      try { parent.postMessage({ type: "wa-dbg", n: bs.length, all: ed.querySelectorAll("button").length, tag: ed.tagName, cls: String(ed.className).slice(0, 120), pick: bs.indexOf(okb), b: [].map.call(ed.querySelectorAll("button,[role=button]"), function (x) { var r = x.getBoundingClientRect(); return { l: x.getAttribute("aria-label"), t: (x.textContent || "").slice(0, 20), d: x.disabled, tg: x.tagName, ty: x.type, x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width) }; }), ta: (function () { var r = ta.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)]; })() }, "*"); } catch (_) {}
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      okb.click();
-      return;
-    }
+    if (!box) return;
     if (window.innerWidth <= 860) return;
     e.preventDefault();
     e.stopImmediatePropagation();

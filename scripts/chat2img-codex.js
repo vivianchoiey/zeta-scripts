@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.65.8
+// @version      1.65.9
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -5865,7 +5865,8 @@ ${scene}`].filter(Boolean).join('\n\n');}
       AUTO.done=sig;
       const c=autoCfg(),day=autoDay(),photo=/📸/.test(recText(last.user));
       const score=autoScore(resp);
-      if(!photo){
+      if(last.pseudo&&!photo){AUTO.pc=(AUTO.pc||0)+1;if(AUTO.pc<c.gap){autoNote(`지난 그림 뒤 ${AUTO.pc}번째 답장 (${c.gap}턴마다 그리게 설정됨) → 이번엔 안 그림`);return;}}
+      if(!photo&&!last.pseudo){
         // 대화가 길면 읽어오는 말풍선 수(최근 80개)가 고정돼 턴 수로는 간격을 못 셈 → 지난번 그린 턴의 유저 말풍선 위치로 셈
         let since=999;if(AUTO.lastKey){for(let i=turns.length-1;i>=0;i--){if(recordKey(turns[i].user)===AUTO.lastKey){since=turns.length-1-i;break;}}}
         if(since<c.gap){autoNote(`지난 그림 뒤 ${since}턴째 (${c.gap}턴마다 그리게 설정됨) → 이번엔 안 그림`);return;}
@@ -5877,7 +5878,7 @@ ${scene}`].filter(Boolean).join('\n\n');}
       const pick=turns.slice(-c.turns),recs=[];for(const t of pick){recs.push(t.user,...t.responses);}
       const text=recs.map(renderRecord).filter(Boolean).join('\n\n').replace(/📸/g,'').trim();if(!text)return;
       const anchor=recText(pick[0].user)||recText(recs[0]);
-      AUTO.busy=true;AUTO.lastTurn=turns.length;AUTO.lastKey=recordKey(last.user);
+      AUTO.busy=true;AUTO.lastTurn=turns.length;AUTO.lastKey=recordKey(last.user);AUTO.pc=0;
       try{
         const sceneText=text+'\n\n(위 대화 중 맨 마지막 답장에 나온 장면을 그린다.)';
         els.scene.value=sceneText;saveConfig();AUTO.last={text:sceneText,anchor,info:null};

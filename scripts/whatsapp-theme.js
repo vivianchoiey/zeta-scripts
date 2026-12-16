@@ -1579,6 +1579,7 @@
       var bs = [].filter.call(ed.querySelectorAll("button"), function (x) { return !x.disabled; });
       var okb = bs.filter(function (x) { var l = (x.getAttribute("aria-label") || "") + " " + (x.textContent || ""); return /save|confirm|submit|done|apply|확인|저장|완료|수정/i.test(l) && !/cancel|close|취소|닫기/i.test(l); })[0] || bs[bs.length - 1];
       if (!okb) return;
+      try { parent.postMessage({ type: "wa-dbg", n: bs.length, all: ed.querySelectorAll("button").length, tag: ed.tagName, cls: String(ed.className).slice(0, 120), pick: bs.indexOf(okb), b: [].map.call(ed.querySelectorAll("button,[role=button]"), function (x) { var r = x.getBoundingClientRect(); return { l: x.getAttribute("aria-label"), t: (x.textContent || "").slice(0, 20), d: x.disabled, tg: x.tagName, ty: x.type, x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width) }; }), ta: (function () { var r = ta.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)]; })() }, "*"); } catch (_) {}
       e.preventDefault();
       e.stopImmediatePropagation();
       okb.click();

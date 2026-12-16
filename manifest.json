@@ -138,6 +138,14 @@
       "default": true
     },
     {
+      "id": "zeta-mobile-view",
+      "name": "Zeta Mobile View (PC에서 제타를 모바일 폭으로 가운데 보기 · Alt+Shift+M)",
+      "file": "scripts/zeta-mobile-view.js",
+      "runAt": "start",
+      "group": "",
+      "default": true
+    },
+    {
       "id": "font-tuner",
       "name": "Font Tuner",
       "file": "scripts/font-tuner.js",

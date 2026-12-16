@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.65.11
+// @version      1.65.12
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -3672,6 +3672,27 @@ function pickWhBallet(sc){
   if(Math.random()<0.6)return '발레리나의 평소 사복 (무용복이 아니라 일반 외출복이다. 레오타드·타이츠·튀튀·토슈즈·레그워머는 그리지 않는다) — '+j([rnd(B.offOuter),rnd(B.offTop),rnd(B.offBot),rnd(B.offShoes),rnd(B.offBag),rnd(B.hairOff)])+'. 이 옷과 머리는 최카야만 해당하고 선우현은 평소 남자 옷 그대로 그린다';
   return null;
 }
+// ===== 남해진·카야 방: 카야는 재벌집 딸 (2026-12-16). 기본 옷과 반반으로 샤넬·디올·에르메스 등 명품 룩을 섞음 =====
+const HJ_KAYA={
+  top:['샤넬 블랙 트위드 재킷(금장 단추, 안에 화이트 티셔츠)','샤넬 크림 트위드 재킷(안에 블랙 슬림 니트)','샤넬 블랙 캐시미어 카디건(금장 단추)','디올 블랙 바 재킷(허리가 잘록한 테일러드)','디올 화이트 포플린 셔츠','에르메스 크림 캐시미어 크루넥 니트','에르메스 네이비 캐시미어 브이넥 니트','로로피아나 베이지 캐시미어 니트','로로피아나 화이트 리넨 셔츠','브루넬로 쿠치넬리 그레이 캐시미어 니트','브루넬로 쿠치넬리 아이보리 케이블 니트','보테가 베네타 블랙 슬림 니트','발렌티노 아이보리 실크 블라우스','지방시 블랙 슬림 터틀넥 니트'],
+  bottom:['샤넬 블랙 트위드 미니스커트','샤넬 크림 트위드 미니스커트','디올 블랙 플리츠 미디스커트','디올 그레이 울 플리츠 미디스커트','에르메스 화이트 스트레이트 데님','로로피아나 화이트 와이드 리넨 팬츠','로로피아나 베이지 울 와이드 팬츠','브루넬로 쿠치넬리 크림 와이드 팬츠','보테가 베네타 블랙 가죽 스트레이트 팬츠','보테가 베네타 진청 스트레이트 데님','지방시 블랙 테일러드 슬랙스'],
+  dress:['샤넬 블랙 트위드 미니 원피스','디올 블랙 플레어 미디 원피스','발렌티노 블랙 미니 원피스','발렌티노 아이보리 미니 원피스','지방시 블랙 슬리브리스 미니 원피스','보테가 베네타 블랙 니트 미디 원피스','로로피아나 크림 캐시미어 니트 원피스'],
+  outer:['보테가 베네타 블랙 가죽 트렌치코트','로로피아나 베이지 캐시미어 롱 코트','에르메스 카멜 캐시미어 롱 코트','디올 네이비 울 롱 코트','지방시 블랙 케이프 재킷','브루넬로 쿠치넬리 크림 캐시미어 숏 코트','','',''],
+  shoes:['샤넬 베이지 블랙 투톤 슬링백','샤넬 블랙 투톤 발레리나 플랫','디올 자도르 블랙 슬링백','에르메스 브라운 가죽 승마 부츠','에르메스 블랙 가죽 승마 부츠','로로피아나 서머 참스 베이지 스웨이드 로퍼','보테가 베네타 블랙 가죽 앵클부츠','발렌티노 블랙 가죽 펌프스','지방시 블랙 가죽 니하이 부츠'],
+  bag:['샤넬 블랙 클래식 플랩백','샤넬 블랙 22백','디올 블랙 레이디 디올백','에르메스 블랙 버킨백','에르메스 골드(탠) 켈리백','에르메스 에토프 버킨백','보테가 베네타 블랙 안디아모백','보테가 베네타 인트레치아토 블랙 클러치','로로피아나 베이지 엑스트라 포켓 백']
+};
+function pickHjKaya(){
+  const H=HJ_KAYA,K='chat2img_codex_last_hjkaya';let l='';try{l=localStorage.getItem(K)||'';}catch(e){}
+  let out='',g=0;
+  do{
+    const parts=[];const o=rnd(H.outer);
+    if(Math.random()<0.3)parts.push(rnd(H.dress));else{let t=rnd(H.top),b=rnd(H.bottom),k=0;while(/재킷/.test(t)&&/가죽|데님/.test(b)&&k++<6)b=rnd(H.bottom);parts.push(t,b);}
+    if(o&&!/재킷/.test(parts[0]))parts.push(o);
+    parts.push(rnd(H.shoes),rnd(H.bag));out='재벌집 딸 명품 룩 — '+parts.join(', ');
+  }while(out===l&&g++<5);
+  try{localStorage.setItem(K,out);}catch(e){}
+  return out;
+}
 function makeKayaHanbok(scene){
   const sc=scene||'',H=KAYA_HB;
   if(HYUNSU_SLEEP_RE.test(sc)&&isHomeScene(sc))return '잠옷 — '+rnd(H.sleep)+', 맨발';
@@ -4455,6 +4476,7 @@ window.fetch=function(input,init){
             let outfit=swHomeOutfit?swHomeOutfit:swFarm?makeKayaFarm(stripRuleLines(sceneText)):(swNy||defNy)?makeKayaNayoung():(defCasual&&makeKayaSwCasual(stripRuleLines(sceneText)))?makeKayaSwCasual(stripRuleLines(sceneText)):swCasual?pickOutfit():formal?pickGown(sceneText):anchor?makeAnchorOutfit():sjKaya?pickSjKaya(sceneText):pinkOn?makePinkOutfit(sceneText):pickOutfit();
             const def01=!formal&&!anchor&&!pinkOn; // 승재·영선우·우현 방 포함 모든 기본 카야 방 (집옷만 예외)
             if(def01)outfit=pickOutfit01();
+            if(def01&&(characterText.includes('남해진')||String(body.characterName||'').includes('남해진'))&&Math.random()<0.5){outfit=pickHjKaya();console.log('[Chat2Img-Codex] 카야(해진 방) 명품 룩:',outfit);}
             let openShirt=false;
             if(!def01&&!sjKaya&&!formal&&!anchor&&Math.random()<0.4){
               // 카야 셔츠: 가끔(40%)만 단추 다 풀어 티셔츠 위에 걸치기 — 무조건 아님 (Vivian)

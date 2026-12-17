@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.65.13
+// @version      1.65.14
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -3662,14 +3662,15 @@ const WHB={
 const WHB_STAGE_RE=/무대 위|무대에|무대로|공연 중|커튼콜|막이 오르|막이 내리|분장실|드레스 리허설|의상 리허설|조명 아래/;
 const WHB_BALLET_RE=/연습실|발레 스튜디오|무용실|리허설실|발레단 건물 안|플리에|아라베스크|피루엣|바 워크|바를 잡|토슈즈를 신|연습복/;
 const WHB_OUT_RE=/거리|길가|길을|밖으로|밖에|야외|카페|식당|레스토랑|차 안|조수석|운전석|주차장|공원|병원|마트|편의점|지하철|버스|골목|횡단보도|학원|아뜰리에|집 앞|현관|로비|엘리베이터/;
-function pickWhBallet(sc){
+function pickWhBallet(sc,man){
+  man=man||'선우현';
   const S=sc||'',B=WHB,j=a=>a.filter(Boolean).join(', ');
   const T=S.slice(-350),inStage=WHB_STAGE_RE.test(T)&&!WHB_OUT_RE.test(T),inStudio=WHB_BALLET_RE.test(T)&&!WHB_OUT_RE.test(T);
-  const tail=' (발레복은 리본·튤·프릴 금지 규칙의 예외다). 토슈즈를 신었어도 발끝으로 서는 것(포인트)은 대화에 춤·무용 동작을 하고 있다고 나올 때만 그린다. 그냥 서 있거나 걷거나 앉아서 쉬거나 이야기하는 장면에서는 발바닥 전체를 바닥에 붙인 평범한 자세로 그린다. 이 옷과 머리는 최카야 한 사람만 해당한다. 선우현은 남자이고 발레를 하지 않는다 — 선우현에게 레오타드·타이츠·튀튀·토슈즈·레그워머·랩 가디건·번 머리를 절대 입히거나 하지 않고, 선우현은 평소 남자 옷 그대로 그린다';
+  const tail=' (발레복은 리본·튤·프릴 금지 규칙의 예외다). 토슈즈를 신었어도 발끝으로 서는 것(포인트)은 대화에 춤·무용 동작을 하고 있다고 나올 때만 그린다. 그냥 서 있거나 걷거나 앉아서 쉬거나 이야기하는 장면에서는 발바닥 전체를 바닥에 붙인 평범한 자세로 그린다. 이 옷과 머리는 최카야 한 사람만 해당한다. '+man+'은(는) 남자이고 발레를 하지 않는다 — '+man+'에게 레오타드·타이츠·튀튀·토슈즈·레그워머·랩 가디건·번 머리를 절대 입히거나 하지 않고, '+man+'은(는) 평소 남자 옷 그대로 그린다';
   if(inStage&&Math.random()<0.8)return '발레 무대 의상 — '+rnd(B.stage)+', 핑크 발레 타이츠, '+rnd(B.shoes.slice(0,3))+', '+rnd(B.hairStage)+tail;
   if(inStage||inStudio)return '발레 연습복 — '+j([rnd(B.leo),rnd(B.skirt),rnd(B.tights),rnd(B.warm),rnd(B.shoes),rnd(B.hair)])+tail;
   if(isHomeScene(S))return Math.random()<0.4?'집에서 스트레칭하던 발레리나 차림 — '+rnd(B.home)+', 맨발, '+rnd(B.hairOff)+tail:null;
-  if(Math.random()<0.6)return '발레리나의 평소 사복 (무용복이 아니라 일반 외출복이다. 레오타드·타이츠·튀튀·토슈즈·레그워머는 그리지 않는다) — '+j([rnd(B.offOuter),rnd(B.offTop),rnd(B.offBot),rnd(B.offShoes),rnd(B.offBag),rnd(B.hairOff)])+'. 이 옷과 머리는 최카야만 해당하고 선우현은 평소 남자 옷 그대로 그린다';
+  if(Math.random()<0.6)return '발레리나의 평소 사복 (무용복이 아니라 일반 외출복이다. 레오타드·타이츠·튀튀·토슈즈·레그워머는 그리지 않는다) — '+j([rnd(B.offOuter),rnd(B.offTop),rnd(B.offBot),rnd(B.offShoes),rnd(B.offBag),rnd(B.hairOff)])+'. 이 옷과 머리는 최카야만 해당하고 '+man+'은(는) 평소 남자 옷 그대로 그린다';
   return null;
 }
 // ===== 남해진·카야 방: 카야는 재벌집 딸 (2026-12-16). 기본 옷과 반반으로 샤넬·디올·에르메스 등 명품 룩을 섞음 =====
@@ -4477,6 +4478,7 @@ window.fetch=function(input,init){
             let outfit=swHomeOutfit?swHomeOutfit:swFarm?makeKayaFarm(stripRuleLines(sceneText)):(swNy||defNy)?makeKayaNayoung():(defCasual&&makeKayaSwCasual(stripRuleLines(sceneText)))?makeKayaSwCasual(stripRuleLines(sceneText)):swCasual?pickOutfit():formal?pickGown(sceneText):anchor?makeAnchorOutfit():sjKaya?pickSjKaya(sceneText):pinkOn?makePinkOutfit(sceneText):pickOutfit();
             const def01=!formal&&!anchor&&!pinkOn; // 승재·영선우·우현 방 포함 모든 기본 카야 방 (집옷만 예외)
             if(def01)outfit=pickOutfit01();
+            if(def01&&(characterText.includes('정유건')||String(body.characterName||'').includes('정유건'))){const yb=pickWhBallet(stripRuleLines(sceneText),'정유건');if(yb){outfit='카야는 발레리나다. '+yb;console.log('[Chat2Img-Codex] 카야(유건 방) 발레 의상:',yb);}}
             if(def01&&(characterText.includes('남해진')||String(body.characterName||'').includes('남해진'))&&Math.random()<0.5){outfit=pickHjKaya();console.log('[Chat2Img-Codex] 카야(해진 방) 명품 룩:',outfit);}
             if(def01&&(characterText.includes('남해진')||String(body.characterName||'').includes('남해진'))){outfit=String(outfit)+', 머리: '+rnd(HJ_HAIR);}
             let openShirt=false;

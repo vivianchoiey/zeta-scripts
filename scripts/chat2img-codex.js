@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.65.18
+// @version      1.65.19
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -4498,6 +4498,7 @@ window.fetch=function(input,init){
             const def01=!formal&&!anchor&&!pinkOn; // 승재·영선우·우현 방 포함 모든 기본 카야 방 (집옷만 예외)
             if(def01)outfit=pickOutfit01();
             if(def01&&(String(body.characterName||'').trim()==='동한'||characterText.includes('[동한]'))&&Math.random()<0.7){outfit=pickDhKaya(stripRuleLines(sceneText));console.log('[Chat2Img-Codex] 카야(동한 방) 의상:',outfit);}
+            if(def01&&(String(body.characterName||'').trim()==='동한'||characterText.includes('[동한]'))){outfit=String(outfit)+' — 동한과 최카야는 같이 사는 사이다. 배경이 집 안(방·거실·부엌·욕실·현관 안쪽)이면 위에 적힌 신발·겉옷·가방은 무시하고, 최카야는 신발을 벗은 맨발이나 양말로 그린다. 집 안에서 부츠·운동화·구두를 신기지 않는다';}
             if(def01&&(characterText.includes('정유건')||String(body.characterName||'').includes('정유건'))){const yb=pickWhBallet(stripRuleLines(sceneText),'정유건');if(yb){outfit='카야는 발레리나다. '+yb;console.log('[Chat2Img-Codex] 카야(유건 방) 발레 의상:',yb);}}
             if(def01&&(characterText.includes('남해진')||String(body.characterName||'').includes('남해진'))&&Math.random()<0.5){outfit=pickHjKaya();console.log('[Chat2Img-Codex] 카야(해진 방) 명품 룩:',outfit);}
             if(def01&&(characterText.includes('남해진')||String(body.characterName||'').includes('남해진'))){outfit=String(outfit)+', 머리: '+rnd(HJ_HAIR);}

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.65.15
+// @version      1.65.16
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -3695,6 +3695,25 @@ function pickHjKaya(){
   try{localStorage.setItem(K,out);}catch(e){}
   return out;
 }
+// ===== 동한·카야 방: 카야 옷도 권이림 결(스트릿·아메카지) 여자 버전 (2026-12-17). 기본 옷과 7:3으로 섞음 =====
+const DH_KAYA={
+  top:['히스테릭 글래머 블랙 그래픽 베이비 티셔츠','히스테릭 글래머 화이트 그래픽 티셔츠','블랙 립 탱크톱','화이트 립 탱크톱','더블탭스 블랙 오버핏 롱슬리브 티셔츠','캐피탈 스마일 키타 니트(네이비)','리얼맥코이 블랙 헨리넥 티셔츠','니들스 블랙 모헤어 카디건(블랙 탱크톱 위)','캐피탈 보로 패치워크 셔츠(단추 풀고 블랙 탱크톱 위에 걸침)','블랙 슬림 크루넥 니트'],
+  bottom:['니들스 블랙 나비 트랙 팬츠(퍼플 사이드라인)','히스테릭 글래머 진청 스트레이트 데님','히스테릭 글래머 블랙 스키니 데님','리얼맥코이 진청 로우 데님','캐피탈 블랙 와이드 팬츠','더블탭스 블랙 카고 팬츠','더블탭스 올리브 카고 팬츠','히스테릭 글래머 블랙 데님 미니스커트','블랙 가죽 미니스커트','블랙 와이드 슬랙스'],
+  outer:['리얼맥코이 부코 블랙 가죽 라이더 재킷','히스테릭 글래머 블랙 가죽 재킷','리얼맥코이 MA-1 블랙 봄버 재킷','리얼맥코이 MA-1 세이지 그린 봄버 재킷','더블탭스 올리브 M-65 필드 재킷','리얼맥코이 A-2 브라운 가죽 플라이트 재킷','블랙 울 오버코트','',''],
+  shoes:['닥터마틴 1460 블랙 부츠','닥터마틴 1461 블랙','닥터마틴 제이든 블랙 플랫폼 부츠','레드윙 블랙 엔지니어 부츠','반스 올드스쿨 블랙','뉴발란스 993 그레이'],
+  acc:['실버 체인 목걸이','실버 링 반지','실버 후프 귀걸이','',''],
+  home:['블랙 립 탱크톱, 블루 스웻팬츠','화이트 립 탱크톱, 리얼맥코이 그레이 스웻팬츠','히스테릭 글래머 블랙 그래픽 티셔츠(오버핏), 블랙 쇼츠','더블탭스 그레이 후드티, 니들스 블랙 나비 트랙 팬츠(퍼플 사이드라인)','더블탭스 블랙 오버핏 롱슬리브 티셔츠, 그레이 스웻팬츠']
+};
+function pickDhKaya(sc){
+  const D=DH_KAYA,K='chat2img_codex_last_dhkaya';let l='';try{l=localStorage.getItem(K)||'';}catch(e){}
+  let out='',g=0;
+  do{
+    if(isHomeScene(sc||''))out='집에서 편한 차림 — '+rnd(D.home)+', 맨발';
+    else out='스트릿·아메카지 룩 — '+[rnd(D.top),rnd(D.bottom),rnd(D.outer),rnd(D.shoes),rnd(D.acc)].filter(Boolean).join(', ');
+  }while(out===l&&g++<5);
+  try{localStorage.setItem(K,out);}catch(e){}
+  return out+'. 적힌 옷 그대로, 무심하게 걸쳐도 멋 부린 티가 나게 그린다. 큰 로고 플레이·볼캡·버킷햇은 금지';
+}
 function makeKayaHanbok(scene){
   const sc=scene||'',H=KAYA_HB;
   if(HYUNSU_SLEEP_RE.test(sc)&&isHomeScene(sc))return '잠옷 — '+rnd(H.sleep)+', 맨발';
@@ -4478,6 +4497,7 @@ window.fetch=function(input,init){
             let outfit=swHomeOutfit?swHomeOutfit:swFarm?makeKayaFarm(stripRuleLines(sceneText)):(swNy||defNy)?makeKayaNayoung():(defCasual&&makeKayaSwCasual(stripRuleLines(sceneText)))?makeKayaSwCasual(stripRuleLines(sceneText)):swCasual?pickOutfit():formal?pickGown(sceneText):anchor?makeAnchorOutfit():sjKaya?pickSjKaya(sceneText):pinkOn?makePinkOutfit(sceneText):pickOutfit();
             const def01=!formal&&!anchor&&!pinkOn; // 승재·영선우·우현 방 포함 모든 기본 카야 방 (집옷만 예외)
             if(def01)outfit=pickOutfit01();
+            if(def01&&(String(body.characterName||'').trim()==='동한'||characterText.includes('[동한]'))&&Math.random()<0.7){outfit=pickDhKaya(stripRuleLines(sceneText));console.log('[Chat2Img-Codex] 카야(동한 방) 의상:',outfit);}
             if(def01&&(characterText.includes('정유건')||String(body.characterName||'').includes('정유건'))){const yb=pickWhBallet(stripRuleLines(sceneText),'정유건');if(yb){outfit='카야는 발레리나다. '+yb;console.log('[Chat2Img-Codex] 카야(유건 방) 발레 의상:',yb);}}
             if(def01&&(characterText.includes('남해진')||String(body.characterName||'').includes('남해진'))&&Math.random()<0.5){outfit=pickHjKaya();console.log('[Chat2Img-Codex] 카야(해진 방) 명품 룩:',outfit);}
             if(def01&&(characterText.includes('남해진')||String(body.characterName||'').includes('남해진'))){outfit=String(outfit)+', 머리: '+rnd(HJ_HAIR);}

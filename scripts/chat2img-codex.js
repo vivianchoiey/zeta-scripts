@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.65.22
+// @version      1.65.23
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -4734,6 +4734,7 @@ window.fetch=function(input,init){
             const yg=pickIrimOutfit(sceneIdx>=0?sceneText:'');
             add+='\n\n'+irimLike+' 의상 (이 인물이 지금 장면에 등장할 때만 적용한다. 장면에 없는 인물은 그리지 않는다. 대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): '+yg+IRIM_RULE.replace('. 권이림은 28살 직장인, 188cm에 넓은 어깨와 탄탄한 체격.','.');
             console.log('[Chat2Img-Codex] '+irimLike+' 의상:',yg);
+            if(irimLike==='동한')add+='\n\n동한 손등 흉터 (최우선, 모든 그림에 반드시): 동한의 오른 손등에는 담뱃불에 지져진 둥글고 붉은 화상 흉터가 5~6개 흩어져 있다. 동한의 오른손이 화면에 조금이라도 나오면 손등의 흉터를 반드시 또렷하게 그린다 — 흉터 없는 깨끗한 오른 손등은 틀린 그림이다. 손바닥 쪽만 보이는 각도는 피하고 손등이 보이게 그린다. 왼손과 카야의 손에는 흉터를 그리지 않는다.';
           }
           }
           // 박지호: 권이림과 같은 스트릿·아메카지 풀(더블탭스·캐피탈·니들스·리얼맥코이·히스테릭 글래머·아크테릭스·몽벨)

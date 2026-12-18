@@ -228,7 +228,7 @@
     },
     {
       "id": "next-turn",
-      "name": "다음 턴 (챗지피티가 내 다음 글 써주기 · ✍️ 버튼)",
+      "name": "다음 턴 (챗지피티가 이어지는 장면 써주기 · ✍️ 버튼)",
       "file": "scripts/next-turn.js",
       "runAt": "idle",
       "group": "",

@@ -1,8 +1,8 @@
 // ==UserScript==
-// @name         다음 턴 (챗지피티가 내 다음 글 써주기)
+// @name         다음 턴 (챗지피티가 이어지는 장면 써주기)
 // @namespace    vivianchoiey-next-turn
-// @version      1.1.0
-// @description  제타 대화를 맥의 챗지피티(Codex)가 읽고 내가 보낼 글을 몇 턴씩 미리 써줌(방마다 따로). 고쳐서 바로 입력창에 넣기. 방별 지시·공통 지시는 맥에 저장돼 모든 기기에서 같이 씀
+// @version      2.0.0
+// @description  방마다 챗지피티 대화창이 따로 있고, 제타 대화를 읽어서 이어지는 장면을 @이름: 칸 형식으로 통째로 써줌(두 사람+주변 인물+나레이션). 고쳐서 바로 입력창에 넣기. 맥의 챗지피티(Codex)를 쓰고 모든 기기에서 이어짐
 // @match        https://zeta-ai.io/*
 // @match        https://www.zeta-ai.io/*
 // @match        https://frame.pingpong.ai/*
@@ -12,7 +12,7 @@
 (() => {
   'use strict';
   if (window.__NEXT_TURN__) return;
-  window.__NEXT_TURN__ = '1.1.0';
+  window.__NEXT_TURN__ = '2.0.0';
   const D = document;
   const ZETA = /^https:\/\/(www\.)?zeta-ai\.io$/;
   const FRAME = 'https://frame.pingpong.ai';
@@ -86,6 +86,31 @@
     } finally { clearTimeout(to); signal?.removeEventListener('abort', off); }
   }
 
+  /* 글이 써지는 대로 조금씩 받음 */
+  async function macStream(path, body, { signal, onText }) {
+    let r;
+    try { r = await fetch(server() + '/nai/next' + path, { method: 'POST', signal, cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); }
+    catch (e) { throw new Error(signal.aborted ? '취소했어요.' : '맥에 연결이 안 돼요. 맥이 켜져 있고 코냅샷 서버가 돌아가는지 봐주세요.'); }
+    if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(r.status === 404 ? '맥 서버에 이 기능이 없어요. 맥에서 코냅샷 서버를 껐다 켜주세요.' : j.error || 'HTTP ' + r.status); }
+    let buf = '', text = '', end = null;
+    const eat = chunk => {
+      buf += chunk; let i;
+      while ((i = buf.indexOf('\n')) >= 0) {
+        const l = buf.slice(0, i); buf = buf.slice(i + 1); if (!l.trim()) continue;
+        let j; try { j = JSON.parse(l); } catch (_) { continue; }
+        if (j.d) { text += j.d; onText(text); } else if (j.s === 'retry') text = ''; else if ('ok' in j) end = j;
+      }
+    };
+    try {
+      if (r.body && r.body.getReader) { const rd = r.body.getReader(), dec = new TextDecoder(); for (;;) { const { value, done } = await rd.read(); if (done) break; eat(dec.decode(value, { stream: true })); } }
+      else eat(await r.text());
+      eat('\n');
+    } catch (e) { throw new Error(signal.aborted ? '취소했어요.' : '받다가 끊겼어요. 다시 보내주세요.'); }
+    if (!end) throw new Error(signal.aborted ? '취소했어요.' : '받다가 끊겼어요. 다시 보내주세요.');
+    if (!end.ok) throw new Error(end.error || '챗지피티 오류');
+    return end;
+  }
+
   /* ---------- 제타 대화 읽기 (읽기만 함) ---------- */
   const API = 'https://api.zeta-ai.io';
   let seenAuth = '', goodAuth = '';
@@ -99,7 +124,8 @@
     const add = v => (String(v || '').match(/eyJ[\w-]+\.[\w-]+\.[\w-]+/g) || []).forEach(t => out.push('Bearer ' + t));
     try { for (let i = 0; i < localStorage.length; i++) add(localStorage.getItem(localStorage.key(i))); } catch (_) {}
     try { add(decodeURIComponent(D.cookie)); } catch (_) {}
-    return [...new Set(out.filter(Boolean))];
+    const temp = a => { try { return !!JSON.parse(atob(a.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).ano; } catch (_) { return false; } };
+    return [...new Set(out.filter(Boolean))].sort((a, b) => temp(a) - temp(b));
   }
   async function zeta(path) {
     let st = 0;
@@ -142,32 +168,34 @@
   }
 
   /* ---------- 상태 ---------- */
-  const S = { open: false, seen: '', view: 'main', room: '', cfg: null, set: null, sets: [], at: 0, busy: '', ctrl: null, t0: 0, msg: '', err: false, ask: -1, put: '', dir: '', swap: null, models: null, updated: 0, moved: false, more: false, exp: -1 };
-  const TURNS = [[1, '1턴'], [3, '3턴'], [5, '5턴'], [10, '10턴']];
+  const S = { open: false, view: 'chat', room: '', cfg: null, set: null, defaults: null, models: null, log: [], updated: 0, touch: 0, msg: '', err: false, exp: {}, swap: '', wipe: false, put: '', follow: true };
+  const jobs = new Map(), job = () => jobs.get(S.room); // 쓰는 중인 것 (방마다 하나. 다른 방에 가 있어도 계속 쓰고 그 방에 저장됨)
   const LEN = [['short', '짧게'], ['mid', '보통'], ['long', '길게']];
-  const FMT = [['mix', '지문+대사'], ['talk', '대사만'], ['act', '지문만'], ['narr', '장면 넘기기']];
+  const MAX = 5000; // 제타 입력창 글자 수 한도
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  /* 묶음 하나 = { kind: 'plan'(이어지는 여러 턴) | 'opts'(한 턴 후보들), items: [{label,text,reply,used}] } */
-  const cur = () => S.sets[S.at] || null;
-  const items = () => (cur() || { items: [] }).items;
-  const isPlan = () => !!cur() && cur().kind === 'plan';
-  const left = () => items().filter(o => !o.used);
+  const count = t => (t.match(/^@[^:\n]{0,30}:/gm) || []).length;
+  const find = id => S.log.find(x => x.id === id);
+  /* 한도를 넘는 장면은 말풍선 칸 경계에서 나눔 */
+  function parts(t) {
+    if (t.length <= MAX) return [t];
+    const out = ['']; for (const b of t.split(/\n\n(?=@[^:\n]{0,30}:\n)/)) { const l = out[out.length - 1]; if (l && l.length + b.length + 2 > MAX) out.push(b); else out[out.length - 1] = l ? l + '\n\n' + b : b; }
+    return out.flatMap(x => (x.length <= MAX ? [x] : x.match(/[\s\S]{1,5000}/g)));
+  }
   /* 방마다 따로 저장: 이 기기에 바로, 맥에도 (다른 기기에서 이어서 보게) */
   let keepT = 0;
-  function keep() {
-    const room = S.room, cutN = Math.max(0, S.sets.length - 5); if (!room) return;
-    S.updated = Date.now();
-    const st = { seen: S.seen, sets: S.sets.slice(cutN), at: Math.max(0, S.at - cutN), updated: S.updated };
-    LS.set('r:' + room, st);
-    clearTimeout(keepT); keepT = setTimeout(() => mac('/state', { roomId: room, state: st }).catch(() => {}), 900);
+  function keep(now) {
+    const room = S.room; if (!room) return;
+    S.log = S.log.slice(-30); S.updated = Date.now();
+    const st = { log: S.log, updated: S.updated };
+    LS.set('c:' + room, st);
+    clearTimeout(keepT); const push = () => mac('/log', { roomId: room, ...st }).catch(() => {}); if (now) push(); else keepT = setTimeout(push, 900);
   }
-  function tidy() { // 이 기기에는 최근 20개 방만
+  function tidy() { // 이 기기에는 최근 15개 방만. 예전 버전에서 쓰던 것도 지움
     try {
-      const l = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith('nxt:r:')) l.push([k, (JSON.parse(localStorage.getItem(k)) || {}).updated || 0]); }
-      l.sort((a, b) => b[1] - a[1]).slice(20).forEach(x => localStorage.removeItem(x[0]));
+      const l = [], old = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith('nxt:c:')) l.push([k, (JSON.parse(localStorage.getItem(k)) || {}).updated || 0]); else if (/^nxt:(r:|last$)/.test(k)) old.push(k); }
+      l.sort((a, b) => b[1] - a[1]).slice(15).forEach(x => localStorage.removeItem(x[0])); old.forEach(k => localStorage.removeItem(k));
     } catch (_) {}
   }
-  function take(st) { S.seen = st.seen || ''; S.sets = st.sets || []; S.at = Math.max(0, Math.min(S.sets.length - 1, st.at || 0)); S.updated = st.updated || 0; }
 
   /* ---------- 화면 ---------- */
   const host = D.createElement('div'); host.id = 'nxt-host';
@@ -178,51 +206,49 @@
   *{box-sizing:border-box;font-family:Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;-webkit-tap-highlight-color:transparent}
   .p,.p *{-webkit-text-fill-color:currentcolor;text-shadow:none;letter-spacing:normal;color-scheme:light} /* 제타 테마가 글자색·스크롤바 색을 덮어쓰는 것 막기 */
   ::placeholder{color:#8a939c;opacity:1}
-  .p{position:fixed;right:14px;bottom:84px;width:400px;max-width:calc(100vw - 16px);max-height:min(calc(100vh - 150px),780px);word-break:keep-all;overflow-wrap:anywhere;display:none;flex-direction:column;background:#fff;color:#22262b;border:1px solid #dfe3e8;border-radius:16px;box-shadow:0 12px 36px rgba(25,35,50,.2);overflow:hidden;font-size:14px;line-height:1.5}
+  .p{position:fixed;right:14px;bottom:84px;width:440px;max-width:calc(100vw - 16px);height:min(calc(100vh - 150px),820px);word-break:keep-all;overflow-wrap:anywhere;display:none;flex-direction:column;background:#fff;color:#22262b;border:1px solid #dfe3e8;border-radius:16px;box-shadow:0 12px 36px rgba(25,35,50,.2);overflow:hidden;font-size:14px;line-height:1.55}
   .p.on{display:flex}
-  .h{display:flex;align-items:center;gap:4px;padding:10px 8px 8px 16px}
-  .h b{flex:1;font-size:16px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .h{display:flex;align-items:center;gap:4px;padding:10px 8px 8px 16px;border-bottom:1px solid #eef0f3}
+  .h b{flex:1;font-size:15.5px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .h button{border:0;background:none;width:36px;height:36px;border-radius:10px;font-size:16px;cursor:pointer;color:#59626d}
   .h button:hover{background:#f2f4f6}
-  .b{scrollbar-width:thin;scrollbar-color:#cfd5db transparent;overflow-y:auto;padding:2px 16px 16px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
-  textarea,input,select{width:100%;border:1px solid #d5dae0;border-radius:10px;padding:9px 11px;font-size:14px;line-height:1.5;color:#22262b;background:#fff;outline:none;display:block}
+  .b{flex:1;min-height:0;scrollbar-width:thin;scrollbar-color:#cfd5db transparent;overflow-y:auto;padding:14px 14px 10px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+  textarea,input,select{width:100%;border:1px solid #d5dae0;border-radius:10px;padding:9px 11px;font-size:14px;line-height:1.55;color:#22262b;background:#fff;outline:none;display:block}
   textarea{resize:none}
   textarea:focus,input:focus,select:focus{border-color:#c2502e;box-shadow:0 0 0 3px rgba(194,80,46,.14)}
-  @media (pointer:coarse){textarea,input,select{font-size:16px}}
-  .ch{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
-  .ch button{border:1px solid #d5dae0;background:#fff;color:#4a535d;border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer}
-  .ch button.on{background:#fdeee8;border-color:#e2a78f;color:#9c3a1c;font-weight:700}
-  .go{width:100%;margin-top:12px;border:0;border-radius:11px;background:#c2502e;color:#fff;font-weight:700;font-size:15px;padding:12px;cursor:pointer}
-  .go:disabled{background:#e3b5a5;cursor:default}
-  .st{margin-top:10px;font-size:13px;color:#59626d;white-space:pre-wrap}
-  .st.err{color:#b3261e}
-  .st button,.lk{border:0;background:none;color:#9c3a1c;font-size:13px;font-weight:700;cursor:pointer;padding:4px 6px}
-  .nav{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:12px;font-size:13px;color:#59626d}
-  .nav button{border:1px solid #d5dae0;background:#fff;border-radius:8px;width:34px;height:30px;font-size:14px;cursor:pointer;color:#4a535d}
-  .nav button:disabled{opacity:.35;cursor:default}
-  .c{margin-top:12px;border:1px solid #dfe3e8;border-radius:13px;padding:10px 12px 12px;background:#fafbfc}
-  .c .l{font-size:13px;font-weight:700;color:#9c3a1c;margin-bottom:6px}
-  .c textarea{border-color:#e6e9ed}
+  .q{margin:14px 0 10px auto;width:fit-content;max-width:85%;background:#fdeee8;color:#5b2a18;border-radius:14px 14px 4px 14px;padding:8px 12px;white-space:pre-wrap}
+  .q:first-child{margin-top:0}
+  .s textarea{background:#fafbfc;border-color:#e6e9ed;border-radius:12px;padding:12px 13px;overflow:hidden}
+  .s pre{margin:0;background:#fafbfc;border:1px solid #e6e9ed;border-radius:12px;padding:12px 13px;white-space:pre-wrap;font-size:14px;min-height:60px}
+  .old{width:100%;text-align:left;border:1px solid #e6e9ed;background:#fafbfc;border-radius:12px;padding:9px 12px;color:#59626d;font-size:13px;cursor:pointer;display:flex;gap:10px}
+  .old span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .i{font-size:12.5px;color:#6a737d;margin:6px 2px 0}
   .a{display:flex;gap:6px;margin-top:8px}
   .a button{border:1px solid #d5dae0;background:#fff;color:#33393f;border-radius:10px;padding:9px 12px;font-size:13.5px;cursor:pointer;white-space:nowrap}
   .a button.m{flex:1;background:#33393f;border-color:#33393f;color:#fff;font-weight:700}
-  .a button:disabled{opacity:.45;cursor:default}
-  .q{margin-top:8px;padding-top:8px;border-top:1px dashed #dfe3e8}
-  .q .r{display:flex;gap:6px}.q .r button{flex:none;border:0;border-radius:10px;background:#c2502e;color:#fff;font-weight:700;padding:0 14px;font-size:13.5px;cursor:pointer}
-  .q .r button:disabled{background:#e3b5a5}
-  .sum{width:100%;margin-top:8px;border:0;background:none;color:#59626d;font-size:13px;text-align:left;padding:4px 2px;cursor:pointer}
-  .rp{margin-top:9px;font-size:13px;color:#59626d}
-  .c.u{padding:9px 12px;background:#f3f5f7}.c.u .l{margin:0;color:#59626d;display:flex;align-items:center;gap:8px}.c.u .l span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .c.u .l button{border:0;background:none;color:#59626d;font-size:12.5px;cursor:pointer;padding:4px}
-  .fit{width:100%;margin-top:12px;border:1px solid #e2a78f;background:#fdeee8;color:#9c3a1c;font-weight:700;font-size:13.5px;border-radius:10px;padding:10px;cursor:pointer}
-  .fit:disabled{opacity:.5;cursor:default}
+  .s>.a{position:sticky;bottom:-10px;background:#fff;margin-top:4px;padding:6px 0 10px}
   .sw{margin-top:8px;background:#fff6dd;border:1px solid #eeddaa;border-radius:10px;padding:9px 11px;font-size:13px;color:#5d4a12}
+  .e{color:#59626d;padding:6px 4px}.e p{margin:0 0 10px}
+  .st{font-size:13px;color:#59626d;margin-top:10px;white-space:pre-wrap}.st.err{color:#b3261e}
+  .f{border-top:1px solid #eef0f3;padding:9px 12px calc(12px + env(safe-area-inset-bottom));background:#fff}
+  .ch{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+  .ch button{border:1px solid #d5dae0;background:#fff;color:#4a535d;border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer}
+  .ch button:disabled{opacity:.45;cursor:default}
+  .r{display:flex;gap:8px;align-items:flex-end}
+  .r textarea{flex:1;min-width:0;max-height:150px;overflow-y:auto}
+  .r select{flex:none;width:auto;padding:9px 6px;color:#4a535d}
+  .go{flex:none;border:0;border-radius:11px;background:#c2502e;color:#fff;font-weight:700;font-size:14px;height:42px;padding:0 15px;cursor:pointer}
+  .go.stop{background:#59626d}
   label{display:block;font-weight:700;font-size:13.5px;margin:16px 0 6px}
   .n{font-size:12.5px;color:#6a737d;margin:0 0 6px}
   .two{display:flex;gap:10px}.two>div{flex:1;min-width:0}
-  @media (max-width:560px){.p{left:0;right:0;bottom:var(--kb,0px);width:100%;max-width:none;border-radius:18px 18px 0 0;border-width:1px 0 0;max-height:min(78vh,calc(var(--vh,100vh) - 20px))}.b{padding-bottom:calc(16px + env(safe-area-inset-bottom))}}
-  </style><div class="p" role="dialog" aria-label="다음 턴"><div class="h"><b></b><button data-a="set" title="지시·설정" aria-label="지시·설정">⚙️</button><button data-a="x" title="닫기" aria-label="닫기">✕</button></div><div class="b"></div></div>`;
-  const $ = q => root.querySelector(q), pnl = $('.p'), body = $('.b');
+  .lk{border:0;background:none;color:#9c3a1c;font-size:13px;font-weight:700;cursor:pointer;padding:6px 4px}
+  .sv{width:100%;margin-top:14px}
+  @media (pointer:coarse){textarea,input,select{font-size:16px}}
+  @media (max-width:560px){.p{left:0;right:0;bottom:var(--kb,0px);width:100%;max-width:none;border-radius:18px 18px 0 0;border-width:1px 0 0;height:min(86vh,calc(var(--vh,100vh) - 12px))}.go{height:44px}}
+  </style><div class="p" role="dialog" aria-label="다음 턴"><div class="h"><b></b><button data-a="set" title="지시·설정" aria-label="지시·설정">⚙️</button><button data-a="x" title="닫기" aria-label="닫기">✕</button></div><div class="b"></div>
+  <div class="f"><div class="ch"></div><div class="r"><textarea id="q" rows="1" placeholder="이 다음 장 보러 가는 거 ㄱㄱ" aria-label="챗지피티에게 부탁할 말"></textarea><select id="len" aria-label="길이" title="길이">${LEN.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select><button class="go" data-a="go">보내기</button></div></div></div>`;
+  const $ = q => root.querySelector(q), pnl = $('.p'), body = $('.b'), foot = $('.f'), qbox = $('#q');
   ['keydown', 'keyup', 'keypress', 'paste', 'copy', 'cut'].forEach(ev => host.addEventListener(ev, e => { if (ev === 'keydown' && e.key === 'Escape') toggle(false); e.stopPropagation(); }));
 
   const fab = D.createElement('button');
@@ -241,206 +267,181 @@
   const vv = window.visualViewport;
   const fit = () => { if (!vv) return; pnl.style.setProperty('--kb', Math.max(0, Math.round(innerHeight - vv.height - vv.offsetTop)) + 'px'); pnl.style.setProperty('--vh', Math.round(vv.height) + 'px'); };
   if (vv) { vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit); }
-  const grow = t => { t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight + 2, 340) + 'px'; };
-  const chips = (list, on, a) => list.map(([v, t]) => `<button data-a="${a}" data-v="${v}" class="${v === on ? 'on' : ''}" aria-pressed="${v === on}">${t}</button>`).join('');
+  const grow = (t, max) => { const y = body.scrollTop; t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight + 2, max || 99999) + 'px'; body.scrollTop = y; };
+  const atEnd = () => body.scrollHeight - body.scrollTop - body.clientHeight < 80;
 
-  function cardHtml(o, i, dis) {
-    const plan = isPlan(), name = esc(plan ? `${i + 1}턴${o.label ? ' · ' + o.label : ''}` : o.label || '후보 ' + (i + 1));
-    if (plan && o.used && S.exp !== i) return `<div class="c u" data-c="${i}"><div class="l"><span>✓ ${name}</span><button data-a="exp" data-i="${i}">다시 보기</button></div></div>`;
-    return `<div class="c" data-c="${i}"><div class="l">${name}</div>
-<textarea data-i="${i}" rows="2" aria-label="${name}">${esc(o.text)}</textarea>
-${S.swap && S.swap.i === i ? `<div class="sw">입력창에 쓰던 글이 있어요.<div class="a"><button data-a="swap" data-v="set">바꾸기</button><button data-a="swap" data-v="append">뒤에 붙이기</button><button data-a="swap" data-v="">취소</button></div></div>`
-    : `<div class="a"><button class="m" data-a="put" data-i="${i}">입력창에 넣기</button><button data-a="ask" data-i="${i}" aria-expanded="${S.ask === i}">고쳐줘</button><button data-a="copy" data-i="${i}">복사</button></div>`}
-${S.ask === i ? `<div class="q"><div class="r"><input id="how" placeholder="어떻게 고칠까요? 예: 덜 화내게" aria-label="고칠 방향"><button data-a="fix" data-i="${i}" ${dis}>고치기</button></div><div class="ch">${['더 짧게', '더 길게', '더 자연스럽게', '대사 더 많이'].map(t => `<button data-a="fixq" data-i="${i}" data-v="${t}" ${dis}>${t}</button>`).join('')}</div></div>` : ''}
-${o.reply ? `<div class="rp">상대 예상: ${esc(o.reply)}</div>` : ''}</div>`;
+  function sceneHtml(x, last) {
+    if (!last && !S.exp[x.id]) return `<button class="old" data-a="exp" data-id="${x.id}"><span>${x.put ? '✓ ' : ''}${esc(x.text.replace(/@[^:\n]{0,30}:|\*/g, '').replace(/\s+/g, ' ').trim().slice(0, 90))}</span>펼치기</button>`;
+    const ps = parts(x.text);
+    const btn = ps.length === 1 ? `<button class="m" data-a="put" data-id="${x.id}" data-n="0">입력창에 넣기</button>` : ps.map((_, n) => `<button class="m" data-a="put" data-id="${x.id}" data-n="${n}">${n + 1}/${ps.length} 넣기</button>`).join('');
+    return `<div class="s"><textarea data-id="${x.id}" aria-label="써준 장면" spellcheck="false">${esc(x.text)}</textarea>
+<div class="i" data-c="${x.id}">${info(x)}</div>
+${S.swap && S.swap.id === x.id ? `<div class="sw">입력창에 쓰던 글이 있어요.<div class="a"><button data-a="swap" data-v="set">바꾸기</button><button data-a="swap" data-v="append">뒤에 붙이기</button><button data-a="swap" data-v="">취소</button></div></div>`
+    : `<div class="a">${btn}<button data-a="copy" data-id="${x.id}">복사</button></div>`}</div>`;
   }
-  function mainHtml() {
-    const r = S.cfg || { length: 'mid', format: 'mix', turns: 5 }, set = cur(), dis = S.busy ? 'disabled' : '', narr = r.format === 'narr', n = narr ? 1 : r.turns;
-    const rest = left().length, name = (l, v) => (l.find(x => x[0] === v) || ['', ''])[1];
-    const label = n === 1 ? (set ? '다시 받기' : '다음 턴 받기') : !isPlan() ? `${n}턴 받기` : rest ? `새로 ${n}턴 받기` : `이어서 ${n}턴 받기`;
-    return `<textarea id="dir" rows="2" placeholder="어떤 전개로 갈까요? (비워도 돼요)&#10;예: 같이 장 보러 갔다가 싸우고 화해하기" aria-label="원하는 전개">${esc(S.dir)}</textarea>
-${narr ? '' : `<div class="ch">${chips(TURNS, r.turns, 'turns')}</div>`}
-<button class="sum" data-a="more" aria-expanded="${S.more}">${name(FMT, r.format)}${narr ? '' : ` · 한 턴 길이 ${name(LEN, r.length)}`} ${S.more ? '▴' : '▾'}</button>
-${S.more ? `<div class="ch" style="margin-top:2px">${chips(FMT, r.format, 'fmt')}</div>${narr ? '' : `<div class="ch">${chips(LEN, r.length, 'len')}</div>`}` : ''}
-<button class="go" data-a="go" ${dis}>${label}</button>
-<div id="st"></div>
-${S.sets.length > 1 ? `<div class="nav"><button data-a="prev" ${S.at > 0 ? '' : 'disabled'} aria-label="이전에 받은 글">‹</button>${S.at + 1} / ${S.sets.length}<button data-a="next" ${S.at < S.sets.length - 1 ? '' : 'disabled'} aria-label="다음에 받은 글">›</button></div>` : ''}
-${isPlan() && rest && S.moved ? `<button class="fit" data-a="fit" ${dis}>남은 ${rest}턴, 지금 대화에 맞게 고치기</button>` : ''}
-${items().map((o, i) => cardHtml(o, i, dis)).join('')}`;
+  const info = x => `${x.text.length.toLocaleString()}자 · ${count(x.text)}칸${x.put ? ' · 입력창에 넣음' : ''}${x.text.length > MAX ? ' · 제타는 한 번에 5,000자까지라 나눠 넣어요' : ''}`;
+  function chatHtml() {
+    const n = S.log.length;
+    return (n || job() ? '' : `<div class="e"><p>이 방 대화를 읽고 이어지는 장면을 통째로 써줘요. 이 대화창은 이 방에서만 이어져요.</p><p>바로 보내도 되고, "둘이 장 보러 가는 거 ㄱㄱ"처럼 적어도 돼요. 나온 다음엔 "이 다음", "저건 빼고 다시"처럼 말하면 돼요.</p></div>`)
+      + S.log.map((x, i) => `<div class="q">${esc(x.q || '이어서 써줘')}</div>${sceneHtml(x, i === n - 1 && !job())}`).join('')
+      + (job() ? `<div class="q">${esc(job().q || '이어서 써줘')}</div><div class="s"><pre id="live">${esc(job().live)}</pre></div>` : '') + '<div class="st" id="st"></div>';
   }
   function setHtml() {
     const r = S.cfg, s = S.set;
     if (!r || !s) return `<div class="st ${S.err ? 'err' : ''}">${esc(S.msg || '불러오는 중…')}</div>`;
     const op = (v, t, c) => `<option value="${esc(v)}" ${String(v) === String(c) ? 'selected' : ''}>${esc(t)}</option>`;
-    return `<label for="note" style="margin-top:4px">이 방 지시</label><p class="n">이 방에서만 지켜요. 관계, 호칭, 지금까지 줄거리 같은 것.</p>
-<textarea id="note" rows="5" placeholder="예: 카야는 동한보다 2살 어리고 반말함. 지금 겨울.">${esc(r.note)}</textarea>
+    return `<label for="note" style="margin-top:0">이 방 지시</label><p class="n">이 방에서만 지켜요. 관계, 호칭, 지금까지 줄거리, 주변 인물 같은 것.</p>
+<textarea id="note" rows="6" placeholder="예: 카야 부모님께는 존댓말. 지금은 설 연휴이고 카야 집에 와 있음.">${esc(r.note)}</textarea>
 <label for="common">공통 지시</label><p class="n">모든 방에서 지켜요. 챗지피티에 주던 지시문이 있으면 여기에 붙여넣어요.</p>
 <textarea id="common" rows="9">${esc(s.common)}</textarea>
 <button class="lk" data-a="reset">처음 값으로 되돌리기</button>
-<div class="two"><div><label for="count">1턴일 때 후보</label><select id="count">${[1, 2, 3, 4].map(n => op(n, n + '개', s.count)).join('')}</select></div>
-<div><label for="read">읽을 대화</label><select id="read">${[40, 100, 200].map(n => op(n, '최근 ' + n + '개', s.read)).join('')}</select></div></div>
-<label for="model">챗지피티 모델</label><select id="model">${op('', S.models ? '기본' : '기본 (목록 불러오는 중…)', s.model)}${(S.models || (s.model ? [{ id: s.model, name: s.model }] : [])).map(m => op(m.id, m.name + (m.isDefault ? ' (지금 기본)' : ''), s.model)).join('')}</select>
-<button class="go" data-a="save">저장하고 돌아가기</button><div id="st"></div>`;
+<div class="two"><div><label for="read">읽을 제타 대화</label><select id="read">${[40, 100, 200].map(n => op(n, '최근 ' + n + '개', s.read)).join('')}</select></div>
+<div><label for="effort">생각하는 정도</label><select id="effort">${[['low', '빠르게'], ['medium', '보통'], ['high', '깊게 (느림)']].map(([v, t]) => op(v, t, s.effort)).join('')}</select></div></div>
+<label for="model">챗지피티 모델</label><select id="model">${modelOpts(s.model)}</select>
+<button class="go sv" data-a="save">저장하고 돌아가기</button><div class="st" id="st"></div>
+${S.log.length ? (S.wipe ? `<div class="sw" style="margin-top:22px">이 방에서 받은 장면 ${S.log.length}개를 지울까요? 제타 대화는 그대로예요.<div class="a"><button data-a="wipe2">지우기</button><button data-a="wipe0">취소</button></div></div>` : '<button class="lk" data-a="wipe" style="margin-top:18px">이 방 대화창 비우기</button>') : ''}`;
   }
+  const modelOpts = now => { const l = S.models || []; return (l.some(m => m.id === now) || !now ? '' : `<option value="${esc(now)}" selected>${esc(now)}</option>`) + `<option value="" ${now ? '' : 'selected'}>자동</option>` + l.map(m => `<option value="${esc(m.id)}" ${m.id === now ? 'selected' : ''}>${esc(m.name)}</option>`).join(''); };
   function status() {
-    const e = root.getElementById('st'); if (!e) return;
+    const e = root.getElementById('st'), j = job(); if (!e) return;
     e.className = 'st' + (S.err ? ' err' : '');
-    if (S.busy) e.innerHTML = `${esc(S.busy)} ${Math.round((Date.now() - S.t0) / 1000)}초 <button data-a="stop">취소</button>`; else e.textContent = S.msg;
+    e.textContent = j ? `${j.live ? '쓰는 중' : j.step} ${Math.round((Date.now() - j.t0) / 1000)}초` : S.msg;
   }
-  function draw(top) {
-    const y = body.scrollTop;
-    $('.h b').textContent = S.view === 'set' ? '지시·설정' : '다음 턴';
-    $('[data-a="set"]').textContent = S.view === 'set' ? '↩' : '⚙️';
-    body.innerHTML = S.view === 'set' ? setHtml() : mainHtml();
-    root.querySelectorAll('.c textarea').forEach(grow);
-    status(); body.scrollTop = top ? 0 : y;
+  function bar() {
+    const b = $('.r .go'), on = !!job(); b.dataset.a = on ? 'stop' : 'go'; b.textContent = on ? '멈추기' : '보내기'; b.classList.toggle('stop', on);
+    $('#len').value = (S.cfg || {}).length || 'mid';
+    const l = S.log.length ? ['이 다음', '더 길게 다시', '더 자연스럽게 다시'] : ['이 다음 이어서'];
+    $('.ch').innerHTML = l.map(t => `<button data-a="quick" data-v="${t}" ${on ? 'disabled' : ''}>${t}</button>`).join('');
   }
-  /* 넣은 턴이 있으면 다음에 보낼 턴이 바로 보이게 */
-  function toNext() {
-    const l = items(), i = l.findIndex(o => !o.used); if (!isPlan() || i < 1) return;
-    const c = root.querySelector(`.c[data-c="${i}"]`), f = root.querySelector('.fit');
-    if (c) body.scrollTop += (f || c).getBoundingClientRect().top - body.getBoundingClientRect().top - 8;
+  function draw(where) {
+    const y = body.scrollTop, set = S.view === 'set';
+    $('.h b').textContent = set ? '지시·설정' : '다음 턴';
+    $('[data-a="set"]').textContent = set ? '↩' : '⚙️';
+    foot.style.display = set ? 'none' : '';
+    body.innerHTML = set ? setHtml() : chatHtml();
+    root.querySelectorAll('.s textarea').forEach(t => grow(t));
+    status(); bar();
+    if (where === 'last') { const q = [...root.querySelectorAll('.q')].pop(); body.scrollTop = q ? body.scrollTop + q.getBoundingClientRect().top - body.getBoundingClientRect().top - 10 : 0; } else if (where === 'top') body.scrollTop = 0; else body.scrollTop = y;
   }
 
   /* ---------- 동작 ---------- */
-  async function loadCfg() {
+  async function load() {
     const room = S.room, t0 = Date.now();
     try {
-      const [r, s, t] = await Promise.all([mac('/room?roomId=' + room), mac('/settings'), mac('/state?roomId=' + room)]);
+      const [r, s, l] = await Promise.all([mac('/room?roomId=' + room), mac('/settings'), mac('/log?roomId=' + room)]);
       if (room !== S.room) return;
-      if (!S.busy && t.state.updated > S.updated && !(root.activeElement && root.activeElement.dataset.i)) { take(t.state); stale(); } // 다른 기기에서 받은 게 더 최신이면 그걸로
-      if (!S.cfg || !(S.touch > t0)) S.cfg = r.room; S.set = s.settings; // 불러오는 사이에 누른 게 있으면 그걸 살림
-       S.defaults = s.defaults; if (S.err) { S.err = false; S.msg = ''; }
+      if (!S.cfg || !(S.touch > t0)) S.cfg = r.room; // 불러오는 사이에 누른 게 있으면 그걸 살림
+      S.set = s.settings; S.defaults = s.defaults; if (S.err) { S.err = false; S.msg = ''; }
+      const typing = root.activeElement && root.activeElement.dataset.id;
+      if (!job() && !typing && l.updated > S.updated) { S.log = l.log; S.updated = l.updated; if (S.open && S.view === 'chat') return draw('last'); } // 다른 기기에서 받은 게 더 최신이면 그걸로
     } catch (e) { if (room !== S.room) return; S.err = true; S.msg = e.message; }
-    if (S.open) redraw();
+    if (!S.open) return;
+    if (S.view === 'set' && !(root.activeElement && /TEXTAREA|INPUT|SELECT/.test(root.activeElement.tagName))) draw(); else { status(); bar(); }
   }
-  /* 글을 쓰는 중이면 화면을 새로 그리지 않음 (한글 입력이 끊김) */
-  function redraw() { const a = root.activeElement; if (a && /TEXTAREA|INPUT/.test(a.tagName)) status(); else draw(); }
   function enter(room) {
     if (room === S.room) return;
-    S.ctrl?.abort();
-    Object.assign(S, { room, seen: '', cfg: null, view: 'main', sets: [], at: 0, updated: 0, moved: false, msg: '', err: false, ask: -1, exp: -1, swap: null, put: '', dir: '' });
-    const l = LS.get('r:' + room, null); if (l && Array.isArray(l.sets)) take(l);
-    icon('');
+    const l = LS.get('c:' + room, null) || {};
+    Object.assign(S, { room, cfg: null, view: 'chat', log: Array.isArray(l.log) ? l.log : [], updated: l.updated || 0, msg: '', err: false, exp: {}, swap: '', wipe: false, put: '', follow: true });
+    qbox.value = ''; grow(qbox, 150); icon(job() ? '⏳' : '');
   }
   function toggle(v) {
     S.open = v == null ? !S.open : v;
     if (S.open && !roomNow()) S.open = false;
     pnl.classList.toggle('on', S.open);
     if (!S.open) return;
-    enter(roomNow()); fit(); if (!S.busy) icon(''); S.exp = -1; draw(); toNext();
-    loadCfg();
-    if (S.sets.length && !S.busy) stale();
-  }
-  /* 그사이 대화가 진행됐으면: 한 턴짜리 후보는 치우고, 여러 턴은 남은 걸 지금 대화에 맞출 수 있게 */
-  async function stale() {
-    const room = S.room, seen = S.seen;
-    const j = await zeta('/v1/rooms/' + room).catch(() => null), id = j && j.lastMessage && j.lastMessage.id;
-    if (!id || room !== S.room || seen !== S.seen || S.busy || id === seen) return;
-    S.moved = true;
-    if (S.sets.some(x => x.kind !== 'plan')) { S.sets = S.sets.filter(x => x.kind === 'plan'); S.at = Math.max(0, S.sets.length - 1); S.ask = -1; S.swap = null; keep(); }
-    if (S.open && S.view === 'main') { redraw(); if (root.activeElement == null) toNext(); }
+    enter(roomNow()); fit(); if (!job()) icon(''); draw('last'); grow(qbox, 150);
+    load();
   }
   let saveT = 0;
   function saveRoom() { S.touch = Date.now(); const room = S.room, cfg = S.cfg; clearTimeout(saveT); saveT = setTimeout(() => mac('/room', { roomId: room, room: cfg }).catch(() => {}), 500); }
 
-  async function work(label, fn) {
-    if (S.busy) return;
-    const room = S.room, ctrl = S.ctrl = new AbortController();
-    S.busy = label; S.t0 = Date.now(); S.msg = ''; S.err = false; icon('⏳'); draw();
-    const tick = setInterval(status, 1000);
-    try { await fn(room, ctrl.signal); if (room === S.room) icon(S.open ? '' : '✅'); }
-    catch (e) { if (room === S.room) { S.err = !/^취소/.test(e.message); S.msg = e.message; icon(S.open || !S.err ? '' : '⚠️'); } }
-    finally { clearInterval(tick); S.busy = ''; S.ctrl = null; if (room !== S.room) icon(''); if (S.open) draw(); }
+  async function ask(q) {
+    if (job() || !S.room) return;
+    const room = S.room, here = () => room === S.room, j = { q, live: '', step: '대화 읽는 중', t0: Date.now(), ctrl: new AbortController() };
+    jobs.set(room, j); Object.assign(S, { msg: '', err: false, swap: '' });
+    icon('⏳'); draw('last');
+    const len = (S.cfg || {}).length, log = S.log.slice(-8), want = (S.set && S.set.read) || 100;
+    const tick = setInterval(() => here() && status(), 1000);
+    let fail = '', got = null;
+    try {
+      const r = await readRoom(room, want);
+      if (j.ctrl.signal.aborted) throw new Error('취소했어요.');
+      j.step = '챗지피티가 읽는 중'; if (here()) status();
+      const end = await macStream('/chat', { ...r.data, q, length: len, log }, {
+        signal: j.ctrl.signal,
+        onText: t => { j.live = t; const p = here() && root.getElementById('live'); if (!p) return; p.textContent = t; if (S.follow) body.scrollTop = body.scrollHeight; },
+      });
+      got = { id: 's' + Date.now().toString(36), q, text: end.text, put: false };
+    } catch (e) { fail = e.message; }
+    clearInterval(tick); jobs.delete(room);
+    if (!here()) { // 그사이 다른 방으로 갔으면 원래 방에 저장
+      if (got) { const l = LS.get('c:' + room, null) || {}, st = { log: [...(l.log || []), got].slice(-30), updated: Date.now() }; LS.set('c:' + room, st); mac('/log', { roomId: room, ...st }).catch(() => {}); }
+      return;
+    }
+    if (got) { S.log.push(got); keep(true); }
+    else { S.err = !/^취소/.test(fail); S.msg = fail; if (!qbox.value.trim() && !/^이 다음/.test(q)) qbox.value = q; }
+    icon(S.open ? '' : got ? '✅' : S.err ? '⚠️' : '');
+    if (S.open && S.view === 'chat') { draw(S.follow ? 'last' : ''); grow(qbox, 150); } else bar();
   }
-  async function ask(room, signal, more) {
-    const want = (S.set && S.set.read) || 100;
-    const r = await readRoom(room, want);
-    if (signal.aborted) throw new Error('취소했어요.');
-    S.busy = '챗지피티가 쓰는 중…'; status();
-    const c = S.cfg || {};
-    const j = await mac('/write', { ...r.data, length: c.length, format: c.format, turns: c.turns, ...more }, { signal, timeout: 260000 });
-    if (signal.aborted || room !== S.room) throw new Error('취소했어요.');
-    if (!more.refine) { S.seen = r.last; S.moved = false; }
-    return j;
+  function send() {
+    if (S.view !== 'chat' || job()) return;
+    const q = qbox.value.trim(); qbox.value = ''; grow(qbox, 150); S.follow = true; ask(q || '이 다음');
   }
-  const add = set => { S.sets.push(set); S.sets = S.sets.slice(-5); S.at = S.sets.length - 1; S.ask = S.exp = -1; S.swap = null; keep(); };
-  const go = () => work('대화 읽는 중…', async (room, signal) => {
-    const j = await ask(room, signal, { direction: S.dir });
-    add({ kind: j.kind === 'plan' ? 'plan' : 'opts', items: j.options });
-  });
-  /* 이미 넣은 턴은 그대로 두고, 남은 턴만 실제 대화에 맞게 다시 */
-  const refit = () => work('대화 읽는 중…', async (room, signal) => {
-    const used = items().filter(o => o.used).map(o => ({ ...o })), rest = left().map(o => ({ text: o.text, reply: o.reply }));
-    const j = await ask(room, signal, { direction: S.dir, fit: rest });
-    add({ kind: 'plan', items: [...used, ...j.options] });
-  });
-  const fix = (i, how) => work('대화 읽는 중…', async (room, signal) => {
-    const set = cur(), o = set.items[i], plan = set.kind === 'plan';
-    const around = plan ? { before: set.items.slice(0, i).filter(x => !x.used).map(x => x.text), after: set.items.slice(i + 1).map(x => x.text) } : {};
-    const n = (await ask(room, signal, { refine: { text: o.text, how, ...around } })).options[0];
-    // 고치기 전 글도 남아 있게 새 묶음으로 추가 (‹ 로 돌아가기)
-    add({ kind: set.kind, items: set.items.map((x, k) => (k === i ? { ...x, text: n.text } : { ...x })) });
-  });
-  async function put(i, how) {
-    const o = items()[i], text = o.text;
+  async function put(id, n, how) {
+    const x = find(id), text = x && parts(x.text)[n]; if (!text) return;
     if (!how) {
       const p = await toComposer('', 'peek');
-      if (p.ok && p.cur.trim() && p.cur !== S.put) { S.swap = { i }; return draw(); }
+      if (p.ok && p.cur.trim() && p.cur !== S.put) { S.swap = { id, n }; return draw(); }
     }
     const r = await toComposer(text, how || 'set');
-    S.swap = null;
-    if (r.ok) { S.put = r.cur; S.dir = ''; if (isPlan()) { o.used = true; S.exp = -1; } keep(); S.msg = '입력창에 넣었어요. 고쳐서 보내면 돼요.'; S.err = false; if (pnl.getBoundingClientRect().left < innerWidth / 2 + 240) return toggle(false); } // 창이 채팅 칸을 가리면 닫음
+    S.swap = '';
+    if (r.ok) { S.put = r.cur; x.put = true; keep(); S.err = false; S.msg = '입력창에 넣었어요. 확인하고 보내면 돼요.'; if (pnl.getBoundingClientRect().left < innerWidth / 2 + 240) return toggle(false); } // 창이 채팅 칸을 가리면 닫음
     else { S.err = true; S.msg = '입력창을 못 찾았어요. 새로고침하거나 복사를 써주세요.'; }
     draw();
   }
-  async function copy(i, b) {
-    const t = items()[i].text;
-    try { await navigator.clipboard.writeText(t); } catch (_) { const a = root.querySelector(`.c textarea[data-i="${i}"]`); a.select(); D.execCommand('copy'); }
+  async function copy(id, b) {
+    const t = find(id).text;
+    try { await navigator.clipboard.writeText(t); } catch (_) { const a = root.querySelector(`.s textarea[data-id="${id}"]`); a.select(); D.execCommand('copy'); }
     b.textContent = '복사됨'; setTimeout(() => { b.textContent = '복사'; }, 1200);
   }
   async function save(b) {
     const v = id => root.getElementById(id).value;
     S.cfg = { ...S.cfg, note: v('note') };
-    S.set = { ...S.set, common: v('common'), count: +v('count'), read: +v('read'), model: v('model') };
-    clearTimeout(saveT); // 길이·형식 저장이 뒤늦게 나가서 방금 쓴 지시를 덮어쓰지 않게
+    S.set = { ...S.set, common: v('common'), read: +v('read'), effort: v('effort'), model: v('model') };
+    clearTimeout(saveT); // 길이 저장이 뒤늦게 나가서 방금 쓴 지시를 덮어쓰지 않게
     b.disabled = true; S.err = false; S.msg = '저장하는 중…'; status();
-    try { await Promise.all([mac('/room', { roomId: S.room, room: S.cfg }), mac('/settings', { settings: S.set })]); S.msg = ''; S.view = 'main'; draw(true); }
+    try { await Promise.all([mac('/room', { roomId: S.room, room: S.cfg }), mac('/settings', { settings: S.set })]); S.msg = ''; S.view = 'chat'; draw('last'); }
     catch (e) { b.disabled = false; S.err = true; S.msg = '저장을 못 했어요. ' + e.message; status(); }
   }
 
   root.addEventListener('input', e => {
     const t = e.target;
-    if (t.id === 'dir') S.dir = t.value;
-    else if (t.dataset.i && items()[+t.dataset.i]) { items()[+t.dataset.i].text = t.value; grow(t); keep(); }
+    if (t.id === 'q') grow(t, 150);
+    else if (t.dataset.id && find(t.dataset.id)) { const x = find(t.dataset.id); x.text = t.value; grow(t); const c = root.querySelector(`[data-c="${x.id}"]`); if (c) c.textContent = info(x); keep(); }
   });
-  root.addEventListener('keydown', e => { if (e.target.id === 'how' && e.key === 'Enter' && !e.isComposing && e.target.value.trim()) { e.preventDefault(); fix(S.ask, e.target.value.trim()); } });
+  root.addEventListener('change', e => { if (e.target.id === 'len') { S.cfg = { note: '', ...(S.cfg || {}), length: e.target.value }; saveRoom(); } });
+  root.addEventListener('keydown', e => { if (e.target.id === 'q' && e.key === 'Enter' && !e.shiftKey && !e.isComposing && !matchMedia('(pointer:coarse)').matches) { e.preventDefault(); send(); } });
+  body.addEventListener('wheel', () => { S.follow = atEnd(); }, { passive: true });
+  body.addEventListener('touchmove', () => { S.follow = atEnd(); }, { passive: true });
   root.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b || b.disabled) return;
-    const a = b.dataset.a, v = b.dataset.v, i = +b.dataset.i;
+    const a = b.dataset.a, v = b.dataset.v, id = b.dataset.id;
     if (a === 'x') toggle(false);
-    else if (a === 'go') go();
-    else if (a === 'stop') S.ctrl?.abort();
-    else if ((a === 'len' || a === 'fmt' || a === 'turns') && S.cfg) { if (a === 'turns') S.cfg.turns = +v; else S.cfg[a === 'len' ? 'length' : 'format'] = v; saveRoom(); draw(); }
-    else if (a === 'more') { S.more = !S.more; draw(); }
-    else if (a === 'fit') refit();
-    else if (a === 'exp') { S.exp = i; draw(); }
-    else if (a === 'prev' || a === 'next') { S.at += a === 'next' ? 1 : -1; S.ask = S.exp = -1; S.swap = null; keep(); draw(); }
-    else if (a === 'put') put(i);
-    else if (a === 'swap') { if (v) put(S.swap.i, v); else { S.swap = null; draw(); } }
-    else if (a === 'copy') copy(i, b);
-    else if (a === 'ask') { S.ask = S.ask === i ? -1 : i; draw(); root.getElementById('how')?.focus({ preventScroll: true }); }
-    else if (a === 'fixq') fix(i, v);
-    else if (a === 'fix') { const h = root.getElementById('how').value.trim(); if (h) fix(i, h); else root.getElementById('how').focus(); }
+    else if (a === 'go') send();
+    else if (a === 'stop') job()?.ctrl.abort();
+    else if (a === 'quick') { S.follow = true; ask(v); }
+    else if (a === 'exp') { S.exp[id] = 1; draw(); }
+    else if (a === 'put') put(id, +b.dataset.n);
+    else if (a === 'swap') { if (v) put(S.swap.id, S.swap.n, v); else { S.swap = ''; draw(); } }
+    else if (a === 'copy') copy(id, b);
+    else if (a === 'wipe' || a === 'wipe0') { S.wipe = a === 'wipe'; draw(); body.scrollTop = body.scrollHeight; }
+    else if (a === 'wipe2') { S.log = []; S.wipe = false; keep(true); S.view = 'chat'; draw('top'); }
     else if (a === 'reset') root.getElementById('common').value = (S.defaults || {}).common || '';
     else if (a === 'save') save(b);
     else if (a === 'set') {
-      S.view = S.view === 'set' ? 'main' : 'set'; draw(true);
-      if (S.view === 'set' && (!S.cfg || !S.set)) loadCfg();
-      if (S.view === 'set' && !S.models) mac('/models').then(j => {
-        S.models = j.models; const m = root.getElementById('model'); if (!m || S.view !== 'set') return;
-        const now = m.value; m.innerHTML = '<option value="">기본</option>' + j.models.map(x => `<option value="${esc(x.id)}">${esc(x.name)}${x.isDefault ? ' (지금 기본)' : ''}</option>`).join(''); m.value = now;
-      }).catch(() => {});
+      S.view = S.view === 'set' ? 'chat' : 'set'; S.wipe = false; S.msg = ''; S.err = false; draw(S.view === 'set' ? 'top' : 'last');
+      if (S.view === 'set' && (!S.cfg || !S.set)) load();
+      if (S.view === 'set' && !S.models) mac('/models').then(j => { S.models = j.models; const m = root.getElementById('model'); if (m) m.innerHTML = modelOpts(m.value); }).catch(() => {});
     }
   });
 

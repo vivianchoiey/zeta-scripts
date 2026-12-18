@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.65.23
+// @version      1.65.24
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -3714,6 +3714,36 @@ function pickDhKaya(sc){
   try{localStorage.setItem(K,out);}catch(e){}
   return out+'. 적힌 옷 그대로, 무심하게 걸쳐도 멋 부린 티가 나게 그린다. 상의는 몸에 맞거나 살짝 크롭된 핏으로, 위아래가 다 펑퍼짐한 차림(헐렁한 후드티+헐렁한 트레이닝 바지)은 금지. 적히지 않은 타이츠·레깅스를 임의로 신기지 않는다. 동한과 같은 옷(같은 트랙 팬츠·같은 후드티)을 맞춰 입히지 않는다. 큰 로고 플레이·볼캡·버킷햇은 금지';
 }
+// ===== 이수현·최카야 방 (2026-12-18): 수현은 르메르·오라리 결 미니멀(깔끔한 느좋남), 카야는 기본 옷 + 근무 장면에서만 부기장 제복 =====
+const SH={
+  top:['르메르 블랙 울 터틀넥','르메르 크림 울 크루넥 니트','르메르 그레이 메리노 모크넥 니트','르메르 화이트 포플린 셔츠','르메르 블랙 트위스트 셔츠','르메르 올리브 코튼 셔츠','르메르 네이비 니트 폴로','오라리 블랙 슈퍼 파인 울 터틀넥','오라리 오트밀 베이비 캐시미어 크루넥 니트','오라리 차콜 캐시미어 니트','오라리 화이트 워시드 핀스 트윌 셔츠','오라리 라이트 블루 셔츠','오라리 네이비 울 카디건(화이트 티셔츠 위)','오라리 화이트 럭스 플레인 티셔츠','오라리 블랙 럭스 플레인 롱슬리브 티셔츠','코모리 화이트 밴드칼라 셔츠','코모리 블랙 코모리 셔츠','코모리 네이비 실크 니트 크루넥','스튜디오 니콜슨 블랙 메리노 터틀넥','스튜디오 니콜슨 아이보리 오버핏 셔츠','마가렛호웰 네이비 메리노 크루넥 니트','마가렛호웰 화이트 코튼 셔츠','마가렛호웰 그레이 울 카디건(화이트 셔츠 위)','아워레가시 블랙 박스 셔츠','아워레가시 차콜 모헤어 카디건(블랙 티셔츠 위)','질 샌더 블랙 캐시미어 크루넥 니트','질 샌더 화이트 포플린 셔츠','더 로우 블랙 캐시미어 터틀넥','더 로우 네이비 캐시미어 크루넥 니트','선스펠 화이트 헨리넥 티셔츠'],
+  bottom:['르메르 블랙 트위스트 벨티드 팬츠','르메르 차콜 울 와이드 팬츠','르메르 베이지 치노 팬츠','오라리 블랙 울 맥스 개버딘 슬랙스','오라리 그레이 플란넬 슬랙스','오라리 네이비 워시드 핀스 트윌 팬츠','오라리 아이보리 코튼 와이드 팬츠','오라리 진청 셀비지 데님','코모리 블랙 울 2턱 팬츠','코모리 네이비 데님 5포켓 팬츠','스튜디오 니콜슨 블랙 볼륨 팬츠','스튜디오 니콜슨 다크 네이비 와이드 팬츠','마가렛호웰 차콜 울 트라우저','아워레가시 블랙 스트레이트 데님','질 샌더 블랙 울 테이퍼드 팬츠','더 로우 차콜 울 팬츠'],
+  outer:['르메르 베이지 트렌치코트','르메르 브라운 트렌치코트','르메르 블랙 울 맥코트','르메르 네이비 워크 재킷','르메르 블랙 가죽 블루종','오라리 차콜 울 체스터 코트','오라리 카멜 캐시미어 울 코트','오라리 네이비 발마칸 코트','오라리 블랙 울 블레이저','오라리 올리브 코튼 블루종','코모리 블랙 타이로켄 코트','코모리 네이비 울 재킷','스튜디오 니콜슨 블랙 오버코트','마가렛호웰 네이비 맥코트','아워레가시 블랙 가죽 재킷','질 샌더 블랙 울 코트','','',''],
+  shoes:['르메르 블랙 가죽 더비','르메르 블랙 가죽 첼시 부츠','오라리 블랙 가죽 로퍼','파라부트 미카엘 블랙','파라부트 샴보드 브라운','존 롭 블랙 첼시 부츠','커먼 프로젝트 아킬레스 화이트','뉴발란스 990v6 그레이','아워레가시 블랙 가죽 카미온 부츠','질 샌더 블랙 가죽 더비'],
+  acc:['노모스 탕겐테 시계(블랙 가죽 스트랩)','까르띠에 탱크 머스트 시계(블랙 가죽 스트랩)','실버 링 반지','','','']
+};
+const SH_HOME={
+  top:['오라리 화이트 럭스 플레인 티셔츠','오라리 블랙 럭스 플레인 롱슬리브 티셔츠','오라리 그레이 스웻셔츠','르메르 크림 울 크루넥 니트','선스펠 화이트 헨리넥 티셔츠','선스펠 네이비 롱슬리브 티셔츠','코모리 그레이 캐시미어 니트','마가렛호웰 네이비 메리노 크루넥 니트'],
+  bottom:['오라리 그레이 스웻팬츠','오라리 블랙 코튼 이지 팬츠','르메르 차콜 이지 팬츠','선스펠 네이비 라운지 팬츠','코모리 블랙 드로스트링 팬츠']
+};
+const SH_RULE='. 미니멀하지만 깔끔하고 분위기 좋은 차림. 적힌 브랜드 옷 그대로, 로고 없이 소재와 핏으로 멋이 나게 그린다. 색은 블랙·네이비·그레이·크림·베이지 안에서만. 후줄근한 차림·큰 로고·그래픽 티셔츠·볼캡·반바지·연청 데님은 금지. 휠체어에 앉아 있으니 코트·재킷 자락이 바퀴에 걸리지 않게 무릎 위로 정리해 그린다.';
+function pickSuhyeonOutfit(sc){
+  const K='chat2img_codex_last_leesuhyeon';let l='';try{l=localStorage.getItem(K)||'';}catch(e){}
+  let out='',g=0;
+  do{
+    if(isHomeScene(sc||''))out='집에서 편한 차림 — '+rnd(SH_HOME.top)+', '+rnd(SH_HOME.bottom)+', 양말';
+    else{
+      let t=rnd(SH.top),o=rnd(SH.outer),k=0;
+      while(o&&/카디건/.test(t)&&/블레이저|재킷|블루종/.test(o)&&k++<6)o=rnd(SH.outer);
+      out=[t,rnd(SH.bottom),o,rnd(SH.shoes),rnd(SH.acc)].filter(Boolean).join(', ');
+    }
+  }while(out===l&&g++<5);
+  try{localStorage.setItem(K,out);}catch(e){}
+  return out;
+}
+const SH_BODY='이수현 몸 (옷과 상관없이 항상 지킨다, 최우선): 이수현은 가슴 아래가 마비라 혼자 서거나 걷지 못한다 — 서 있거나 걷는 모습은 절대 그리지 않는다. 항상 경량 수동휠체어(등받이가 낮고 프레임이 가는 액티브 휠체어, 큰 뒷바퀴와 작은 앞바퀴, 손으로 미는 핸드림)에 앉아 있다. 전동휠체어·조이스틱은 그리지 않는다. 휠체어에 앉아 있을 때는 몸을 고정하는 벨트를 반드시 그린다: 골반 위를 가로지르는 검은 골반 벨트 하나, 양쪽 종아리를 발판 쪽에 잡아 주는 검은 다리 스트랩 하나 — 두 개 다 또렷하게 보이게, 빠뜨리면 틀린 그림이다(침대·소파·차 좌석으로 옮겨 앉았을 때만 생략). 188cm 키가 앉아 있어도 드러나게 다리가 길다 — 무릎이 좌석보다 살짝 높고, 무릎에서 발끝까지 정강이가 허벅지만큼 길게 내려와 낮은 발판에 발이 놓인다. 발판은 좌석 앞 가장자리에서 살짝만 앞에 있고, 발끝이 앞바퀴보다 멀리 튀어나오지 않는다. 다리는 가늘게, 팔과 어깨는 근육이 붙게 그린다. 상체는 등받이에 기대거나 한 팔로 받친다. 턱에 흰색 드레싱 밴드(거즈 반창고)가 하나 붙어 있다 — 턱에만 붙이고 다른 곳과 최카야에게는 붙이지 않는다.';
+const SH_PILOT_RE=/공항|조종실|콕핏|기내|비행기 안|활주로|탑승구|탑승 게이트|브리핑실|운항관리|크루 라운지|제복 차림|유니폼 차림|비행을 마치고|비행 끝나고 바로|출근 준비|출근하는 길/;
+const SH_PILOT=['항공사 부기장 제복 — 흰색 긴팔 파일럿 셔츠(양어깨에 금색 3줄 견장), 검정 넥타이, 네이비 제복 재킷(소매 끝에 금색 3줄), 네이비 슬랙스, 검정 가죽 로퍼','항공사 부기장 제복 — 흰색 반팔 파일럿 셔츠(양어깨에 금색 3줄 견장), 검정 넥타이, 네이비 슬랙스, 검정 가죽 로퍼','항공사 부기장 제복 — 흰색 긴팔 파일럿 셔츠(양어깨에 금색 3줄 견장), 검정 넥타이, 네이비 슬랙스, 검정 가죽 로퍼'];
 function makeKayaHanbok(scene){
   const sc=scene||'',H=KAYA_HB;
   if(HYUNSU_SLEEP_RE.test(sc)&&isHomeScene(sc))return '잠옷 — '+rnd(H.sleep)+', 맨발';
@@ -4318,6 +4348,7 @@ window.fetch=function(input,init){
         // 선우현·카야 방(0dba83f4): 옷 스크립트 전부 끔 (2026-12-15 Vivian) — 옷은 고정 프롬프트·대화대로
         const woohyunNoOutfit=/0dba83f4-fe00-4e1c-8139-d6e2c47bb297/.test(location.href)||(characterText.includes('선우현')&&!characterText.includes('이정원'));
         const off=p.includes(OFF_WORD)||p.includes('#옷지정')||woohyunNoOutfit;
+        const suhyeonRoom=characterText.includes('이수현')||String(body.characterName||'').includes('이수현');
         // 환자복·병원복은 '그 옷을 입은 사람'만 건너뜀. 남주가 환자인 병문안 장면에서 카야 옷까지 끄지 않는다.
         const skipScene=stripRuleLines(sceneText);
         const kayaPatient=/(?:카야|최카야|여주|유저)[^.\n]{0,25}(?:환자복|병원복|입원)|(?:환자복|병원복)[^.\n]{0,15}(?:입은|차림의?) (?:카야|최카야)/.test(skipScene);
@@ -4481,7 +4512,7 @@ window.fetch=function(input,init){
             const formal=FORMAL_RE.test(sceneText);
             const anchor=!formal&&p.slice(0,sceneIdx>=0?sceneIdx:p.length).includes('아나운서')&&ANCHOR_RE.test(sceneText);
             let lastPink='';try{lastPink=localStorage.getItem('c2i_last_pink')||'';}catch(e){}
-            const pinkOn=!formal&&!anchor&&lastPink!=='1'&&Math.random()<(p.slice(0,sceneIdx>=0?sceneIdx:p.length).includes('권사혁')?0.25:0.12);
+            const pinkOn=!formal&&!anchor&&!suhyeonRoom&&lastPink!=='1'&&Math.random()<(p.slice(0,sceneIdx>=0?sceneIdx:p.length).includes('권사혁')?0.25:0.12);
             try{localStorage.setItem('c2i_last_pink',pinkOn?'1':'0');}catch(e){}
             const sjKaya=!formal&&!anchor&&p.slice(0,sceneIdx>=0?sceneIdx:p.length).includes('권승재');
             const swFarm=!formal&&SEONWOO_ROOM(p.slice(0,sceneIdx>=0?sceneIdx:p.length),body.characterName)&&seonwooLastPlace(stripRuleLines(sceneText))==='farm';
@@ -4497,6 +4528,7 @@ window.fetch=function(input,init){
             let outfit=swHomeOutfit?swHomeOutfit:swFarm?makeKayaFarm(stripRuleLines(sceneText)):(swNy||defNy)?makeKayaNayoung():(defCasual&&makeKayaSwCasual(stripRuleLines(sceneText)))?makeKayaSwCasual(stripRuleLines(sceneText)):swCasual?pickOutfit():formal?pickGown(sceneText):anchor?makeAnchorOutfit():sjKaya?pickSjKaya(sceneText):pinkOn?makePinkOutfit(sceneText):pickOutfit();
             const def01=!formal&&!anchor&&!pinkOn; // 승재·영선우·우현 방 포함 모든 기본 카야 방 (집옷만 예외)
             if(def01)outfit=pickOutfit01();
+            let shUniform=false;if(def01&&suhyeonRoom){const sT=stripRuleLines(sceneText).slice(-400);if(SH_PILOT_RE.test(sT)&&!isHomeScene(sT)){outfit=rnd(SH_PILOT);shUniform=true;console.log('[Chat2Img-Codex] 카야(수현 방) 제복:',outfit);}}
             if(def01&&(String(body.characterName||'').trim()==='동한'||characterText.includes('[동한]'))&&Math.random()<0.7){outfit=pickDhKaya(stripRuleLines(sceneText));console.log('[Chat2Img-Codex] 카야(동한 방) 의상:',outfit);}
             if(def01&&(String(body.characterName||'').trim()==='동한'||characterText.includes('[동한]'))){outfit=String(outfit)+' — 동한과 카야는 같이 사는 사이다. 배경이 집 안(방·거실·부엌·욕실·현관 안쪽)이고 대화에 외출했다 막 들어왔다는 말이 없으면, 위 옷 대신 이 집옷으로 그린다: '+rnd(DH_KAYA.home)+', 맨발. 집 안에서는 신발·겉옷·가방·타이츠를 그리지 않는다. 집 안에서 부츠·운동화·구두를 신기지 않는다';}
             if(def01&&(characterText.includes('정유건')||String(body.characterName||'').includes('정유건'))){const yb=pickWhBallet(stripRuleLines(sceneText),'정유건');if(yb){outfit='카야는 발레리나다. '+yb;console.log('[Chat2Img-Codex] 카야(유건 방) 발레 의상:',yb);}}
@@ -4517,6 +4549,7 @@ window.fetch=function(input,init){
             const fh=pickFHair(sceneText,formal,anchor);
             if(sharedKayaBag)add+=' 가방은 최종 공통 가방 규칙을 따른다.';
             add+='\n유저(여주) 헤어: '+fh+F_HAIR_RULE;
+            if(suhyeonRoom)add+='\n최카야 옷 규칙(이 방): 적힌 브랜드의 옷과 가방만 그린다. 브랜드가 적히지 않은 옷이나 가방을 임의로 더하지 않는다. 분홍색 옷(분홍 니트·분홍 코트·분홍 카디건 등)은 절대 금지. 부기장 제복은 공항·조종실·기내 같은 근무 장면에서만 입히고 그 밖의 장소에서는 입히지 않는다.'+(shUniform?' 지금은 근무 장면이라 제복 차림이다 — 머리는 단정하게 낮게 묶고, 위에 적힌 헤어보다 이 묶은 머리를 우선한다.':'');
             if(damyoonRoom)add+='\n최카야는 백호 수인이다: 머리 위 새하얀 백호 귀(귀 전체가 흰 털, 안쪽은 연분홍. 검은 귀나 검은 귀 끝으로 그리지 않는다), 허리 뒤 꼬리뼈에서 한 줄기만 나오는 아주 굵고 풍성한 백호 꼬리 — 여우 꼬리처럼 털이 복슬복슬하게 부풀어 뿌리부터 끝까지 팔뚝보다 두 배는 두툼하고 부피감이 크다(흰 바탕에 검은 줄무늬, 끝은 검은색). 가늘고 매끈한 채찍 같은 꼬리로 그리지 않는다. 꼬리는 옷 밖으로 나온다. 꼬리를 어깨나 등 뒤로 솟게 그리거나 두 개로 그리지 않는다.';
             if(!def01&&sjKaya&&kayaHomeKind!=='home'&&isHomeScene(stripRuleLines(sceneText)))add+='\n최카야는 지금 집(저택) 안에 있다. 위 옷 그대로 입히되 코트·재킷 같은 겉옷과 가방은 빼고, 부츠·샌들 대신 맨발이나 실내 슬리퍼로 그린다.';
             if(kayaHomeKind==='home')add+='\n최카야는 지금 집 안에 있다. 위 옷 그대로 입히되 코트·재킷 같은 겉옷과 가방은 빼고, 신발 대신 맨발이나 양말로 그린다.';
@@ -4727,6 +4760,12 @@ window.fetch=function(input,init){
             const ir=pickIrimOutfit(sceneIdx>=0?sceneText:'');
             add+='\n\n권이림 의상 (이 인물이 지금 장면에 등장할 때만 적용한다. 장면에 없는 인물은 그리지 않는다. 대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): '+ir+IRIM_RULE;
             console.log('[Chat2Img-Codex] 권이림 의상:',ir);
+          }
+          if(suhyeonRoom)add+='\n\n'+SH_BODY;
+          if(suhyeonRoom&&!/맨몸|상의\s*탈의|알몸|탈의 중|목욕|샤워|속옷만|잠옷|파자마|수영복/.test(sceneText)){
+            const sh=pickSuhyeonOutfit(sceneIdx>=0?stripRuleLines(sceneText):'');
+            add+='\n\n이수현 의상 (이 인물이 지금 장면에 등장할 때만 적용한다. 대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): '+sh+SH_RULE;
+            console.log('[Chat2Img-Codex] 이수현 의상:',sh);
           }
           // 정유건·남해진: 권이림과 같은 스트릿·아메카지 풀 (2026-12-16)
           for(const irimLike of ['정유건','남해진','동한']){
@@ -5722,7 +5761,7 @@ ${scene}`].filter(Boolean).join('\n\n');}
     // ===== 생성된 그림 → 커플 미니홈피 자동 업로드 =====
     // 끄기: localStorage 'chat2img_minihome_auto'='0'. 방별로 커플 직접 지정: localStorage 'chat2img_minihome_map' = {"방ID":"yujin"}
     const MINIHOME='https://couple-minihome.vercel.app';
-    const MINIHOME_COUPLES=[[/^동한$|\[동한\]/,'donghan'],[/김두강|양석민/,'dugang'],[/정유건/,'yugeon'],[/남해진/,'haejin'],[/영선우/,'seonwoo'],[/권유진/,'yujin'],[/구달/,'gudal'],[/계지훈/,'jihoon'],[/윤이/,'yuni'],[/설기/,'seolgi'],[/권승재/,'seungjae'],[/무겸/,'mugyeom'],[/진혁/,'jinhyeok'],[/다이스케/,'daisuke'],[/이지수/,'jisu'],[/담윤/,'damyoon'],[/선우현/,'woohyun'],[/정재이/,'bunam'],[/권도형/,'dohyung'],[/서정우/,'jeongwoo'],[/권이림/,'irim'],[/백수현/,'suhyeon'],[/혁우/,'hyeokwoo'],[/이민진|민진/,'minjin'],[/서인혁|인혁/,'inhyeok'],[/현수|현냥이/,'hyunsu'],[/\[이든\]|EDEN|에덴|(?:^|[^가-힣])이든(?![가-힣])/,'eden'],[/구민호|민호/,'minho'],[/백사현|사현/,'sahyun'],[/라현우|현우/,'hyunwoo'],[/오주원|주원/,'juwon'],[/범태오|태오/,'taeo'],[/도연호|연호/,'yeonho'],[/(?:^|[^흥])미로(?![운웠워])/,'miro'],[/박지호|^지호$/,'jiho'],[/^미도$|\[미도\]/,'mido'],[/카엘/,'kael'],[/박대한/,'daehan']];
+    const MINIHOME_COUPLES=[[/^동한$|\[동한\]/,'donghan'],[/이수현/,'leesuhyeon'],[/김두강|양석민/,'dugang'],[/정유건/,'yugeon'],[/남해진/,'haejin'],[/영선우/,'seonwoo'],[/권유진/,'yujin'],[/구달/,'gudal'],[/계지훈/,'jihoon'],[/윤이/,'yuni'],[/설기/,'seolgi'],[/권승재/,'seungjae'],[/무겸/,'mugyeom'],[/진혁/,'jinhyeok'],[/다이스케/,'daisuke'],[/이지수/,'jisu'],[/담윤/,'damyoon'],[/선우현/,'woohyun'],[/정재이/,'bunam'],[/권도형/,'dohyung'],[/서정우/,'jeongwoo'],[/권이림/,'irim'],[/백수현/,'suhyeon'],[/혁우/,'hyeokwoo'],[/이민진|민진/,'minjin'],[/서인혁|인혁/,'inhyeok'],[/현수|현냥이/,'hyunsu'],[/\[이든\]|EDEN|에덴|(?:^|[^가-힣])이든(?![가-힣])/,'eden'],[/구민호|민호/,'minho'],[/백사현|사현/,'sahyun'],[/라현우|현우/,'hyunwoo'],[/오주원|주원/,'juwon'],[/범태오|태오/,'taeo'],[/도연호|연호/,'yeonho'],[/(?:^|[^흥])미로(?![운웠워])/,'miro'],[/박지호|^지호$/,'jiho'],[/^미도$|\[미도\]/,'mido'],[/카엘/,'kael'],[/박대한/,'daehan']];
     function minihomeCouple(room,charName,personaName){
       let map={};try{map=JSON.parse(localStorage.getItem('chat2img_minihome_map')||'{}')||{};}catch(_){}
       if(map[room])return map[room];

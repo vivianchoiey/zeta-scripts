@@ -219,6 +219,14 @@
       "default": true
     },
     {
+      "id": "room-cleaner",
+      "name": "대화방 정리 (오래된 방 찾기 · 🚪 버튼)",
+      "file": "scripts/room-cleaner.js",
+      "runAt": "idle",
+      "group": "",
+      "default": true
+    },
+    {
       "id": "icon-drawer",
       "name": "아이콘 서랍 (떠 있는 아이콘 모아두기)",
       "file": "scripts/icon-drawer.js",

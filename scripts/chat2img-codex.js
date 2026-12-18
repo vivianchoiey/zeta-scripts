@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.65.45
+// @version      1.65.46
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -3728,7 +3728,9 @@ const SH_HOME={
   sleep:['데릭 로즈 네이비 코튼 파자마 셔츠와 긴바지 셋업(흰 파이핑)','데릭 로즈 차콜 잔줄 스트라이프 코튼 파자마 셋업','선스펠 네이비 코튼 파자마 셔츠와 긴바지 셋업','선스펠 그레이 멜란지 코튼 파자마 셋업','한로 블랙 코튼 파자마 셋업','톰 포드 블랙 실크 파자마 셋업(흰 파이핑)','오라리 화이트 럭스 플레인 티셔츠와 선스펠 네이비 코튼 파자마 팬츠','폴로 랄프로렌 네이비 잔체크 코튼 파자마 셋업']
 };
 const SH_RULE='. 최카야와 커플룩처럼 맞춰 입지 않는다 — 두 사람의 상의 색과 겉옷은 서로 다르게, 각자 위에 적힌 옷 그대로 그린다(한 사람 옷을 다른 사람에게 똑같이 입히지 않는다). 미니멀하지만 깔끔하고 분위기 좋은 차림. 적힌 브랜드 옷 그대로, 로고 없이 소재와 핏으로 멋이 나게 그린다. 색은 블랙·네이비·그레이·크림·베이지 안에서만. 후줄근한 차림·큰 로고·그래픽 티셔츠·볼캡·반바지·연청 데님은 금지. 휠체어에 앉아 있으니 코트·재킷 자락이 바퀴에 걸리지 않게 무릎 위로 정리해 그린다.';
-const SH_BED_RE=/침대|이불|베개|누워|누운|눕[는혀히고]|잠들|잠결|자고 있|자는 |잠에서|품에 안겨 자/;
+const SH_BED_RE=/잠들|잠결|자고 있|자는 (?:얼굴|모습|중)|눈을 감고 누|이불 속|이불을 덮|침대에 (?:누워|누운|눕)|품에 안겨 (?:자|잠)/;
+/* 수현 방: 지금 침대에서 자는 장면인지(끝부분에 휠체어·욕실·부엌·거실·현관·외출이 나오면 아님) */
+const shBedNow=sc=>{const t=String(sc||'').slice(-400);return SH_BED_RE.test(t)&&!/휠체어|욕실|화장실|부엌|주방|거실|현관|식탁|외출|나가|출근/.test(t.slice(-160));};
 const SH_RATIO='\n두 사람 크기(이 방, 최우선): 이수현은 188cm 장신의 성인 남자, 최카야는 170cm 성인 여자다. 이수현이 더 크다 — 머리·어깨·손이 최카야보다 조금씩 크고 어깨가 더 넓다. 다만 차이는 조금이다: 최카야를 아이처럼 작게 그리지 않고, 이수현을 왜소하거나 키 작은 사람처럼 그리지도 않는다. 최카야는 얼굴과 머리가 작고, 늘씬하지만 깡마르지 않은 건강한 체형이다 — 머리를 몸에 비해 크게 그리거나 팔다리와 몸통을 젓가락처럼 가늘게 늘이지 않는다. 높이 기준: 이수현이 휠체어에 앉아 있고 최카야가 옆에 서 있으면 이수현의 정수리는 최카야의 어깨 높이쯤 온다(가슴이나 허리 높이로 낮게 그리지 않는다). 둘이 나란히 앉거나 누우면 최카야의 정수리가 이수현의 눈 높이쯤 온다.';
 const SH_SOCKS='\n집 안 신발 규칙(이 방, 최우선): 배경이 집 안(거실·침실·부엌·현관 안쪽·작업실 방 등)이면 이수현과 최카야 둘 다 신발을 벗고 양말만 신은 발로 그린다. 위에 신발이 적혀 있어도 집 안에서는 신발·부츠·슬리퍼를 그리지 않고, 맨발로도 그리지 않는다(침대에서 자는 장면만 맨발이어도 된다).';
 const SH_KAYA_RULE='\n최카야 옷 규칙(이 방): 적힌 브랜드의 옷과 가방만 그린다. 브랜드가 적히지 않은 옷이나 가방을 임의로 더하지 않는다. 분홍색 옷(분홍 니트·분홍 코트·분홍 카디건 등)은 절대 금지. 부기장 제복은 공항·조종실·기내 같은 근무 장면에서만 입히고 그 밖의 장소에서는 입히지 않는다. 잠옷은 꽃무늬·캐릭터 무늬 없이 단색으로 그린다. 침대에 누운 장면에서는 외출복(코트·재킷·셔츠와 니트 겹쳐 입기·치마·부츠)을 입히지 않는다. 머리를 풀었을 때 길이는 쇄골을 조금 넘는 중간 길이다 — 허리까지 오는 긴 머리로 그리지 않는다.';
@@ -3737,11 +3739,11 @@ const shFam=t=>/블랙|검정|검은/.test(t)?'k':/네이비|남색|진청|데�
 const shParts=t=>{const it=String(t||'').replace(/^[^—]*—\s*/,'').split(/,\s*/);const o=it.find(x=>/코트|재킷|블레이저|카디건|블루종|점퍼|트렌치/.test(x))||'';return {top:shFam(it[0]||''),bot:shFam(it[1]||''),outer:o?shFam(o):'',blz:/블레이저|테일러드 재킷/.test(o)};};
 /* 수현·카야가 커플룩처럼 같은 색 상의·같은 겉옷으로 뽑히면 true */
 const shClash=(kaya,sh)=>{if(!kaya||!sh)return false;const a=shParts(kaya),b=shParts(sh);return !!((a.top&&a.top===b.top)||(a.outer&&a.outer===b.outer)||(a.blz&&b.blz));};
-function pickSuhyeonOutfit(sc,kaya){
+function pickSuhyeonOutfit(sc,kaya,pj){
   const K='chat2img_codex_last_leesuhyeon';let l='';try{l=localStorage.getItem(K)||'';}catch(e){}
   let out='',g=0;
   do{
-    if(isHomeScene(sc||''))out=(SH_BED_RE.test((sc||'').slice(-400))||Math.random()<0.25)?'집에서 잠옷 차림 — '+rnd(SH_HOME.sleep)+', 양말':'집에서 입는 깔끔한 차림 — '+rnd(SH_HOME.top)+', '+rnd(SH_HOME.bottom)+', 양말';
+    if(isHomeScene(sc||''))out=pj?'집에서 잠옷 차림 — '+rnd(SH_HOME.sleep)+', 양말':'집에서 입는 깔끔한 차림 — '+rnd(SH_HOME.top)+', '+rnd(SH_HOME.bottom)+', 양말';
     else{
       let t=rnd(SH.top),o=rnd(SH.outer),k=0;
       while(o&&/카디건/.test(t)&&/블레이저|재킷|블루종/.test(o)&&k++<6)o=rnd(SH.outer);
@@ -3751,7 +3753,7 @@ function pickSuhyeonOutfit(sc,kaya){
   try{localStorage.setItem(K,out);}catch(e){}
   return out;
 }
-const SH_BODY='이수현 몸 (옷과 상관없이 항상 지킨다, 최우선): 이수현은 가슴 아래가 마비라 혼자 서거나 걷지 못한다 — 서 있거나 걷는 모습은 절대 그리지 않는다. 이동하거나 앉아 있는 장면에서는 항상 경량 수동휠체어(등받이가 낮고 프레임이 가는 액티브 휠체어, 큰 뒷바퀴와 작은 앞바퀴, 손으로 미는 핸드림)에 앉아 있다. 전동휠체어·조이스틱은 그리지 않는다. 침대에 눕거나 소파로 옮겨 앉은 장면에서는 휠체어에 앉히지 않고, 휠체어는 옆에 세워 두거나 안 보이게 한다. 휠체어에 앉아 있을 때는 몸을 고정하는 벨트를 반드시 그린다: 골반 위를 가로지르는 검은 골반 벨트 하나, 종아리 스트랩 하나 — 두 개 다 또렷하게 보이게, 빠뜨리면 틀린 그림이다(침대·소파·차 좌석으로 옮겨 앉았을 때만 생략). 종아리 스트랩은 폭 4cm쯤의 얇은 검은 띠 한 줄이다: 무릎과 발목 중간 높이에서 두 정강이 앞을 한꺼번에 가로질러, 양 끝이 휠체어 앞 프레임 좌우에 연결된다. 두 다리를 한 줄로 같이 묶는 띠 하나뿐이다. 다리마다 따로 감은 밴드 두 개, 무릎이나 허벅지에 찬 띠, 무릎 보호대·보조기처럼 두껍고 넓은 것으로 그리면 틀린 그림이다. 이수현은 188cm 장신이다 — 앉아 있어도 키 큰 남자로 보이게 그린다. 다리가 아주 길다: 허벅지가 길어서 무릎이 좌석 앞 가장자리보다 한참 앞으로 나오고 좌석보다 높이 올라온다. 무릎에서 발목까지 정강이도 허벅지만큼 길게 내려와 바닥 가까운 낮은 발판에 발이 놓인다. 다리 전체 길이가 상체(엉덩이에서 정수리)보다 길다. 허벅지나 정강이를 짧게 줄이거나, 상체만 크고 다리가 짧은 비율로 그리면 틀린 그림이다. 휠체어도 그의 긴 다리에 맞게 좌석이 높은 것으로 그린다. 발판은 좌석 앞 가장자리에서 살짝만 앞에 있고, 발끝이 앞바퀴보다 멀리 튀어나오지 않는다. 보통 체격이다 — 마르지도 않고 덩치가 크지도 않은 적당한 몸. 어깨는 적당히 넓고 팔과 어깨에 적당히 근육이 있다. 보디빌더처럼 가슴·팔뚝·목을 두껍게 부풀려 그리지 않고, 깡마르게도 그리지 않는다. 이수현의 다리는 항상 앙상하고 가늘게 그린다 — 오래 쓰지 못해 근육이 빠진 다리라 허벅지와 종아리에 살과 근육이 거의 없고, 허벅지가 팔뚝보다 조금 굵은 정도다. 바지를 입어도 다리가 가늘어 보인다. 바지는 후줄근하게 헐렁하지 않고 깔끔하게 떨어지는 핏이다. 길이는 길지만 굵기는 가늘다. 튼튼하고 굵은 허벅지나 근육 잡힌 종아리로 그리면 틀린 그림이다. 상체는 등받이에 기대거나 한 팔로 받친다. 침대에 누운 장면: 다리를 스스로 움직이지 못하므로 두 다리는 힘없이 나란히 곧게 뻗어 이불 속에 들어가 있다. 다리를 양옆으로 벌리거나, 무릎을 세우거나, 이불 밖으로 다리만 내놓은 자세는 틀린 그림이다. 목 흉터(모든 그림에 반드시): 이수현의 목 앞쪽 아래, 목울대보다 한참 아래이고 양쪽 쇄골이 만나는 오목한 곳 바로 위에 기관절개(삽관) 자국이 있다. 엄지손톱만 한 크기의 움푹 패인 흉터다 — 살이 안쪽으로 오목하게 꺼져 작은 구멍 자국처럼 보이고, 패인 안쪽은 주변 피부보다 확실히 어두운 붉은 갈색으로 그늘져 있으며 가장자리 살이 살짝 당겨져 주름져 있다. 옅은 선이나 점 하나로 흐리게 그리지 않고, 한눈에 보이게 진하고 또렷하게 그린다. 목 앞이 보이는 그림에서는 항상 그린다. 목울대 위나 목 옆, 턱 밑에 그리지 않고, 붕대·밴드·튜브는 붙이지 않는다. 옷깃이 목을 다 덮는 옷(터틀넥·모크넥)일 때만 가려진다. 이수현은 안경을 쓰지 않는다 — 안경 없는 맨얼굴로 그린다. 턱 드레싱(모든 그림에 반드시): 이수현의 왼쪽 턱 옆에 드레싱 폼이 하나 붙어 있다 — 왼쪽 턱선 위, 귀 아래에서 턱 옆면까지 걸쳐 아래 볼과 턱선을 덮는다. 가로세로 7cm쯤, 손바닥만 한 크기의 모서리가 둥근 네모난 패드다. 도톰하고 폭신한 흰색~연한 살구색 폼 패드이고, 가장자리가 얇은 접착 테두리로 피부에 붙어 있다. 턱 한가운데(턱 끝)나 입 아래 정중앙에 붙이지 않는다 — 반드시 왼쪽으로 치우친 턱 옆이다. 작은 반창고로 줄여 그리지 않는다. 따로 붙인 테이프 줄이나 붕대는 없다. 오른쪽 턱과 최카야에게는 붙이지 않는다.';
+const SH_BODY='이수현 몸 (옷과 상관없이 항상 지킨다, 최우선): 이수현은 가슴 아래가 마비라 혼자 서거나 걷지 못한다 — 서 있거나 걷는 모습은 절대 그리지 않는다. 이동하거나 앉아 있는 장면에서는 항상 경량 수동휠체어(등받이가 낮고 프레임이 가는 액티브 휠체어, 큰 뒷바퀴와 작은 앞바퀴, 손으로 미는 핸드림)에 앉아 있다. 전동휠체어·조이스틱은 그리지 않는다. 침대에 눕거나 소파로 옮겨 앉은 장면에서는 휠체어에 앉히지 않고, 휠체어는 옆에 세워 두거나 안 보이게 한다. 휠체어에 앉아 있을 때는 몸을 고정하는 벨트를 반드시 그린다: 골반 위를 가로지르는 검은 골반 벨트 하나, 종아리 스트랩 하나 — 두 개 다 또렷하게 보이게, 빠뜨리면 틀린 그림이다(침대·소파·차 좌석으로 옮겨 앉았을 때만 생략). 종아리 스트랩은 폭 4cm쯤의 얇은 검은 띠 한 줄이다: 무릎과 발목 중간 높이에서 두 정강이 앞을 한꺼번에 가로질러, 양 끝이 휠체어 앞 프레임 좌우에 연결된다. 두 다리를 한 줄로 같이 묶는 띠 하나뿐이다. 다리마다 따로 감은 밴드 두 개, 무릎이나 허벅지에 찬 띠, 무릎 보호대·보조기처럼 두껍고 넓은 것으로 그리면 틀린 그림이다. 이수현은 188cm 장신이다 — 앉아 있어도 키 큰 남자로 보이게 그린다. 다리가 아주 길다: 허벅지가 길어서 무릎이 좌석 앞 가장자리보다 한참 앞으로 나오고 좌석보다 높이 올라온다. 무릎에서 발목까지 정강이도 허벅지만큼 길게 내려와 바닥 가까운 낮은 발판에 발이 놓인다. 다리 전체 길이가 상체(엉덩이에서 정수리)보다 길다. 허벅지나 정강이를 짧게 줄이거나, 상체만 크고 다리가 짧은 비율로 그리면 틀린 그림이다. 휠체어도 그의 긴 다리에 맞게 좌석이 높은 것으로 그린다. 발판은 좌석 앞 가장자리에서 살짝만 앞에 있고, 발끝이 앞바퀴보다 멀리 튀어나오지 않는다. 보통 체격이다 — 마르지도 않고 덩치가 크지도 않은 적당한 몸. 어깨는 적당히 넓고 팔과 어깨에 적당히 근육이 있다. 보디빌더처럼 가슴·팔뚝·목을 두껍게 부풀려 그리지 않고, 깡마르게도 그리지 않는다. 이수현의 다리는 항상 앙상하고 가늘게 그린다 — 오래 쓰지 못해 근육이 빠진 다리라 허벅지와 종아리에 살과 근육이 거의 없고, 허벅지가 팔뚝보다 조금 굵은 정도다. 바지를 입어도 다리가 가늘어 보인다. 바지는 후줄근하게 헐렁하지 않고 깔끔하게 떨어지는 핏이다. 길이는 길지만 굵기는 가늘다. 튼튼하고 굵은 허벅지나 근육 잡힌 종아리로 그리면 틀린 그림이다. 상체는 등받이에 기대거나 한 팔로 받친다. 침대에 누운 장면: 다리를 스스로 움직이지 못하므로 두 다리는 힘없이 나란히 곧게 뻗어 이불 속에 들어가 있다. 다리를 양옆으로 벌리거나, 무릎을 세우거나, 이불 밖으로 다리만 내놓은 자세는 틀린 그림이다. 목 흉터(모든 그림에 반드시): 이수현의 목 앞쪽 아래, 목울대보다 한참 아래이고 양쪽 쇄골이 만나는 오목한 곳 바로 위에 기관절개(삽관) 자국이 있다. 엄지손톱만 한 크기의 움푹 패인 흉터다 — 살이 안쪽으로 오목하게 꺼져 작은 구멍 자국처럼 보이고, 패인 안쪽은 주변 피부보다 확실히 어두운 붉은 갈색으로 그늘져 있으며 가장자리 살이 살짝 당겨져 주름져 있다. 옅은 선이나 점 하나로 흐리게 그리지 않고, 한눈에 보이게 진하고 또렷하게 그린다. 목 앞이 보이는 그림에서는 항상 그린다. 목울대 위나 목 옆, 턱 밑에 그리지 않고, 붕대·밴드·튜브는 붙이지 않는다. 옷깃이 목을 다 덮는 옷(터틀넥·모크넥)일 때만 가려진다. 이수현은 안경을 쓰지 않는다 — 어떤 장면에서도 안경·선글라스 없는 맨얼굴로 그린다(안경을 쓰면 틀린 그림이다). 이수현 얼굴 상처(모든 장면에서 항상 그린다): 이수현의 턱에 흰색 드레싱 밴드(거즈 반창고)가 하나 붙어 있다. 이수현 얼굴에만 붙이고 최카야에게는 붙이지 않는다. 귀 밑이나 목, 볼 한가운데에 붙이지 않는다.';
 const SH_PILOT_RE=/공항|조종실|콕핏|기내|비행기 안|활주로|탑승구|탑승 게이트|브리핑실|운항관리|크루 라운지|제복 차림|유니폼 차림|비행을 마치고|비행 끝나고 바로|출근 준비|출근하는 길/;
 const SH_PILOT=['항공사 부기장 제복 — 흰색 긴팔 파일럿 셔츠(양어깨에 금색 3줄 견장), 검정 넥타이, 네이비 제복 재킷(소매 끝에 금색 3줄), 네이비 슬랙스, 검정 가죽 로퍼','항공사 부기장 제복 — 흰색 반팔 파일럿 셔츠(양어깨에 금색 3줄 견장), 검정 넥타이, 네이비 슬랙스, 검정 가죽 로퍼','항공사 부기장 제복 — 흰색 긴팔 파일럿 셔츠(양어깨에 금색 3줄 견장), 검정 넥타이, 네이비 슬랙스, 검정 가죽 로퍼'];
 function makeKayaHanbok(scene){
@@ -4375,7 +4377,7 @@ window.fetch=function(input,init){
         // 다이스케 방에서는 일반 현대 의상 풀 대신 1980년 전용 분기를 사용.
         const profileText=sceneIdx>=0?p.slice(0,sceneIdx):p;
         const daisukeRoom=/다이스케|\bDaisuke\b/i.test(profileText);
-        let kayaHomeKind=!off&&!skip&&!daisukeRoom?kayaSeolgiHomeKind(characterText,sceneText,body):null;if(suhyeonRoom&&kayaHomeKind==='home'&&(SH_BED_RE.test(stripRuleLines(sceneText).slice(-400))||Math.random()<0.25))kayaHomeKind='sleep'; /* 수현 방: 침대 장면은 잠옷, 그 밖의 집 장면은 가끔 잠옷 */
+        let kayaHomeKind=!off&&!skip&&!daisukeRoom?kayaSeolgiHomeKind(characterText,sceneText,body):null;let shPj=false;if(suhyeonRoom){const sT0=stripRuleLines(sceneText);shPj=isHomeScene(sT0)&&(shBedNow(sT0)||Math.random()<0.15);if(shPj&&kayaHomeKind==='home')kayaHomeKind='sleep';} /* 수현 방: 잠옷은 둘이 같이 정함 — 침대에서 자는 장면이거나 집 장면의 15%. 한 명만 잠옷이 되지 않게 */
         const baekRoom=BSH_NAME_RE.test(characterText)||BSH_NAME_RE.test(sceneText);
         const baekKaya=baekRoom&&/카야|\bKaya\b/i.test(p)&&!(body.mode==='solo'&&body.soloTarget!=='persona');
         const yungyeolRoom=body.characterName?YUNGYEOL_NAME_RE.test(body.characterName):YUNGYEOL_NAME_RE.test(characterText)||/(?:^|\n)\s*@?윤결\s*[:：]|\b(?:Yun|Yoon)\s*Gyeol\s*[:：]|윤결(?:은|이|의|과|을|에게|씨)/im.test(sceneText);
@@ -4547,7 +4549,7 @@ window.fetch=function(input,init){
             if(def01)outfit=pickOutfit01();
             let shUniform=false;if(def01&&suhyeonRoom){const sT=stripRuleLines(sceneText).slice(-400);if(SH_PILOT_RE.test(sT)&&!isHomeScene(sT)){outfit=rnd(SH_PILOT);shUniform=true;console.log('[Chat2Img-Codex] 카야(수현 방) 제복:',outfit);}}
             /* 수현 방 집 장면: 외출복에서 겉옷·신발만 떼면 블레이저+롱스커트+양말처럼 촌스러워져서, 치마·원피스 없는 조합으로 다시 뽑고 겉옷·신발·가방은 글에서 아예 뺌 */
-            if(def01&&suhyeonRoom&&!shUniform&&kayaHomeKind==='home'){let g=0;while(/스커트|치마|원피스|드레스|쇼츠|반바지|배럴/.test(outfit)&&g++<25)outfit=pickOutfit01();const hd=outfit.match(/^[^—]*—\s*/);const its=outfit.replace(/^[^—]*—\s*/,'').split(/,\s*/).filter(x=>!/코트|재킷|블레이저|트렌치|점퍼|패딩|부츠|로퍼|스니커즈|플랫|펌프스|슈즈|뮬|샌들|힐\b|백\b|가방|조디|토트|클러치|벨트/.test(x));if(its.length>=2)outfit=(hd?hd[0]:'')+its.join(', ')+', 양말';console.log('[Chat2Img-Codex] 카야(수현 방) 집:',outfit);}
+            if(def01&&suhyeonRoom&&!shUniform&&kayaHomeKind==='home'){let g=0;while((/스커트|치마|원피스|드레스|쇼츠|반바지|배럴/.test(outfit)||(p0=>p0.top&&p0.top===p0.bot)(shParts(outfit)))&&g++<30)outfit=pickOutfit01();const hd=outfit.match(/^[^—]*—\s*/);const its=outfit.replace(/^[^—]*—\s*/,'').split(/,\s*/).filter(x=>!/코트|재킷|블레이저|트렌치|점퍼|패딩|부츠|로퍼|스니커즈|플랫|펌프스|슈즈|뮬|샌들|힐\b|백\b|가방|조디|토트|클러치|벨트/.test(x));if(its.length>=2)outfit=(hd?hd[0]:'')+its.join(', ')+', 양말';console.log('[Chat2Img-Codex] 카야(수현 방) 집:',outfit);}
             if(def01&&(String(body.characterName||'').trim()==='동한'||characterText.includes('[동한]'))&&Math.random()<0.7){outfit=pickDhKaya(stripRuleLines(sceneText));console.log('[Chat2Img-Codex] 카야(동한 방) 의상:',outfit);}
             if(def01&&(String(body.characterName||'').trim()==='동한'||characterText.includes('[동한]'))){outfit=String(outfit)+' — 동한과 카야는 같이 사는 사이다. 배경이 집 안(방·거실·부엌·욕실·현관 안쪽)이고 대화에 외출했다 막 들어왔다는 말이 없으면, 위 옷 대신 이 집옷으로 그린다: '+rnd(DH_KAYA.home)+', 맨발. 집 안에서는 신발·겉옷·가방·타이츠를 그리지 않는다. 집 안에서 부츠·운동화·구두를 신기지 않는다';}
             if(def01&&(characterText.includes('정유건')||String(body.characterName||'').includes('정유건'))){const yb=pickWhBallet(stripRuleLines(sceneText),'정유건');if(yb){outfit='카야는 발레리나다. '+yb;console.log('[Chat2Img-Codex] 카야(유건 방) 발레 의상:',yb);}}
@@ -4786,7 +4788,7 @@ window.fetch=function(input,init){
           if(suhyeonRoom)add+='\n\n'+SH_BODY;
           if(suhyeonRoom&&!/맨몸|상의\s*탈의|알몸|탈의 중|목욕|샤워|속옷만|잠옷|파자마|수영복/.test(sceneText)){
             const shK=(add.match(/유저\(여주\) 의상[^\n]*?입힌다\): ([^\n]*?)\. 크리스탈/)||add.match(/최카야 전용 잠옷[^\]]*\] ([^\n]*?)\. 최카야가/)||[])[1]||'';
-            const sh=pickSuhyeonOutfit(sceneIdx>=0?stripRuleLines(sceneText):'',shK);
+            const sh=pickSuhyeonOutfit(sceneIdx>=0?stripRuleLines(sceneText):'',shK,shPj);
             add+='\n\n이수현 의상 (이 인물이 지금 장면에 등장할 때만 적용한다. 대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): '+sh+SH_RULE;
             console.log('[Chat2Img-Codex] 이수현 의상:',sh);
           }

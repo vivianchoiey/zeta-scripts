@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.65.47
+// @version      1.65.48
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -4551,6 +4551,7 @@ window.fetch=function(input,init){
             if(def01)outfit=pickOutfit01();
             let shUniform=false;if(def01&&suhyeonRoom){const sT=stripRuleLines(sceneText).slice(-400);if(SH_PILOT_RE.test(sT)&&!isHomeScene(sT)){outfit=rnd(SH_PILOT);shUniform=true;console.log('[Chat2Img-Codex] 카야(수현 방) 제복:',outfit);}}
             /* 수현 방 집 장면: 외출복에서 겉옷·신발만 떼면 블레이저+롱스커트+양말처럼 촌스러워져서, 치마·원피스 없는 조합으로 다시 뽑고 겉옷·신발·가방은 글에서 아예 뺌 */
+            if(def01&&suhyeonRoom)outfit=outfit.split(/,\s*/).filter(x=>!/안경/.test(x)||/선글라스/.test(x)).join(', '); /* 수현 방: 카야 안경 소품이 수현 안경으로 번져서 뺌 */
             if(def01&&suhyeonRoom&&!shUniform&&kayaHomeKind==='home'){let g=0;while((/스커트|치마|원피스|드레스|쇼츠|반바지|배럴|가죽|레더/.test(outfit)||(p0=>p0.top&&p0.top===p0.bot)(shParts(outfit)))&&g++<30)outfit=pickOutfit01();const hd=outfit.match(/^[^—]*—\s*/);const its=outfit.replace(/^[^—]*—\s*/,'').split(/,\s*/).filter(x=>!/코트|재킷|블레이저|트렌치|점퍼|패딩|부츠|로퍼|스니커즈|플랫|펌프스|슈즈|뮬|샌들|힐\b|백\b|가방|조디|토트|클러치|벨트/.test(x));if(its.length>=2)outfit=(hd?hd[0]:'')+its.join(', ')+', 양말';console.log('[Chat2Img-Codex] 카야(수현 방) 집:',outfit);}
             if(def01&&(String(body.characterName||'').trim()==='동한'||characterText.includes('[동한]'))&&Math.random()<0.7){outfit=pickDhKaya(stripRuleLines(sceneText));console.log('[Chat2Img-Codex] 카야(동한 방) 의상:',outfit);}
             if(def01&&(String(body.characterName||'').trim()==='동한'||characterText.includes('[동한]'))){outfit=String(outfit)+' — 동한과 카야는 같이 사는 사이다. 배경이 집 안(방·거실·부엌·욕실·현관 안쪽)이고 대화에 외출했다 막 들어왔다는 말이 없으면, 위 옷 대신 이 집옷으로 그린다: '+rnd(DH_KAYA.home)+', 맨발. 집 안에서는 신발·겉옷·가방·타이츠를 그리지 않는다. 집 안에서 부츠·운동화·구두를 신기지 않는다';}

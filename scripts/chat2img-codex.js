@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.65.43
+// @version      1.65.44
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -4546,6 +4546,8 @@ window.fetch=function(input,init){
             const def01=!formal&&!anchor&&!pinkOn; // 승재·영선우·우현 방 포함 모든 기본 카야 방 (집옷만 예외)
             if(def01)outfit=pickOutfit01();
             let shUniform=false;if(def01&&suhyeonRoom){const sT=stripRuleLines(sceneText).slice(-400);if(SH_PILOT_RE.test(sT)&&!isHomeScene(sT)){outfit=rnd(SH_PILOT);shUniform=true;console.log('[Chat2Img-Codex] 카야(수현 방) 제복:',outfit);}}
+            /* 수현 방 집 장면: 외출복에서 겉옷·신발만 떼면 블레이저+롱스커트+양말처럼 촌스러워져서, 치마·원피스 없는 조합으로 다시 뽑고 겉옷·신발·가방은 글에서 아예 뺌 */
+            if(def01&&suhyeonRoom&&!shUniform&&kayaHomeKind==='home'){let g=0;while(/스커트|치마|원피스|드레스|쇼츠|반바지|배럴/.test(outfit)&&g++<25)outfit=pickOutfit01();const hd=outfit.match(/^[^—]*—\s*/);const its=outfit.replace(/^[^—]*—\s*/,'').split(/,\s*/).filter(x=>!/코트|재킷|블레이저|트렌치|점퍼|패딩|부츠|로퍼|스니커즈|플랫|펌프스|슈즈|뮬|샌들|힐\b|백\b|가방|조디|토트|클러치|벨트/.test(x));if(its.length>=2)outfit=(hd?hd[0]:'')+its.join(', ')+', 양말';console.log('[Chat2Img-Codex] 카야(수현 방) 집:',outfit);}
             if(def01&&(String(body.characterName||'').trim()==='동한'||characterText.includes('[동한]'))&&Math.random()<0.7){outfit=pickDhKaya(stripRuleLines(sceneText));console.log('[Chat2Img-Codex] 카야(동한 방) 의상:',outfit);}
             if(def01&&(String(body.characterName||'').trim()==='동한'||characterText.includes('[동한]'))){outfit=String(outfit)+' — 동한과 카야는 같이 사는 사이다. 배경이 집 안(방·거실·부엌·욕실·현관 안쪽)이고 대화에 외출했다 막 들어왔다는 말이 없으면, 위 옷 대신 이 집옷으로 그린다: '+rnd(DH_KAYA.home)+', 맨발. 집 안에서는 신발·겉옷·가방·타이츠를 그리지 않는다. 집 안에서 부츠·운동화·구두를 신기지 않는다';}
             if(def01&&(characterText.includes('정유건')||String(body.characterName||'').includes('정유건'))){const yb=pickWhBallet(stripRuleLines(sceneText),'정유건');if(yb){outfit='카야는 발레리나다. '+yb;console.log('[Chat2Img-Codex] 카야(유건 방) 발레 의상:',yb);}}
@@ -4571,7 +4573,8 @@ window.fetch=function(input,init){
             if(suhyeonRoom)add+=SH_KAYA_RULE+(shUniform?' 지금은 근무 장면이라 제복 차림이다 — 머리는 단정하게 낮게 묶고, 위에 적힌 헤어보다 이 묶은 머리를 우선한다.':'');
             if(damyoonRoom)add+='\n최카야는 백호 수인이다: 머리 위 새하얀 백호 귀(귀 전체가 흰 털, 안쪽은 연분홍. 검은 귀나 검은 귀 끝으로 그리지 않는다), 허리 뒤 꼬리뼈에서 한 줄기만 나오는 아주 굵고 풍성한 백호 꼬리 — 여우 꼬리처럼 털이 복슬복슬하게 부풀어 뿌리부터 끝까지 팔뚝보다 두 배는 두툼하고 부피감이 크다(흰 바탕에 검은 줄무늬, 끝은 검은색). 가늘고 매끈한 채찍 같은 꼬리로 그리지 않는다. 꼬리는 옷 밖으로 나온다. 꼬리를 어깨나 등 뒤로 솟게 그리거나 두 개로 그리지 않는다.';
             if(!def01&&sjKaya&&kayaHomeKind!=='home'&&isHomeScene(stripRuleLines(sceneText)))add+='\n최카야는 지금 집(저택) 안에 있다. 위 옷 그대로 입히되 코트·재킷 같은 겉옷과 가방은 빼고, 부츠·샌들 대신 맨발이나 실내 슬리퍼로 그린다.';
-            if(kayaHomeKind==='home')add+='\n최카야는 지금 집 안에 있다. 위 옷 그대로 입히되 코트·재킷 같은 겉옷과 가방은 빼고, 신발 대신 맨발이나 양말로 그린다.';
+            if(kayaHomeKind==='home'&&suhyeonRoom)add+='\n최카야는 지금 집 안에 있다. 위에 적힌 상의와 바지만 입고 양말을 신는다. 블레이저·재킷·코트를 걸치지 않고, 치마로 바꾸지 않으며, 가방을 들지 않는다. 옷은 몸에 맞는 깔끔한 핏으로 그린다.';
+            else if(kayaHomeKind==='home')add+='\n최카야는 지금 집 안에 있다. 위 옷 그대로 입히되 코트·재킷 같은 겉옷과 가방은 빼고, 신발 대신 맨발이나 양말로 그린다.';
             console.log('[Chat2Img-Codex] 여주 의상:',outfit,'/ 헤어:',fh);
           }
           // 승재 방: 집에서 쉬는 장면이면 랄프로렌·트레이닝 집옷, 사복 장면이면 벨스타프·랄프로렌 사복, 그 외는 수트 랜덤 (환자복·잠옷 등은 건너뜀)

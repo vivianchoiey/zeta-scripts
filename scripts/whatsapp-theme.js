@@ -1676,3 +1676,18 @@
 
 /* 2026-12-08: 아이폰 사파리에서 입력창을 누르면 키보드가 대화 입력창을 가리던 것 → 펼친 채팅 프레임 높이를 실제 보이는 화면(키보드 위)에 맞춤 */
 (function(){if(location.hostname==='frame.pingpong.ai'||window.__zfcVV)return;window.__zfcVV=1;var vv=window.visualViewport;if(!vv)return;var R=document.documentElement;var up=function(){if(vv.scale>1.01)return;R.style.setProperty('--zfc-vvh',Math.round(vv.height)+'px');R.style.setProperty('--zfc-vvt',Math.round(vv.offsetTop)+'px');};vv.addEventListener('resize',up);vv.addEventListener('scroll',up);window.addEventListener('orientationchange',function(){setTimeout(up,300);});up();var s=document.createElement('style');s.id='zfc-vv';s.textContent=':is(html.wa-room,html.zfc-room) body iframe[src*="frame.pingpong.ai/"][src*="/index"]:not(#zfc_x){top:var(--zfc-vvt,0px)!important;bottom:auto!important;height:var(--zfc-vvh,100%)!important;}';var add=function(){if(!s.isConnected)(document.head||R).appendChild(s);};add();setInterval(add,2000);})();
+
+/*WA-DBG-START*/
+try{ if(location.host==="frame.pingpong.ai") window.addEventListener("message",function(e){
+  if(!/(^|\.)zeta-ai\.io$/.test((e.origin||"").replace(/^https:\/\//,""))||!e.data||!e.data.__waDbg)return;
+  var q=e.data.__waDbg,out=[],n=0,max=q.max||400;
+  function info(el,d){var cs=getComputedStyle(el),r=el.getBoundingClientRect(),t="";for(var i=0;i<el.childNodes.length;i++)if(el.childNodes[i].nodeType===3)t+=el.childNodes[i].nodeValue;
+    return {d:d,t:el.tagName.toLowerCase(),id:el.id||undefined,c:String(el.getAttribute("class")||"").slice(0,q.cl||110)||undefined,sc:el.getAttribute("data-sentry-component")||undefined,sf:el.getAttribute("data-sentry-source-file")||undefined,ti:el.getAttribute("data-testid")||undefined,ro:el.getAttribute("role")||undefined,al:el.getAttribute("aria-label")||undefined,wa:[].slice.call(el.attributes).filter(function(a){return /^data-wa/.test(a.name)}).map(function(a){return a.name}).join(",")||undefined,x:t.trim().slice(0,14)||undefined,col:cs.color,bg:cs.backgroundColor!=="rgba(0, 0, 0, 0)"?cs.backgroundColor:undefined,bi:cs.backgroundImage!=="none"?cs.backgroundImage.slice(0,40):undefined,pos:cs.position!=="static"?cs.position:undefined,z:cs.zIndex!=="auto"?cs.zIndex:undefined,r:[Math.round(r.x),Math.round(r.y),Math.round(r.width),Math.round(r.height)]};}
+  function walk(el,d){if(n>=max||d>(q.depth||30))return;if(q.vis){var r=el.getBoundingClientRect();if(!r.width||!r.height)return;}out.push(info(el,d));n++;for(var i=0;i<el.children.length;i++)walk(el.children[i],d+1);}
+  var roots=[];
+  try{ if(q.sel)roots=[].slice.call(document.querySelectorAll(q.sel)); else if(q.pt){var el=document.elementFromPoint(q.pt[0],q.pt[1]);var up=q.up||0;while(el&&up-->0&&el.parentElement)el=el.parentElement;if(el)roots=[el];} else roots=[].slice.call(document.querySelectorAll("body *")).filter(function(x){var c=getComputedStyle(x);return c.position==="fixed"&&x.getBoundingClientRect().width>200;}); }catch(er){out.push({err:String(er)});}
+  if(q.chain&&roots[0]){var a=roots[0];while(a){out.push(info(a,-1));a=a.parentElement;}}
+  else roots.slice(0,q.nroots||6).forEach(function(r){walk(r,0);});
+  try{e.source.postMessage({__waDbgR:JSON.stringify(out),id:q.id},e.origin);}catch(er){}
+}); }catch(e){}
+/*WA-DBG-END*/

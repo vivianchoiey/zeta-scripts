@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 대화방 정리 (오래된 방 찾기)
 // @namespace    vivianchoiey-zeta-room-cleaner
-// @version      1.0.2
+// @version      1.0.3
 // @description  오랫동안 대화 안 한 방을 찾아서 마지막 대화 날짜·내용 요약을 보여주고, 내가 고른 방만 확인받고 나가기
 // @match        https://zeta-ai.io/*
 // @match        https://www.zeta-ai.io/*
@@ -25,13 +25,16 @@
 
   /* ---------- 제타 API ---------- */
   const jwtExp = t => { try { return JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).exp * 1000; } catch (_) { return 0; } };
+  const jwtBody = t => { try { return JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))); } catch (_) { return {}; } };
+  /* 지금 화면이 쓰는 로그인 → 쿠키 → 저장소 순서. 저장소에는 로그인 안 한 임시 정보만 들어 있는 브라우저가 있어서
+     그걸 쓰면 방이 0개로 나옴 → 임시 정보는 뺌 */
   const tokens = () => {
-    const out = [];
-    for (let i = 0; i < localStorage.length; i++) {
-      const m = (localStorage.getItem(localStorage.key(i)) || '').match(/eyJ[\w-]+\.[\w-]+\.[\w-]+/g);
-      if (m) out.push(...m);
-    }
-    return [...new Set(out)].filter(t => jwtExp(t) > Date.now() + 5000).sort((a, b) => jwtExp(b) - jwtExp(a));
+    const out = [], add = v => { const m = String(v || '').match(/eyJ[\w-]+\.[\w-]+\.[\w-]+/g); if (m) out.push(...m); };
+    add(window.__ZETA_AUTH__);
+    try { add(decodeURIComponent(D.cookie)); } catch (_) {}
+    for (let i = 0; i < localStorage.length; i++) add(localStorage.getItem(localStorage.key(i)));
+    const ok = [...new Set(out)].filter(t => jwtExp(t) > Date.now() + 5000), real = ok.filter(t => !jwtBody(t).ano);
+    return real.length ? real : ok;
   };
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   async function zeta(path, method = 'GET') {

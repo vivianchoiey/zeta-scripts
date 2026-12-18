@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.65.31
+// @version      1.65.32
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -3724,14 +3724,15 @@ const SH={
 };
 const SH_HOME={
   top:['오라리 화이트 럭스 플레인 티셔츠','오라리 블랙 럭스 플레인 롱슬리브 티셔츠','오라리 그레이 스웻셔츠','르메르 크림 울 크루넥 니트','선스펠 화이트 헨리넥 티셔츠','선스펠 네이비 롱슬리브 티셔츠','코모리 그레이 캐시미어 니트','마가렛호웰 네이비 메리노 크루넥 니트'],
-  bottom:['오라리 그레이 스웻팬츠','오라리 블랙 코튼 이지 팬츠','르메르 차콜 이지 팬츠','선스펠 네이비 라운지 팬츠','코모리 블랙 드로스트링 팬츠']
+  bottom:['오라리 그레이 스웻팬츠','오라리 블랙 코튼 이지 팬츠','르메르 차콜 이지 팬츠','선스펠 네이비 라운지 팬츠','코모리 블랙 드로스트링 팬츠'],
+  sleep:['데릭 로즈 네이비 코튼 파자마 셔츠와 긴바지 셋업(흰 파이핑)','데릭 로즈 차콜 잔줄 스트라이프 코튼 파자마 셋업','선스펠 네이비 코튼 파자마 셔츠와 긴바지 셋업','선스펠 그레이 멜란지 코튼 파자마 셋업','한로 블랙 코튼 파자마 셋업','톰 포드 블랙 실크 파자마 셋업(흰 파이핑)','오라리 화이트 럭스 플레인 티셔츠와 선스펠 네이비 코튼 파자마 팬츠','폴로 랄프로렌 네이비 잔체크 코튼 파자마 셋업']
 };
 const SH_RULE='. 미니멀하지만 깔끔하고 분위기 좋은 차림. 적힌 브랜드 옷 그대로, 로고 없이 소재와 핏으로 멋이 나게 그린다. 색은 블랙·네이비·그레이·크림·베이지 안에서만. 후줄근한 차림·큰 로고·그래픽 티셔츠·볼캡·반바지·연청 데님은 금지. 휠체어에 앉아 있으니 코트·재킷 자락이 바퀴에 걸리지 않게 무릎 위로 정리해 그린다.';
 function pickSuhyeonOutfit(sc){
   const K='chat2img_codex_last_leesuhyeon';let l='';try{l=localStorage.getItem(K)||'';}catch(e){}
   let out='',g=0;
   do{
-    if(isHomeScene(sc||''))out='집에서 편한 차림 — '+rnd(SH_HOME.top)+', '+rnd(SH_HOME.bottom)+', 양말';
+    if(isHomeScene(sc||''))out=Math.random()<0.25?'집에서 잠옷 차림 — '+rnd(SH_HOME.sleep)+', 양말':'집에서 편한 차림 — '+rnd(SH_HOME.top)+', '+rnd(SH_HOME.bottom)+', 양말';
     else{
       let t=rnd(SH.top),o=rnd(SH.outer),k=0;
       while(o&&/카디건/.test(t)&&/블레이저|재킷|블루종/.test(o)&&k++<6)o=rnd(SH.outer);
@@ -4363,7 +4364,7 @@ window.fetch=function(input,init){
         // 다이스케 방에서는 일반 현대 의상 풀 대신 1980년 전용 분기를 사용.
         const profileText=sceneIdx>=0?p.slice(0,sceneIdx):p;
         const daisukeRoom=/다이스케|\bDaisuke\b/i.test(profileText);
-        const kayaHomeKind=!off&&!skip&&!daisukeRoom?kayaSeolgiHomeKind(characterText,sceneText,body):null;
+        let kayaHomeKind=!off&&!skip&&!daisukeRoom?kayaSeolgiHomeKind(characterText,sceneText,body):null;if(suhyeonRoom&&kayaHomeKind==='home'&&Math.random()<0.25)kayaHomeKind='sleep'; /* 수현 방: 집에서 가끔 잠옷 */
         const baekRoom=BSH_NAME_RE.test(characterText)||BSH_NAME_RE.test(sceneText);
         const baekKaya=baekRoom&&/카야|\bKaya\b/i.test(p)&&!(body.mode==='solo'&&body.soloTarget!=='persona');
         const yungyeolRoom=body.characterName?YUNGYEOL_NAME_RE.test(body.characterName):YUNGYEOL_NAME_RE.test(characterText)||/(?:^|\n)\s*@?윤결\s*[:：]|\b(?:Yun|Yoon)\s*Gyeol\s*[:：]|윤결(?:은|이|의|과|을|에게|씨)/im.test(sceneText);

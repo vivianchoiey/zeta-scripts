@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.65.46
+// @version      1.65.47
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -1355,7 +1355,7 @@ const KAYA_SEOLGI_HOME={
 };
 const KAYA_SEOLGI_LAST='chat2img_codex_last_kaya_seolgi_home';
 // 집 안 장면인지 (카야·현수 등 공통)
-const HOME_OUT_RE=/결혼식|시상식|연회|갈라 행사|공식 행사|레드카펫|집(?:에서|을) (?:나와|나서|나갔|나가)|현관을 나서|집 밖에서|외출 중|카페에서|레스토랑에서|식당에서|쇼핑몰에서|공원에서|길거리에서|회사에서|공방에서|직장에서|학교에서|호텔에서|호텔 객실|차 안|차안|차에서|차에 (?:타|탔|올라)|운전|조수석|운전석|뒷좌석|안전벨트|핸들|시동|주차장|도로|고속도로|신호등|드라이브|택시|버스|지하철|기차|비행기|공항|편의점|마트에서|거리에서|길에서|밖에서|(?<!창)밖(?:으로|에|은|이)|바깥|야외|골목|길을 걷|길가|거리를|산책|벤치|바닷가|바다|해변|모래사장|강가|한강|공원|숲길|등산|캠핑|놀이공원|영화관|극장|미술관|전시회|박물관|병원|약국|가게|매장|상점|시장|술집|포장마차|식당|레스토랑|카페|빵집|정류장|역 앞|역에서|플랫폼|횡단보도|옥상|교실|캠퍼스|사무실|회사|출근|퇴근길|데이트|여행|우산|비를 맞|눈을 맞|눈길|눈 내리는 거리|가로등|밤거리|노점|축제|콘서트|공연장|경기장|체육관|헬스장|수영장|마트|백화점|쇼핑/;
+const HOME_OUT_RE=/결혼식|시상식|연회|갈라 행사|공식 행사|레드카펫|집(?:에서|을) (?:나와|나서|나갔|나가)|현관을 나서|집 밖에서|외출 중|카페에서|레스토랑에서|식당에서|쇼핑몰에서|공원에서|길거리에서|회사에서|공방에서|직장에서|학교에서|호텔에서|호텔 객실|차 안|차안|차에서|차에 (?:타|탔|올라)|운전|조수석|운전석|뒷좌석|안전벨트|핸들|시동|주차장|(?<!복)도로|고속도로|신호등|드라이브|택시|버스|지하철|기차|비행기|공항|편의점|마트에서|거리에서|길에서|밖에서|(?<!창)밖(?:으로|에|은|이)|바깥|야외|골목|길을 걷|길가|거리를|산책|벤치|바닷가|바다|해변|모래사장|강가|한강|공원|숲길|등산|캠핑|놀이공원|영화관|극장|미술관|전시회|박물관|병원|약국|가게|매장|상점|시장|술집|포장마차|식당|레스토랑|카페|빵집|정류장|역 앞|역에서|플랫폼|횡단보도|옥상|교실|캠퍼스|사무실|회사|출근|퇴근길|데이트|여행|우산|비를 맞|눈을 맞|눈길|눈 내리는 거리|가로등|밤거리|노점|축제|콘서트|공연장|경기장|체육관|헬스장|수영장|마트|백화점|쇼핑/;
 const HOME_IN_RE=/집에서|집 안|집안|집에(?:서| 도착| 돌아| 들어| 있| 오| 온| 왔)|(?:설기|카야|현수|현냥이|미로|민호|사현|현우|주원|태오)(?:의)? 집|우리 집|거실|침실|소파|부엌|주방|자취방|식탁|침대|이불|안방|홈웨어|실내복|집옷|가스레인지|인덕션|싱크대|냄비|라면을? 끓|베란다|현관/;
 function isHomeScene(sc){return !HOME_OUT_RE.test(sc||'')&&HOME_IN_RE.test(sc||'');}
 function kayaSeolgiHomeKind(profile,scene,body){
@@ -3739,11 +3739,13 @@ const shFam=t=>/블랙|검정|검은/.test(t)?'k':/네이비|남색|진청|데�
 const shParts=t=>{const it=String(t||'').replace(/^[^—]*—\s*/,'').split(/,\s*/);const o=it.find(x=>/코트|재킷|블레이저|카디건|블루종|점퍼|트렌치/.test(x))||'';return {top:shFam(it[0]||''),bot:shFam(it[1]||''),outer:o?shFam(o):'',blz:/블레이저|테일러드 재킷/.test(o)};};
 /* 수현·카야가 커플룩처럼 같은 색 상의·같은 겉옷으로 뽑히면 true */
 const shClash=(kaya,sh)=>{if(!kaya||!sh)return false;const a=shParts(kaya),b=shParts(sh);return !!((a.top&&a.top===b.top)||(a.outer&&a.outer===b.outer)||(a.blz&&b.blz));};
+/* 수현 방: 복도·욕실·방처럼 공통 집 판정에 없는 집 안 장소도 집으로 본다 */
+const shHome=sc=>isHomeScene(sc||'')||(!HOME_OUT_RE.test(sc||'')&&/복도|욕실|화장실|세면대|드레스룸|옷방|서재|방 안|방으로|방에서|방문/.test(sc||''));
 function pickSuhyeonOutfit(sc,kaya,pj){
   const K='chat2img_codex_last_leesuhyeon';let l='';try{l=localStorage.getItem(K)||'';}catch(e){}
   let out='',g=0;
   do{
-    if(isHomeScene(sc||''))out=pj?'집에서 잠옷 차림 — '+rnd(SH_HOME.sleep)+', 양말':'집에서 입는 깔끔한 차림 — '+rnd(SH_HOME.top)+', '+rnd(SH_HOME.bottom)+', 양말';
+    if(shHome(sc))out=pj?'집에서 잠옷 차림 — '+rnd(SH_HOME.sleep)+', 양말':'집에서 입는 깔끔한 차림 — '+rnd(SH_HOME.top)+', '+rnd(SH_HOME.bottom)+', 양말';
     else{
       let t=rnd(SH.top),o=rnd(SH.outer),k=0;
       while(o&&/카디건/.test(t)&&/블레이저|재킷|블루종/.test(o)&&k++<6)o=rnd(SH.outer);
@@ -4377,7 +4379,7 @@ window.fetch=function(input,init){
         // 다이스케 방에서는 일반 현대 의상 풀 대신 1980년 전용 분기를 사용.
         const profileText=sceneIdx>=0?p.slice(0,sceneIdx):p;
         const daisukeRoom=/다이스케|\bDaisuke\b/i.test(profileText);
-        let kayaHomeKind=!off&&!skip&&!daisukeRoom?kayaSeolgiHomeKind(characterText,sceneText,body):null;let shPj=false;if(suhyeonRoom){const sT0=stripRuleLines(sceneText);shPj=isHomeScene(sT0)&&(shBedNow(sT0)||Math.random()<0.15);if(shPj&&kayaHomeKind==='home')kayaHomeKind='sleep';} /* 수현 방: 잠옷은 둘이 같이 정함 — 침대에서 자는 장면이거나 집 장면의 15%. 한 명만 잠옷이 되지 않게 */
+        let kayaHomeKind=!off&&!skip&&!daisukeRoom?kayaSeolgiHomeKind(characterText,sceneText,body):null;let shPj=false;if(suhyeonRoom){const sT0=stripRuleLines(sceneText);if(!kayaHomeKind&&!off&&!skip&&shHome(sT0)&&!(body.mode==='solo'&&body.soloTarget!=='persona')&&!/맨몸|알몸|상의\s*탈의|목욕 중|샤워 중|속옷만/.test(sT0))kayaHomeKind='home';shPj=shHome(sT0)&&(shBedNow(sT0)||Math.random()<0.15);if(shPj&&kayaHomeKind==='home')kayaHomeKind='sleep';} /* 수현 방: 잠옷은 둘이 같이 정함 — 침대에서 자는 장면이거나 집 장면의 15%. 한 명만 잠옷이 되지 않게 */
         const baekRoom=BSH_NAME_RE.test(characterText)||BSH_NAME_RE.test(sceneText);
         const baekKaya=baekRoom&&/카야|\bKaya\b/i.test(p)&&!(body.mode==='solo'&&body.soloTarget!=='persona');
         const yungyeolRoom=body.characterName?YUNGYEOL_NAME_RE.test(body.characterName):YUNGYEOL_NAME_RE.test(characterText)||/(?:^|\n)\s*@?윤결\s*[:：]|\b(?:Yun|Yoon)\s*Gyeol\s*[:：]|윤결(?:은|이|의|과|을|에게|씨)/im.test(sceneText);
@@ -4549,7 +4551,7 @@ window.fetch=function(input,init){
             if(def01)outfit=pickOutfit01();
             let shUniform=false;if(def01&&suhyeonRoom){const sT=stripRuleLines(sceneText).slice(-400);if(SH_PILOT_RE.test(sT)&&!isHomeScene(sT)){outfit=rnd(SH_PILOT);shUniform=true;console.log('[Chat2Img-Codex] 카야(수현 방) 제복:',outfit);}}
             /* 수현 방 집 장면: 외출복에서 겉옷·신발만 떼면 블레이저+롱스커트+양말처럼 촌스러워져서, 치마·원피스 없는 조합으로 다시 뽑고 겉옷·신발·가방은 글에서 아예 뺌 */
-            if(def01&&suhyeonRoom&&!shUniform&&kayaHomeKind==='home'){let g=0;while((/스커트|치마|원피스|드레스|쇼츠|반바지|배럴/.test(outfit)||(p0=>p0.top&&p0.top===p0.bot)(shParts(outfit)))&&g++<30)outfit=pickOutfit01();const hd=outfit.match(/^[^—]*—\s*/);const its=outfit.replace(/^[^—]*—\s*/,'').split(/,\s*/).filter(x=>!/코트|재킷|블레이저|트렌치|점퍼|패딩|부츠|로퍼|스니커즈|플랫|펌프스|슈즈|뮬|샌들|힐\b|백\b|가방|조디|토트|클러치|벨트/.test(x));if(its.length>=2)outfit=(hd?hd[0]:'')+its.join(', ')+', 양말';console.log('[Chat2Img-Codex] 카야(수현 방) 집:',outfit);}
+            if(def01&&suhyeonRoom&&!shUniform&&kayaHomeKind==='home'){let g=0;while((/스커트|치마|원피스|드레스|쇼츠|반바지|배럴|가죽|레더/.test(outfit)||(p0=>p0.top&&p0.top===p0.bot)(shParts(outfit)))&&g++<30)outfit=pickOutfit01();const hd=outfit.match(/^[^—]*—\s*/);const its=outfit.replace(/^[^—]*—\s*/,'').split(/,\s*/).filter(x=>!/코트|재킷|블레이저|트렌치|점퍼|패딩|부츠|로퍼|스니커즈|플랫|펌프스|슈즈|뮬|샌들|힐\b|백\b|가방|조디|토트|클러치|벨트/.test(x));if(its.length>=2)outfit=(hd?hd[0]:'')+its.join(', ')+', 양말';console.log('[Chat2Img-Codex] 카야(수현 방) 집:',outfit);}
             if(def01&&(String(body.characterName||'').trim()==='동한'||characterText.includes('[동한]'))&&Math.random()<0.7){outfit=pickDhKaya(stripRuleLines(sceneText));console.log('[Chat2Img-Codex] 카야(동한 방) 의상:',outfit);}
             if(def01&&(String(body.characterName||'').trim()==='동한'||characterText.includes('[동한]'))){outfit=String(outfit)+' — 동한과 카야는 같이 사는 사이다. 배경이 집 안(방·거실·부엌·욕실·현관 안쪽)이고 대화에 외출했다 막 들어왔다는 말이 없으면, 위 옷 대신 이 집옷으로 그린다: '+rnd(DH_KAYA.home)+', 맨발. 집 안에서는 신발·겉옷·가방·타이츠를 그리지 않는다. 집 안에서 부츠·운동화·구두를 신기지 않는다';}
             if(def01&&(characterText.includes('정유건')||String(body.characterName||'').includes('정유건'))){const yb=pickWhBallet(stripRuleLines(sceneText),'정유건');if(yb){outfit='카야는 발레리나다. '+yb;console.log('[Chat2Img-Codex] 카야(유건 방) 발레 의상:',yb);}}

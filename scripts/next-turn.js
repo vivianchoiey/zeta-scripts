@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         다음 턴 (챗지피티가 이어지는 장면 써주기)
 // @namespace    vivianchoiey-next-turn
-// @version      2.0.0
-// @description  방마다 챗지피티 대화창이 따로 있고, 제타 대화를 읽어서 이어지는 장면을 @이름: 칸 형식으로 통째로 써줌(두 사람+주변 인물+나레이션). 고쳐서 바로 입력창에 넣기. 맥의 챗지피티(Codex)를 쓰고 모든 기기에서 이어짐
+// @version      3.0.0
+// @description  제타 방마다 내 챗지피티 방을 연결해두면, 새로 생긴 제타 대화와 부탁을 그 방에 자동으로 보내고 답을 제타로 가져옴. 고쳐서 바로 입력창에 넣기 (마스터 로더 1.7.0 이상 필요)
 // @match        https://zeta-ai.io/*
 // @match        https://www.zeta-ai.io/*
 // @match        https://frame.pingpong.ai/*
@@ -12,7 +12,7 @@
 (() => {
   'use strict';
   if (window.__NEXT_TURN__) return;
-  window.__NEXT_TURN__ = '2.0.0';
+  window.__NEXT_TURN__ = '3.0.0';
   const D = document;
   const ZETA = /^https:\/\/(www\.)?zeta-ai\.io$/;
   const FRAME = 'https://frame.pingpong.ai';
@@ -63,7 +63,7 @@
   };
   const roomNow = () => (location.pathname.match(/\/rooms\/([0-9a-f-]{20,})/i) || [])[1] || '';
 
-  /* ---------- 맥 서버 (코냅샷·나냅샷과 같은 서버) ---------- */
+  /* ---------- 맥 서버 (코냅샷·나냅샷과 같은 서버) — 연결해둔 방 주소와 받은 글을 기기끼리 맞추는 데만 씀. 꺼져 있어도 이 기기에서는 됨 ---------- */
   const ua = navigator.userAgent || '';
   const isIOS = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const isMac = !isIOS && /Mac/.test(navigator.platform || ua);
@@ -86,30 +86,15 @@
     } finally { clearTimeout(to); signal?.removeEventListener('abort', off); }
   }
 
-  /* 글이 써지는 대로 조금씩 받음 */
-  async function macStream(path, body, { signal, onText }) {
-    let r;
-    try { r = await fetch(server() + '/nai/next' + path, { method: 'POST', signal, cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); }
-    catch (e) { throw new Error(signal.aborted ? '취소했어요.' : '맥에 연결이 안 돼요. 맥이 켜져 있고 코냅샷 서버가 돌아가는지 봐주세요.'); }
-    if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(r.status === 404 ? '맥 서버에 이 기능이 없어요. 맥에서 코냅샷 서버를 껐다 켜주세요.' : j.error || 'HTTP ' + r.status); }
-    let buf = '', text = '', end = null;
-    const eat = chunk => {
-      buf += chunk; let i;
-      while ((i = buf.indexOf('\n')) >= 0) {
-        const l = buf.slice(0, i); buf = buf.slice(i + 1); if (!l.trim()) continue;
-        let j; try { j = JSON.parse(l); } catch (_) { continue; }
-        if (j.d) { text += j.d; onText(text); } else if (j.s === 'retry') text = ''; else if ('ok' in j) end = j;
-      }
-    };
-    try {
-      if (r.body && r.body.getReader) { const rd = r.body.getReader(), dec = new TextDecoder(); for (;;) { const { value, done } = await rd.read(); if (done) break; eat(dec.decode(value, { stream: true })); } }
-      else eat(await r.text());
-      eat('\n');
-    } catch (e) { throw new Error(signal.aborted ? '취소했어요.' : '받다가 끊겼어요. 다시 보내주세요.'); }
-    if (!end) throw new Error(signal.aborted ? '취소했어요.' : '받다가 끊겼어요. 다시 보내주세요.');
-    if (!end.ok) throw new Error(end.error || '챗지피티 오류');
-    return end;
-  }
+  /* ---------- 마스터 로더 (챗지피티 탭을 열고 답을 받아오는 쪽) ---------- */
+  const INSTALL = 'https://vivianchoiey.github.io/zeta-scripts/loader/zeta-master.user.js';
+  let loaderOk = false;
+  const toLoader = o => postMessage({ __nxt: 'page', ...o }, location.origin);
+  addEventListener('message', e => {
+    const d = e.data; if (e.origin !== location.origin || !d || d.__nxt !== 'loader') return;
+    if (d.type === 'hello' && !loaderOk) { loaderOk = true; resume(); if (S.open) draw(); }
+    if (d.type === 'out') onOut(d.out);
+  });
 
   /* ---------- 제타 대화 읽기 (읽기만 함) ---------- */
   const API = 'https://api.zeta-ai.io';
@@ -154,7 +139,7 @@
     const prof = (plot.chatProfiles || [])[0] || {};
     const messages = msgs.flatMap(m => (m.contents || []).filter(c => c.type === 'TEXT' && c.text).map(c => {
       const mine = !!m.sender && m.sender.type === 'USER';
-      return { who: c.position === 'NARRATOR' ? 'narr' : mine ? 'user' : 'char', mine, name: c.speakerName || '', text: c.text };
+      return { who: c.position === 'NARRATOR' ? 'narr' : mine ? 'user' : 'char', t: Date.parse(m.messageTime) || 0, name: c.speakerName || '', text: c.text };
     }));
     return {
       last: (msgs[msgs.length - 1] || {}).id || '',
@@ -168,9 +153,11 @@
   }
 
   /* ---------- 상태 ---------- */
-  const S = { open: false, view: 'chat', room: '', cfg: null, set: null, defaults: null, models: null, log: [], updated: 0, touch: 0, msg: '', err: false, exp: {}, swap: '', wipe: false, put: '', follow: true };
-  const jobs = new Map(), job = () => jobs.get(S.room); // 쓰는 중인 것 (방마다 하나. 다른 방에 가 있어도 계속 쓰고 그 방에 저장됨)
-  const LEN = [['short', '짧게'], ['mid', '보통'], ['long', '길게']];
+  const S = { open: false, view: 'chat', room: '', cfg: null, set: null, log: [], updated: 0, touch: 0, msg: '', err: false, exp: {}, swap: '', wipe: false, put: '', follow: true };
+  const jobs = new Map(), job = () => jobs.get(S.room); // 챗지피티가 쓰는 중인 것 (방마다 하나. 다른 방에 가 있어도 그 방에 저장됨)
+  const GPT = /^https:\/\/chatgpt\.com\/(?:g\/[\w-]+\/)?c\/[\w-]{8,80}$/;
+  const gptUrl = v => { try { const u = new URL(String(v).trim()); const r = u.origin + u.pathname.replace(/\/$/, ''); return GPT.test(r) ? r : ''; } catch (_) { return ''; } };
+  const COMMON = ['- 두 사람은 물론 그 자리에 있는 다른 인물까지, 모두의 대사와 행동을 써줘.', '- 답은 코드블록 하나에 담아줘. 칸마다 첫 줄에 "@이름:"만 쓰고 다음 줄부터 내용을 써. 지문은 *별표*로 감싸고 대사는 그대로 써. 누구의 칸도 아닌 나레이션은 "@:"로 써.', '- 짧은 대사를 여러 번 주고받고, 지문은 그 사이에 넣어줘. 지문에는 누가 하는 행동인지 이름을 써.', '- 인물마다 말투를 대화에 나온 그대로 이어줘. 내 캐릭터 말투도 내가 쓴 대로, 얌전하게 다듬지 말고.', '- 이미 나온 대사나 동작을 되풀이하지 말고, 앞에서 나온 사건과 약속을 자연스럽게 다시 꺼내줘.', '- 단위가 붙은 숫자는 아라비아 숫자로 써줘 (28살, 3시간).', '- 내가 "이 다음"이라고 하면 마지막 장면 바로 다음부터 새로 쓰고, "저건 빼고"처럼 고치라고 하면 방금 쓴 장면을 고쳐서 전체를 다시 줘.'].join('\n');
   const MAX = 5000; // 제타 입력창 글자 수 한도
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const count = t => (t.match(/^@[^:\n]{0,30}:/gm) || []).length;
@@ -228,6 +215,9 @@
   .a button.m{flex:1;background:#33393f;border-color:#33393f;color:#fff;font-weight:700}
   .s>.a{position:sticky;bottom:-10px;background:#fff;margin-top:4px;padding:6px 0 10px}
   .sw{margin-top:8px;background:#fff6dd;border:1px solid #eeddaa;border-radius:10px;padding:9px 11px;font-size:13px;color:#5d4a12}
+  .card{border:1px solid #e6e9ed;background:#fafbfc;border-radius:13px;padding:14px}.card p{margin:0 0 8px}.card .go{width:100%;margin-top:14px}
+  .rd{display:flex;gap:9px;align-items:flex-start;margin-top:10px;font-weight:400;font-size:14px;cursor:pointer}.rd input{width:18px;height:18px;flex:none;margin:2px 0 0;accent-color:#c2502e}.rd small{display:block;color:#6a737d;font-size:12.5px}
+  .go a,a.go{display:flex;align-items:center;justify-content:center;text-decoration:none;color:#fff}
   .e{color:#59626d;padding:6px 4px}.e p{margin:0 0 10px}
   .st{font-size:13px;color:#59626d;margin-top:10px;white-space:pre-wrap}.st.err{color:#b3261e}
   .f{border-top:1px solid #eef0f3;padding:9px 12px calc(12px + env(safe-area-inset-bottom));background:#fff}
@@ -247,7 +237,7 @@
   @media (pointer:coarse){textarea,input,select{font-size:16px}}
   @media (max-width:560px){.p{left:0;right:0;bottom:var(--kb,0px);width:100%;max-width:none;border-radius:18px 18px 0 0;border-width:1px 0 0;height:min(86vh,calc(var(--vh,100vh) - 12px))}.go{height:44px}}
   </style><div class="p" role="dialog" aria-label="다음 턴"><div class="h"><b></b><button data-a="set" title="지시·설정" aria-label="지시·설정">⚙️</button><button data-a="x" title="닫기" aria-label="닫기">✕</button></div><div class="b"></div>
-  <div class="f"><div class="ch"></div><div class="r"><textarea id="q" rows="1" placeholder="이 다음 장 보러 가는 거 ㄱㄱ" aria-label="챗지피티에게 부탁할 말"></textarea><select id="len" aria-label="길이" title="길이">${LEN.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select><button class="go" data-a="go">보내기</button></div></div></div>`;
+  <div class="f"><div class="ch"></div><div class="r"><textarea id="q" rows="1" placeholder="이 다음 장 보러 가는 거 ㄱㄱ" aria-label="챗지피티에게 부탁할 말"></textarea><button class="go" data-a="go">보내기</button></div></div></div>`;
   const $ = q => root.querySelector(q), pnl = $('.p'), body = $('.b'), foot = $('.f'), qbox = $('#q');
   ['keydown', 'keyup', 'keypress', 'paste', 'copy', 'cut'].forEach(ev => host.addEventListener(ev, e => { if (ev === 'keydown' && e.key === 'Escape') toggle(false); e.stopPropagation(); }));
 
@@ -280,36 +270,40 @@ ${S.swap && S.swap.id === x.id ? `<div class="sw">입력창에 쓰던 글이 있
     : `<div class="a">${btn}<button data-a="copy" data-id="${x.id}">복사</button></div>`}</div>`;
   }
   const info = x => `${x.text.length.toLocaleString()}자 · ${count(x.text)}칸${x.put ? ' · 입력창에 넣음' : ''}${x.text.length > MAX ? ' · 제타는 한 번에 5,000자까지라 나눠 넣어요' : ''}`;
+  const linked = () => !!(S.cfg && gptUrl(S.cfg.url));
+  const modeHtml = m => `<label class="rd"><input type="radio" name="mode" value="new" ${m !== 'old' ? 'checked' : ''}><span>새로 만든 방<small>처음에 캐릭터 설정이랑 쓰는 형식부터 알려줘요.</small></span></label>
+<label class="rd"><input type="radio" name="mode" value="old" ${m === 'old' ? 'checked' : ''}><span>쓰던 방<small>설정은 안 보내고, 최근 대화만 보내고 이어가요.</small></span></label>`;
   function chatHtml() {
-    const n = S.log.length;
-    return (n || job() ? '' : `<div class="e"><p>이 방 대화를 읽고 이어지는 장면을 통째로 써줘요. 이 대화창은 이 방에서만 이어져요.</p><p>바로 보내도 되고, "둘이 장 보러 가는 거 ㄱㄱ"처럼 적어도 돼요. 나온 다음엔 "이 다음", "저건 빼고 다시"처럼 말하면 돼요.</p></div>`)
-      + S.log.map((x, i) => `<div class="q">${esc(x.q || '이어서 써줘')}</div>${sceneHtml(x, i === n - 1 && !job())}`).join('')
-      + (job() ? `<div class="q">${esc(job().q || '이어서 써줘')}</div><div class="s"><pre id="live">${esc(job().live)}</pre></div>` : '') + '<div class="st" id="st"></div>';
+    const n = S.log.length, j = job();
+    if (!loaderOk) return `<div class="card"><p><b>마스터 로더를 한 번 업데이트해주세요</b></p><p>챗지피티 방에 다녀오는 기능이 새 로더(1.7.0)에 들어 있어요. 누르면 Tampermonkey 화면이 떠요. 업데이트한 다음 제타를 새로고침하면 돼요.</p><a class="go" href="${INSTALL}" target="_blank" rel="noopener">로더 업데이트하기</a></div>`;
+    if (!linked() && !j) return `<div class="card"><p><b>이 방에 쓸 챗지피티 방을 연결해주세요</b></p><p>챗지피티에서 새 채팅을 만들고 아무 말이나 한 번 보내면 주소가 생겨요. 그 주소를 복사해서 붙여넣어요.</p>
+<input id="url" inputmode="url" autocapitalize="off" autocomplete="off" placeholder="https://chatgpt.com/c/..." aria-label="챗지피티 방 주소" value="${esc((S.cfg || {}).url || '')}">${modeHtml((S.cfg || {}).mode)}<button class="go" data-a="link">연결하기</button><div class="st" id="st"></div></div>`;
+    return (n || j ? '' : `<div class="e"><p>연결됐어요. 부탁을 적고 보내면 챗지피티 방에 다녀와서 답을 여기로 가져와요. 새로 생긴 제타 대화는 알아서 같이 보내요.</p><p>"이 다음 장 보러 가는 거 ㄱㄱ", "저건 빼고 다시"처럼 챗지피티에 하던 대로 말하면 돼요.</p></div>`)
+      + S.log.map((x, i) => `<div class="q">${esc(x.q || '이 다음')}</div>${sceneHtml(x, i === n - 1 && !j)}`).join('')
+      + (j ? `<div class="q">${esc(j.q || '이 다음')}</div><div class="s"><pre id="live">${esc(j.live)}</pre></div>` : '') + '<div class="st" id="st"></div>';
   }
   function setHtml() {
-    const r = S.cfg, s = S.set;
-    if (!r || !s) return `<div class="st ${S.err ? 'err' : ''}">${esc(S.msg || '불러오는 중…')}</div>`;
-    const op = (v, t, c) => `<option value="${esc(v)}" ${String(v) === String(c) ? 'selected' : ''}>${esc(t)}</option>`;
-    return `<label for="note" style="margin-top:0">이 방 지시</label><p class="n">이 방에서만 지켜요. 관계, 호칭, 지금까지 줄거리, 주변 인물 같은 것.</p>
-<textarea id="note" rows="6" placeholder="예: 카야 부모님께는 존댓말. 지금은 설 연휴이고 카야 집에 와 있음.">${esc(r.note)}</textarea>
-<label for="common">공통 지시</label><p class="n">모든 방에서 지켜요. 챗지피티에 주던 지시문이 있으면 여기에 붙여넣어요.</p>
-<textarea id="common" rows="9">${esc(s.common)}</textarea>
+    const r = S.cfg || {}, s = S.set || {};
+    return `<label for="url" style="margin-top:0">이 방의 챗지피티 방 주소</label><input id="url" inputmode="url" autocapitalize="off" autocomplete="off" placeholder="https://chatgpt.com/c/..." value="${esc(r.url || '')}">
+${linked() ? `<a class="lk" style="display:inline-block;text-decoration:none" href="${esc(r.url)}?no_universal_links=1" target="_blank" rel="noopener">챗지피티 방 열어보기</a>` : ''}
+${modeHtml(r.mode)}
+${r.sent ? '<label class="rd"><input type="checkbox" id="again"><span>처음부터 다시 알려주기<small>다음에 보낼 때 위에서 고른 대로 처음처럼 보내요.</small></span></label>' : ''}
+<label for="note">이 방 지시</label><p class="n">새로 만든 방이면 처음에 같이 보내요. 줄거리, 주변 인물, 호칭 같은 것.</p>
+<textarea id="note" rows="5" placeholder="예: 카야 부모님께는 존댓말. 지금은 설 연휴이고 카야 집에 와 있음.">${esc(r.note || '')}</textarea>
+<label for="common">공통 지시</label><p class="n">모든 방에서, 새로 만든 방에 처음 보낼 때 같이 보내요.</p>
+<textarea id="common" rows="9">${esc(s.common == null ? COMMON : s.common)}</textarea>
 <button class="lk" data-a="reset">처음 값으로 되돌리기</button>
-<div class="two"><div><label for="read">읽을 제타 대화</label><select id="read">${[40, 100, 200].map(n => op(n, '최근 ' + n + '개', s.read)).join('')}</select></div>
-<div><label for="effort">생각하는 정도</label><select id="effort">${[['low', '빠르게'], ['medium', '보통'], ['high', '깊게 (느림)']].map(([v, t]) => op(v, t, s.effort)).join('')}</select></div></div>
-<label for="model">챗지피티 모델</label><select id="model">${modelOpts(s.model)}</select>
+<label class="rd"><input type="checkbox" id="back" ${LS.get('back', false) ? 'checked' : ''}><span>챗지피티 탭을 뒤에서 열기<small>화면이 안 넘어가고 제타에 그대로 있어요. 이 기기에만 적용돼요. 답이 안 오면 꺼주세요.</small></span></label>
 <button class="go sv" data-a="save">저장하고 돌아가기</button><div class="st" id="st"></div>
-${S.log.length ? (S.wipe ? `<div class="sw" style="margin-top:22px">이 방에서 받은 장면 ${S.log.length}개를 지울까요? 제타 대화는 그대로예요.<div class="a"><button data-a="wipe2">지우기</button><button data-a="wipe0">취소</button></div></div>` : '<button class="lk" data-a="wipe" style="margin-top:18px">이 방 대화창 비우기</button>') : ''}`;
+${S.log.length ? (S.wipe ? `<div class="sw" style="margin-top:22px">이 방에서 받은 장면 ${S.log.length}개를 지울까요? 제타와 챗지피티 대화는 그대로예요.<div class="a"><button data-a="wipe2">지우기</button><button data-a="wipe0">취소</button></div></div>` : '<button class="lk" data-a="wipe" style="margin-top:18px">이 방에서 받은 글 비우기</button>') : ''}`;
   }
-  const modelOpts = now => { const l = S.models || []; return (l.some(m => m.id === now) || !now ? '' : `<option value="${esc(now)}" selected>${esc(now)}</option>`) + `<option value="" ${now ? '' : 'selected'}>자동</option>` + l.map(m => `<option value="${esc(m.id)}" ${m.id === now ? 'selected' : ''}>${esc(m.name)}</option>`).join(''); };
   function status() {
     const e = root.getElementById('st'), j = job(); if (!e) return;
     e.className = 'st' + (S.err ? ' err' : '');
-    e.textContent = j ? `${j.live ? '쓰는 중' : j.step} ${Math.round((Date.now() - j.t0) / 1000)}초` : S.msg;
+    e.textContent = j ? `${j.live ? '챗지피티가 쓰는 중' : j.step} ${Math.round((Date.now() - j.t0) / 1000)}초` : S.msg;
   }
   function bar() {
     const b = $('.r .go'), on = !!job(); b.dataset.a = on ? 'stop' : 'go'; b.textContent = on ? '멈추기' : '보내기'; b.classList.toggle('stop', on);
-    $('#len').value = (S.cfg || {}).length || 'mid';
     const l = S.log.length ? ['이 다음', '더 길게 다시', '더 자연스럽게 다시'] : ['이 다음 이어서'];
     $('.ch').innerHTML = l.map(t => `<button data-a="quick" data-v="${t}" ${on ? 'disabled' : ''}>${t}</button>`).join('');
   }
@@ -317,31 +311,36 @@ ${S.log.length ? (S.wipe ? `<div class="sw" style="margin-top:22px">이 방에�
     const y = body.scrollTop, set = S.view === 'set';
     $('.h b').textContent = set ? '지시·설정' : '다음 턴';
     $('[data-a="set"]').textContent = set ? '↩' : '⚙️';
-    foot.style.display = set ? 'none' : '';
+    foot.style.display = set || !loaderOk || (!linked() && !job()) ? 'none' : '';
     body.innerHTML = set ? setHtml() : chatHtml();
-    root.querySelectorAll('.s textarea').forEach(t => grow(t));
+    root.querySelectorAll('.s textarea').forEach(t => grow(t)); if (foot.style.display !== 'none') grow(qbox, 150);
     status(); bar();
     if (where === 'last') { const q = [...root.querySelectorAll('.q')].pop(); body.scrollTop = q ? body.scrollTop + q.getBoundingClientRect().top - body.getBoundingClientRect().top - 10 : 0; } else if (where === 'top') body.scrollTop = 0; else body.scrollTop = y;
   }
 
   /* ---------- 동작 ---------- */
+  const cfgOf = room => LS.get('g:' + room, null) || { url: '', mode: 'new', note: '', sent: 0, updated: 0 };
+  function saveCfg(room, cfg) { // 이 기기에 바로, 맥에도 (맥이 꺼져 있으면 이 기기에만)
+    cfg.updated = Date.now(); LS.set('g:' + room, cfg); if (room === S.room) S.cfg = cfg;
+    return mac('/room', { roomId: room, room: cfg }).catch(() => {});
+  }
   async function load() {
-    const room = S.room, t0 = Date.now();
+    const room = S.room;
     try {
       const [r, s, l] = await Promise.all([mac('/room?roomId=' + room), mac('/settings'), mac('/log?roomId=' + room)]);
+      if (s.settings.updated > ((S.set || {}).updated || 0)) { S.set = s.settings; LS.set('set', S.set); }
       if (room !== S.room) return;
-      if (!S.cfg || !(S.touch > t0)) S.cfg = r.room; // 불러오는 사이에 누른 게 있으면 그걸 살림
-      S.set = s.settings; S.defaults = s.defaults; if (S.err) { S.err = false; S.msg = ''; }
-      const typing = root.activeElement && root.activeElement.dataset.id;
-      if (!job() && !typing && l.updated > S.updated) { S.log = l.log; S.updated = l.updated; if (S.open && S.view === 'chat') return draw('last'); } // 다른 기기에서 받은 게 더 최신이면 그걸로
-    } catch (e) { if (room !== S.room) return; S.err = true; S.msg = e.message; }
-    if (!S.open) return;
-    if (S.view === 'set' && !(root.activeElement && /TEXTAREA|INPUT|SELECT/.test(root.activeElement.tagName))) draw(); else { status(); bar(); }
+      const was = linked(), typing = root.activeElement && /TEXTAREA|INPUT/.test(root.activeElement.tagName) && root.activeElement.id !== 'q';
+      if (r.room.updated > (S.cfg.updated || 0) && !typing) { S.cfg = r.room; LS.set('g:' + room, S.cfg); } // 다른 기기에서 연결한 게 더 최신이면 그걸로
+      let re = was !== linked();
+      if (!job() && !typing && l.updated > S.updated) { S.log = l.log; S.updated = l.updated; LS.set('c:' + room, { log: S.log, updated: S.updated }); re = true; }
+      if (re && S.open && S.view === 'chat') draw('last');
+    } catch (_) {} // 맥이 꺼져 있어도 이 기기에 있는 걸로 됨
   }
   function enter(room) {
     if (room === S.room) return;
     const l = LS.get('c:' + room, null) || {};
-    Object.assign(S, { room, cfg: null, view: 'chat', log: Array.isArray(l.log) ? l.log : [], updated: l.updated || 0, msg: '', err: false, exp: {}, swap: '', wipe: false, put: '', follow: true });
+    Object.assign(S, { room, cfg: cfgOf(room), view: 'chat', log: Array.isArray(l.log) ? l.log : [], updated: l.updated || 0, msg: '', err: false, exp: {}, swap: '', wipe: false, put: '', follow: true });
     qbox.value = ''; grow(qbox, 150); icon(job() ? '⏳' : '');
   }
   function toggle(v) {
@@ -352,40 +351,75 @@ ${S.log.length ? (S.wipe ? `<div class="sw" style="margin-top:22px">이 방에�
     enter(roomNow()); fit(); if (!job()) icon(''); draw('last'); grow(qbox, 150);
     load();
   }
-  let saveT = 0;
-  function saveRoom() { S.touch = Date.now(); const room = S.room, cfg = S.cfg; clearTimeout(saveT); saveT = setTimeout(() => mac('/room', { roomId: room, room: cfg }).catch(() => {}), 500); }
-
+  const block = m => `@${m.who === 'narr' ? '' : m.name || '이름 모름'}:\n${m.text.trim()}`;
+  const tail = (list, max) => { const out = []; let k = 0; for (const x of [...list].reverse()) { if (out.length && k + x.length > max) break; out.unshift(x); k += x.length + 2; } return out.join('\n\n'); };
+  /* 챗지피티 방에 보낼 글. 처음엔 설정+최근 대화, 그다음부터는 새로 생긴 제타 대화만 */
+  function compose(r, cfg, q) {
+    const d = r.data, ask = '[부탁]\n' + (q || '이 다음');
+    const fresh = d.messages.filter(m => m.t > (cfg.sent || 0)), L = [];
+    if (cfg.sent) { if (fresh.length) L.push('[제타에서 이어진 내용]\n' + tail(fresh.map(block), 20000)); L.push(ask); return L.join('\n\n'); }
+    if (cfg.mode !== 'old') {
+      L.push(`제타에서 하는 롤플레이의 다음 장면을 여기서 같이 쓸 거야. 내 캐릭터는 "${d.persona.name || '유저'}"이고 상대는 ${d.chars.map(c => c.name).filter(Boolean).join(', ') || '상대 캐릭터'}야.`);
+      L.push('[쓰는 법]\n' + ((S.set || {}).common == null ? COMMON : S.set.common).trim());
+      if ((cfg.note || '').trim()) L.push('[이 방 지시]\n' + cfg.note.trim());
+      L.push(`[${d.persona.name || '유저'} 설정]\n${d.persona.desc.trim() || '(없음)'}`);
+      d.chars.forEach(c => L.push(`[${c.name || '상대'} 설정]\n${c.desc.trim() || '(없음)'}`));
+      if (d.story.trim()) L.push('[배경]\n' + d.story.trim());
+      L.push('[지금까지 제타 대화]\n' + (tail(d.messages.map(block), 24000) || '(아직 없음)'));
+    } else L.push('[제타 최근 대화]\n' + (tail(d.messages.slice(-14).map(block), 8000) || '(아직 없음)'));
+    L.push(ask + (cfg.mode === 'old' ? '\n(답은 코드블록 하나에 @이름: 형식으로)' : ''));
+    return L.join('\n\n');
+  }
+  const saveJobs = () => LS.set('jobs', [...jobs].map(([room, j]) => ({ room, id: j.id, q: j.q, t0: j.t0, upto: j.upto })).filter(j => j.id));
+  let beat = 0; const ticking = () => { clearInterval(beat); if (jobs.size) beat = setInterval(() => { status(); for (const [room, j] of jobs) if (Date.now() - j.t0 > 20 * 60000) finish(room, { s: 'fail', error: '너무 오래 걸려서 멈췄어요.' }); }, 1000); };
   async function ask(q) {
-    if (job() || !S.room) return;
-    const room = S.room, here = () => room === S.room, j = { q, live: '', step: '대화 읽는 중', t0: Date.now(), ctrl: new AbortController() };
-    jobs.set(room, j); Object.assign(S, { msg: '', err: false, swap: '' });
-    icon('⏳'); draw('last');
-    const len = (S.cfg || {}).length, log = S.log.slice(-8), want = (S.set && S.set.read) || 100;
-    const tick = setInterval(() => here() && status(), 1000);
-    let fail = '', got = null;
+    if (job() || !S.room || !linked()) return;
+    const room = S.room, cfg = { ...S.cfg }, j = { id: 'n' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), q, live: '', step: '제타 대화 읽는 중', t0: Date.now(), upto: 0 };
+    jobs.set(room, j); ticking(); Object.assign(S, { msg: '', err: false, swap: '' }); if (room === S.room) { icon('⏳'); draw('last'); }
     try {
-      const r = await readRoom(room, want);
-      if (j.ctrl.signal.aborted) throw new Error('취소했어요.');
-      j.step = '챗지피티가 읽는 중'; if (here()) status();
-      const end = await macStream('/chat', { ...r.data, q, length: len, log }, {
-        signal: j.ctrl.signal,
-        onText: t => { j.live = t; const p = here() && root.getElementById('live'); if (!p) return; p.textContent = t; if (S.follow) body.scrollTop = body.scrollHeight; },
-      });
-      got = { id: 's' + Date.now().toString(36), q, text: end.text, put: false };
-    } catch (e) { fail = e.message; }
-    clearInterval(tick); jobs.delete(room);
-    if (!here()) { // 그사이 다른 방으로 갔으면 원래 방에 저장
-      if (got) { const l = LS.get('c:' + room, null) || {}, st = { log: [...(l.log || []), got].slice(-30), updated: Date.now() }; LS.set('c:' + room, st); mac('/log', { roomId: room, ...st }).catch(() => {}); }
+      const r = await readRoom(room, cfg.sent ? 200 : 100);
+      if (jobs.get(room) !== j) return;
+      j.upto = Math.max(cfg.sent || 0, ...r.data.messages.map(m => m.t)) || Date.now(); j.step = '챗지피티 방 여는 중'; saveJobs(); status();
+      toLoader({ type: 'start', id: j.id, url: gptUrl(cfg.url), text: compose(r, cfg, q), back: !!LS.get('back', false) });
+    } catch (e) { finish(room, { s: 'fail', error: e.message }); }
+  }
+  /* 로더가 챗지피티 쪽 소식을 알려줌 */
+  function onOut(o) {
+    for (const [room, j] of jobs) {
+      if (j.id !== o.id) continue;
+      if (o.s === 'done' || o.s === 'fail') return finish(room, o);
+      if (o.s === 'open') j.step = '챗지피티 방에 넣는 중';
+      if (o.s === 'sent' || o.s === 'write') { if (!j.sent) { j.sent = true; const c = cfgOf(room); c.sent = j.upto; saveCfg(room, c); } j.step = '챗지피티가 읽는 중'; }
+      if (o.s === 'write') j.live = o.text || '';
+      if (room === S.room) { const p = root.getElementById('live'); if (p && j.live) { p.textContent = j.live; if (S.follow) body.scrollTop = body.scrollHeight; } status(); }
       return;
     }
+  }
+  function finish(room, o) {
+    const j = jobs.get(room); if (!j) return;
+    jobs.delete(room); saveJobs(); ticking(); if (j.id) toLoader({ type: o.id ? 'clear' : 'stop', id: j.id }); // 챗지피티 쪽에서 실패한 거면 그 탭은 열어둠 (로그인 같은 걸 바로 할 수 있게)
+    const here = room === S.room, got = o.s === 'done' && o.text ? { id: 's' + Date.now().toString(36), q: j.q, text: clean(o.text), put: false } : null;
+    if (got && !j.sent) { const c = cfgOf(room); c.sent = j.upto; saveCfg(room, c); }
+    if (!here) { if (got) { const l = LS.get('c:' + room, null) || {}, st = { log: [...(l.log || []), got].slice(-30), updated: Date.now() }; LS.set('c:' + room, st); mac('/log', { roomId: room, ...st }).catch(() => {}); } return; }
     if (got) { S.log.push(got); keep(true); }
-    else { S.err = !/^취소/.test(fail); S.msg = fail; if (!qbox.value.trim() && !/^이 다음/.test(q)) qbox.value = q; }
+    else if (o.s !== 'stop') { S.err = true; S.msg = o.error || '답을 못 받았어요.'; if (!qbox.value.trim() && !/^이 다음/.test(j.q)) qbox.value = j.q; }
+    else { S.msg = '멈췄어요.'; if (!qbox.value.trim() && !/^이 다음/.test(j.q)) qbox.value = j.q; }
     icon(S.open ? '' : got ? '✅' : S.err ? '⚠️' : '');
     if (S.open && S.view === 'chat') { draw(S.follow ? 'last' : ''); grow(qbox, 150); } else bar();
   }
+  /* "@이름:" 칸 모양만 맞춤. 글은 안 건드림 */
+  const clean = t => String(t).replace(/\r\n/g, '\n').replace(/^[ \t]*@[ \t]*([^:\n]{0,30}?)[ \t]*:[ \t]*(?=\S)/gm, '@$1:\n').replace(/\n{3,}/g, '\n\n').trim();
+  /* 새로고침했거나 아이폰에서 탭이 쉬다 깨어났을 때, 다녀오던 걸 이어서 받음 */
+  function resume() { for (const j of LS.get('jobs', [])) if (!jobs.has(j.room) && Date.now() - j.t0 < 20 * 60000) { jobs.set(j.room, { ...j, live: '', step: '챗지피티가 쓰는 중' }); toLoader({ type: 'watch', id: j.id }); } ticking(); if (job()) icon('⏳'); }
   function send() {
-    if (S.view !== 'chat' || job()) return;
+    if (S.view !== 'chat' || job() || !linked()) return;
     const q = qbox.value.trim(); qbox.value = ''; grow(qbox, 150); S.follow = true; ask(q || '이 다음');
+  }
+  function readForm() {
+    const v = id => root.getElementById(id), url = gptUrl(v('url').value), raw = v('url').value.trim(), c = { ...S.cfg };
+    if (raw && !url) { S.err = true; S.msg = '주소를 확인해주세요. https://chatgpt.com/c/ 로 시작하는 채팅방 주소여야 해요.'; status(); v('url').focus(); return null; }
+    if (url !== c.url || (v('again') && v('again').checked)) c.sent = 0; // 방이 바뀌면 처음부터 알려줌
+    c.url = url; c.mode = root.querySelector('[name="mode"]:checked').value; return c;
   }
   async function put(id, n, how) {
     const x = find(id), text = x && parts(x.text)[n]; if (!text) return;
@@ -404,14 +438,15 @@ ${S.log.length ? (S.wipe ? `<div class="sw" style="margin-top:22px">이 방에�
     try { await navigator.clipboard.writeText(t); } catch (_) { const a = root.querySelector(`.s textarea[data-id="${id}"]`); a.select(); D.execCommand('copy'); }
     b.textContent = '복사됨'; setTimeout(() => { b.textContent = '복사'; }, 1200);
   }
-  async function save(b) {
-    const v = id => root.getElementById(id).value;
-    S.cfg = { ...S.cfg, note: v('note') };
-    S.set = { ...S.set, common: v('common'), read: +v('read'), effort: v('effort'), model: v('model') };
-    clearTimeout(saveT); // 길이 저장이 뒤늦게 나가서 방금 쓴 지시를 덮어쓰지 않게
-    b.disabled = true; S.err = false; S.msg = '저장하는 중…'; status();
-    try { await Promise.all([mac('/room', { roomId: S.room, room: S.cfg }), mac('/settings', { settings: S.set })]); S.msg = ''; S.view = 'chat'; draw('last'); }
-    catch (e) { b.disabled = false; S.err = true; S.msg = '저장을 못 했어요. ' + e.message; status(); }
+  function link() {
+    const c = readForm(); if (!c) return; if (!c.url) { S.err = true; S.msg = '챗지피티 방 주소를 붙여넣어주세요.'; return status(); }
+    S.err = false; S.msg = ''; saveCfg(S.room, c); draw('top'); qbox.focus({ preventScroll: true });
+  }
+  function save() {
+    const c = readForm(); if (!c) return;
+    const v = id => root.getElementById(id); c.note = v('note').value; saveCfg(S.room, c);
+    S.set = { common: v('common').value, updated: Date.now() }; LS.set('set', S.set); LS.set('back', v('back').checked); mac('/settings', { settings: S.set }).catch(() => {});
+    S.err = false; S.msg = ''; S.view = 'chat'; draw('last');
   }
 
   root.addEventListener('input', e => {
@@ -419,8 +454,7 @@ ${S.log.length ? (S.wipe ? `<div class="sw" style="margin-top:22px">이 방에�
     if (t.id === 'q') grow(t, 150);
     else if (t.dataset.id && find(t.dataset.id)) { const x = find(t.dataset.id); x.text = t.value; grow(t); const c = root.querySelector(`[data-c="${x.id}"]`); if (c) c.textContent = info(x); keep(); }
   });
-  root.addEventListener('change', e => { if (e.target.id === 'len') { S.cfg = { note: '', ...(S.cfg || {}), length: e.target.value }; saveRoom(); } });
-  root.addEventListener('keydown', e => { if (e.target.id === 'q' && e.key === 'Enter' && !e.shiftKey && !e.isComposing && !matchMedia('(pointer:coarse)').matches) { e.preventDefault(); send(); } });
+  root.addEventListener('keydown', e => { if (e.target.id === 'url' && e.key === 'Enter' && S.view === 'chat') return link(); if (e.target.id === 'q' && e.key === 'Enter' && !e.shiftKey && !e.isComposing && !matchMedia('(pointer:coarse)').matches) { e.preventDefault(); send(); } });
   body.addEventListener('wheel', () => { S.follow = atEnd(); }, { passive: true });
   body.addEventListener('touchmove', () => { S.follow = atEnd(); }, { passive: true });
   root.addEventListener('click', e => {
@@ -428,7 +462,8 @@ ${S.log.length ? (S.wipe ? `<div class="sw" style="margin-top:22px">이 방에�
     const a = b.dataset.a, v = b.dataset.v, id = b.dataset.id;
     if (a === 'x') toggle(false);
     else if (a === 'go') send();
-    else if (a === 'stop') job()?.ctrl.abort();
+    else if (a === 'stop') finish(S.room, { s: 'stop' });
+    else if (a === 'link') link();
     else if (a === 'quick') { S.follow = true; ask(v); }
     else if (a === 'exp') { S.exp[id] = 1; draw(); }
     else if (a === 'put') put(id, +b.dataset.n);
@@ -436,12 +471,10 @@ ${S.log.length ? (S.wipe ? `<div class="sw" style="margin-top:22px">이 방에�
     else if (a === 'copy') copy(id, b);
     else if (a === 'wipe' || a === 'wipe0') { S.wipe = a === 'wipe'; draw(); body.scrollTop = body.scrollHeight; }
     else if (a === 'wipe2') { S.log = []; S.wipe = false; keep(true); S.view = 'chat'; draw('top'); }
-    else if (a === 'reset') root.getElementById('common').value = (S.defaults || {}).common || '';
-    else if (a === 'save') save(b);
+    else if (a === 'reset') root.getElementById('common').value = COMMON;
+    else if (a === 'save') save();
     else if (a === 'set') {
       S.view = S.view === 'set' ? 'chat' : 'set'; S.wipe = false; S.msg = ''; S.err = false; draw(S.view === 'set' ? 'top' : 'last');
-      if (S.view === 'set' && (!S.cfg || !S.set)) load();
-      if (S.view === 'set' && !S.models) mac('/models').then(j => { S.models = j.models; const m = root.getElementById('model'); if (m) m.innerHTML = modelOpts(m.value); }).catch(() => {});
     }
   });
 
@@ -455,5 +488,6 @@ ${S.log.length ? (S.wipe ? `<div class="sw" style="margin-top:22px">이 방에�
     if (room && S.room && room !== S.room) enter(room);
   }
   addEventListener('resize', place);
-  tidy(); tick(); setInterval(tick, 700);
+  S.set = LS.get('set', null); tidy(); tick(); setInterval(tick, 700);
+  let hi = 0; const hello = setInterval(() => { if (loaderOk || ++hi > 20) return clearInterval(hello); toLoader({ type: 'hello' }); }, 500); toLoader({ type: 'hello' });
 })();

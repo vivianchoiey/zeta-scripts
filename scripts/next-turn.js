@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         다음 턴 (챗지피티가 이어지는 장면 써주기)
 // @namespace    vivianchoiey-next-turn
-// @version      3.0.1
+// @version      3.1.0
 // @description  제타 방마다 내 챗지피티 방을 연결해두면, 새로 생긴 제타 대화와 부탁을 그 방에 자동으로 보내고 답을 제타로 가져옴. 고쳐서 바로 입력창에 넣기 (마스터 로더 1.7.0 이상 필요)
 // @match        https://zeta-ai.io/*
 // @match        https://www.zeta-ai.io/*
@@ -12,7 +12,7 @@
 (() => {
   'use strict';
   if (window.__NEXT_TURN__) return;
-  window.__NEXT_TURN__ = '3.0.1';
+  window.__NEXT_TURN__ = '3.1.0';
   const D = document;
   const ZETA = /^https:\/\/(www\.)?zeta-ai\.io$/;
   const FRAME = 'https://frame.pingpong.ai';
@@ -157,7 +157,16 @@
   const jobs = new Map(), job = () => jobs.get(S.room); // 챗지피티가 쓰는 중인 것 (방마다 하나. 다른 방에 가 있어도 그 방에 저장됨)
   const GPT = /^https:\/\/chatgpt\.com\/(?:g\/[\w-]+\/)?c\/[\w-]{8,80}$/;
   const gptUrl = v => { try { const u = new URL(String(v).trim()); const r = u.origin + u.pathname.replace(/\/$/, ''); return GPT.test(r) ? r : ''; } catch (_) { return ''; } };
-  const COMMON = ['- 두 사람은 물론 그 자리에 있는 다른 인물까지, 모두의 대사와 행동을 써줘.', '- 답은 코드블록 하나에 담아줘. 칸마다 첫 줄에 "@이름:"만 쓰고 다음 줄부터 내용을 써. 지문은 *별표*로 감싸고 대사는 그대로 쓰고, 지문과 대사 사이는 한 줄 띄워. 누구의 칸도 아닌 나레이션은 "@:"로 써.', '- 짧은 대사를 여러 번 주고받고, 지문은 그 사이에 넣어줘. 지문에는 누가 하는 행동인지 이름을 써.', '- 상대 AI가 읽고 이어받는 글이야. 함축이나 은유로 남기지 말고, 누가 무엇을 왜 하는지 쉬운 문장으로 분명히 써. 손을 놓거나 자리를 옮기는 중간 동작도 건너뛰지 마.', '- 손등·볼·등받이를 두드리거나 토닥이는 동작은 쓰지 마.', '- 인물마다 말투를 대화에 나온 그대로 이어줘. 내 캐릭터 말투도 내가 쓴 대로, 얌전하게 다듬지 말고.', '- 이미 나온 대사나 동작을 되풀이하지 말고, 앞에서 나온 사건과 약속을 자연스럽게 다시 꺼내줘.', '- 단위가 붙은 숫자는 아라비아 숫자로 써줘 (28살, 3시간).', '- 내가 "이 다음"이라고 하면 마지막 장면 바로 다음부터 새로 쓰고, "저건 빼고"처럼 고치라고 하면 방금 쓴 장면을 고쳐서 전체를 다시 줘.'].join('\n');
+  const COMMON = ['- 두 사람은 물론 그 자리에 있는 다른 인물까지, 모두의 대사와 행동을 써줘.', '- 답은 코드블록 하나에 담아줘. 칸마다 첫 줄에 "@이름:"만 쓰고 다음 줄부터 내용을 써. 지문은 *별표*로 감싸고 대사는 그대로 쓰고, 지문과 대사 사이는 한 줄 띄워. 누구의 칸도 아닌 나레이션은 "@:"로 써.', '- 짧은 대사를 여러 번 주고받고, 지문은 그 사이에 넣어줘. 지문에는 누가 하는 행동인지 이름을 써.', '- 상대 AI가 읽고 이어받는 글이야. 함축이나 은유로 남기지 말고, 누가 무엇을 왜 하는지 쉬운 문장으로 분명히 써. 손을 놓거나 자리를 옮기는 중간 동작도 건너뛰지 마.', '- 손등·볼·등받이를 두드리거나 토닥이는 동작은 쓰지 마.', '- 인물마다 말투를 대화에 나온 그대로 이어줘. 욕이나 거친 말은 대화에 실제로 나온 것보다 세게 부풀리지 마.', '- 이미 나온 대사나 동작을 되풀이하지 말고, 앞에서 나온 사건과 약속을 자연스럽게 다시 꺼내줘.', '- 단위가 붙은 숫자는 아라비아 숫자로 써줘 (28살, 3시간).', '- 내가 "이 다음"이라고 하면 마지막 장면 바로 다음부터 새로 쓰고, "저건 빼고"처럼 고치라고 하면 방금 쓴 장면을 고쳐서 전체를 다시 줘.'].join('\n');
+  const OLD_TONE = '- 인물마다 말투를 대화에 나온 그대로 이어줘. 내 캐릭터 말투도 내가 쓴 대로, 얌전하게 다듬지 말고.', NEW_TONE = '- 인물마다 말투를 대화에 나온 그대로 이어줘. 욕이나 거친 말은 대화에 실제로 나온 것보다 세게 부풀리지 마.'; // 3.0에서 저장된 지시에 남아 있는, 말투를 거칠게 만들던 줄
+  const common = () => ((S.set || {}).common == null ? COMMON : S.set.common).replace(OLD_TONE, NEW_TONE).trim();
+  /* 다시 쓰기: 새 글이 아니라 마지막 장면의 다른 버전으로 들어감 */
+  const REDO = {
+    roll: ['다시 뽑기', '방금 쓴 장면은 안 쓸 거야. 없던 일로 하고, 그 장면이 시작되기 바로 전으로 돌아가서 다른 대사와 다른 전개로 새로 써줘. 지금까지 버린 장면들과도 겹치지 않게.'],
+    soft: ['말투 순하게', '위에 적은 [고칠 장면]에서 말투만 고쳐서 전체를 다시 줘. 내용과 순서는 그대로 두고, 욕이나 거친 말, 시비 거는 것처럼 들리는 말을 다정하고 편한 말로 바꿔줘.'],
+    nat: ['더 자연스럽게', '위에 적은 [고칠 장면]을 더 자연스럽게 고쳐서 전체를 다시 줘.'],
+    long: ['더 길게', '위에 적은 [고칠 장면]을 더 길게 늘려서 전체를 다시 줘.'],
+  };
   const MAX = 5000; // 제타 입력창 글자 수 한도
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const count = t => (t.match(/^@[^:\n]{0,30}:/gm) || []).length;
@@ -214,6 +223,8 @@
   .a button{border:1px solid #d5dae0;background:#fff;color:#33393f;border-radius:10px;padding:9px 12px;font-size:13.5px;cursor:pointer;white-space:nowrap}
   .a button.m{flex:1;background:#33393f;border-color:#33393f;color:#fff;font-weight:700}
   .s>.a{position:sticky;bottom:-10px;background:#fff;margin-top:4px;padding:6px 0 10px}
+  .v{display:inline-flex;align-items:center;gap:2px;margin-left:auto}.v button{border:1px solid #d5dae0;background:#fff;color:#33393f;border-radius:9px;width:36px;height:32px;font-size:15px;line-height:1;cursor:pointer}.v button:disabled{opacity:.35;cursor:default}.v span{min-width:38px;text-align:center}
+  .il{display:flex;align-items:center;gap:8px;min-height:20px;margin-top:6px}.il .i{margin:0 2px;flex:1;min-width:0}
   .sw{margin-top:8px;background:#fff6dd;border:1px solid #eeddaa;border-radius:10px;padding:9px 11px;font-size:13px;color:#5d4a12}
   .card{border:1px solid #e6e9ed;background:#fafbfc;border-radius:13px;padding:14px}.card p{margin:0 0 8px}.card .go{width:100%;margin-top:14px}
   .rd{display:flex;gap:9px;align-items:flex-start;margin-top:10px;font-weight:400;font-size:14px;cursor:pointer}.rd input{width:18px;height:18px;flex:none;margin:2px 0 0;accent-color:#c2502e}.rd small{display:block;color:#6a737d;font-size:12.5px}
@@ -265,22 +276,22 @@
     const ps = parts(x.text);
     const btn = ps.length === 1 ? `<button class="m" data-a="put" data-id="${x.id}" data-n="0">입력창에 넣기</button>` : ps.map((_, n) => `<button class="m" data-a="put" data-id="${x.id}" data-n="${n}">${n + 1}/${ps.length} 넣기</button>`).join('');
     return `<div class="s"><textarea data-id="${x.id}" aria-label="써준 장면" spellcheck="false">${esc(x.text)}</textarea>
-<div class="i" data-c="${x.id}">${info(x)}</div>
+<div class="il"><div class="i" data-c="${x.id}">${info(x)}</div>${last && (x.alts || []).length > 1 ? `<div class="v"><button data-a="ver" data-v="-1" aria-label="이전 버전" ${x.at ? '' : 'disabled'}>‹</button><span>${x.at + 1}/${x.alts.length}</span><button data-a="ver" data-v="1" aria-label="다음 버전" ${x.at < x.alts.length - 1 ? '' : 'disabled'}>›</button></div>` : ''}</div>
 ${S.swap && S.swap.id === x.id ? `<div class="sw">입력창에 쓰던 글이 있어요.<div class="a"><button data-a="swap" data-v="set">바꾸기</button><button data-a="swap" data-v="append">뒤에 붙이기</button><button data-a="swap" data-v="">취소</button></div></div>`
-    : `<div class="a">${btn}<button data-a="copy" data-id="${x.id}">복사</button></div>`}</div>`;
+    : `<div class="a">${btn}${last ? '<button data-a="redo" data-v="roll">🎲 다시 뽑기</button>' : ''}<button data-a="copy" data-id="${x.id}">복사</button></div>`}</div>`;
   }
   const info = x => `${x.text.length.toLocaleString()}자 · ${count(x.text)}칸${x.put ? ' · 입력창에 넣음' : ''}${x.text.length > MAX ? ' · 제타는 한 번에 5,000자까지라 나눠 넣어요' : ''}`;
   const linked = () => !!(S.cfg && gptUrl(S.cfg.url));
   const modeHtml = m => `<label class="rd"><input type="radio" name="mode" value="new" ${m !== 'old' ? 'checked' : ''}><span>새로 만든 방<small>처음에 캐릭터 설정이랑 쓰는 형식부터 알려줘요.</small></span></label>
-<label class="rd"><input type="radio" name="mode" value="old" ${m === 'old' ? 'checked' : ''}><span>쓰던 방<small>설정은 안 보내고, 최근 대화만 보내고 이어가요.</small></span></label>`;
+<label class="rd"><input type="radio" name="mode" value="old" ${m === 'old' ? 'checked' : ''}><span>쓰던 방<small>캐릭터 설정은 안 보내고, 최근 대화랑 지시만 보내고 이어가요.</small></span></label>`;
   function chatHtml() {
     const n = S.log.length, j = job();
     if (!loaderOk) return `<div class="card"><p><b>마스터 로더를 한 번 업데이트해주세요</b></p><p>챗지피티 방에 다녀오는 기능이 새 로더(1.7.0)에 들어 있어요. 누르면 Tampermonkey 화면이 떠요. 업데이트한 다음 제타를 새로고침하면 돼요.</p><a class="go" href="${INSTALL}" target="_blank" rel="noopener">로더 업데이트하기</a></div>`;
     if (!linked() && !j) return `<div class="card"><p><b>이 방에 쓸 챗지피티 방을 연결해주세요</b></p><p>챗지피티에서 새 채팅을 만들고 아무 말이나 한 번 보내면 주소가 생겨요. 그 주소를 복사해서 붙여넣어요.</p>
 <input id="url" inputmode="url" autocapitalize="off" autocomplete="off" placeholder="https://chatgpt.com/c/..." aria-label="챗지피티 방 주소" value="${esc((S.cfg || {}).url || '')}">${modeHtml((S.cfg || {}).mode)}<button class="go" data-a="link">연결하기</button><div class="st" id="st"></div></div>`;
     return (n || j ? '' : `<div class="e"><p>연결됐어요. 부탁을 적고 보내면 챗지피티 방에 다녀와서 답을 여기로 가져와요. 새로 생긴 제타 대화는 알아서 같이 보내요.</p><p>"이 다음 장 보러 가는 거 ㄱㄱ", "저건 빼고 다시"처럼 챗지피티에 하던 대로 말하면 돼요.</p></div>`)
-      + S.log.map((x, i) => `<div class="q">${esc(x.q || '이 다음')}</div>${sceneHtml(x, i === n - 1 && !j)}`).join('')
-      + (j ? `<div class="q">${esc(j.q || '이 다음')}</div><div class="s"><pre id="live">${esc(j.live)}</pre></div>` : '') + '<div class="st" id="st"></div>';
+      + S.log.map((x, i) => (j && j.redo === x.id ? '' : `<div class="q">${esc(x.q || '이 다음')}</div>${sceneHtml(x, i === n - 1 && !j)}`)).join('')
+      + (j ? `<div class="q">${esc(j.q || '이 다음')}${j.kind ? `<br><small>↻ ${REDO[j.kind][0]}</small>` : ''}</div><div class="s"><pre id="live">${esc(j.live)}</pre></div>` : '') + '<div class="st" id="st"></div>';
   }
   function setHtml() {
     const r = S.cfg || {}, s = S.set || {};
@@ -288,10 +299,12 @@ ${S.swap && S.swap.id === x.id ? `<div class="sw">입력창에 쓰던 글이 있
 ${linked() ? `<a class="lk" style="display:inline-block;text-decoration:none" href="${esc(r.url)}?no_universal_links=1" target="_blank" rel="noopener">챗지피티 방 열어보기</a>` : ''}
 ${modeHtml(r.mode)}
 ${r.sent ? '<label class="rd"><input type="checkbox" id="again"><span>처음부터 다시 알려주기<small>다음에 보낼 때 위에서 고른 대로 처음처럼 보내요.</small></span></label>' : ''}
-<label for="note">이 방 지시</label><p class="n">새로 만든 방이면 처음에 같이 보내요. 줄거리, 주변 인물, 호칭 같은 것.</p>
+<label for="tone">이 방 말투</label><p class="n">보낼 때마다 매번 같이 보내요. 쓰다 보면 말투가 흐트러지는 걸 막아줘요.</p>
+<textarea id="tone" rows="4" placeholder="예: 다정한 말투가 기본. 욕이나 거친 말은 쓰지 마.">${esc(r.tone || '')}</textarea>
+<label for="note">이 방 지시</label><p class="n">줄거리, 주변 인물, 호칭 같은 것. 처음에 보내고, 고치면 다음에 보낼 때 바뀐 걸 다시 알려줘요.</p>
 <textarea id="note" rows="5" placeholder="예: 카야 부모님께는 존댓말. 지금은 설 연휴이고 카야 집에 와 있음.">${esc(r.note || '')}</textarea>
-<label for="common">공통 지시</label><p class="n">모든 방에서, 새로 만든 방에 처음 보낼 때 같이 보내요.</p>
-<textarea id="common" rows="9">${esc(s.common == null ? COMMON : s.common)}</textarea>
+<label for="common">공통 지시</label><p class="n">모든 방에 보내요. 처음에 보내고, 고치면 다음에 보낼 때 바뀐 걸 다시 알려줘요.</p>
+<textarea id="common" rows="9">${esc(common())}</textarea>
 <button class="lk" data-a="reset">처음 값으로 되돌리기</button>
 <label class="rd"><input type="checkbox" id="back" ${LS.get('back', false) ? 'checked' : ''}><span>챗지피티 탭을 뒤에서 열기<small>화면이 안 넘어가고 제타에 그대로 있어요. 이 기기에만 적용돼요. 답이 안 오면 꺼주세요.</small></span></label>
 <button class="go sv" data-a="save">저장하고 돌아가기</button><div class="st" id="st"></div>
@@ -304,8 +317,8 @@ ${S.log.length ? (S.wipe ? `<div class="sw" style="margin-top:22px">이 방에�
   }
   function bar() {
     const b = $('.r .go'), on = !!job(); b.dataset.a = on ? 'stop' : 'go'; b.textContent = on ? '멈추기' : '보내기'; b.classList.toggle('stop', on);
-    const l = S.log.length ? ['이 다음', '더 길게 다시', '더 자연스럽게 다시'] : ['이 다음 이어서'];
-    $('.ch').innerHTML = l.map(t => `<button data-a="quick" data-v="${t}" ${on ? 'disabled' : ''}>${t}</button>`).join('');
+    const b1 = (a, v, t) => `<button data-a="${a}" data-v="${v}" ${on ? 'disabled' : ''}>${t}</button>`;
+    $('.ch').innerHTML = b1('quick', '이 다음', '이 다음') + (S.log.length ? ['soft', 'nat', 'long'].map(k => b1('redo', k, REDO[k][0])).join('') : '');
   }
   function draw(where) {
     const y = body.scrollTop, set = S.view === 'set';
@@ -354,33 +367,37 @@ ${S.log.length ? (S.wipe ? `<div class="sw" style="margin-top:22px">이 방에�
   const block = m => `@${m.who === 'narr' ? '' : m.name || '이름 모름'}:\n${m.text.trim()}`;
   const tail = (list, max) => { const out = []; let k = 0; for (const x of [...list].reverse()) { if (out.length && k + x.length > max) break; out.unshift(x); k += x.length + 2; } return out.join('\n\n'); };
   /* 챗지피티 방에 보낼 글. 처음엔 설정+최근 대화, 그다음부터는 새로 생긴 제타 대화만 */
-  function compose(r, cfg, q) {
-    const d = r.data, ask = '[부탁]\n' + (q || '이 다음');
-    const fresh = d.messages.filter(m => m.t > (cfg.sent || 0)), L = [];
-    if (cfg.sent) { if (fresh.length) L.push('[제타에서 이어진 내용]\n' + tail(fresh.map(block), 20000)); L.push(ask); return L.join('\n\n'); }
-    if (cfg.mode !== 'old') {
-      L.push(`제타에서 하는 롤플레이의 다음 장면을 여기서 같이 쓸 거야. 내 캐릭터는 "${d.persona.name || '유저'}"이고 상대는 ${d.chars.map(c => c.name).filter(Boolean).join(', ') || '상대 캐릭터'}야.`);
-      L.push('[쓰는 법]\n' + ((S.set || {}).common == null ? COMMON : S.set.common).trim());
-      if ((cfg.note || '').trim()) L.push('[이 방 지시]\n' + cfg.note.trim());
-      L.push(`[${d.persona.name || '유저'} 설정]\n${d.persona.desc.trim() || '(없음)'}`);
+  const rules = cfg => `[쓰는 법]\n${common()}` + ((cfg.note || '').trim() ? `\n\n[이 방 지시]\n${cfg.note.trim()}` : '');
+  const mark = t => { let h = 5381; for (let i = 0; i < t.length; i++) h = (h * 33 ^ t.charCodeAt(i)) >>> 0; return h.toString(36) + t.length; };
+  function compose(r, cfg, q, kind, x) {
+    const d = r.data, L = [], me = d.persona.name || '유저', rl = rules(cfg), fresh = d.messages.filter(m => m.t > (cfg.sent || 0));
+    if (cfg.sent) {
+      if (cfg.told !== mark(rl)) L.push(rl.replace('[쓰는 법]', '[쓰는 법] (앞으로 계속 이대로 써줘. 예전에 말한 것과 다르면 이게 우선이야)')); // 지시를 고쳤으면 쓰던 방에도 다시 알려줌
+      if (fresh.length) L.push('[제타에서 이어진 내용] (이게 진짜로 이어진 내용이야. 네가 썼는데 여기 없는 장면은 버린 거야)\n' + tail(fresh.map(block), 20000));
+    } else if (cfg.mode === 'old') L.push(rl, '[제타 최근 대화]\n' + (tail(d.messages.slice(-14).map(block), 8000) || '(아직 없음)'));
+    else {
+      L.push(`제타에서 하는 롤플레이의 다음 장면을 여기서 같이 쓸 거야. 내 캐릭터는 "${me}"이고 상대는 ${d.chars.map(c => c.name).filter(Boolean).join(', ') || '상대 캐릭터'}야.`, rl, `[${me} 설정]\n${d.persona.desc.trim() || '(없음)'}`);
       d.chars.forEach(c => L.push(`[${c.name || '상대'} 설정]\n${c.desc.trim() || '(없음)'}`));
       if (d.story.trim()) L.push('[배경]\n' + d.story.trim());
       L.push('[지금까지 제타 대화]\n' + (tail(d.messages.map(block), 24000) || '(아직 없음)'));
-    } else L.push('[제타 최근 대화]\n' + (tail(d.messages.slice(-14).map(block), 8000) || '(아직 없음)'));
-    L.push(ask + (cfg.mode === 'old' ? '\n(답은 코드블록 하나에 @이름: 형식으로)' : ''));
-    return L.join('\n\n');
+    }
+    if (kind && kind !== 'roll') L.push('[고칠 장면]\n' + x.text.trim());
+    if ((cfg.tone || '').trim()) L.push('[말투] (꼭 지켜줘)\n' + cfg.tone.trim());
+    L.push('[부탁]\n' + (kind ? REDO[kind][1] + (kind === 'roll' && !/^이 다음( 이어서)?$/.test(q) ? '\n원래 부탁: ' + q : '') : q || '이 다음'));
+    return { text: L.join('\n\n'), told: mark(rl) };
   }
-  const saveJobs = () => LS.set('jobs', [...jobs].map(([room, j]) => ({ room, id: j.id, q: j.q, t0: j.t0, upto: j.upto })).filter(j => j.id));
+  const saveJobs = () => LS.set('jobs', [...jobs].map(([room, j]) => ({ room, id: j.id, q: j.q, t0: j.t0, upto: j.upto, told: j.told, redo: j.redo, kind: j.kind })).filter(j => j.id));
   let beat = 0; const ticking = () => { clearInterval(beat); if (jobs.size) beat = setInterval(() => { status(); for (const [room, j] of jobs) if (Date.now() - j.t0 > 20 * 60000) finish(room, { s: 'fail', error: '너무 오래 걸려서 멈췄어요.' }); }, 1000); };
-  async function ask(q) {
+  async function ask(q, kind) {
     if (job() || !S.room || !linked()) return;
-    const room = S.room, cfg = { ...S.cfg }, j = { id: 'n' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), q, live: '', step: '제타 대화 읽는 중', t0: Date.now(), upto: 0 };
+    const x = kind ? S.log[S.log.length - 1] : null; if (kind && !x) return; if (x) q = x.q || '이 다음';
+    const room = S.room, cfg = { ...S.cfg }, j = { id: 'n' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), q, kind: kind || '', redo: x ? x.id : '', live: '', step: '제타 대화 읽는 중', t0: Date.now(), upto: 0 };
     jobs.set(room, j); ticking(); Object.assign(S, { msg: '', err: false, swap: '' }); if (room === S.room) { icon('⏳'); draw('last'); }
     try {
       const r = await readRoom(room, cfg.sent ? 200 : 100);
       if (jobs.get(room) !== j) return;
-      j.upto = Math.max(cfg.sent || 0, ...r.data.messages.map(m => m.t)) || Date.now(); j.step = '챗지피티 방 여는 중'; saveJobs(); status();
-      toLoader({ type: 'start', id: j.id, url: gptUrl(cfg.url), text: compose(r, cfg, q), back: !!LS.get('back', false) });
+      j.upto = Math.max(cfg.sent || 0, ...r.data.messages.map(m => m.t)) || Date.now(); const c = compose(r, cfg, q, kind, x); j.told = c.told; j.step = '챗지피티 방 여는 중'; saveJobs(); status();
+      toLoader({ type: 'start', id: j.id, url: gptUrl(cfg.url), text: c.text, back: !!LS.get('back', false) });
     } catch (e) { finish(room, { s: 'fail', error: e.message }); }
   }
   /* 로더가 챗지피티 쪽 소식을 알려줌 */
@@ -389,7 +406,7 @@ ${S.log.length ? (S.wipe ? `<div class="sw" style="margin-top:22px">이 방에�
       if (j.id !== o.id) continue;
       if (o.s === 'done' || o.s === 'fail') return finish(room, o);
       if (o.s === 'open') j.step = '챗지피티 방에 넣는 중';
-      if (o.s === 'sent' || o.s === 'write') { if (!j.sent) { j.sent = true; const c = cfgOf(room); c.sent = j.upto; saveCfg(room, c); } j.step = '챗지피티가 읽는 중'; }
+      if (o.s === 'sent' || o.s === 'write') { if (!j.sent) { j.sent = true; const c = cfgOf(room); c.sent = j.upto; c.told = j.told; saveCfg(room, c); } j.step = '챗지피티가 읽는 중'; }
       if (o.s === 'write') j.live = o.text || '';
       if (room === S.room) { const p = root.getElementById('live'); if (p && j.live) { p.textContent = j.live; if (S.follow) body.scrollTop = body.scrollHeight; } status(); }
       return;
@@ -398,12 +415,18 @@ ${S.log.length ? (S.wipe ? `<div class="sw" style="margin-top:22px">이 방에�
   function finish(room, o) {
     const j = jobs.get(room); if (!j) return;
     jobs.delete(room); saveJobs(); ticking(); if (j.id) toLoader({ type: o.id ? 'clear' : 'stop', id: j.id }); // 챗지피티 쪽에서 실패한 거면 그 탭은 열어둠 (로그인 같은 걸 바로 할 수 있게)
-    const here = room === S.room, got = o.s === 'done' && o.text ? { id: 's' + Date.now().toString(36), q: j.q, text: clean(o.text), put: false } : null;
-    if (got && !j.sent) { const c = cfgOf(room); c.sent = j.upto; saveCfg(room, c); }
-    if (!here) { if (got) { const l = LS.get('c:' + room, null) || {}, st = { log: [...(l.log || []), got].slice(-30), updated: Date.now() }; LS.set('c:' + room, st); mac('/log', { roomId: room, ...st }).catch(() => {}); } return; }
-    if (got) { S.log.push(got); keep(true); }
-    else if (o.s !== 'stop') { S.err = true; S.msg = o.error || '답을 못 받았어요.'; if (!qbox.value.trim() && !/^이 다음/.test(j.q)) qbox.value = j.q; }
-    else { S.msg = '멈췄어요.'; if (!qbox.value.trim() && !/^이 다음/.test(j.q)) qbox.value = j.q; }
+    const here = room === S.room, text = o.s === 'done' && o.text ? clean(o.text) : '', got = !!text;
+    if (got && !j.sent) { const c = cfgOf(room); c.sent = j.upto; c.told = j.told; saveCfg(room, c); }
+    const add = log => { // 다시 쓴 건 그 장면의 다른 버전으로, 아니면 새 장면으로
+      const x = j.redo && log.find(y => y.id === j.redo);
+      if (!x) return log.forEach(y => { delete y.alts; delete y.at; }), log.push({ id: 's' + Date.now().toString(36), q: j.q, text, put: false });
+      x.alts = [...(x.alts || [x.text]), text].slice(-10); x.at = x.alts.length - 1; x.text = text; x.put = false;
+    };
+    if (!here) { if (got) { const log = (LS.get('c:' + room, null) || {}).log || []; add(log); const st = { log: log.slice(-30), updated: Date.now() }; LS.set('c:' + room, st); mac('/log', { roomId: room, ...st }).catch(() => {}); } return; }
+    const back = () => { if (!j.kind && !qbox.value.trim() && !/^이 다음/.test(j.q)) qbox.value = j.q; }; // 못 받았으면 적었던 부탁을 되돌려줌
+    if (got) { add(S.log); keep(true); }
+    else if (o.s !== 'stop') { S.err = true; S.msg = o.error || '답을 못 받았어요.'; back(); }
+    else { S.msg = '멈췄어요.'; back(); }
     icon(S.open ? '' : got ? '✅' : S.err ? '⚠️' : '');
     if (S.open && S.view === 'chat') { draw(S.follow ? 'last' : ''); grow(qbox, 150); } else bar();
   }
@@ -444,7 +467,7 @@ ${S.log.length ? (S.wipe ? `<div class="sw" style="margin-top:22px">이 방에�
   }
   function save() {
     const c = readForm(); if (!c) return;
-    const v = id => root.getElementById(id); c.note = v('note').value; saveCfg(S.room, c);
+    const v = id => root.getElementById(id); c.note = v('note').value; c.tone = v('tone').value; saveCfg(S.room, c);
     S.set = { common: v('common').value, updated: Date.now() }; LS.set('set', S.set); LS.set('back', v('back').checked); mac('/settings', { settings: S.set }).catch(() => {});
     S.err = false; S.msg = ''; S.view = 'chat'; draw('last');
   }
@@ -452,7 +475,7 @@ ${S.log.length ? (S.wipe ? `<div class="sw" style="margin-top:22px">이 방에�
   root.addEventListener('input', e => {
     const t = e.target;
     if (t.id === 'q') grow(t, 150);
-    else if (t.dataset.id && find(t.dataset.id)) { const x = find(t.dataset.id); x.text = t.value; grow(t); const c = root.querySelector(`[data-c="${x.id}"]`); if (c) c.textContent = info(x); keep(); }
+    else if (t.dataset.id && find(t.dataset.id)) { const x = find(t.dataset.id); x.text = t.value; if (x.alts) x.alts[x.at] = t.value; grow(t); const c = root.querySelector(`[data-c="${x.id}"]`); if (c) c.textContent = info(x); keep(); }
   });
   root.addEventListener('keydown', e => { if (e.target.id === 'url' && e.key === 'Enter' && S.view === 'chat') return link(); if (e.target.id === 'q' && e.key === 'Enter' && !e.shiftKey && !e.isComposing && !matchMedia('(pointer:coarse)').matches) { e.preventDefault(); send(); } });
   body.addEventListener('wheel', () => { S.follow = atEnd(); }, { passive: true });
@@ -465,6 +488,8 @@ ${S.log.length ? (S.wipe ? `<div class="sw" style="margin-top:22px">이 방에�
     else if (a === 'stop') finish(S.room, { s: 'stop' });
     else if (a === 'link') link();
     else if (a === 'quick') { S.follow = true; ask(v); }
+    else if (a === 'redo') { S.follow = true; ask('', v); }
+    else if (a === 'ver') { const x = S.log[S.log.length - 1]; x.at = Math.max(0, Math.min(x.alts.length - 1, x.at + +v)); x.text = x.alts[x.at]; x.put = false; S.swap = ''; S.msg = ''; keep(); draw(); }
     else if (a === 'exp') { S.exp[id] = 1; draw(); }
     else if (a === 'put') put(id, +b.dataset.n);
     else if (a === 'swap') { if (v) put(S.swap.id, S.swap.n, v); else { S.swap = ''; draw(); } }

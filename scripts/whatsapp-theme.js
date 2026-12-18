@@ -1752,17 +1752,3 @@
   try { new MutationObserver(scope).observe(D.head || D.documentElement, { childList: true, subtree: true, characterData: true }); } catch (e) {}
   setInterval(scope, 1500);
 })();
-/*WA-DBG-START*/
-try{ if(location.host==="frame.pingpong.ai") window.addEventListener("message",function(e){
-  if(!/(^|\.)zeta-ai\.io$/.test((e.origin||"").replace(/^https:\/\//,""))||!e.data||!e.data.__waDbg)return;
-  var q=e.data.__waDbg,out=[],n=0,max=q.max||400;
-  function info(el,d){var cs=getComputedStyle(el),r=el.getBoundingClientRect(),t="";for(var i=0;i<el.childNodes.length;i++)if(el.childNodes[i].nodeType===3)t+=el.childNodes[i].nodeValue;
-    return {d:d,t:el.tagName.toLowerCase(),id:el.id||undefined,c:String(el.getAttribute("class")||"").slice(0,q.cl||110)||undefined,sc:el.getAttribute("data-sentry-component")||undefined,sf:el.getAttribute("data-sentry-source-file")||undefined,ti:el.getAttribute("data-testid")||undefined,ro:el.getAttribute("role")||undefined,al:el.getAttribute("aria-label")||undefined,wa:[].slice.call(el.attributes).filter(function(a){return /^data-wa/.test(a.name)}).map(function(a){return a.name}).join(",")||undefined,x:t.trim().slice(0,14)||undefined,col:cs.color,bg:cs.backgroundColor!=="rgba(0, 0, 0, 0)"?cs.backgroundColor:undefined,bi:cs.backgroundImage!=="none"?cs.backgroundImage.slice(0,40):undefined,pos:cs.position!=="static"?cs.position:undefined,z:cs.zIndex!=="auto"?cs.zIndex:undefined,r:[Math.round(r.x),Math.round(r.y),Math.round(r.width),Math.round(r.height)]};}
-  function walk(el,d){if(n>=max||d>(q.depth||30))return;if(q.vis){var r=el.getBoundingClientRect();if(!r.width||!r.height)return;}out.push(info(el,d));n++;for(var i=0;i<el.children.length;i++)walk(el.children[i],d+1);}
-  var roots=[];
-  try{ if(q.sel)roots=[].slice.call(document.querySelectorAll(q.sel)); else if(q.pt){var el=document.elementFromPoint(q.pt[0],q.pt[1]);var up=q.up||0;while(el&&up-->0&&el.parentElement)el=el.parentElement;if(el)roots=[el];} else roots=[].slice.call(document.querySelectorAll("body *")).filter(function(x){var c=getComputedStyle(x);return c.position==="fixed"&&x.getBoundingClientRect().width>200;}); }catch(er){out.push({err:String(er)});}
-  if(q.chain&&roots[0]){var a=roots[0];while(a){out.push(info(a,-1));a=a.parentElement;}}
-  else roots.slice(0,q.nroots||6).forEach(function(r){walk(r,0);});
-  try{e.source.postMessage({__waDbgR:JSON.stringify(out),id:q.id},e.origin);}catch(er){}
-}); }catch(e){}
-/*WA-DBG-END*/

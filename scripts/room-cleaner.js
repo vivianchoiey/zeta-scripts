@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 대화방 정리 (오래된 방 찾기)
 // @namespace    vivianchoiey-zeta-room-cleaner
-// @version      1.0.1
+// @version      1.0.2
 // @description  오랫동안 대화 안 한 방을 찾아서 마지막 대화 날짜·내용 요약을 보여주고, 내가 고른 방만 확인받고 나가기
 // @match        https://zeta-ai.io/*
 // @match        https://www.zeta-ai.io/*
@@ -212,7 +212,7 @@
   }
 
   /* ---------- 상태 ---------- */
-  const S = { open: false, view: 'list', loading: false, err: '', rooms: [], days: LS.get('days', 30), kind: 'all', sel: new Set(), info: new Map(), run: 0, backup: null, results: null, stop: false, progress: '', changed: false, settings: false };
+  const S = { open: false, view: 'list', loading: false, err: '', rooms: [], days: LS.get('days', 30), kind: 'all', sel: new Set(), info: new Map(), run: 0, backup: null, results: null, stop: false, progress: '', changed: false, left: new Set(), settings: false };
   const keep = () => new Set(LS.get('keep', []));
   const lastAct = r => Date.parse(r.updatedAt) || 0;
   const infoOf = id => S.info.get(id) || {};
@@ -447,7 +447,7 @@ ${S.backup ? '<div class="note"><b>대화 백업 파일</b><p class="sub">이 �
       if (!c) { S.results.push({ room: r, ok: true }); continue; }
       /* 목록을 본 뒤에 다른 기기에서 대화를 이어갔거나 고정한 방은 건드리지 않음 */
       if (c.updatedAt !== r.updatedAt || c.isPinned) { S.results.push({ room: r, ok: false, why: c.isPinned ? '고정한 방이라 건너뜀' : '그새 대화가 바뀌어서 건너뜀' }); continue; }
-      try { await zeta('/v1/rooms/' + r.id, 'DELETE'); S.results.push({ room: r, ok: true }); S.changed = true; }
+      try { await zeta('/v1/rooms/' + r.id, 'DELETE'); S.results.push({ room: r, ok: true }); S.changed = true; S.left.add(r.id); }
       catch (e) { S.results.push({ room: r, ok: e.status === 404, why: e.message }); }
       await sleep(350);
     }
@@ -456,7 +456,11 @@ ${S.backup ? '<div class="note"><b>대화 백업 파일</b><p class="sub">이 �
     S.sel.clear(); S.view = 'done'; draw();
   }
   function open() { S.open = true; S.info.clear(); refresh(); }
-  function close() { if (S.view === 'run') return; S.open = false; S.run++; S.settings = false; S.backup = null; paint(); if (S.changed) location.reload(); }
+  function close() { if (S.view === 'run') return; S.open = false; S.run++; S.settings = false; S.backup = null; paint(); if (!S.changed) return;
+    /* 지금 들어와 있는 방에서 나갔으면 목록으로, 아니면 새로고침해서 목록 갱신 */
+    const here = (location.pathname.match(/\/rooms\/([0-9a-f-]{36})/i) || [])[1];
+    if (here && S.left.has(here)) location.href = '/ko/rooms'; else location.reload();
+  }
 
   app.addEventListener('click', e => {
     if (e.target.classList.contains('dim')) return S.view === 'list' && !S.sel.size ? close() : undefined;
@@ -492,7 +496,7 @@ ${S.backup ? '<div class="note"><b>대화 백업 파일</b><p class="sub">이 �
     if (e.target.id === 'days') { const n = Math.max(1, Math.min(3650, Math.round(+e.target.value) || 30)); e.target.value = n; S.days = n; LS.set('days', n); const ok = new Set(stale().map(r => r.id)); [...S.sel].forEach(x => { if (!ok.has(x)) S.sel.delete(x); }); e.target.blur(); draw(); fill(); }
   });
 
-  /* ---------- 🚪 버튼: 대화 목록 화면에서만, 끌어서 옮기기 ---------- */
+  /* ---------- 🚪 버튼: 어느 화면에서나 보임(채팅방 안 포함), 끌어서 옮기기 ---------- */
   const place = () => { const p = LS.get('pos', { x: .03, y: .58 }); fab.style.left = Math.max(6, Math.min(innerWidth - 50, p.x * innerWidth)) + 'px'; fab.style.top = Math.max(6, Math.min(innerHeight - 50, p.y * innerHeight)) + 'px'; };
   let drag = null;
   fab.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, l: fab.offsetLeft, t: fab.offsetTop, mv: false }; try { fab.setPointerCapture(e.pointerId); } catch (_) {} });
@@ -501,13 +505,11 @@ ${S.backup ? '<div class="note"><b>대화 백업 파일</b><p class="sub">이 �
   fab.addEventListener('pointerup', up); fab.addEventListener('pointercancel', up);
   fab.addEventListener('click', e => { e.stopPropagation(); if (Date.now() - (fab.__mv || 0) < 350) return; if (!S.open) open(); });
   addEventListener('resize', place);
-  const onList = () => /^\/(?:[a-z]{2}\/)?rooms\/?$/.test(location.pathname);
   const tick = () => {
     if (!D.body) return;
     if (!fab.isConnected) D.body.appendChild(fab);
     if (!host.isConnected) D.body.appendChild(host);
-    const want = onList() ? 'flex' : 'none';
-    if (fab.style.display !== want) { fab.style.display = want; if (want === 'flex') place(); }
+    if (fab.style.display !== 'flex') { fab.style.display = 'flex'; place(); }
   };
   tick(); setInterval(tick, 700);
 })();

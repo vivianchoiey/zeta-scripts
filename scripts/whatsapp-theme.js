@@ -1027,7 +1027,16 @@
     '[role="dialog"] :is([class*="text-white"],h1,h2,h3,p,span,div){color:' + TX + '!important;-webkit-text-fill-color:' + TX + '!important;}' +
     '[role="dialog"] :is([class*="text-white/"],[class*="text-gray"]){color:var(--wa-sub)!important;-webkit-text-fill-color:var(--wa-sub)!important;}' +
     '[role="dialog"] :is([class*="border-white"],[class*="border-gray"]){border-color:var(--wa-line)!important;}' +
-    '[role="dialog"] :is(input,textarea){background-color:var(--wa-btn)!important;color:' + TX + '!important;-webkit-text-fill-color:' + TX + '!important;}';
+    '[role="dialog"] :is(input,textarea){background-color:var(--wa-btn)!important;color:' + TX + '!important;-webkit-text-fill-color:' + TX + '!important;}' +
+    /* 2026-12-19: 글자가 버튼 바로 안에 든 회색 버튼(취소·프로필 고르기 등) — 배경만 밝게 바뀌고 글자는 흰색 그대로라 안 보이던 것 */
+    'button:is([class~="bg-gray-700"],[class~="bg-gray-800"],[class~="bg-gray-900"],[class~="bg-black"]):not([data-testid="chat-send-button"]):not([data-testid="chat-header-model"]):not([data-wa-del]):not(#wa_x){color:' + TX + '!important;-webkit-text-fill-color:' + TX + '!important;}' +
+    /* 주 버튼(보내기·이 프로필로 시작 등): 테마 강조색 + 흰 글씨 */
+    'button:is([class~="bg-primary-300"],[class~="bg-primary-400"],[class~="bg-primary-500"]):not(:disabled):not([data-testid="chat-send-button"]):not([data-wa-del]):not(#wa_x):not(#wa_y){background:var(--wa-gr)!important;background-color:var(--wa-gr)!important;color:#fff!important;-webkit-text-fill-color:#fff!important;border:0!important;}' +
+    'button:is([class~="bg-primary-300"],[class~="bg-primary-400"],[class~="bg-primary-500"]):not(:disabled):not([data-testid="chat-send-button"]):not([data-wa-del]):not(#wa_x):not(#wa_y) *{color:#fff!important;-webkit-text-fill-color:#fff!important;}' +
+    /* 확인 창(피스 사용 확인 등): 어두운 창에 어두운 제목이던 것 → 테마 색 창 */
+    'div[class*="bg-black/"]>div[class~="bg-gray-main"][class*="rounded-xl"]:not(#wa_x){background:var(--wa-cb)!important;background-color:var(--wa-cb)!important;border-color:var(--wa-line)!important;}' +
+    'div[class*="bg-black/"]>div[class~="bg-gray-main"][class*="rounded-xl"] :is(span,p,h1,h2,h3,div):not(button):not(button *):not(#wa_x){color:' + TX + '!important;-webkit-text-fill-color:' + TX + '!important;}' +
+    'div[class*="bg-black/"]>div[class~="bg-gray-main"][class*="rounded-xl"] :is(p,span)[class*="text-gray"]:not(button *):not(#wa_x){color:var(--wa-sub)!important;-webkit-text-fill-color:var(--wa-sub)!important;}';
   /* '>'로 친 인용 대사 옆 작대기: 원래 반투명 흰색이라 밝은 테마에선 안 보였음 → 테마 회색으로 */
   var QUOTE =
     'blockquote{border-left:3px solid var(--wa-sub)!important;border-left-color:var(--wa-sub)!important;padding-left:10px!important;margin-left:0!important;}' +

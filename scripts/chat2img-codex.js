@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.65.39
+// @version      1.65.40
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -3727,13 +3727,17 @@ const SH_HOME={
   bottom:['르메르 차콜 울 이지 슬랙스','오라리 블랙 울 테이퍼드 슬랙스','스튜디오 니콜슨 네이비 코튼 스트레이트 팬츠','코모리 그레이 울 드로스트링 슬랙스','마가렛호웰 베이지 코튼 치노 팬츠','질 샌더 블랙 울 스트레이트 팬츠'],
   sleep:['데릭 로즈 네이비 코튼 파자마 셔츠와 긴바지 셋업(흰 파이핑)','데릭 로즈 차콜 잔줄 스트라이프 코튼 파자마 셋업','선스펠 네이비 코튼 파자마 셔츠와 긴바지 셋업','선스펠 그레이 멜란지 코튼 파자마 셋업','한로 블랙 코튼 파자마 셋업','톰 포드 블랙 실크 파자마 셋업(흰 파이핑)','오라리 화이트 럭스 플레인 티셔츠와 선스펠 네이비 코튼 파자마 팬츠','폴로 랄프로렌 네이비 잔체크 코튼 파자마 셋업']
 };
-const SH_RULE='. 미니멀하지만 깔끔하고 분위기 좋은 차림. 적힌 브랜드 옷 그대로, 로고 없이 소재와 핏으로 멋이 나게 그린다. 색은 블랙·네이비·그레이·크림·베이지 안에서만. 후줄근한 차림·큰 로고·그래픽 티셔츠·볼캡·반바지·연청 데님은 금지. 휠체어에 앉아 있으니 코트·재킷 자락이 바퀴에 걸리지 않게 무릎 위로 정리해 그린다.';
+const SH_RULE='. 최카야와 커플룩처럼 맞춰 입지 않는다 — 두 사람의 상의 색과 겉옷은 서로 다르게, 각자 위에 적힌 옷 그대로 그린다(한 사람 옷을 다른 사람에게 똑같이 입히지 않는다). 미니멀하지만 깔끔하고 분위기 좋은 차림. 적힌 브랜드 옷 그대로, 로고 없이 소재와 핏으로 멋이 나게 그린다. 색은 블랙·네이비·그레이·크림·베이지 안에서만. 후줄근한 차림·큰 로고·그래픽 티셔츠·볼캡·반바지·연청 데님은 금지. 휠체어에 앉아 있으니 코트·재킷 자락이 바퀴에 걸리지 않게 무릎 위로 정리해 그린다.';
 const SH_BED_RE=/침대|이불|베개|누워|누운|눕[는혀히고]|잠들|잠결|자고 있|자는 |잠에서|품에 안겨 자/;
 const SH_RATIO='\n두 사람 크기(이 방, 최우선): 이수현은 188cm 장신의 성인 남자, 최카야는 170cm 성인 여자다. 이수현이 더 크다 — 머리·어깨·손이 최카야보다 조금씩 크고 어깨가 더 넓다. 다만 차이는 조금이다: 최카야를 아이처럼 작게 그리지 않고, 이수현을 왜소하거나 키 작은 사람처럼 그리지도 않는다. 최카야는 얼굴과 머리가 작고, 늘씬하지만 깡마르지 않은 건강한 체형이다 — 머리를 몸에 비해 크게 그리거나 팔다리와 몸통을 젓가락처럼 가늘게 늘이지 않는다. 높이 기준: 이수현이 휠체어에 앉아 있고 최카야가 옆에 서 있으면 이수현의 정수리는 최카야의 어깨 높이쯤 온다(가슴이나 허리 높이로 낮게 그리지 않는다). 둘이 나란히 앉거나 누우면 최카야의 정수리가 이수현의 눈 높이쯤 온다.';
 const SH_SOCKS='\n집 안 신발 규칙(이 방, 최우선): 배경이 집 안(거실·침실·부엌·현관 안쪽·작업실 방 등)이면 이수현과 최카야 둘 다 신발을 벗고 양말만 신은 발로 그린다. 위에 신발이 적혀 있어도 집 안에서는 신발·부츠·슬리퍼를 그리지 않고, 맨발로도 그리지 않는다(침대에서 자는 장면만 맨발이어도 된다).';
 const SH_KAYA_RULE='\n최카야 옷 규칙(이 방): 적힌 브랜드의 옷과 가방만 그린다. 브랜드가 적히지 않은 옷이나 가방을 임의로 더하지 않는다. 분홍색 옷(분홍 니트·분홍 코트·분홍 카디건 등)은 절대 금지. 부기장 제복은 공항·조종실·기내 같은 근무 장면에서만 입히고 그 밖의 장소에서는 입히지 않는다. 잠옷은 꽃무늬·캐릭터 무늬 없이 단색으로 그린다. 침대에 누운 장면에서는 외출복(코트·재킷·셔츠와 니트 겹쳐 입기·치마·부츠)을 입히지 않는다. 머리를 풀었을 때 길이는 쇄골을 조금 넘는 중간 길이다 — 허리까지 오는 긴 머리로 그리지 않는다.';
 const shClean=t=>t.replace('신발 대신 맨발이나 양말로 그린다.','신발 대신 양말만 신긴다.').replace(/더스티 로즈|더스티 핑크|연분홍|연핑크/g,'아이보리').replace(/크림색 미니멀 실내 슬리퍼|아이보리 부드러운 실내 슬리퍼/g,'흰 코튼 양말'); /* 수현 방: 방 전용 비율·양말 규칙과 부딪히는 공통 문장 정리 */
-function pickSuhyeonOutfit(sc){
+const shFam=t=>/블랙|검정|검은/.test(t)?'k':/네이비|남색|진청|데님/.test(t)?'n':/차콜|그레이|회색/.test(t)?'g':/크림|아이보리|화이트|오프화이트|오트밀|베이지|에크루|흰/.test(t)?'w':/카멜|브라운|올리브|카키|모카|토프/.test(t)?'b':'';
+const shParts=t=>{const it=String(t||'').replace(/^[^—]*—\s*/,'').split(/,\s*/);const o=it.find(x=>/코트|재킷|블레이저|카디건|블루종|점퍼|트렌치/.test(x))||'';return {top:shFam(it[0]||''),bot:shFam(it[1]||''),outer:o?shFam(o):'',blz:/블레이저|테일러드 재킷/.test(o)};};
+/* 수현·카야가 커플룩처럼 같은 색 상의·같은 겉옷으로 뽑히면 true */
+const shClash=(kaya,sh)=>{if(!kaya||!sh)return false;const a=shParts(kaya),b=shParts(sh);return !!((a.top&&a.top===b.top)||(a.outer&&a.outer===b.outer)||(a.blz&&b.blz));};
+function pickSuhyeonOutfit(sc,kaya){
   const K='chat2img_codex_last_leesuhyeon';let l='';try{l=localStorage.getItem(K)||'';}catch(e){}
   let out='',g=0;
   do{
@@ -3743,7 +3747,7 @@ function pickSuhyeonOutfit(sc){
       while(o&&/카디건/.test(t)&&/블레이저|재킷|블루종/.test(o)&&k++<6)o=rnd(SH.outer);
       out=[t,rnd(SH.bottom),o,rnd(SH.shoes),rnd(SH.acc)].filter(Boolean).join(', ');
     }
-  }while(out===l&&g++<5);
+  }while((out===l||shClash(kaya,out))&&g++<14);
   try{localStorage.setItem(K,out);}catch(e){}
   return out;
 }
@@ -4778,7 +4782,8 @@ window.fetch=function(input,init){
           }
           if(suhyeonRoom)add+='\n\n'+SH_BODY;
           if(suhyeonRoom&&!/맨몸|상의\s*탈의|알몸|탈의 중|목욕|샤워|속옷만|잠옷|파자마|수영복/.test(sceneText)){
-            const sh=pickSuhyeonOutfit(sceneIdx>=0?stripRuleLines(sceneText):'');
+            const shK=(add.match(/유저\(여주\) 의상[^\n]*?입힌다\): ([^\n]*?)\. 크리스탈/)||add.match(/최카야 전용 잠옷[^\]]*\] ([^\n]*?)\. 최카야가/)||[])[1]||'';
+            const sh=pickSuhyeonOutfit(sceneIdx>=0?stripRuleLines(sceneText):'',shK);
             add+='\n\n이수현 의상 (이 인물이 지금 장면에 등장할 때만 적용한다. 대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): '+sh+SH_RULE;
             console.log('[Chat2Img-Codex] 이수현 의상:',sh);
           }

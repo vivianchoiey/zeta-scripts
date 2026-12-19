@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.65.50
+// @version      1.65.51
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -4792,7 +4792,7 @@ window.fetch=function(input,init){
           if(suhyeonRoom)add+='\n\n'+SH_BODY;
           if(suhyeonRoom&&!/맨몸|상의\s*탈의|알몸|탈의 중|목욕|샤워|속옷만|잠옷|파자마|수영복/.test(sceneText)){
             const shK=(add.match(/유저\(여주\) 의상[^\n]*?입힌다\): ([^\n]*?)\. 크리스탈/)||add.match(/최카야 전용 잠옷[^\]]*\] ([^\n]*?)\. 최카야가/)||[])[1]||'';
-            const sh=shPj?('집에서 잠옷 차림 — '+rnd(SH_HOME.sleep)):pickIrimOutfit(sceneIdx>=0?sceneText:''); /* 2026-12-19: 수현 옷을 동한과 같은 권이림 결 풀로 교체(잠옷은 그대로) */
+            const sh=shPj?('집에서 잠옷 차림 — '+rnd(SH_HOME.sleep)):pickIrimOutfit(sceneIdx>=0?sceneText:'').split(/,\s*/).filter(x=>!/목걸이|체인|펜던트|팔찌|반지|귀걸이|초커/.test(x)).join(', ')+'. 이수현은 목걸이·팔찌·반지 같은 장신구를 하지 않는다(시계는 괜찮다)'; /* 수현 방: 남자 장신구 뺌 */ /* 2026-12-19: 수현 옷을 동한과 같은 권이림 결 풀로 교체(잠옷은 그대로) */
             add+='\n\n이수현 의상 (이 인물이 지금 장면에 등장할 때만 적용한다. 대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): '+sh+(shPj?'. 무늬 없이 단정한 잠옷으로, 적힌 브랜드 옷 그대로.':IRIM_RULE.replace('. 권이림은 28살 직장인, 188cm에 넓은 어깨와 탄탄한 체격.','.'));
             console.log('[Chat2Img-Codex] 이수현 의상:',sh);
           }

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.65.49
+// @version      1.65.50
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -3733,8 +3733,9 @@ const SH_BED_RE=/잠들|잠결|자고 있|자는 (?:얼굴|모습|중)|눈을 �
 const shBedNow=sc=>{const t=String(sc||'').slice(-400);return SH_BED_RE.test(t)&&!/휠체어|욕실|화장실|부엌|주방|거실|현관|식탁|외출|나가|출근/.test(t.slice(-160));};
 const SH_RATIO='\n두 사람 크기(이 방, 최우선): 이수현은 188cm 장신의 성인 남자, 최카야는 170cm 성인 여자다. 이수현이 더 크다 — 머리·어깨·손이 최카야보다 조금씩 크고 어깨가 더 넓다. 다만 차이는 조금이다: 최카야를 아이처럼 작게 그리지 않고, 이수현을 왜소하거나 키 작은 사람처럼 그리지도 않는다. 최카야는 얼굴과 머리가 작고, 늘씬하지만 깡마르지 않은 건강한 체형이다 — 머리를 몸에 비해 크게 그리거나 팔다리와 몸통을 젓가락처럼 가늘게 늘이지 않는다. 높이 기준: 이수현이 휠체어에 앉아 있고 최카야가 옆에 서 있으면 이수현의 정수리는 최카야의 어깨 높이쯤 온다(가슴이나 허리 높이로 낮게 그리지 않는다). 둘이 나란히 앉거나 누우면 최카야의 정수리가 이수현의 눈 높이쯤 온다.';
 const SH_SOCKS='\n집 안 신발 규칙(이 방, 최우선): 배경이 집 안(거실·침실·부엌·현관 안쪽·작업실 방 등)이면 이수현과 최카야 둘 다 신발을 벗고 양말만 신은 발로 그린다. 위에 신발이 적혀 있어도 집 안에서는 신발·부츠·슬리퍼를 그리지 않고, 맨발로도 그리지 않는다(침대에서 자는 장면만 맨발이어도 된다).';
-const SH_KAYA_RULE='\n최카야 옷 규칙(이 방): 적힌 브랜드의 옷과 가방만 그린다. 브랜드가 적히지 않은 옷이나 가방을 임의로 더하지 않는다. 분홍색 옷(분홍 니트·분홍 코트·분홍 카디건 등)은 절대 금지. 부기장 제복은 공항·조종실·기내 같은 근무 장면에서만 입히고 그 밖의 장소에서는 입히지 않는다. 잠옷은 꽃무늬·캐릭터 무늬 없이 단색으로 그린다. 침대에 누운 장면에서는 외출복(코트·재킷·셔츠와 니트 겹쳐 입기·치마·부츠)을 입히지 않는다. 머리를 풀었을 때 길이는 쇄골을 조금 넘는 중간 길이다 — 허리까지 오는 긴 머리로 그리지 않는다. 최카야가 로퍼나 스니커즈를 신으면 반드시 양말을 신긴다 — 맨발목에 로퍼·스니커즈는 틀린 그림이다.';
-const shClean=t=>t.replace('신발 대신 맨발이나 양말로 그린다.','신발 대신 양말만 신긴다.').replace(/더스티 로즈|더스티 핑크|연분홍|연핑크/g,'아이보리').replace(/크림색 미니멀 실내 슬리퍼|아이보리 부드러운 실내 슬리퍼/g,'흰 코튼 양말'); /* 수현 방: 방 전용 비율·양말 규칙과 부딪히는 공통 문장 정리 */
+const SH_KAYA_RULE='\n최카야 옷 규칙(이 방): 분홍색 옷(분홍 니트·분홍 코트·분홍 카디건 등)은 절대 금지. 부기장 제복은 공항·조종실·기내 같은 근무 장면에서만 입히고 그 밖의 장소에서는 입히지 않는다. 잠옷은 꽃무늬·캐릭터 무늬 없이 단색으로 그린다. 침대에 누운 장면에서는 외출복(코트·재킷·셔츠와 니트 겹쳐 입기·치마·부츠)을 입히지 않는다.';
+const PINK_RE=/더스티 로즈|더스티 핑크|베이비 핑크|파스텔 핑크|연분홍|연핑크|분홍|핑크/g;
+const shClean=t=>t.replace(/분홍색 옷\(분홍 니트·분홍 코트·분홍 카디건 등\)은 절대 금지/g,'\u0001').replace(/분홍색 옷은 절대 금지/g,'\u0003').replace(/안쪽은 연분홍/g,'\u0002').replace(PINK_RE,'아이보리').replace(/\u0001/g,'분홍색 옷(분홍 니트·분홍 코트·분홍 카디건 등)은 절대 금지').replace(/\u0003/g,'분홍색 옷은 절대 금지').replace(/\u0002/g,'안쪽은 연분홍'); /* 수현·동한 방: 스크립트가 붙이는 옷 글에서 분홍을 뺌(대화 내용에는 쓰지 않음) */
 const shFam=t=>/블랙|검정|검은/.test(t)?'k':/네이비|남색|진청|데님/.test(t)?'n':/차콜|그레이|회색/.test(t)?'g':/크림|아이보리|화이트|오프화이트|오트밀|베이지|에크루|흰/.test(t)?'w':/카멜|브라운|올리브|카키|모카|토프/.test(t)?'b':'';
 const shParts=t=>{const it=String(t||'').replace(/^[^—]*—\s*/,'').split(/,\s*/);const o=it.find(x=>/코트|재킷|블레이저|카디건|블루종|점퍼|트렌치/.test(x))||'';return {top:shFam(it[0]||''),bot:shFam(it[1]||''),outer:o?shFam(o):'',blz:/블레이저|테일러드 재킷/.test(o)};};
 /* 수현·카야가 커플룩처럼 같은 색 상의·같은 겉옷으로 뽑히면 true */
@@ -4210,7 +4211,7 @@ function applyC2IAnatomy(input,init){
     if(body&&body.c2iFix)return init; // 🩹 인체 수정 요청은 손대지 않음
     if(!body||typeof body.prompt!=='string'||!Array.isArray(body.refs)||!['solo','scene'].includes(body.mode)||!body.prompt.includes('Scene description:'))return init;
     if(body.prompt.includes(C2I_ANATOMY_MARKER))return init;
-    const shRoomFix=/캐릭터 참고 사진은 이수현|\[이수현\]|이수현 몸 \(/.test(body.prompt);
+    const shRoomFix=/캐릭터 참고 사진은 이수현|\[이수현\]|이수현 몸 \(|캐릭터 참고 사진은 동한|\[동한\]/.test(body.prompt);
     try{body.prompt=styleFlatsAll(body.prompt);}catch(_){}
     try{body.prompt=brandifyMaleOutfits(body.prompt);}catch(_){}
     try{if(/영선우|김나영식 무심 캐주얼|집 캐주얼 —|(코디|켄달제너|김나영|차정원|헤일리비버|벨라하디드|매니시시크|프렌치시크|미우미우|런던캐주얼) 룩 —/.test(body.prompt))body.prompt=body.prompt.replace('데님 반바지, ','').replace('반바지·쇼츠(수영복·잠옷 제외)','반바지·쇼츠(수영복·잠옷 제외, 단 카야 의상에 적힌 반바지·쇼츠는 그대로 입힌다)');}catch(_){}
@@ -4229,7 +4230,6 @@ function applyC2IAnatomy(input,init){
       console.log('[Chat2Img-Codex] 실사 요청 감지: 웹툰 화풍 지시 무시, 전 칸 실사');
     }
     body.prompt+=photoReq?C2I_ANATOMY_RULE.replace('의상, 화풍, 표정','의상, 표정'):C2I_ANATOMY_RULE;
-    if(shRoomFix)body.prompt=shClean(body.prompt);
     // 정재이(군부남)가 나오는 모든 방: 체격 3번 고정 (페르녹스 방이 아니어도)
     if(body.prompt.slice(0,sIdx).includes('정재이')&&!body.prompt.includes('슬림하고 탄탄한 근육의 모델 체형'))body.prompt+='\n\n정재이 체격: '+JAEI_BODY+'.';
     console.log('[Chat2Img-Codex] 공통 인체 구조 검토 지시 적용');
@@ -4447,11 +4447,11 @@ window.fetch=function(input,init){
             console.log('[Chat2Img-Codex] 윤이 '+kind+':',yo);
           }
           if(suhyeonRoom){ /* 수현 방: 잠옷·수영 장면에도 몸·비율·양말 규칙을 그대로 붙임(전엔 이 장면들에서 통째로 빠졌음) */
-            add+=SH_RATIO+SH_SOCKS+SH_KAYA_RULE+'\n\n'+SH_BODY;
+            add+=SH_RATIO+SH_KAYA_RULE+'\n\n'+SH_BODY;
             if(kind==='sleep'){const shs=rnd(SH_HOME.sleep);add+='\n\n이수현 의상 (대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): 잠옷 — '+shs+'. 무늬 없이 단정한 잠옷으로, 적힌 브랜드 옷 그대로.';console.log('[Chat2Img-Codex] 이수현 잠옷:',shs);}
           }
-          body.prompt=p+add+(/권이림|권지우|백준희|비타|권유진|정유건|남해진|\[동한\]/.test(p)?NO_BUCKET_IRIM.replace('권이림의',/권유진/.test(p)?'권유진의':'권이림·권지우의').replace('(수영복·잠옷 제외)','(수영복·잠옷·축구 경기복·동화풍 반바지 제외)'):NO_BUCKET);
-          if(suhyeonRoom)body.prompt=shClean(body.prompt);
+          body.prompt=p+add+(/권이림|권지우|백준희|비타|권유진|정유건|남해진|이수현|\[동한\]/.test(p)?NO_BUCKET_IRIM.replace('권이림의',/권유진/.test(p)?'권유진의':'권이림·권지우의').replace('(수영복·잠옷 제외)','(수영복·잠옷·축구 경기복·동화풍 반바지 제외)'):NO_BUCKET);
+          if(suhyeonRoom||String(body.characterName||'').trim()==='동한'||characterText.includes('[동한]'))body.prompt=body.prompt.startsWith(p)?p+shClean(body.prompt.slice(p.length)):body.prompt;
           if(/김두강|양석민/.test(body.prompt))body.prompt=dropGwagon(body.prompt); // 두강 방은 가난한 설정이라 지바겐 문장 뺌
           init={...init,body:JSON.stringify(body)};
         }else if(!off&&!skip&&!sceneKind){
@@ -4534,7 +4534,7 @@ window.fetch=function(input,init){
             const formal=FORMAL_RE.test(sceneText);
             const anchor=!formal&&p.slice(0,sceneIdx>=0?sceneIdx:p.length).includes('아나운서')&&ANCHOR_RE.test(sceneText);
             let lastPink='';try{lastPink=localStorage.getItem('c2i_last_pink')||'';}catch(e){}
-            const pinkOn=!formal&&!anchor&&!suhyeonRoom&&lastPink!=='1'&&Math.random()<(p.slice(0,sceneIdx>=0?sceneIdx:p.length).includes('권사혁')?0.25:0.12);
+            const pinkOn=!formal&&!anchor&&!suhyeonRoom&&!(String(body.characterName||'').trim()==='동한'||characterText.includes('[동한]'))&&lastPink!=='1'&&Math.random()<(p.slice(0,sceneIdx>=0?sceneIdx:p.length).includes('권사혁')?0.25:0.12);
             try{localStorage.setItem('c2i_last_pink',pinkOn?'1':'0');}catch(e){}
             const sjKaya=!formal&&!anchor&&p.slice(0,sceneIdx>=0?sceneIdx:p.length).includes('권승재');
             const swFarm=!formal&&SEONWOO_ROOM(p.slice(0,sceneIdx>=0?sceneIdx:p.length),body.characterName)&&seonwooLastPlace(stripRuleLines(sceneText))==='farm';
@@ -4552,10 +4552,11 @@ window.fetch=function(input,init){
             if(def01)outfit=pickOutfit01();
             let shUniform=false;if(def01&&suhyeonRoom){const sT=stripRuleLines(sceneText).slice(-400);if(SH_PILOT_RE.test(sT)&&!isHomeScene(sT)){outfit=rnd(SH_PILOT);shUniform=true;console.log('[Chat2Img-Codex] 카야(수현 방) 제복:',outfit);}}
             /* 수현 방 집 장면: 외출복에서 겉옷·신발만 떼면 블레이저+롱스커트+양말처럼 촌스러워져서, 치마·원피스 없는 조합으로 다시 뽑고 겉옷·신발·가방은 글에서 아예 뺌 */
-            if(def01&&suhyeonRoom)outfit=outfit.split(/,\s*/).filter(x=>!/안경/.test(x)||/선글라스/.test(x)).join(', '); /* 수현 방: 카야 안경 소품이 수현 안경으로 번져서 뺌 */
-            if(def01&&suhyeonRoom&&!shUniform&&kayaHomeKind==='home'){let g=0;while((/스커트|치마|원피스|드레스|쇼츠|반바지|배럴|가죽|레더/.test(outfit)||(p0=>p0.top&&p0.top===p0.bot)(shParts(outfit)))&&g++<30)outfit=pickOutfit01();const hd=outfit.match(/^[^—]*—\s*/);const its=outfit.replace(/^[^—]*—\s*/,'').split(/,\s*/).filter(x=>!/코트|재킷|블레이저|트렌치|점퍼|패딩|부츠|로퍼|스니커즈|플랫|펌프스|슈즈|뮬|샌들|힐\b|백\b|가방|조디|토트|클러치|벨트/.test(x));if(its.length>=2)outfit=(hd?hd[0]:'')+its.join(', ')+', 양말';console.log('[Chat2Img-Codex] 카야(수현 방) 집:',outfit);}
+            /* 수현 방(2026-12-19): 카야 옷을 동한 방과 똑같이 — 스트릿·아메카지 풀 70% + 기본 옷 30%, 집에서는 동한 방 집옷. 제복·잠옷은 그대로 */
+            if(def01&&suhyeonRoom&&!shUniform&&Math.random()<0.7){outfit=pickDhKaya(stripRuleLines(sceneText)).replace('동한과 같은 옷','이수현과 같은 옷');console.log('[Chat2Img-Codex] 카야(수현 방) 의상:',outfit);}
+            if(def01&&suhyeonRoom&&!shUniform){outfit=String(outfit)+' — 배경이 집 안(방·거실·부엌·욕실·현관 안쪽)이고 대화에 외출했다 막 들어왔다는 말이 없으면, 위 옷 대신 이 집옷으로 그린다: '+rnd(DH_KAYA.home)+', 맨발. 집 안에서는 신발·겉옷·가방·타이츠를 그리지 않는다. 집 안에서 부츠·운동화·구두를 신기지 않는다';}
             if(def01&&(String(body.characterName||'').trim()==='동한'||characterText.includes('[동한]'))&&Math.random()<0.7){outfit=pickDhKaya(stripRuleLines(sceneText));console.log('[Chat2Img-Codex] 카야(동한 방) 의상:',outfit);}
-            if(def01&&(String(body.characterName||'').trim()==='동한'||characterText.includes('[동한]'))){outfit=String(outfit)+' — 동한과 카야는 같이 사는 사이다. 배경이 집 안(방·거실·부엌·욕실·현관 안쪽)이고 대화에 외출했다 막 들어왔다는 말이 없으면, 위 옷 대신 이 집옷으로 그린다: '+rnd(DH_KAYA.home)+', 맨발. 집 안에서는 신발·겉옷·가방·타이츠를 그리지 않는다. 집 안에서 부츠·운동화·구두를 신기지 않는다';}
+            if(def01&&(String(body.characterName||'').trim()==='동한'||characterText.includes('[동한]'))){outfit=String(outfit)+' — 동한과 카야는 같이 사는 사이다. 배경이 집 안(방·거실·부엌·욕실·현관 안쪽)이고 대화에 외출했다 막 들어왔다는 말이 없으면, 위 옷 대신 이 집옷으로 그린다: '+rnd(DH_KAYA.home)+', 맨발. 집 안에서는 신발·겉옷·가방·타이츠를 그리지 않는다. 집 안에서 부츠·운동화·구두를 신기지 않는다. 분홍색 옷은 절대 금지';}
             if(def01&&(characterText.includes('정유건')||String(body.characterName||'').includes('정유건'))){const yb=pickWhBallet(stripRuleLines(sceneText),'정유건');if(yb){outfit='카야는 발레리나다. '+yb;console.log('[Chat2Img-Codex] 카야(유건 방) 발레 의상:',yb);}}
             if(def01&&(characterText.includes('남해진')||String(body.characterName||'').includes('남해진'))&&Math.random()<0.5){outfit=pickHjKaya();console.log('[Chat2Img-Codex] 카야(해진 방) 명품 룩:',outfit);}
             if(def01&&(characterText.includes('남해진')||String(body.characterName||'').includes('남해진'))){outfit=String(outfit)+', 머리: '+rnd(HJ_HAIR);}
@@ -4575,11 +4576,10 @@ window.fetch=function(input,init){
             if(sharedKayaBag)add+=' 가방은 최종 공통 가방 규칙을 따른다.';
             add+='\n유저(여주) 헤어: '+fh+F_HAIR_RULE;
             if(suhyeonRoom)add+=SH_RATIO;
-            if(suhyeonRoom)add+=SH_SOCKS;
             if(suhyeonRoom)add+=SH_KAYA_RULE+(shUniform?' 지금은 근무 장면이라 제복 차림이다 — 머리는 단정하게 낮게 묶고, 위에 적힌 헤어보다 이 묶은 머리를 우선한다.':'');
             if(damyoonRoom)add+='\n최카야는 백호 수인이다: 머리 위 새하얀 백호 귀(귀 전체가 흰 털, 안쪽은 연분홍. 검은 귀나 검은 귀 끝으로 그리지 않는다), 허리 뒤 꼬리뼈에서 한 줄기만 나오는 아주 굵고 풍성한 백호 꼬리 — 여우 꼬리처럼 털이 복슬복슬하게 부풀어 뿌리부터 끝까지 팔뚝보다 두 배는 두툼하고 부피감이 크다(흰 바탕에 검은 줄무늬, 끝은 검은색). 가늘고 매끈한 채찍 같은 꼬리로 그리지 않는다. 꼬리는 옷 밖으로 나온다. 꼬리를 어깨나 등 뒤로 솟게 그리거나 두 개로 그리지 않는다.';
             if(!def01&&sjKaya&&kayaHomeKind!=='home'&&isHomeScene(stripRuleLines(sceneText)))add+='\n최카야는 지금 집(저택) 안에 있다. 위 옷 그대로 입히되 코트·재킷 같은 겉옷과 가방은 빼고, 부츠·샌들 대신 맨발이나 실내 슬리퍼로 그린다.';
-            if(kayaHomeKind==='home'&&suhyeonRoom)add+='\n최카야는 지금 집 안에 있다. 위에 적힌 상의와 바지만 입고 양말을 신는다. 블레이저·재킷·코트를 걸치지 않고, 치마로 바꾸지 않으며, 가방을 들지 않는다. 옷은 몸에 맞는 깔끔한 핏으로 그린다.';
+            if(false)add+='\n최카야는 지금 집 안에 있다. 위에 적힌 상의와 바지만 입고 양말을 신는다. 블레이저·재킷·코트를 걸치지 않고, 치마로 바꾸지 않으며, 가방을 들지 않는다. 옷은 몸에 맞는 깔끔한 핏으로 그린다.';
             else if(kayaHomeKind==='home')add+='\n최카야는 지금 집 안에 있다. 위 옷 그대로 입히되 코트·재킷 같은 겉옷과 가방은 빼고, 신발 대신 맨발이나 양말로 그린다.';
             console.log('[Chat2Img-Codex] 여주 의상:',outfit,'/ 헤어:',fh);
           }
@@ -4792,8 +4792,8 @@ window.fetch=function(input,init){
           if(suhyeonRoom)add+='\n\n'+SH_BODY;
           if(suhyeonRoom&&!/맨몸|상의\s*탈의|알몸|탈의 중|목욕|샤워|속옷만|잠옷|파자마|수영복/.test(sceneText)){
             const shK=(add.match(/유저\(여주\) 의상[^\n]*?입힌다\): ([^\n]*?)\. 크리스탈/)||add.match(/최카야 전용 잠옷[^\]]*\] ([^\n]*?)\. 최카야가/)||[])[1]||'';
-            const sh=pickSuhyeonOutfit(sceneIdx>=0?stripRuleLines(sceneText):'',shK,shPj);
-            add+='\n\n이수현 의상 (이 인물이 지금 장면에 등장할 때만 적용한다. 대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): '+sh+SH_RULE;
+            const sh=shPj?('집에서 잠옷 차림 — '+rnd(SH_HOME.sleep)):pickIrimOutfit(sceneIdx>=0?sceneText:''); /* 2026-12-19: 수현 옷을 동한과 같은 권이림 결 풀로 교체(잠옷은 그대로) */
+            add+='\n\n이수현 의상 (이 인물이 지금 장면에 등장할 때만 적용한다. 대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): '+sh+(shPj?'. 무늬 없이 단정한 잠옷으로, 적힌 브랜드 옷 그대로.':IRIM_RULE.replace('. 권이림은 28살 직장인, 188cm에 넓은 어깨와 탄탄한 체격.','.'));
             console.log('[Chat2Img-Codex] 이수현 의상:',sh);
           }
           // 정유건·남해진: 권이림과 같은 스트릿·아메카지 풀 (2026-12-16)
@@ -4824,8 +4824,8 @@ window.fetch=function(input,init){
             add+='\n\n권도형 의상 (대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): '+dh+DOHYUNG_RULE;
             console.log('[Chat2Img-Codex] 권도형 의상:',dh);
           }
-          body.prompt=p+add+(/권이림|권지우|권유진|정유건|남해진|\[동한\]/.test(p)?NO_BUCKET_IRIM.replace('권이림의',/권유진/.test(p)?'권유진의':'권이림·권지우의').replace('(수영복·잠옷 제외)','(수영복·잠옷·축구 경기복·동화풍 반바지 제외)'):NO_BUCKET);
-          if(suhyeonRoom)body.prompt=shClean(body.prompt);
+          body.prompt=p+add+(/권이림|권지우|권유진|정유건|남해진|이수현|\[동한\]/.test(p)?NO_BUCKET_IRIM.replace('권이림의',/권유진/.test(p)?'권유진의':'권이림·권지우의').replace('(수영복·잠옷 제외)','(수영복·잠옷·축구 경기복·동화풍 반바지 제외)'):NO_BUCKET);
+          if(suhyeonRoom||String(body.characterName||'').trim()==='동한'||characterText.includes('[동한]'))body.prompt=body.prompt.startsWith(p)?p+shClean(body.prompt.slice(p.length)):body.prompt;
           if(/김두강|양석민/.test(body.prompt))body.prompt=dropGwagon(body.prompt); // 두강 방은 가난한 설정이라 지바겐 문장 뺌
           init={...init,body:JSON.stringify(body)};
         }
@@ -4908,7 +4908,7 @@ window.fetch=function(input,init){
           console.log('[Chat2Img-Codex] 계절 통일:',SEASON.season,'('+SEASON.src+')');
         }
         // 옷 랜덤이 꺼진 장면(#옷고정, 메이드복 등)에도 버킷햇 금지는 항상 붙임
-        const nbX=/권이림|권지우|백준희|비타|권유진|정유건|남해진|\[동한\]/.test(body.prompt)?NO_BUCKET_IRIM.replace('권이림의',/권유진/.test(body.prompt)?'권유진의':'권이림·권지우의').replace('(수영복·잠옷 제외)','(수영복·잠옷·축구 경기복·동화풍 반바지 제외)'):NO_BUCKET;
+        const nbX=/권이림|권지우|백준희|비타|권유진|정유건|남해진|이수현|\[동한\]/.test(body.prompt)?NO_BUCKET_IRIM.replace('권이림의',/권유진/.test(body.prompt)?'권유진의':'권이림·권지우의').replace('(수영복·잠옷 제외)','(수영복·잠옷·축구 경기복·동화풍 반바지 제외)'):NO_BUCKET;
         if(!daisukeRoom&&!body.prompt.includes(nbX)){
           body.prompt+=nbX;
           init={...init,body:JSON.stringify(body)};

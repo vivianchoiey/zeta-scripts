@@ -3732,7 +3732,7 @@ function pickJhKaya(sc){
   try{localStorage.setItem(K,out);}catch(e){}
   return out+'. 적힌 옷 그대로 그린다. 상의는 넉넉한 오버핏으로 엉덩이를 살짝 덮고, 짧은 하의 아래로 맨다리가 길게 보이게 그린다(타이츠·스타킹·레깅스를 임의로 신기지 않는다). 운동화·로퍼에는 양말이 꼭 보이게 신긴다. 대충 걸친 듯한데 예쁜 한국 인스타 감성 사복. 정장·블레이저·롱코트·롱스커트·와이드 슬랙스·분홍색 옷·볼캡·버킷햇·비니는 금지';
 }
-const JH_SUIT=['생 로랑 블랙 더블 브레스트 수트, 화이트 셔츠, 블랙 슬림 타이','생 로랑 블랙 싱글 수트, 블랙 셔츠(단추 두 개 풂), 노타이','톰 포드 차콜 쓰리피스 수트(베스트 포함), 화이트 셔츠, 차콜 타이','톰 포드 네이비 피크드 라펠 수트, 화이트 셔츠, 네이비 타이','톰 포드 블랙 수트, 화이트 셔츠, 노타이','조르지오 아르마니 차콜 여유 있는 핏 수트, 블랙 니트 티셔츠','조르지오 아르마니 그레이지 여유 있는 핏 더블 수트, 화이트 셔츠, 노타이','랄프 로렌 퍼플 라벨 네이비 핀스트라이프 더블 수트, 화이트 셔츠, 네이비 타이','랄프 로렌 퍼플 라벨 차콜 플란넬 수트, 라이트 블루 셔츠, 네이비 타이','허즈번즈 파리 다크 브라운 수트, 아이보리 셔츠, 노타이'];
+const JH_SUIT=['생로랑 블랙 더블 브레스트 수트, 화이트 셔츠, 블랙 슬림 타이','생로랑 블랙 싱글 수트, 블랙 셔츠(단추 두 개 풂), 노타이','톰포드 차콜 쓰리피스 수트(베스트 포함), 화이트 셔츠, 차콜 타이','톰포드 네이비 피크드 라펠 수트, 화이트 셔츠, 네이비 타이','톰포드 블랙 수트, 화이트 셔츠, 노타이','조르지오 아르마니 차콜 여유 있는 핏 수트, 블랙 니트 티셔츠','조르지오 아르마니 그레이지 여유 있는 핏 더블 수트, 화이트 셔츠, 노타이','랄프로렌 퍼플 라벨 네이비 핀스트라이프 더블 수트, 화이트 셔츠, 네이비 타이','랄프로렌 퍼플 라벨 차콜 플란넬 수트, 라이트 블루 셔츠, 네이비 타이','허즈번즈 파리 다크 브라운 수트, 아이보리 셔츠, 노타이'];
 const JH_HOME=['화이트 셔츠(소매 걷고 단추 두 개 풂), 차콜 수트 팬츠, 맨발','블랙 니트 티셔츠, 차콜 울 슬랙스, 맨발','네이비 캐시미어 크루넥 니트, 그레이 울 슬랙스, 맨발','화이트 티셔츠, 블랙 라운지 팬츠, 맨발'];
 function pickJhSuit(sc){const K='chat2img_codex_last_jhsuit';let l='';try{l=localStorage.getItem(K)||'';}catch(e){}let o='',g=0;do{o=isHomeScene(sc||'')?'집에서 편한 차림 — '+rnd(JH_HOME):rnd(JH_SUIT)+', 블랙 가죽 옥스퍼드 구두';}while(o===l&&g++<5);try{localStorage.setItem(K,o);}catch(e){}return o;}
 // ===== 이수현·최카야 방 (2026-12-18): 수현은 르메르·오라리 결 미니멀(깔끔한 느좋남), 카야는 기본 옷 + 근무 장면에서만 부기장 제복 =====
@@ -4555,7 +4555,7 @@ window.fetch=function(input,init){
             const formal=FORMAL_RE.test(sceneText);
             const anchor=!formal&&p.slice(0,sceneIdx>=0?sceneIdx:p.length).includes('아나운서')&&ANCHOR_RE.test(sceneText);
             let lastPink='';try{lastPink=localStorage.getItem('c2i_last_pink')||'';}catch(e){}
-            const pinkOn=!formal&&!anchor&&!suhyeonRoom&&!(String(body.characterName||'').trim()==='동한'||characterText.includes('[동한]'))&&lastPink!=='1'&&Math.random()<(p.slice(0,sceneIdx>=0?sceneIdx:p.length).includes('권사혁')?0.25:0.12);
+            const pinkOn=!formal&&!anchor&&!suhyeonRoom&&!characterText.includes('김정환')&&!(String(body.characterName||'').trim()==='동한'||characterText.includes('[동한]'))&&lastPink!=='1'&&Math.random()<(p.slice(0,sceneIdx>=0?sceneIdx:p.length).includes('권사혁')?0.25:0.12);
             try{localStorage.setItem('c2i_last_pink',pinkOn?'1':'0');}catch(e){}
             const sjKaya=!formal&&!anchor&&p.slice(0,sceneIdx>=0?sceneIdx:p.length).includes('권승재');
             const swFarm=!formal&&SEONWOO_ROOM(p.slice(0,sceneIdx>=0?sceneIdx:p.length),body.characterName)&&seonwooLastPlace(stripRuleLines(sceneText))==='farm';

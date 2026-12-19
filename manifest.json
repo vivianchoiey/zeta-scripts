@@ -220,7 +220,7 @@
     },
     {
       "id": "room-cleaner",
-      "name": "대화방 정리 (오래된 방 찾기 · 🚪 버튼)",
+      "name": "대화방 정리 (멈춘 방·말 안 건 방 찾기 · 🚪 버튼)",
       "file": "scripts/room-cleaner.js",
       "runAt": "idle",
       "group": "",

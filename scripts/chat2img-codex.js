@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.65.71
+// @version      1.65.72
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -5051,13 +5051,13 @@ const coreBoot=(async()=>{
     ensureZetaChatDOM();
 
     const GENRE_PROMPTS={
-      daily:'daily', /* 2026-12-21: 화풍 맞추려고 장르 설명문도 테스트와 똑같이 짧게 */
+      daily:'Everyday contemporary scene. Use a grounded modern-day atmosphere, casual or familiar surroundings, and natural interpersonal emotion. Keep the scene relatable and focused on ordinary life rather than fantasy spectacle.',
       romance_fantasy:'Romance-fantasy setting. Emphasize elegant aristocratic mood, graceful posing, decorative costume detail, refined architecture or interiors, and a heightened emotional atmosphere with subtle fantasy richness.',
       period:'Historical period setting. Emphasize era-appropriate clothing, props, architecture, and manners. Keep the setting clearly historical and avoid modern visual cues unless explicitly stated in the scene text.',
     };
 
     const STYLE_PROMPTS={
-      webtoon:'webtoon', /* 2026-12-21: 영어 웹툰 설명문을 빼고 방 프롬프트의 화풍 설명만 따르게 함 — 선이 섬세하고 묘사 많은 그림체(테스트로 뽑던 것과 같은 화풍) */
+      webtoon:'Webtoon-style illustration with clean linework, readable silhouettes, expressive faces, polished color blocking, and crisp scene clarity suited to character storytelling.',
       semireal:'Semi-realistic illustration with believable anatomy, expressive faces, soft cinematic lighting, and detailed rendering while retaining a stylized illustration feel.',
       realistic:'Realistic character-focused image with natural proportions, lifelike materials, grounded lighting, and a convincing real-world visual feel.',
     };
@@ -5675,7 +5675,7 @@ const coreBoot=(async()=>{
       state.picker={units,over,out,click,key};document.addEventListener('mouseover',over,true);document.addEventListener('mouseout',out,true);document.addEventListener('click',click,true);document.addEventListener('keydown',key,true);
     }
 
-    function buildPrompt(){const scene=els.scene.value.trim();if(!scene)throw new Error('대화/장면 텍스트가 비어 있습니다.');const genre=GENRE_PROMPTS[els.genre.value]||GENRE_PROMPTS.daily;const style=STYLE_PROMPTS[els.stylePreset.value]||STYLE_PROMPTS.webtoon;const extra=els.extraPrompt.value.trim();const subject=els.modeSolo.checked?(els.soloTarget.value==='persona'?'Solo subject: the user/persona only. Do not depict the character or any other person.':'Solo subject: the main character only. Do not depict the user/persona or any other person.'):'Scene focus: depict the key moment of the selected conversation scene.';return[`Genre direction: ${genre}`,`Visual style: ${style}`,subject,extra?`Additional direction: ${extra}`:'',`Scene description:
+    function buildPrompt(){const scene=els.scene.value.trim();if(!scene)throw new Error('대화/장면 텍스트가 비어 있습니다.');let genre=GENRE_PROMPTS[els.genre.value]||GENRE_PROMPTS.daily;let style=STYLE_PROMPTS[els.stylePreset.value]||STYLE_PROMPTS.webtoon;const extra=els.extraPrompt.value.trim();/* 성우 방만(2026-12-21): 영어 화풍·장르 설명문을 빼고 방 프롬프트의 화풍 설명만 따르게 함 — 선이 섬세하고 묘사 많은 그림체 */if(/\[성우\]/.test(extra)){if(style===STYLE_PROMPTS.webtoon)style='webtoon';if(genre===GENRE_PROMPTS.daily)genre='daily';}const subject=els.modeSolo.checked?(els.soloTarget.value==='persona'?'Solo subject: the user/persona only. Do not depict the character or any other person.':'Solo subject: the main character only. Do not depict the user/persona or any other person.'):'Scene focus: depict the key moment of the selected conversation scene.';return[`Genre direction: ${genre}`,`Visual style: ${style}`,subject,extra?`Additional direction: ${extra}`:'',`Scene description:
 ${scene}`].filter(Boolean).join('\n\n');}
     function gatherRefs(){return['char','persona','style'].map(slot=>{const ref=state.refs[slot];if(!ref||ref.enabled===false)return null;if(ref.dataUrl)return{slot,dataUrl:ref.dataUrl};if(ref.url)return{slot,url:ref.url};return null;}).filter(Boolean);}
 

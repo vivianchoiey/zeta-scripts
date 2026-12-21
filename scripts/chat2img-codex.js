@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.65.69
+// @version      1.65.70
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -3739,7 +3739,7 @@ const JH_IN_RE=/카페(?! 거리| 앞| 밖)|식당|레스토랑|사무실|회사
 const JH_WARM_RE=/여름|한여름|더워|더운|무더|땀이|에어컨|선풍기|해수욕|봄날|봄바람|벚꽃|가을|단풍|반팔/;
 function jhWinterOut(sc){const t=String(sc||'').slice(-500);return sgWinterNow(t)&&!JH_WARM_RE.test(t)&&JH_OUT_RE.test(t)&&!JH_IN_RE.test(t);}
 const NUN_RE=/신전|성당|교회|수도원|예배|미사|기도|고해|제단|성직|사제|주교|교단|감독관|파견|심판|수녀복|성수|십자가|수녀님/;
-function pickNunKaya(sc){const veil=Math.random()<0.7?'검은 베일(이마에 흰 띠)을 써서 머리를 덮음':'베일을 벗어 긴 흑발이 그대로 드러남';let o='수녀복 — 발목까지 오는 검은 롱 수녀복 원피스(긴소매, 흰 칼라), '+veil+', 은 십자가 목걸이, '+rnd(['닥터마틴 1460 블랙 부츠','프라다 블랙 청키 로퍼에 검은 양말','생로랑 블랙 첼시 부츠']);if(jhWinterOut(sc))o+=', 겉옷(추운 겨울 야외라 수녀복 위에 걸쳐 입는다): '+rnd(['벨스타프 트라이얼마스터 블랙 왁스 재킷','막스마라 블랙 울 롱코트','생로랑 블랙 오버핏 가죽 봄버 재킷']);return o+'. 적힌 옷 그대로 그린다. 수녀복은 단정한 진짜 수녀복으로 그리고, 몸에 달라붙거나 노출 있는 코스튬처럼 그리지 않는다. 베일을 쓴 경우 헤어 스타일 지시는 무시한다';}
+function pickNunKaya(sc){const veil=Math.random()<0.7?'검은 베일(이마에 흰 띠)을 써서 머리를 덮음':'베일을 벗어 긴 흑발이 그대로 드러남';const sh=Math.random()<0.7?rnd(['닥터마틴 1460 블랙 8홀 부츠(노란 스티치)','닥터마틴 제이든 블랙 플랫폼 부츠','닥터마틴 1460 블랙 8홀 부츠(노란 스티치)']):rnd(['프라다 블랙 청키 로퍼에 검은 양말','생로랑 블랙 첼시 부츠']);let o='수녀복 — 발목까지 오는 검은 롱 수녀복 원피스(긴소매, 흰 칼라), '+veil+', 은 십자가 목걸이, '+sh;const BEL='벨스타프 트라이얼마스터 블랙 왁스 재킷(수녀복 위에 앞을 열고 무심하게 걸침)';if(jhWinterOut(sc))o+=', 겉옷(추운 겨울 야외라 수녀복 위에 걸쳐 입는다): '+(Math.random()<0.7?BEL:rnd(['막스마라 블랙 울 롱코트','생로랑 블랙 오버핏 가죽 봄버 재킷']));else if(Math.random()<0.55)o+=', 겉옷: '+BEL;return o+'. 적힌 옷 그대로 그린다. 수녀복은 단정한 진짜 수녀복으로 그리고, 몸에 달라붙거나 노출 있는 코스튬처럼 그리지 않는다. 부츠는 치맛단 아래로 보이게 그린다. 베일을 쓴 경우 헤어 스타일 지시는 무시한다';}
 function pickJhKaya(sc){
   const D=JH_KAYA,K='chat2img_codex_last_jhkaya';let l='';try{l=localStorage.getItem(K)||'';}catch(e){}
   let out='',g=0,dn=false;

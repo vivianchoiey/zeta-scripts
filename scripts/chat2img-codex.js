@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.65.70
+// @version      1.65.71
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -5051,13 +5051,13 @@ const coreBoot=(async()=>{
     ensureZetaChatDOM();
 
     const GENRE_PROMPTS={
-      daily:'Everyday contemporary scene. Use a grounded modern-day atmosphere, casual or familiar surroundings, and natural interpersonal emotion. Keep the scene relatable and focused on ordinary life rather than fantasy spectacle.',
+      daily:'daily', /* 2026-12-21: 화풍 맞추려고 장르 설명문도 테스트와 똑같이 짧게 */
       romance_fantasy:'Romance-fantasy setting. Emphasize elegant aristocratic mood, graceful posing, decorative costume detail, refined architecture or interiors, and a heightened emotional atmosphere with subtle fantasy richness.',
       period:'Historical period setting. Emphasize era-appropriate clothing, props, architecture, and manners. Keep the setting clearly historical and avoid modern visual cues unless explicitly stated in the scene text.',
     };
 
     const STYLE_PROMPTS={
-      webtoon:'Webtoon-style illustration with clean linework, readable silhouettes, expressive faces, polished color blocking, and crisp scene clarity suited to character storytelling.',
+      webtoon:'webtoon', /* 2026-12-21: 영어 웹툰 설명문을 빼고 방 프롬프트의 화풍 설명만 따르게 함 — 선이 섬세하고 묘사 많은 그림체(테스트로 뽑던 것과 같은 화풍) */
       semireal:'Semi-realistic illustration with believable anatomy, expressive faces, soft cinematic lighting, and detailed rendering while retaining a stylized illustration feel.',
       realistic:'Realistic character-focused image with natural proportions, lifelike materials, grounded lighting, and a convincing real-world visual feel.',
     };

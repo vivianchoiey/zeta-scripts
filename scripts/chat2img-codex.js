@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.65.65
+// @version      1.65.66
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -142,11 +142,13 @@ const KAYA_HS={
   hair:['시스루 앞머리 갈색 단발을 자연스럽게 내림','시스루 앞머리 갈색 단발, 한쪽 옆머리만 귀 뒤로 넘김','시스루 앞머리 갈색 단발, 양쪽 귀 옆에 작게 묶은 양갈래','시스루 앞머리 갈색 단발, 뒤로 짧게 묶은 작은 꽁지머리','시스루 앞머리 갈색 단발, 윗머리만 작게 반묶음','시스루 앞머리 갈색 단발, 바람에 살짝 흩날린 머리'],
 };
 const KAYA_HS_RULE='. 최카야는 고등학생, 170cm, 팔다리가 길고 목선이 가늘다. 눈썹을 살짝 덮는 시스루 앞머리가 있는 갈색 단발 유지. 머리핀은 하지 않는다. 교복은 단정하게, 치마는 무릎 길이. 화장은 아주 옅게. 성인처럼 꾸민 차림, 짧은 치마, 몸매를 드러내는 옷, 하이힐, 명품 가방, 큰 귀걸이는 금지.';
+/* 2026-12-21: 고등학생 카야 방 사복도 공통 새 옷 풀로 — 학생이라 노출 큰 아이템(마이크로 쇼츠·브라톱·탱크톱·크롭·로우라이즈)은 걸러서 뽑는다. 학교 장면 교복은 그대로 */
+function pickJhKayaTeen(sc){const bad=/마이크로|미니 쇼츠|복서|브라톱|탱크톱|크롭|베이비 티셔츠|로우라이즈|어깨가 흘러내림|선글라스/;let o='',g=0;do{o=pickJhKaya(sc);}while(bad.test(o.split('. 적힌 옷 그대로')[0])&&g++<60);return o.split('. 적힌 옷 그대로')[0].replace(/^꾸안꾸 걸리시 캐주얼 — |^집에서 편한 차림 — /,'');}
 function makeKayaHSOutfit(scene){
   const sc=scene||'';
   const winter=/겨울|눈 오|눈이|추워|추운|영하|패딩|크리스마스|입김|찬바람/.test(sc),summer=!winter&&/여름|더운|더워|폭염|장마|하복|반팔/.test(sc);
   const off=HS_OFF_RE.test(sc)&&!HS_RE.test(sc);
-  const outfit=off?`사복 — ${rnd(KAYA_HS.casual)}`:`교복 — ${rnd(winter?KAYA_HS.uniform.winter:summer?KAYA_HS.uniform.summer:KAYA_HS.uniform.mid)}`;
+  const outfit=off?`사복 — ${pickJhKayaTeen(sc)}`:`교복 — ${rnd(winter?KAYA_HS.uniform.winter:summer?KAYA_HS.uniform.summer:KAYA_HS.uniform.mid)}`;
   return `${outfit} / 헤어 — ${rnd(KAYA_HS.hair)}`;
 }
 // ===== 백준희 (EPL 킹스브리지 로열 FC 7번, 고정 프롬프트에 '백준희'가 있을 때만) =====
@@ -4420,7 +4422,7 @@ window.fetch=function(input,init){
         const daisukeRoom=/다이스케|\bDaisuke\b/i.test(profileText);
         let kayaHomeKind=!off&&!skip&&!daisukeRoom?kayaSeolgiHomeKind(characterText,sceneText,body):null;let shPj=false;if(suhyeonRoom){const sT0=stripRuleLines(sceneText);if(!kayaHomeKind&&!off&&!skip&&shHome(sT0)&&!(body.mode==='solo'&&body.soloTarget!=='persona')&&!/맨몸|알몸|상의\s*탈의|목욕 중|샤워 중|속옷만/.test(sT0))kayaHomeKind='home';shPj=shHome(sT0)&&(shBedNow(sT0)||Math.random()<0.15);if(shPj&&kayaHomeKind==='home')kayaHomeKind='sleep';} /* 수현 방: 잠옷은 둘이 같이 정함 — 침대에서 자는 장면이거나 집 장면의 15%. 한 명만 잠옷이 되지 않게 */
         const baekRoom=BSH_NAME_RE.test(characterText)||BSH_NAME_RE.test(sceneText);
-        const baekKaya=baekRoom&&/카야|\bKaya\b/i.test(p)&&!(body.mode==='solo'&&body.soloTarget!=='persona');
+        const baekKaya=false&&baekRoom&& /* 2026-12-21: 백수현 방 카야도 공통 새 옷 풀로 *//카야|\bKaya\b/i.test(p)&&!(body.mode==='solo'&&body.soloTarget!=='persona');
         const yungyeolRoom=body.characterName?YUNGYEOL_NAME_RE.test(body.characterName):YUNGYEOL_NAME_RE.test(characterText)||/(?:^|\n)\s*@?윤결\s*[:：]|\b(?:Yun|Yoon)\s*Gyeol\s*[:：]|윤결(?:은|이|의|과|을|에게|씨)/im.test(sceneText);
         const sharedKayaBag=isModernAdultKayaBagRoom(characterText,sceneText,body);
         // 승재 방: 침대에서 자는 장면은 '잠옷'이라는 말이 없어도 잠옷 장면으로 (둘 다 티셔츠 차림으로 나오던 문제)

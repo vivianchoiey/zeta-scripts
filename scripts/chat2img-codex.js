@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.65.60
+// @version      1.65.61
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -1127,7 +1127,7 @@ const SEOLGI_JP_SHOES=['화이트 로우탑 스니커즈','뉴발란스 그레�
 const SEOLGI_COLORS={
   top:['화이트','오프화이트','크림','라이트 그레이','차콜','블랙','네이비','버건디','코발트 블루','스카이 블루'],
   bottom:['블랙','차콜','그레이','네이비','오프화이트','베이지','모카 브라운','다크 올리브'],
-  outer:['블랙','차콜','네이비','그레이','아이보리','다크 브라운','베이지','올리브'],
+  outer:['블랙','차콜','네이비','그레이','그레이','아이보리','다크 브라운','브라운','베이지','베이지','올리브','올리브'],
   denim:['진청','중청']
 };
 const SEOLGI_NEUTRALS=['화이트','오프화이트','크림','라이트 그레이','차콜','블랙','네이비','그레이'];
@@ -1232,15 +1232,20 @@ function makeSeolgiBrandHome(kind){
   parts.push(rnd(h.shoes));
   return (kind==='sleep'?'브랜드 잠옷':'브랜드 홈웨어')+' — '+parts.join(', ');
 }
+// ===== 설기 옷 추가 (2026-12-21, Vivian 선택): 대형견 남친룩 + 시티보이. 니트 없음, 밝고 부드러운 색 위주 =====
+const SEOLGI_BF=['챔피온 그레이 리버스위브 후드티, 아디다스 네이비 트랙 팬츠(흰 삼선), 뉴발란스 993 그레이','챔피온 네이비 리버스위브 후드티, 리바이스 진청 루즈핏 데님, 아디다스 삼바 화이트','챔피온 오트밀 리버스위브 스웻셔츠, 리바이스 생지 스트레이트 데님, 뉴발란스 993 그레이','폴로 랄프로렌 네이비 오버핏 스웻셔츠(가슴에 작은 포니 자수), 리바이스 진청 스트레이트 데님, 뉴발란스 990 그레이','폴로 랄프로렌 그레이 하프집업 스웻셔츠(안에 화이트 티셔츠), 폴로 랄프로렌 베이지 치노 팬츠, 아디다스 삼바 화이트','폴로 랄프로렌 네이비·크림 럭비 셔츠, 리바이스 진청 루즈핏 데님, 컨버스 척 70 아이보리 로우','폴로 랄프로렌 화이트 오버핏 티셔츠 위에 폴로 랄프로렌 네이비 후드 집업, 레이닝 챔프 그레이 스웻팬츠, 뉴발란스 993 그레이','레이닝 챔프 헤더 그레이 후드 집업(안에 화이트 티셔츠), 아디다스 블랙 트랙 팬츠(흰 삼선), 뉴발란스 2002R 그레이','아디다스 네이비 파이어버드 트랙 재킷(안에 화이트 티셔츠), 리바이스 진청 루즈핏 데님, 아디다스 삼바 화이트','나이키 그레이 플리스 후드티, 나이키 그레이 플리스 조거 팬츠, 나이키 에어포스 1 화이트','챔피온 크림 리버스위브 후드티, 폴로 랄프로렌 올리브 치노 팬츠, 컨버스 척 70 블랙 로우','레이닝 챔프 네이비 크루넥 스웻셔츠, 레이닝 챔프 네이비 스웻팬츠, 뉴발란스 990 그레이'];
+const SEOLGI_CITY=['오라리 화이트 오버핏 롱슬리브 티셔츠, 코모리 베이지 와이드 치노 팬츠, 컨버스 척 70 아이보리 로우','오라리 크림 오버핏 롱슬리브 티셔츠, 오라리 진청 와이드 데님, 컨버스 척 70 블랙 로우','오라리 스카이 블루 오버핏 셔츠(단추 하나 풀고 소매 걷음), 그라피페이퍼 그레이 와이드 슬랙스, 뉴발란스 990 그레이','오라리 헤더 그레이 스웻셔츠, 오라리 아이보리 와이드 팬츠, 아디다스 삼바 화이트','그라피페이퍼 화이트 밴드칼라 오버핏 셔츠, 오라리 올리브 와이드 팬츠, 컨버스 척 70 아이보리 로우','그라피페이퍼 네이비 오버핏 셔츠(안에 화이트 티셔츠), 그라피페이퍼 베이지 와이드 치노 팬츠, 뉴발란스 993 그레이','코모리 네이비 오버핏 셔츠(단추 풀고 화이트 티셔츠 위에 걸침), 코모리 베이지 치노 팬츠, 뉴발란스 990 그레이','코모리 라이트 그레이 후드티, 그라피페이퍼 네이비 와이드 팬츠, 컨버스 척 70 아이보리 로우','엔지니어드 가먼츠 올리브 퍼티그 오버셔츠(안에 화이트 티셔츠), 오라리 베이지 와이드 치노 팬츠, 컨버스 척 70 아이보리 로우','엔지니어드 가먼츠 브라운 코듀로이 오버셔츠(안에 크림 티셔츠), 리바이스 진청 와이드 데님, 뉴발란스 993 그레이','비즈빔 베이지 코튼 커버올 재킷(안에 오라리 화이트 티셔츠), 그라피페이퍼 그레이 와이드 슬랙스, 컨버스 척 70 블랙 로우','오라리 화이트 티셔츠, 오라리 베이지 와이드 치노 팬츠, 뉴발란스 1906R 실버'];
+const SEOLGI_SOFT_OUTER=['더블탭스 그레이 패딩 재킷','네이버후드 브라운 패딩 재킷','칼하트 WIP 올리브 패딩 재킷','더블탭스 베이지 패딩 재킷','리얼맥코이 브라운 스웨이드 재킷','오라리 베이지 발마칸 코트','코모리 그레이 울 숏코트','엔지니어드 가먼츠 올리브 커버올 재킷'];
+const sgWinterNow=sc=>[11,12,1,2].includes(new Date().getMonth()+1)||/겨울|한겨울|혹한|눈 오는|눈 내리는|추운 날|영하|눈밭/.test(sc||'');
 function seolgiStyle(scene){
   // 고정 프롬프트의 직업·세계관 설명이 아니라 이번 Scene description만 확인.
   if(/결혼식|시상식|연회|무도회|격식|공식 행사|정장 차림|턱시도|갈라 행사|리셉션/.test(scene))return 'formal';
   if(/헬스장|운동 중|러닝|조깅|트레이닝|체육관|웨이트/.test(scene))return 'active';
   if(/집에서|집 안|집안|집에(?:서| 도착| 돌아| 들어| 있| 오| 온| 왔)|(?:설기|카야)(?:의)? 집|우리 집|거실|침실|소파|부엌|주방|자취방|식탁|침대|이불|안방|홈웨어|실내복|집옷/.test(scene)&&!/집(?:에서|을) (?:나와|나서|나갔|나가)|현관을 나서|집 밖에서|외출 중|카페에서|레스토랑에서|공원에서|길거리에서|직장에서|학교에서/.test(scene))return 'home';
   if(/여름|한여름|무더위|폭염|더운 날|해수욕/.test(scene))return 'summer';
-  if(/겨울|한겨울|혹한|눈 오는|눈 내리는|추운 날|영하|눈밭/.test(scene))return rnd(['minimal','date','jpwork','street','preppy','winter']);
-  if(/데이트|레스토랑|기념일|근사한 식당/.test(scene))return rnd(['date','date','jpwork','minimal','preppy']);
-  return rnd(['jpwork','jpwork','street','street','minimal','minimal','preppy','date']);
+  if(/겨울|한겨울|혹한|눈 오는|눈 내리는|추운 날|영하|눈밭/.test(scene))return rnd(['minimal','date','jpwork','street','preppy','winter','bf','bf','bf','city','city','city']);
+  if(/데이트|레스토랑|기념일|근사한 식당/.test(scene))return rnd(['date','date','jpwork','minimal','preppy','city','city','bf']);
+  return rnd(['jpwork','street','minimal','preppy','date','bf','bf','bf','city','city','city']);
 }
 function makeSeolgiOutfit(scene){
   const style=seolgiStyle(scene);
@@ -1254,6 +1259,7 @@ function makeSeolgiOutfit(scene){
     const acc=rnd(['없음','은은한 실버 시계','심플한 실버 커프스']);
     return '격식 있는 테일러링 — '+[`${c} ${fabric} ${cut} (재킷과 팬츠 같은 색·소재)`,shirt,tie,shoes,acc].filter(t=>t!=='없음').join(', ');
   }
+  if(style==='bf'||style==='city'){const o=rnd(style==='bf'?SEOLGI_BF:SEOLGI_CITY);return (style==='bf'?'대형견 남친룩 — ':'시티보이 — ')+o+(sgWinterNow(scene)&&!/재킷|코트|패딩/.test(o)?', '+rnd(SEOLGI_SOFT_OUTER):'');}
   if(style==='jpwork')return '일본 워크웨어 캐주얼 — '+rnd(SEOLGI_JP_OUT)+', '+rnd(SEOLGI_JP_SHOES);
   if(style==='home')return makeSeolgiBrandHome('home');
   const st=SEOLGI_STYLES[style];
@@ -1262,6 +1268,7 @@ function makeSeolgiOutfit(scene){
   const bottom=seolgiColor(rnd(st.bottom),'bottom');
   const parts=[top.text,bottom.text];
   let outer=sgCold?rnd(SEOLGI_STYLES.winter.outer):rnd(st.outer);
+  if(/롱코트|울 코트|트렌치|맥코트|더플|필드/.test(outer)&&Math.random()<0.6)outer=rnd(['패딩 재킷','스웨이드 재킷','코듀로이 오버셔츠','커버올 재킷']); /* 길고 각 잡힌 겉옷은 덜 나오게 */
   if(outer!=='없음')parts.push(seolgiColor(outer,'outer',top.color).text);
   {const sh=rnd(st.shoes);parts.push(/스니커즈|러너|러닝화/.test(sh)&&!SEOLGI_BRANDED.test(sh)?rnd(['뉴발란스','나이키'])+' '+sh:sh);}
   const acc=rnd(st.acc);if(acc!=='없음')parts.push(acc);

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.65.58
+// @version      1.65.59
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -4558,7 +4558,7 @@ window.fetch=function(input,init){
             const formal=FORMAL_RE.test(sceneText);
             const anchor=!formal&&p.slice(0,sceneIdx>=0?sceneIdx:p.length).includes('아나운서')&&ANCHOR_RE.test(sceneText);
             let lastPink='';try{lastPink=localStorage.getItem('c2i_last_pink')||'';}catch(e){}
-            const pinkOn=!formal&&!anchor&&!suhyeonRoom&&!characterText.includes('김정환')&&!(String(body.characterName||'').trim()==='동한'||characterText.includes('[동한]'))&&lastPink!=='1'&&Math.random()<(p.slice(0,sceneIdx>=0?sceneIdx:p.length).includes('권사혁')?0.25:0.12);
+            const pinkOn=!formal&&!anchor&&!suhyeonRoom&&!characterText.includes('김정환')&&!(characterText.includes('[설기]')||String(body.characterName||'').trim()==='설기')&&!(String(body.characterName||'').trim()==='동한'||characterText.includes('[동한]'))&&lastPink!=='1'&&Math.random()<(p.slice(0,sceneIdx>=0?sceneIdx:p.length).includes('권사혁')?0.25:0.12);
             try{localStorage.setItem('c2i_last_pink',pinkOn?'1':'0');}catch(e){}
             const sjKaya=!formal&&!anchor&&p.slice(0,sceneIdx>=0?sceneIdx:p.length).includes('권승재');
             const swFarm=!formal&&SEONWOO_ROOM(p.slice(0,sceneIdx>=0?sceneIdx:p.length),body.characterName)&&seonwooLastPlace(stripRuleLines(sceneText))==='farm';
@@ -4579,7 +4579,7 @@ window.fetch=function(input,init){
             /* 수현 방(2026-12-19): 카야 옷을 동한 방과 똑같이 — 스트릿·아메카지 풀 70% + 기본 옷 30%, 집에서는 동한 방 집옷. 제복·잠옷은 그대로 */
             if(def01&&suhyeonRoom&&!shUniform&&Math.random()<0.7){outfit=pickDhKaya(stripRuleLines(sceneText)).replace('동한과 같은 옷','이수현과 같은 옷');console.log('[Chat2Img-Codex] 카야(수현 방) 의상:',outfit);}
             if(def01&&suhyeonRoom&&!shUniform){outfit=String(outfit)+' — 배경이 집 안(방·거실·부엌·욕실·현관 안쪽)이고 대화에 외출했다 막 들어왔다는 말이 없으면, 위 옷 대신 이 집옷으로 그린다: '+rnd(DH_KAYA.home)+', 맨발. 집 안에서는 신발·겉옷·가방·타이츠를 그리지 않는다. 집 안에서 부츠·운동화·구두를 신기지 않는다';}
-            if(def01&&characterText.includes('김정환')){outfit=pickJhKaya(stripRuleLines(sceneText));console.log('[Chat2Img-Codex] 카야(정환 방) 의상:',outfit);} /* 김정환 방: 카야는 이 방 전용 풀만 */
+            if(def01&&(characterText.includes('김정환')||(characterText.includes('[설기]')||String(body.characterName||'').trim()==='설기'))){outfit=pickJhKaya(stripRuleLines(sceneText));console.log('[Chat2Img-Codex] 카야(정환·설기 방) 의상:',outfit);} /* 김정환 방: 카야는 이 방 전용 풀만 */
             /* 권도형 방(2026-12-19): 최카야 옷을 동한 방 카야와 같은 스트릿·아메카지 풀로 — 70% + 기본 옷 30%, 집에서는 동한 방 집옷. 권도형 옷은 그대로 */
             if(def01&&characterText.includes('권도형')&&Math.random()<0.7){outfit=pickDhKaya(stripRuleLines(sceneText)).replace('동한과 같은 옷','권도형과 같은 옷');console.log('[Chat2Img-Codex] 카야(도형 방) 의상:',outfit);}
             if(def01&&characterText.includes('권도형')){outfit=String(outfit)+' — 배경이 최카야의 집 안(방·거실·부엌·욕실·현관 안쪽)이고 대화에 외출했다 막 들어왔다는 말이 없으면, 위 옷 대신 이 집옷으로 그린다: '+rnd(DH_KAYA.home)+', 맨발. 집 안에서는 신발·겉옷·가방·타이츠를 그리지 않는다. 집 안에서 부츠·운동화·구두를 신기지 않는다';}

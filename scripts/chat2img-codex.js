@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.65.68
+// @version      1.65.69
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -3738,6 +3738,8 @@ const JH_OUT_RE=/거리|골목|길을|길에서|길가|눈길|공원|산책|밖�
 const JH_IN_RE=/카페(?! 거리| 앞| 밖)|식당|레스토랑|사무실|회사 안|교실|강의실|차 안|조수석|운전석|실내|매장 안|백화점|영화관|지하철 안|병원|술집|바 안/;
 const JH_WARM_RE=/여름|한여름|더워|더운|무더|땀이|에어컨|선풍기|해수욕|봄날|봄바람|벚꽃|가을|단풍|반팔/;
 function jhWinterOut(sc){const t=String(sc||'').slice(-500);return sgWinterNow(t)&&!JH_WARM_RE.test(t)&&JH_OUT_RE.test(t)&&!JH_IN_RE.test(t);}
+const NUN_RE=/신전|성당|교회|수도원|예배|미사|기도|고해|제단|성직|사제|주교|교단|감독관|파견|심판|수녀복|성수|십자가|수녀님/;
+function pickNunKaya(sc){const veil=Math.random()<0.7?'검은 베일(이마에 흰 띠)을 써서 머리를 덮음':'베일을 벗어 긴 흑발이 그대로 드러남';let o='수녀복 — 발목까지 오는 검은 롱 수녀복 원피스(긴소매, 흰 칼라), '+veil+', 은 십자가 목걸이, '+rnd(['닥터마틴 1460 블랙 부츠','프라다 블랙 청키 로퍼에 검은 양말','생로랑 블랙 첼시 부츠']);if(jhWinterOut(sc))o+=', 겉옷(추운 겨울 야외라 수녀복 위에 걸쳐 입는다): '+rnd(['벨스타프 트라이얼마스터 블랙 왁스 재킷','막스마라 블랙 울 롱코트','생로랑 블랙 오버핏 가죽 봄버 재킷']);return o+'. 적힌 옷 그대로 그린다. 수녀복은 단정한 진짜 수녀복으로 그리고, 몸에 달라붙거나 노출 있는 코스튬처럼 그리지 않는다. 베일을 쓴 경우 헤어 스타일 지시는 무시한다';}
 function pickJhKaya(sc){
   const D=JH_KAYA,K='chat2img_codex_last_jhkaya';let l='';try{l=localStorage.getItem(K)||'';}catch(e){}
   let out='',g=0,dn=false;
@@ -4596,6 +4598,8 @@ window.fetch=function(input,init){
             if(def01&&suhyeonRoom&&!shUniform&&Math.random()<0.7){outfit=pickDhKaya(stripRuleLines(sceneText)).replace('동한과 같은 옷','이수현과 같은 옷');console.log('[Chat2Img-Codex] 카야(수현 방) 의상:',outfit);}
             if(def01&&suhyeonRoom&&!shUniform){outfit=String(outfit)+' — 배경이 집 안(방·거실·부엌·욕실·현관 안쪽)이고 대화에 외출했다 막 들어왔다는 말이 없으면, 위 옷 대신 이 집옷으로 그린다: '+rnd(DH_KAYA.home)+', 맨발. 집 안에서는 신발·겉옷·가방·타이츠를 그리지 않는다. 집 안에서 부츠·운동화·구두를 신기지 않는다';}
             if(def01&&!shUniform){outfit=pickJhKaya(stripRuleLines(sceneText));console.log('[Chat2Img-Codex] 카야 의상(공통 새 풀):',outfit);} /* 2026-12-21: 김정환 방 카야 옷을 모든 방 기본으로 (제복·발레복·해진 방 명품 룩 같은 방별 테마는 아래에서 그대로 덮어씀) */
+            /* 성우 방(2026-12-21): 이 방 카야는 수녀 — 신전·업무 장면은 수녀복, 그 외 외출은 절반쯤 수녀복, 나머지는 공통 새 옷. 집은 그대로 집옷 */
+            if(def01&&(String(body.characterName||'').trim()==='성우'||characterText.includes('[성우]'))&&/수녀/.test(characterText)){const nsc=stripRuleLines(sceneText);if(!isHomeScene(nsc)&&(NUN_RE.test(nsc.slice(-500))||Math.random()<0.5)){outfit=pickNunKaya(nsc);console.log('[Chat2Img-Codex] 카야(성우 방) 수녀복:',outfit);}}
             /* 권도형 방(2026-12-19): 최카야 옷을 동한 방 카야와 같은 스트릿·아메카지 풀로 — 70% + 기본 옷 30%, 집에서는 동한 방 집옷. 권도형 옷은 그대로 */
             if(false&&def01&&characterText.includes('권도형')&&Math.random()<0.7){outfit=pickDhKaya(stripRuleLines(sceneText)).replace('동한과 같은 옷','권도형과 같은 옷');console.log('[Chat2Img-Codex] 카야(도형 방) 의상:',outfit);}
             if(false&&def01&&characterText.includes('권도형')){outfit=String(outfit)+' — 배경이 최카야의 집 안(방·거실·부엌·욕실·현관 안쪽)이고 대화에 외출했다 막 들어왔다는 말이 없으면, 위 옷 대신 이 집옷으로 그린다: '+rnd(DH_KAYA.home)+', 맨발. 집 안에서는 신발·겉옷·가방·타이츠를 그리지 않는다. 집 안에서 부츠·운동화·구두를 신기지 않는다';}

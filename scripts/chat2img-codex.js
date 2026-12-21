@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.65.66
+// @version      1.65.67
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -4850,6 +4850,12 @@ window.fetch=function(input,init){
             if(irimLike==='정유건')add+='\n\n정유건 화상 흉터 (최우선, 모든 그림에 반드시): 정유건의 왼쪽 얼굴에는 넓은 화상 흉터가 있다. 왼쪽 광대와 볼에서 턱선을 지나 목 왼쪽 옆, 쇄골 위까지 한 덩어리로 이어진다. 주변 피부보다 확실히 붉고 짙은 색이며, 표면이 울퉁불퉁하게 일그러지고 당겨진 화상 자국 질감이다. 흉터의 가장자리 경계가 또렷하게 보이게 그린다 — 옅은 홍조나 가는 해칭 몇 줄, 그림자처럼 흐릿하게 그리면 틀린 그림이다. 얼굴 왼쪽이나 목이 화면에 보이면 반드시 그린다. 머리카락·옷깃·조명으로 가리거나 지우지 않는다. 얼굴 오른쪽과 최카야에게는 흉터를 그리지 않는다.';
             if(irimLike==='동한')add+='\n\n동한 손등 흉터 (최우선, 모든 그림에 반드시): 동한의 오른 손등에는 넓은 화상 흉터가 하나 있다. 손등 대부분을 덮는 한 덩어리의 큰 흉터로, 주변 피부보다 붉고 살짝 번들거리며 표면이 불규칙하게 당겨진 화상 자국 질감이다. 동그란 점 여러 개나 구멍처럼 파인 자국으로 그리지 않는다 — 큰 흉터 하나다. 동한의 오른손이 화면에 조금이라도 나오면 손등의 흉터를 반드시 또렷하게 그린다 — 흉터 없는 깨끗한 오른 손등은 틀린 그림이다. 손바닥 쪽만 보이는 각도는 피하고 손등이 보이게 그린다. 왼손과 카야의 손에는 흉터를 그리지 않는다.';
           }
+          }
+          // 로티(하얀 토끼 수인 남편, 2026-12-21): 설기와 같은 옷 풀(대형견 남친룩·시티보이 등)
+          if((String(body.characterName||'').trim()==='로티'||characterText.includes('[로티]'))&&!/맨몸|상의\s*탈의|알몸|탈의 중|목욕|샤워|속옷만|수영복/.test(stripRuleLines(sceneText))){
+            const rtScene=stripRuleLines(sceneText);let rt='';
+            try{const rtKind=specialScene(rtScene)||(seolgiStyle(rtScene)==='home'&&/잠들|잠을 자|취침|밤에 침대|기상 직후/.test(rtScene)?'sleep':null);rt=String(pickSeolgiOutfit(sceneIdx>=0?sceneText:'',rtKind)).replace(/설기/g,'로티');}catch(_){}
+            if(rt){add+='\n\n로티 의상 (대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): '+rt+'. 적힌 옷 그대로 그린다. 하얀 토끼 귀와 하얀 솜꼬리는 옷과 상관없이 그대로 두고, 모자나 후드로 귀를 가리지 않는다.';console.log('[Chat2Img-Codex] 로티 의상:',rt);}
           }
           // 박지호: 권이림과 같은 스트릿·아메카지 풀(더블탭스·캐피탈·니들스·리얼맥코이·히스테릭 글래머·아크테릭스·몽벨)
           if((characterText.includes('박지호')||/박지호/.test(body.characterName||''))&&!characterText.includes('권이림')&&!/맨몸|상의\s*탈의|알몸|탈의 중|목욕|샤워|속옷만|잠옷|파자마|수영복/.test(sceneText)){

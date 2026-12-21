@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         다음 턴 (챗지피티가 이어지는 장면 써주기)
 // @namespace    vivianchoiey-next-turn
-// @version      3.2.0
-// @description  제타 방마다 내 챗지피티 방을 연결해두면, 새로 생긴 제타 대화와 부탁을 그 방에 자동으로 보내고 답을 제타로 가져옴. 고쳐서 바로 입력창에 넣기 (마스터 로더 1.7.0 이상 필요)
+// @version      3.3.0
+// @description  제타 방마다 내 챗지피티 방을 연결해두면, 새로 생긴 제타 대화와 부탁을 그 방에 자동으로 보내고 답을 제타로 가져옴. 고쳐서 바로 입력창에 넣기 (마스터 로더 1.7.0 이상 필요). 3.3부터는 챗지피티 방 대신 클로드 API로 받을 수도 있음 (⚙️에서 고름)
 // @match        https://zeta-ai.io/*
 // @match        https://www.zeta-ai.io/*
 // @match        https://frame.pingpong.ai/*
@@ -12,7 +12,7 @@
 (() => {
   'use strict';
   if (window.__NEXT_TURN__) return;
-  window.__NEXT_TURN__ = '3.2.0';
+  window.__NEXT_TURN__ = '3.3.0';
   const D = document;
   const ZETA = /^https:\/\/(www\.)?zeta-ai\.io$/;
   const FRAME = 'https://frame.pingpong.ai';
@@ -158,6 +158,52 @@
   const jobs = new Map(), job = () => jobs.get(S.room); // 챗지피티가 쓰는 중인 것 (방마다 하나. 다른 방에 가 있어도 그 방에 저장됨)
   const GPT = /^https:\/\/chatgpt\.com\/(?:g\/[\w-]+\/)?c\/[\w-]{8,80}$/;
   const gptUrl = v => { try { const u = new URL(String(v).trim()); const r = u.origin + u.pathname.replace(/\/$/, ''); return GPT.test(r) ? r : ''; } catch (_) { return ''; } };
+  /* ---------- 클로드 API (챗지피티 방 대신 클로드가 쓰게 할 때) ----------
+     글 쓰는 곳·키·모델은 이 기기에만 저장함. 키는 맥 서버로도 안 보내고 api.anthropic.com에만 보냄 */
+  const isC = () => LS.get('writer', 'gpt') === 'claude';
+  const ckey = () => String(LS.get('ckey', '') || '').trim();
+  const MODELS = [['claude-sonnet-5-5', 'Sonnet 5.5 (기본)'], ['claude-opus-5-5', 'Opus 5.5 (더 공들여 쓰지만 크레딧을 많이 씀)'], ['claude-haiku-5-5', 'Haiku 5.5 (빠르고 크레딧을 적게 씀)']];
+  const cmodel = () => { const m = LS.get('cmodel', ''); return MODELS.some(x => x[0] === m) ? m : MODELS[0][0]; };
+  const CSYS = [
+    '너는 제타(AI 롤플레이 앱)에 붙여넣을 다음 장면을 써주는 작가야. 네가 쓴 글은 사람 독자가 아니라 제타의 AI가 읽고 이어받아. 그래서 문학적인 멋보다 제타가 정확히 읽는 게 먼저야.',
+    '사용자가 주는 [쓰는 법], [이 방 지시], [말투]를 따르고, 거기에 더해 아래를 지켜. 인물 말투는 [말투]와 대화에 실제로 나온 말투가 아래 [대사 말투]보다 우선이야.',
+    '[길이]\n- 기본은 짧게 써. 칸 하나하나를 짧게: 지문은 핵심 동작만, 대사는 한 번에 1~3문장.\n- 부탁에 "장출"이라는 말이 있을 때만 이번 한 번 길게 써. 그때는 동작의 중간 단계(잡고 있던 손을 어떻게 했는지, 접촉을 어떻게 끊었는지, 물건을 어디에 어떻게 놓았는지, 어떻게 이동했는지)를 건너뛰지 말고, 대사도 한 호흡짜리 문장 여러 개를 이어서 길게 치고, 그 안에 구체적인 디테일과 실무적인 이유, 다음 할 일, 몸 챙기는 말을 붙여.\n- 장면에 칸을 몇 개 쓸지는 [쓰는 법]과 부탁을 따라.',
+    '[대사 말투]\n- 대사는 실제로 입에서 나오는 말처럼 써. 안내문 읽듯 반듯한 설명조는 쓰지 마.\n- 감정은 문장부호로 실어. 놀라거나 다그칠 때는 !!, 걱정하거나 말끝을 흐릴 때는 ...\n- 문장을 끝까지 반듯하게 맺지 말고 "얼른", "이리 주고요..."처럼 끊거나 흘려. 보이는 대로 튀어나오는 혼잣말도 섞어.\n- 예: "아 진짜!! 다 젖었잖아요... 일단 이거부터 마셔요, 얼른. 외투는 이리 주고요... 아 손 차가운 거 봐."',
+    '[항상]\n- 의도는 활자로 분명히 써. 손을 내미는 지문이면 무엇을 해달라는 뜻인지까지 써.\n- 손등·볼·등받이를 두 번 두드려 알려주는 식의 같은 동작을 되풀이하지 마. 장면마다 다른 동작을 써.\n- 이미 나온 설정·사건·약속을 "지난번에", "저번에도 말했지만"처럼 대사와 지문에 한 번 이상 다시 넣어.\n- 단위가 붙은 숫자는 아라비아 숫자로 써(40년, 28살). "한 번", "하나라니" 같은 말은 그대로 둬.\n- 인물이 소설 같은 걸 읽어주는 장면이면 그 문단 앞에 "[아래는 전부 소설 속 이야기이며 두 사람에게 실제로 일어난 일이 아니다]", 뒤에 "[소설 내용 끝. 여기서부터 다시 현재 장면]"을 넣고 주어를 "소설 속 남자", "소설 속 여자"로 써.',
+    '[답하는 형식]\n장면 본문만 코드블록 하나에 담아서 줘. 인사, 설명, 머리말, 덧붙이는 말은 쓰지 마.',
+  ].join('\n\n');
+  const unfence = t => { const m = String(t).match(/```[^\n]*\n([\s\S]*?)(?:\n```|$)/); return (m ? m[1] : String(t).replace(/^```[^\n]*$/, '')).trim(); };
+  async function claude(text, signal, onLive) {
+    let r;
+    try {
+      r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', signal, cache: 'no-store', headers: { 'content-type': 'application/json', 'x-api-key': ckey(), 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+        body: JSON.stringify({ model: cmodel(), max_tokens: 8000, stream: true, system: CSYS, messages: [{ role: 'user', content: text }] }) });
+    } catch (e) { if (e.name === 'AbortError') throw e; throw new Error('클로드에 연결이 안 돼요. 인터넷을 확인하고 다시 눌러주세요.'); }
+    if (!r.ok) {
+      const e = ((await r.json().catch(() => ({}))).error || {}), m = String(e.message || '');
+      throw new Error(r.status === 401 ? 'API 키가 맞지 않아요. ⚙️에서 키를 다시 넣어주세요.'
+        : /credit balance/i.test(m) ? 'API 크레딧이 없어요. 클로드 콘솔(platform.claude.com)의 Billing에서 잔액을 확인해주세요.'
+        : r.status === 429 ? '클로드가 잠깐 막았어요. 조금 뒤에 다시 눌러주세요.'
+        : r.status === 404 ? '고른 모델을 못 찾았어요. ⚙️에서 다른 모델로 바꿔주세요.'
+        : r.status >= 500 ? '클로드 쪽이 지금 바빠요. 조금 뒤에 다시 눌러주세요. (' + r.status + ')'
+        : '클로드가 답을 못 줬어요. (' + r.status + (m ? ' ' + m.slice(0, 160) : '') + ')');
+    }
+    const rd = r.body.getReader(), dec = new TextDecoder(); let buf = '', out = '', stop = '';
+    for (;;) {
+      const { done, value } = await rd.read(); if (done) break;
+      buf += dec.decode(value, { stream: true });
+      for (let i; (i = buf.indexOf('\n')) >= 0;) {
+        const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
+        if (!line.startsWith('data:')) continue;
+        let d; try { d = JSON.parse(line.slice(5)); } catch (_) { continue; }
+        if (d.type === 'content_block_delta' && d.delta && d.delta.type === 'text_delta') { out += d.delta.text; onLive(out); }
+        else if (d.type === 'message_delta' && d.delta && d.delta.stop_reason) stop = d.delta.stop_reason;
+        else if (d.type === 'error') throw new Error('클로드가 쓰다가 멈췄어요. 다시 눌러주세요.' + ((d.error || {}).message ? ' (' + String(d.error.message).slice(0, 120) + ')' : ''));
+      }
+    }
+    if (!unfence(out)) throw new Error(stop === 'refusal' ? '클로드가 이 장면은 안 쓰겠다고 했어요. 부탁을 바꿔서 다시 보내주세요.' : '클로드가 빈 답을 줬어요. 다시 눌러주세요.');
+    return out;
+  }
   const COMMON = ['- 두 사람은 물론 그 자리에 있는 다른 인물까지, 모두의 대사와 행동을 써줘.', '- 답은 코드블록 하나에 담아줘. 칸마다 첫 줄에 "@이름:"만 쓰고 다음 줄부터 내용을 써. 지문은 *별표*로 감싸고 대사는 그대로 쓰고, 지문과 대사 사이는 한 줄 띄워. 누구의 칸도 아닌 나레이션은 "@:"로 써.', '- 짧은 대사를 여러 번 주고받고, 지문은 그 사이에 넣어줘. 지문에는 누가 하는 행동인지 이름을 써.', '- 상대 AI가 읽고 이어받는 글이야. 함축이나 은유로 남기지 말고, 누가 무엇을 왜 하는지 쉬운 문장으로 분명히 써. 손을 놓거나 자리를 옮기는 중간 동작도 건너뛰지 마.', '- 손등·볼·등받이를 두드리거나 토닥이는 동작은 쓰지 마.', '- 인물마다 말투를 대화에 나온 그대로 이어줘. 욕이나 거친 말은 대화에 실제로 나온 것보다 세게 부풀리지 마.', '- 이미 나온 대사나 동작을 되풀이하지 말고, 앞에서 나온 사건과 약속을 자연스럽게 다시 꺼내줘.', '- 단위가 붙은 숫자는 아라비아 숫자로 써줘 (28살, 3시간).', '- 내가 "이 다음"이라고 하면 마지막 장면 바로 다음부터 새로 쓰고, "저건 빼고"처럼 고치라고 하면 방금 쓴 장면을 고쳐서 전체를 다시 줘.'].join('\n');
   const OLD_TONE = '- 인물마다 말투를 대화에 나온 그대로 이어줘. 내 캐릭터 말투도 내가 쓴 대로, 얌전하게 다듬지 말고.', NEW_TONE = '- 인물마다 말투를 대화에 나온 그대로 이어줘. 욕이나 거친 말은 대화에 실제로 나온 것보다 세게 부풀리지 마.'; // 3.0에서 저장된 지시에 남아 있는, 말투를 거칠게 만들던 줄
   const common = () => ((S.set || {}).common == null ? COMMON : S.set.common).replace(OLD_TONE, NEW_TONE).trim();
@@ -328,16 +374,24 @@ ${S.swap && S.swap.id === x.id ? `<div class="sw">입력창에 쓰던 글이 있
 <label class="rd"><input type="radio" name="mode" value="old" ${m === 'old' ? 'checked' : ''}><span>쓰던 방<small>캐릭터 설정은 안 보내고, 최근 대화랑 지시만 보내고 이어가요.</small></span></label>`;
   function chatHtml() {
     const n = S.log.length, j = job();
-    if (!loaderOk) return `<div class="card"><p><b>마스터 로더를 한 번 업데이트해주세요</b></p><p>챗지피티 방에 다녀오는 기능이 새 로더(1.7.0)에 들어 있어요. 누르면 Tampermonkey 화면이 떠요. 업데이트한 다음 제타를 새로고침하면 돼요.</p><a class="go" href="${INSTALL}" target="_blank" rel="noopener">로더 업데이트하기</a></div>`;
-    if (!linked() && !j) return `<div class="card"><p><b>이 방에 쓸 챗지피티 방을 연결해주세요</b></p><p>챗지피티에서 새 채팅을 만들고 아무 말이나 한 번 보내면 주소가 생겨요. 그 주소를 복사해서 붙여넣어요.</p>
+    if (isC() && !ckey() && !j) return `<div class="card"><p><b>클로드 API 키를 넣어주세요</b></p><p>클로드 콘솔(platform.claude.com)의 API keys에서 만든 키를 붙여넣어요. 이 기기에만 저장돼요.</p>
+<input id="ckey" type="password" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="sk-ant-..." aria-label="클로드 API 키"><button class="go" data-a="ckey">저장하기</button><p class="n" style="margin-top:10px">챗지피티 방으로 받으려면 위의 ⚙️에서 바꿔요.</p><div class="st" id="st"></div></div>`;
+    if (!isC() && !loaderOk) return `<div class="card"><p><b>마스터 로더를 한 번 업데이트해주세요</b></p><p>챗지피티 방에 다녀오는 기능이 새 로더(1.7.0)에 들어 있어요. 누르면 Tampermonkey 화면이 떠요. 업데이트한 다음 제타를 새로고침하면 돼요.</p><a class="go" href="${INSTALL}" target="_blank" rel="noopener">로더 업데이트하기</a></div>`;
+    if (!isC() && !linked() && !j) return `<div class="card"><p><b>이 방에 쓸 챗지피티 방을 연결해주세요</b></p><p>챗지피티에서 새 채팅을 만들고 아무 말이나 한 번 보내면 주소가 생겨요. 그 주소를 복사해서 붙여넣어요.</p>
 <input id="url" inputmode="url" autocapitalize="off" autocomplete="off" placeholder="https://chatgpt.com/c/..." aria-label="챗지피티 방 주소" value="${esc((S.cfg || {}).url || '')}">${modeHtml((S.cfg || {}).mode)}<button class="go" data-a="link">연결하기</button><div class="st" id="st"></div></div>`;
-    return (n || j ? '' : `<div class="e"><p>연결됐어요. 부탁을 적고 보내면 챗지피티 방에 다녀와서 답을 여기로 가져와요. 새로 생긴 제타 대화는 알아서 같이 보내요.</p><p>"이 다음 장 보러 가는 거 ㄱㄱ", "저건 빼고 다시"처럼 챗지피티에 하던 대로 말하면 돼요.</p></div>`)
+    return (n || j ? '' : isC() ? `<div class="e"><p>부탁을 적고 보내면 클로드가 써서 여기로 가져와요. 제타 대화와 캐릭터 설정은 알아서 같이 보내요.</p><p>기본은 짧게 써요. 길게 받고 싶을 때만 "장출"을 누르거나 부탁에 장출이라고 적어요.</p></div>` : `<div class="e"><p>연결됐어요. 부탁을 적고 보내면 챗지피티 방에 다녀와서 답을 여기로 가져와요. 새로 생긴 제타 대화는 알아서 같이 보내요.</p><p>"이 다음 장 보러 가는 거 ㄱㄱ", "저건 빼고 다시"처럼 챗지피티에 하던 대로 말하면 돼요.</p></div>`)
       + S.log.map(x => { if (j && j.redo === x.id) return ''; const w = wait(), k = w.indexOf(x); return `<div class="q">${esc(x.q || '이 다음')}</div>${sceneHtml(x, !j && k === w.length - 1, w.length > 1 && k >= 0 ? `${k + 1}/${w.length}` : '')}`; }).join('')
       + (j ? `<div class="q">${esc(j.q || '이 다음')}${REDO[j.kind] ? `<br><small>↻ ${REDO[j.kind][0]}</small>` : ''}</div><div class="s"><pre id="live">${esc(j.live)}</pre></div>` : '') + '<div class="st" id="st"></div>';
   }
   function setHtml() {
     const r = S.cfg || {}, s = S.set || {};
-    return `<label for="url" style="margin-top:0">이 방의 챗지피티 방 주소</label><input id="url" inputmode="url" autocapitalize="off" autocomplete="off" placeholder="https://chatgpt.com/c/..." value="${esc(r.url || '')}">
+    return `<label style="margin-top:0">글 쓰는 곳</label><p class="n">이 기기에만 적용돼요.</p>
+<label class="rd"><input type="radio" name="writer" value="gpt" ${isC() ? '' : 'checked'}><span>챗지피티 방<small>연결해둔 챗지피티 방에 다녀와요.</small></span></label>
+<label class="rd"><input type="radio" name="writer" value="claude" ${isC() ? 'checked' : ''}><span>클로드 API<small>탭을 안 열고 바로 받아요. API 키가 필요해요. 방을 따로 안 만들어도 돼요.</small></span></label>
+<label for="ckey">클로드 API 키</label><p class="n">이 기기에만 저장하고, 클로드(api.anthropic.com) 말고는 어디에도 안 보내요.${ckey() ? ' 지금 키가 저장돼 있어요. 바꿀 때만 새 키를 넣어요.' : ''}</p>
+<input id="ckey" type="password" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="${ckey() ? '저장돼 있음' : 'sk-ant-...'}">${ckey() ? '<button class="lk" data-a="ckeydel">저장된 키 지우기</button>' : ''}
+<label for="cmodel">클로드 모델</label><select id="cmodel" style="width:100%">${MODELS.map(m => `<option value="${m[0]}" ${m[0] === cmodel() ? 'selected' : ''}>${m[1]}</option>`).join('')}</select>
+<label for="url">이 방의 챗지피티 방 주소</label><input id="url" inputmode="url" autocapitalize="off" autocomplete="off" placeholder="https://chatgpt.com/c/..." value="${esc(r.url || '')}">
 ${linked() ? `<a class="lk" style="display:inline-block;text-decoration:none" href="${esc(r.url)}?no_universal_links=1" target="_blank" rel="noopener">챗지피티 방 열어보기</a>` : ''}
 ${modeHtml(r.mode)}
 ${r.sent ? '<label class="rd"><input type="checkbox" id="again"><span>처음부터 다시 알려주기<small>다음에 보낼 때 위에서 고른 대로 처음처럼 보내요.</small></span></label>' : ''}
@@ -355,18 +409,18 @@ ${S.log.length ? (S.wipe ? `<div class="sw" style="margin-top:22px">이 방에�
   function status() {
     const e = root.getElementById('st'), j = job(); if (!e) return;
     e.className = 'st' + (S.err ? ' err' : '');
-    e.textContent = j ? `${j.live ? '챗지피티가 쓰는 중' : j.step} ${Math.round((Date.now() - j.t0) / 1000)}초` : S.msg;
+    e.textContent = j ? `${j.live ? (j.c ? '클로드가 쓰는 중' : '챗지피티가 쓰는 중') : j.step} ${Math.round((Date.now() - j.t0) / 1000)}초` : S.msg;
   }
   function bar() {
     const b = $('.r .go'), on = !!job(); b.dataset.a = on ? 'stop' : 'go'; b.textContent = on ? '멈추기' : '보내기'; b.classList.toggle('stop', on);
     const b1 = (a, v, t) => `<button data-a="${a}" data-v="${v}" ${on ? 'disabled' : ''}>${t}</button>`;
-    $('.ch').innerHTML = b1('quick', '이 다음', '이 다음');
+    $('.ch').innerHTML = b1('quick', '이 다음', '이 다음') + (isC() ? b1('quick', '이 다음 (장출)', '장출') : '');
   }
   function draw(where) {
     const y = body.scrollTop, set = S.view === 'set';
     $('.h b').textContent = set ? '지시·설정' : '다음 턴';
     $('[data-a="set"]').textContent = set ? '↩' : '⚙️';
-    foot.style.display = set || !loaderOk || (!linked() && !job()) ? 'none' : '';
+    foot.style.display = set || (isC() ? !ckey() && !job() : !loaderOk || (!linked() && !job())) ? 'none' : '';
     body.innerHTML = set ? setHtml() : chatHtml();
     root.querySelectorAll('.s textarea').forEach(t => grow(t)); if (foot.style.display !== 'none') grow(qbox, 150);
     status(); bar();
@@ -411,7 +465,7 @@ ${S.log.length ? (S.wipe ? `<div class="sw" style="margin-top:22px">이 방에�
   /* 챗지피티 방에 보낼 글. 처음엔 설정+최근 대화, 그다음부터는 새로 생긴 제타 대화만 */
   const rules = cfg => `[쓰는 법]\n${common()}` + ((cfg.note || '').trim() ? `\n\n[이 방 지시]\n${cfg.note.trim()}` : '');
   const sum = t => { let h = 5381; for (let i = 0; i < t.length; i++) h = (h * 33 ^ t.charCodeAt(i)) >>> 0; return h.toString(36) + t.length; };
-  function compose(r, cfg, q, kind, x) {
+  function compose(r, cfg, q, kind, x, C) {
     const w = wait().filter(y => y !== x || kind !== 'roll'), gone = S.log.filter(y => y.st === 'drop' && !y.told);
     const d = r.data, L = [], me = d.persona.name || '유저', rl = rules(cfg), fresh = d.messages.filter(m => m.t > (cfg.sent || 0));
     if (cfg.sent) {
@@ -427,24 +481,35 @@ ${S.log.length ? (S.wipe ? `<div class="sw" style="margin-top:22px">이 방에�
     if (gone.length) L.push('[안 쓰는 장면] 네가 쓴 것 중에 이렇게 시작하는 장면은 안 쓰기로 했어. 없던 일로 쳐줘.\n' + gone.map(y => '- ' + y.text.replace(/@[^:\n]{0,30}:|\*/g, '').replace(/\s+/g, ' ').trim().slice(0, 70)).join('\n'));
     const soon = w.filter(y => y !== x); if (soon.length) L.push('[아직 제타에 안 올린 장면] 곧 이대로 올릴 거야. 이미 이어진 걸로 치고 써줘.\n' + tail(soon.map(y => y.text.trim()), 12000));
     if (kind && kind !== 'roll') L.push('[고칠 장면]\n' + x.text.trim());
+    if (C && kind === 'roll') L.push('[방금 쓴 장면] 이건 안 쓸 거야. 이것과 겹치지 않게 새로 써줘.\n' + tail((x.alts || [x.text]).map(t => String(t).trim()).filter(Boolean), 12000));
     if ((cfg.tone || '').trim()) L.push('[말투] (꼭 지켜줘)\n' + cfg.tone.trim());
     L.push('[부탁]\n' + (REDO[kind] ? (kind === 'roll' && x.done ? '방금 쓴 장면은 위에 제타에 올라간 데까지만 쓸 거야. 그 바로 다음부터 다른 대사와 다른 전개로 새로 써줘.' : REDO[kind][1]) + (kind === 'roll' && !/^이 다음( 이어서)?$/.test(q) ? '\n원래 부탁: ' + q : '') : q || '이 다음'));
     return { text: L.join('\n\n'), told: sum(rl) };
   }
-  const saveJobs = () => LS.set('jobs', [...jobs].map(([room, j]) => ({ room, id: j.id, q: j.q, t0: j.t0, upto: j.upto, told: j.told, redo: j.redo, kind: j.kind })).filter(j => j.id));
+  const saveJobs = () => LS.set('jobs', [...jobs].filter(([, j]) => !j.c).map(([room, j]) => ({ room, id: j.id, q: j.q, t0: j.t0, upto: j.upto, told: j.told, redo: j.redo, kind: j.kind })).filter(j => j.id));
   let beat = 0; const ticking = () => { clearInterval(beat); if (jobs.size) beat = setInterval(() => { status(); for (const [room, j] of jobs) if (Date.now() - j.t0 > 20 * 60000) finish(room, { s: 'fail', error: '너무 오래 걸려서 멈췄어요.' }); }, 1000); };
   async function ask(q, kind, id) {
-    if (job() || !S.room || !linked()) return;
+    const C = isC(); if (job() || !S.room || (C ? !ckey() : !linked())) return;
     const x = kind ? find(id) || wait().pop() : null; if (kind && !x) return; if (x && kind !== 'free') q = x.q || '이 다음';
-    const room = S.room, cfg = { ...S.cfg }, j = { id: 'n' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), q, kind: kind || '', redo: x ? x.id : '', live: '', step: '제타 대화 읽는 중', t0: Date.now(), upto: 0 };
+    const room = S.room, cfg = { ...S.cfg }, j = { id: 'n' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), q, kind: kind || '', redo: x ? x.id : '', live: '', step: '제타 대화 읽는 중', t0: Date.now(), upto: 0, c: C };
     jobs.set(room, j); ticking(); Object.assign(S, { msg: '', err: false, swap: '' }); if (room === S.room) { icon('⏳'); draw('last'); }
     try {
-      const r = await readRoom(room, cfg.sent ? 200 : 100);
+      const r = await readRoom(room, !C && cfg.sent ? 200 : 100);
       if (jobs.get(room) !== j) return;
       j.upto = Math.max(cfg.sent || 0, ...r.data.messages.map(m => m.t)) || Date.now(); if (room === S.room && mark(S.log, r.data.messages)) keep();
-      const c = compose(r, cfg, q, kind, x); j.told = c.told; j.step = '챗지피티 방 여는 중'; saveJobs(); status();
+      const c = compose(r, C ? { ...cfg, sent: 0, mode: 'new' } : cfg, q, kind, x, C); j.told = c.told;
+      if (C) { // 클로드: 탭을 안 열고 여기서 바로 받음
+        j.step = '클로드가 읽는 중'; j.ac = new AbortController(); status();
+        const out = await claude(c.text, j.ac.signal, t => {
+          if (jobs.get(room) !== j) return; j.live = unfence(t);
+          if (room === S.room) { const p = root.getElementById('live'); if (p && j.live) { p.textContent = j.live; if (S.follow) body.scrollTop = body.scrollHeight; } }
+        });
+        if (jobs.get(room) === j) finish(room, { s: 'done', text: unfence(out) });
+        return;
+      }
+      j.step = '챗지피티 방 여는 중'; saveJobs(); status();
       toLoader({ type: 'start', id: j.id, url: gptUrl(cfg.url), text: c.text, back: !!LS.get('back', false) });
-    } catch (e) { finish(room, { s: 'fail', error: e.message }); }
+    } catch (e) { if (jobs.get(room) === j) finish(room, { s: 'fail', error: e.message }); }
   }
   /* 로더가 챗지피티 쪽 소식을 알려줌 */
   function onOut(o) {
@@ -460,9 +525,9 @@ ${S.log.length ? (S.wipe ? `<div class="sw" style="margin-top:22px">이 방에�
   }
   function finish(room, o) {
     const j = jobs.get(room); if (!j) return;
-    jobs.delete(room); saveJobs(); ticking(); if (j.id) toLoader({ type: o.id ? 'clear' : 'stop', id: j.id }); // 챗지피티 쪽에서 실패한 거면 그 탭은 열어둠 (로그인 같은 걸 바로 할 수 있게)
+    jobs.delete(room); saveJobs(); ticking(); if (j.ac) { try { j.ac.abort(); } catch (_) {} } else if (j.id) toLoader({ type: o.id ? 'clear' : 'stop', id: j.id }); // 챗지피티 쪽에서 실패한 거면 그 탭은 열어둠 (로그인 같은 걸 바로 할 수 있게)
     const here = room === S.room, text = o.s === 'done' && o.text ? clean(o.text) : '', got = !!text;
-    if (got && !j.sent) { const c = cfgOf(room); c.sent = j.upto; c.told = j.told; saveCfg(room, c); }
+    if (got && !j.sent && !j.c) { const c = cfgOf(room); c.sent = j.upto; c.told = j.told; saveCfg(room, c); } // 클로드로 받은 건 챗지피티 방에 보낸 걸로 안 침
     const add = log => { // 다시 쓴 건 그 장면의 다른 버전으로, 아니면 새 장면으로
       const x = j.redo && log.find(y => y.id === j.redo);
       log.forEach(y => { if (y.st === 'drop') y.told = true; });
@@ -482,7 +547,7 @@ ${S.log.length ? (S.wipe ? `<div class="sw" style="margin-top:22px">이 방에�
   /* 새로고침했거나 아이폰에서 탭이 쉬다 깨어났을 때, 다녀오던 걸 이어서 받음 */
   function resume() { for (const j of LS.get('jobs', [])) if (!jobs.has(j.room) && Date.now() - j.t0 < 20 * 60000) { jobs.set(j.room, { ...j, live: '', step: '챗지피티가 쓰는 중' }); toLoader({ type: 'watch', id: j.id }); } ticking(); if (job()) icon('⏳'); }
   function send() {
-    if (S.view !== 'chat' || job() || !linked()) return;
+    if (S.view !== 'chat' || job() || (isC() ? !ckey() : !linked())) return;
     const q = qbox.value.trim(); qbox.value = ''; grow(qbox, 150); S.follow = true;
     ask(q || '이 다음', wait().length && /다시|빼고|빼줘|고쳐|수정|바꿔/.test(q) && !/다음/.test(q) ? 'free' : ''); // "저건 빼고 다시"는 새 장면이 아니라 방금 장면을 고친 버전
   }
@@ -527,6 +592,7 @@ ${S.log.length ? (S.wipe ? `<div class="sw" style="margin-top:22px">이 방에�
   function save() {
     const c = readForm(); if (!c) return;
     const v = id => root.getElementById(id); c.note = v('note').value; c.tone = v('tone').value; saveCfg(S.room, c);
+    const w = root.querySelector('[name="writer"]:checked'); if (w) LS.set('writer', w.value); if (v('ckey').value.trim()) LS.set('ckey', v('ckey').value.trim()); LS.set('cmodel', v('cmodel').value);
     S.set = { common: v('common').value, updated: Date.now() }; LS.set('set', S.set); LS.set('back', v('back').checked); mac('/settings', { settings: S.set }).catch(() => {});
     S.err = false; S.msg = ''; S.view = 'chat'; draw('last');
   }
@@ -536,7 +602,7 @@ ${S.log.length ? (S.wipe ? `<div class="sw" style="margin-top:22px">이 방에�
     if (t.id === 'q') grow(t, 150);
     else if (t.dataset.id && find(t.dataset.id)) { const x = find(t.dataset.id); x.text = t.value; if (x.alts) x.alts[x.at] = t.value; grow(t); const c = root.querySelector(`[data-c="${x.id}"]`); if (c) c.textContent = info(x); keep(); }
   });
-  root.addEventListener('keydown', e => { if (e.target.id === 'url' && e.key === 'Enter' && S.view === 'chat') return link(); if (e.target.id === 'q' && e.key === 'Enter' && !e.shiftKey && !e.isComposing && !matchMedia('(pointer:coarse)').matches) { e.preventDefault(); send(); } });
+  root.addEventListener('keydown', e => { if (e.target.id === 'url' && e.key === 'Enter' && S.view === 'chat') return link(); if (e.target.id === 'ckey' && e.key === 'Enter' && S.view === 'chat') { const b = root.querySelector('[data-a="ckey"]'); if (b) b.click(); return; } if (e.target.id === 'q' && e.key === 'Enter' && !e.shiftKey && !e.isComposing && !matchMedia('(pointer:coarse)').matches) { e.preventDefault(); send(); } });
   body.addEventListener('wheel', () => { S.follow = atEnd(); }, { passive: true });
   body.addEventListener('touchmove', () => { S.follow = atEnd(); }, { passive: true });
   root.addEventListener('click', e => {
@@ -546,6 +612,8 @@ ${S.log.length ? (S.wipe ? `<div class="sw" style="margin-top:22px">이 방에�
     else if (a === 'go') send();
     else if (a === 'stop') finish(S.room, { s: 'stop' });
     else if (a === 'link') link();
+    else if (a === 'ckey') { const k = root.getElementById('ckey').value.trim(); if (!k) { S.err = true; S.msg = 'API 키를 붙여넣어주세요.'; status(); } else { LS.set('ckey', k); S.err = false; S.msg = ''; draw('top'); qbox.focus({ preventScroll: true }); } }
+    else if (a === 'ckeydel') { LS.set('ckey', ''); draw(); }
     else if (a === 'quick') { S.follow = true; ask(v); }
     else if (a === 'redo') { S.follow = true; ask('', v, id); }
     else if (a === 'ver') { const x = find(id); x.at = Math.max(0, Math.min(x.alts.length - 1, x.at + +v)); x.text = x.alts[x.at]; S.swap = ''; S.msg = ''; keep(); draw(); }

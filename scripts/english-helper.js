@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         영어 도우미 (교포 영어방용 · EN 버튼)
 // @namespace    vivianchoiey-english-helper
-// @version      0.3.0
+// @version      0.3.1
 // @description  제타 영어방에서 캐릭터 대사 뜻·자연스러운 표현 보기, 내 문장 봐주기, 답장 후보, 듣기·말하기, 어록 서랍·대사 가챠·내 명대사·진행 상황. 클로드 API 키는 "다음 턴"에 넣어둔 것을 그대로 씀. 기록은 이 기기에만 저장됨
 // @match        https://zeta-ai.io/*
 // @match        https://www.zeta-ai.io/*
@@ -12,7 +12,7 @@
 (() => {
   'use strict';
   if (window.__ENG_HELPER__) return;
-  window.__ENG_HELPER__ = '0.3.0';
+  window.__ENG_HELPER__ = '0.3.1';
   const D = document;
   const ZETA = /^https:\/\/(www\.)?zeta-ai\.io$/;
   const FRAME = 'https://frame.pingpong.ai';
@@ -85,7 +85,7 @@
 
   /* ---------- 저장 (이 기기에만) ---------- */
   const raw = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (_) { return d; } };
-  const DEF = { cards: [], mine: [], sent: [], days: {}, said: 0, mistakes: [], best: 0, streak: 0, mode: 'uk', rooms: {}, helped: [], seen: {}, rev: [], key: '' };
+  const DEF = { cards: [], mine: [], sent: [], days: {}, said: 0, mistakes: [], best: 0, streak: 0, mode: 'uk', rooms: {}, helped: [], seen: {}, rev: [], key: '', ui: null };
   let DB = Object.assign({}, DEF, raw('engh:data', {}));
   const save = () => { try { localStorage.setItem('engh:data', JSON.stringify(DB)); } catch (_) {} };
   const ckey = () => String(DB.key || raw('nxt:ckey', '') || '').trim();
@@ -275,11 +275,14 @@
 #engh button{cursor:pointer;color:#111;font-size:14px;margin:0}
 #engh .eh-bv{background:#C0C0C0;border:2px solid;border-color:#FFF #404040 #404040 #FFF;border-radius:0}
 #engh .eh-sk{background:#FFF;border:2px solid;border-color:#404040 #FFF #FFF #404040}
-#engh .eh-fab{width:44px;height:44px;padding:0;display:flex;align-items:center;justify-content:center}
+#engh .eh-fab{width:32px;height:32px;padding:0;display:flex;align-items:center;justify-content:center}
 #engh .eh-fab svg{display:block}
 #engh .eh-panel{position:fixed;right:10px;bottom:10px;width:390px;max-width:calc(100vw - 12px);max-height:min(86vh,760px);display:flex;flex-direction:column;padding:2px;background:#C0C0C0}
 #engh .eh-tb{background:#000080;color:#FFF;font-size:13px;font-weight:700;padding:3px 6px;display:flex;justify-content:space-between;align-items:center;gap:6px}
-#engh .eh-body{overflow-y:auto;padding:6px;display:flex;flex-direction:column;gap:6px;background:#DDF1EE;min-height:120px}
+#engh .eh-body{flex:1 1 auto;min-height:0;overflow-y:auto;padding:6px;display:flex;flex-direction:column;gap:6px;background:#DDF1EE}
+#engh .eh-panel>.eh-tb{cursor:move;touch-action:none;user-select:none;-webkit-user-select:none}
+#engh .eh-grip{position:absolute;right:0;bottom:0;width:18px;height:18px;cursor:nwse-resize;touch-action:none;background:linear-gradient(135deg,transparent 0 50%,#404040 50% 58%,transparent 58% 68%,#404040 68% 76%,transparent 76% 86%,#404040 86% 94%,transparent 94%)}
+#engh .eh-lines{max-height:230px;overflow-y:auto;flex:none}
 #engh .eh-btn{min-height:40px;padding:0 10px;font-weight:700;white-space:nowrap}
 #engh .eh-x{width:40px;height:22px;padding:0;font-size:12px;font-weight:800;border-width:1px}
 #engh .eh-win{padding:2px;display:flex;flex-direction:column}
@@ -311,19 +314,54 @@
     const wrap = D.createElement('div'); wrap.className = 'eh-wrap'; root.appendChild(wrap);
     root.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b || !root.contains(b)) return; const f = ACT[b.dataset.a]; if (f) { e.preventDefault(); try { Promise.resolve(f(b.dataset)).catch(er => say(er.message, true)); } catch (er) { say(er.message, true); } } });
     root.addEventListener('change', e => { const k = e.target.dataset && e.target.dataset.f; if (k === 'key') { DB.key = e.target.value.trim(); save(); say('키를 저장했어요.'); } if (k === 'imp') importData(e.target.value); });
+    root.addEventListener('pointerdown', grabStart);
+    root.addEventListener('dblclick', e => { if (e.target.closest('.eh-panel>.eh-tb') && !e.target.closest('button') && DB.ui) { DB.ui = null; save(); draw(); } });
+    if (!mount.once) { mount.once = true; addEventListener('pointermove', grabMove, { passive: false }); addEventListener('pointerup', grabEnd); addEventListener('pointercancel', grabEnd); addEventListener('resize', () => { if (S.open && DB.ui) draw(); }); }
     (D.body || D.documentElement).appendChild(root);
   }
   const TABS = [['chat', '대화'], ['drawer', '서랍'], ['gacha', '가챠'], ['mine', '내 명대사'], ['prog', '진행']];
+  /* 창 위치·크기 (이 기기에만 기억) */
+  function geoFit(g) {
+    const W = innerWidth, H = innerHeight;
+    const w = Math.max(260, Math.min(g.w || 390, W)), hh = g.h ? Math.max(220, Math.min(g.h, H)) : 0;
+    const x = Math.max(0, Math.min(g.x, W - w)), y = Math.max(0, Math.min(g.y, H - (hh || 120)));
+    return { x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(hh) };
+  }
+  function geoCss() {
+    if (!DB.ui) return '';
+    const g = geoFit(DB.ui);
+    return `left:${g.x}px;top:${g.y}px;right:auto;bottom:auto;width:${g.w}px;max-width:100vw;` + (g.h ? `height:${g.h}px;max-height:none` : `max-height:${Math.max(220, innerHeight - g.y)}px`);
+  }
+  let grab = null;
+  function grabStart(e) {
+    if (e.button) return;
+    const tb = e.target.closest('.eh-panel>.eh-tb'), gr = e.target.closest('.eh-grip');
+    if ((!tb && !gr) || e.target.closest('button')) return;
+    const p = root.querySelector('.eh-panel'); if (!p) return;
+    const r = p.getBoundingClientRect();
+    grab = { how: gr ? 'size' : 'move', px: e.clientX, py: e.clientY, x: r.left, y: r.top, w: r.width, h: r.height, hadH: !!(DB.ui && DB.ui.h), moved: false };
+    e.preventDefault();
+  }
+  function grabMove(e) {
+    if (!grab) return;
+    const dx = e.clientX - grab.px, dy = e.clientY - grab.py;
+    if (!grab.moved && Math.abs(dx) + Math.abs(dy) < 4) return;
+    grab.moved = true;
+    DB.ui = geoFit(grab.how === 'move' ? { x: grab.x + dx, y: grab.y + dy, w: grab.w, h: grab.hadH ? grab.h : 0 } : { x: grab.x, y: grab.y, w: grab.w + dx, h: grab.h + dy });
+    const p = root && root.querySelector('.eh-panel'); if (p) p.style.cssText = geoCss();
+    e.preventDefault();
+  }
+  function grabEnd() { if (!grab) return; const m = grab.moved; grab = null; if (m) save(); }
   function draw() {
     if (!roomNow()) { if (root) root.remove(); return; }
     mount();
     const wrap = root.querySelector('.eh-wrap');
-    if (!S.open) { wrap.innerHTML = `<button class="eh-bv eh-fab" data-a="open" aria-label="영어 도우미 열기" title="영어 도우미"><svg viewBox="0 0 48 48" width="36" height="36" aria-hidden="true"><path d="M8 22l1-13 10 7a16 16 0 0 1 10 0l10-7 1 13a16 15 0 1 1-32 0z" fill="#fff" stroke="#111" stroke-width="2.4" stroke-linejoin="round"/><circle cx="17.5" cy="27" r="2.2" fill="#111"/><circle cx="30.5" cy="27" r="2.2" fill="#111"/><path d="M22 32l2 2 2-2" fill="none" stroke="#111" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12.5" cy="32" r="2.8" fill="#FFB3C6"/><circle cx="35.5" cy="32" r="2.8" fill="#FFB3C6"/></svg></button>`; return; }
+    if (!S.open) { wrap.innerHTML = `<button class="eh-bv eh-fab" data-a="open" aria-label="영어 도우미 열기" title="영어 도우미"><svg viewBox="0 0 48 48" width="26" height="26" aria-hidden="true"><path d="M8 22l1-13 10 7a16 16 0 0 1 10 0l10-7 1 13a16 15 0 1 1-32 0z" fill="#fff" stroke="#111" stroke-width="2.4" stroke-linejoin="round"/><circle cx="17.5" cy="27" r="2.2" fill="#111"/><circle cx="30.5" cy="27" r="2.2" fill="#111"/><path d="M22 32l2 2 2-2" fill="none" stroke="#111" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12.5" cy="32" r="2.8" fill="#FFB3C6"/><circle cx="35.5" cy="32" r="2.8" fill="#FFB3C6"/></svg></button>`; return; }
     const keep = wrap.querySelector('.eh-body'), top = keep ? keep.scrollTop : 0;
     const body = S.set ? vSet() : ({ chat: vChat, drawer: vDrawer, gacha: vGacha, mine: vMine, prog: vProg })[S.tab]();
-    wrap.innerHTML = `<div class="eh-bv eh-panel"><div class="eh-tb"><div>영어 도우미 · ${DB.mode === 'us' ? '미국식' : '영국식'}</div><div style="display:flex;gap:2px"><button class="eh-bv eh-x" data-a="toggleSet" aria-label="설정">설정</button><button class="eh-bv eh-x" data-a="close" aria-label="닫기">x</button></div></div>
+    wrap.innerHTML = `<div class="eh-bv eh-panel" style="${geoCss()}"><div class="eh-tb" title="잡고 끌면 옮겨져요. 두 번 누르면 제자리로."><div>영어 도우미 · ${DB.mode === 'us' ? '미국식' : '영국식'}</div><div style="display:flex;gap:2px"><button class="eh-bv eh-x" data-a="toggleSet" aria-label="설정">설정</button><button class="eh-bv eh-x" data-a="close" aria-label="닫기">x</button></div></div>
 <div class="eh-tabs">${TABS.map(t => `<button class="eh-bv eh-btn" data-a="tab" data-t="${t[0]}" style="background:${!S.set && S.tab === t[0] ? '#FFF' : '#C0C0C0'}">${t[1]}</button>`).join('')}</div>
-<div class="eh-body">${body}${S.msg ? `<div class="eh-msg ${S.err ? 'eh-err' : ''}" role="status">${h(S.msg)}</div>` : ''}</div></div>`;
+<div class="eh-body">${body}${S.msg ? `<div class="eh-msg ${S.err ? 'eh-err' : ''}" role="status">${h(S.msg)}</div>` : ''}</div><div class="eh-grip" aria-hidden="true"></div></div>`;
     const nb = wrap.querySelector('.eh-body'); if (nb) nb.scrollTop = top;
   }
   function vSet() {
@@ -342,7 +380,7 @@ ${S.imp ? '<label class="eh-sm" for="eh-imp">다른 기기에서 내보낸 글�
     else if (!c.a) o += `<div class="eh-sk eh-card eh-sm">${S.busy === 'analyze' ? '대사를 읽는 중이에요...' : '대사를 아직 못 읽었어요. "새로 읽기"를 눌러주세요.'}</div>`;
     else if (!c.a.s.length) o += `<div class="eh-sk eh-card eh-sm">마지막 답변에 영어 대사가 없어요.</div>`;
     else {
-      o += `<div class="eh-sk" style="padding:4px 6px"><div class="eh-sm" style="color:#4A4A4A">${h(c.name || '캐릭터')}의 마지막 말</div>${c.a.s.map((s, i) => `<button class="eh-line ${s.ok === false ? 'eh-bad' : ''} ${S.win === 'card' && S.sel === i ? 'eh-on' : ''}" data-a="pick" data-i="${i}">${h(s.t)}</button>`).join('')}
+      o += `<div class="eh-sk eh-lines" style="padding:4px 6px"><div class="eh-sm" style="color:#4A4A4A">${h(c.name || '캐릭터')}의 마지막 말</div>${c.a.s.map((s, i) => `<button class="eh-line ${s.ok === false ? 'eh-bad' : ''} ${S.win === 'card' && S.sel === i ? 'eh-on' : ''}" data-a="pick" data-i="${i}">${h(s.t)}</button>`).join('')}
 ${c.a.w.length ? `<div class="eh-row" style="justify-content:flex-start">${c.a.w.map((w, i) => `<button class="eh-bv eh-btn" data-a="word" data-i="${i}" style="color:#000080">${h(w.w)}</button>`).join('')}</div>` : ''}</div>
 <div class="eh-sm" style="color:#A30000;font-weight:700">빨간 밑줄은 원어민이 잘 안 쓰는 문장이에요. 문장이나 단어를 눌러보세요.</div>`;
       const s = c.a.s[S.sel];
@@ -427,7 +465,7 @@ ${DB.mine.length ? DB.mine.map(x => `<div class="eh-sk eh-card"><div class="eh-e
     tab(d) { S.tab = d.t; S.set = false; S.msg = ''; draw(); },
     toggleSet() { S.set = !S.set; S.msg = ''; draw(); },
     mode(d) { DB.mode = d.m; save(); if (S.char) { S.char.a = null; S.sel = -1; } draw(); if (on()) analyze(); },
-    export() { const o = Object.assign({}, DB, { key: '' }); const t = JSON.stringify(o); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => say('기록을 복사했어요. 다른 기기의 "기록 가져오기"에 붙여넣으세요.'), () => say('복사를 못 했어요. 다시 눌러주세요.', true)); },
+    export() { const o = Object.assign({}, DB, { key: '', ui: null }); const t = JSON.stringify(o); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => say('기록을 복사했어요. 다른 기기의 "기록 가져오기"에 붙여넣으세요.'), () => say('복사를 못 했어요. 다시 눌러주세요.', true)); },
     showImp() { S.imp = !S.imp; draw(); },
     roomOn() { DB.rooms[S.room] = !on(); if (!DB.rooms[S.room]) delete DB.rooms[S.room]; save(); draw(); if (on()) refresh(true); },
     reload() { S.msg = ''; if (S.char) cache.delete(S.char.id + DB.mode); S.char = null; return refresh(true); },

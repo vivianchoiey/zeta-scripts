@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         영어 도우미 (교포 영어방용 · EN 버튼)
 // @namespace    vivianchoiey-english-helper
-// @version      0.6.2
+// @version      0.6.3
 // @description  제타 영어방에서 캐릭터 대사 뜻·자연스러운 표현 보기, 내 문장 봐주기, 답장 후보, 듣기·말하기, 어록 서랍·대사 가챠·내 명대사·진행 상황. 클로드 API 키는 "다음 턴"에 넣어둔 것을 그대로 씀. 기록은 이 기기에만 저장됨
 // @match        https://zeta-ai.io/*
 // @match        https://www.zeta-ai.io/*
@@ -12,7 +12,7 @@
 (() => {
   'use strict';
   if (window.__ENG_HELPER__) return;
-  window.__ENG_HELPER__ = '0.6.2';
+  window.__ENG_HELPER__ = '0.6.3';
   const D = document;
   const ZETA = /^https:\/\/(www\.)?zeta-ai\.io$/;
   const FRAME = 'https://frame.pingpong.ai';
@@ -242,6 +242,8 @@
   const words = s => String(s).toLowerCase().replace(/[^a-z0-9' ]+/g, ' ').split(/\s+/).filter(Boolean);
   const match = (said, want) => { const w = words(want), s = words(said); if (!w.length) return 0; let hit = 0; const pool = s.slice(); w.forEach(x => { const i = pool.indexOf(x); if (i >= 0) { hit++; pool.splice(i, 1); } }); return Math.round(hit / w.length * 100); };
   const isEn = t => { const l = (String(t).match(/[A-Za-z]/g) || []).length, k = (String(t).match(/[가-힣]/g) || []).length; return l >= 4 && l > k; };
+  /* 나레이션은 글 안에 이미 별표가 있어서, 한 겹만 남김 */
+  const narrText = t => '*' + String(t).replace(/\*/g, '').trim() + '*';
   const spoken = t => String(t).replace(/\*[^*]*\*/g, ' ').replace(/\s+/g, ' ').trim();
 
   /* ---------- 상태 ---------- */
@@ -293,8 +295,9 @@
         S.lastMine = { text, solo, t: m.t, saved: false };
       });
       if (changed) save();
-      if (lastChar && (!S.char || S.char.id !== lastChar.id)) {
-        S.char = { id: lastChar.id, name: lastChar.name, text: lastChar.parts.map(p => (p.narr ? '*' + p.text + '*' : p.text)).join('\n'), a: null };
+      const lastText = lastChar ? lastChar.parts.map(p => (p.narr ? narrText(p.text) : p.text)).join('\n') : '';
+      if (lastChar && (!S.char || S.char.id !== lastChar.id || S.char.text !== lastText)) {
+        S.char = { id: lastChar.id, name: lastChar.name, text: lastText, a: null };
         S.sel = -1; S.word = -1; if (S.win === 'card') S.win = '';
         analyze();
       }
@@ -571,7 +574,7 @@ ${DB.mine.length ? DB.mine.map(x => `<div class="eh-sk eh-card"><div class="eh-e
     try { const j = JSON.parse(text); if (!j || !Array.isArray(j.cards)) throw 0; const key = DB.key; DB = Object.assign({}, DEF, j, { key }); save(); S.imp = false; say('기록을 가져왔어요.'); }
     catch (_) { say('가져올 글이 맞지 않아요. 내보낸 글을 통째로 붙여넣어 주세요.', true); }
   }
-  const recent = async () => { const msgs = await readRoom(S.room); return msgs.slice(-6).map(m => (m.mine ? '[나] ' : '[' + (m.name || '캐릭터') + '] ') + m.parts.map(p => (p.narr ? '*' + p.text + '*' : p.text)).join(' ')).join('\n'); };
+  const recent = async () => { const msgs = await readRoom(S.room); return msgs.slice(-6).map(m => (m.mine ? '[나] ' : '[' + (m.name || '캐릭터') + '] ') + m.parts.map(p => (p.narr ? narrText(p.text) : p.text)).join(' ')).join('\n'); };
 
   /* ---------- 버튼이 하는 일 ---------- */
   const ACT = {
@@ -596,7 +599,7 @@ ${DB.mine.length ? DB.mine.map(x => `<div class="eh-sk eh-card"><div class="eh-e
     async syncNow() { S.busy = 'sync'; S.msg = ''; draw(); const r = await sync(); S.busy = ''; if (r.err === 'pass') return say('비밀번호가 바뀐 것 같아요. 다시 넣어주세요.', true); say(r.err ? '지금은 연결이 안 돼요. 기록은 이 기기에 그대로 있어요.' : '맞췄어요.', !!r.err); },
     syncOff() { SY = { pass: '', at: null, sig: '', ok: 0, err: '' }; sySave(); say('이 기기에서 껐어요. 기록은 그대로 남아 있어요.'); },
     roomOn() { DB.rooms[S.room] = !on(); if (!DB.rooms[S.room]) delete DB.rooms[S.room]; S.touched = true; if (S.plot) { if (on()) DB.plots[S.plot] = true; else delete DB.plots[S.plot]; } save(); draw(); if (on()) refresh(true); },
-    reload() { S.msg = ''; if (S.char) cache.drop(S.char.id + DB.mode); S.char = null; return refresh(true); },
+    reload() { S.msg = ''; if (S.char) cache.drop(S.char.id + DB.mode); S.char = null; return refresh(true).then(() => { if (S.char && S.char.a && !S.char.a.s.length) say('방금 다시 읽었어요.'); }); },
     closeWin() { S.win = ''; draw(); },
     pick(d) { const i = +d.i; S.win = S.win === 'card' && S.sel === i ? '' : 'card'; S.sel = i; draw(); },
     word(d) { const i = +d.i; S.win = S.win === 'word' && S.word === i ? '' : 'word'; S.word = i; draw(); },

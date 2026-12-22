@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 왓츠앱 테마
 // @namespace    vivianchoiey-zeta-whatsapp
-// @version      1.9.52
+// @version      1.9.53
 // @description  제타 채팅방을 왓츠앱처럼 — 테마 10종(🌿로 고르기·랜덤), 글자 크기 조절, 낙서 배경, 시간·읽음 표시, 엔터 전송, 채팅방 밖 화면도 테마
 // @match        https://zeta-ai.io/*
 // @match        https://frame.pingpong.ai/*
@@ -80,8 +80,10 @@
     /* 일코 모드(바깥 상단바): 제타 새 화면에선 상단바가 프레임 밖이라 여기서 숨김 — zeta 표시, 제목은 캐릭터 이름으로 */
     var ikTop = D.createElement("style");
     ikTop.id = "wa-ik-top";
+    var ikTy = false, ikTyRoom = "";
     function applyIkTop() {
       var on = false, cn = "";
+      if (ikTyRoom !== roomId()) { ikTyRoom = roomId(); ikTy = false; }
       try { on = localStorage.getItem("wa-ik") === "on"; cn = localStorage.getItem("wa-cn:" + roomId()) || ""; } catch (e) {}
       var css = "";
       if (on) {
@@ -91,6 +93,8 @@
       var ts = D.querySelector('[data-testid="chat-header-profile"]>span');
       var blank = !!ts && /^[\s\u3164\u115f\u1160\u200b]*$/.test(ts.textContent || "");
       if ((on || blank) && cn) css += '[data-testid="chat-header-profile"]>span{font-size:0!important;}[data-testid="chat-header-profile"]>span::after{content:' + JSON.stringify(cn) + ';font-size:16px;}';
+      /* 일코 모드: 이름 밑에 온라인 / 답 쓰는 동안은 입력 중… (왓츠앱 1:1 채팅처럼) */
+      if (on && cn) css += '[data-testid="chat-header-profile"]>span{display:inline-flex!important;flex-direction:column!important;justify-content:center!important;align-items:flex-start!important;line-height:1.25!important;overflow:visible!important;}[data-testid="chat-header-profile"]>span::after{order:1;line-height:1.25;}[data-testid="chat-header-profile"]>span::before{order:2;content:' + JSON.stringify(ikTy ? "입력 중…" : "온라인") + ';font-size:12px;font-weight:400;line-height:1.25;letter-spacing:0;opacity:.62;white-space:nowrap;}';
       if (ikTop.textContent !== css) ikTop.textContent = css;
       if (!ikTop.isConnected) (D.head || D.documentElement).appendChild(ikTop);
       /* 영상통화·전화 아이콘(장식): ≡ 메뉴 바로 왼쪽 */
@@ -134,6 +138,7 @@
           if (e.data.pf) localStorage.setItem("wa-pf", e.data.pf);
           if (e.data.ik) { localStorage.setItem("wa-ik", e.data.ik); applyIkTop(); }
           if (e.data.td) localStorage.setItem("wa-td", e.data.td);
+          if (e.data.ty) { ikTy = e.data.ty === "1"; applyIkTop(); }
           if (e.data.ft) localStorage.setItem("wa-ft", e.data.ft);
           if (e.data.pp) localStorage.setItem("wa-pick-pos", e.data.pp);
           if (e.data.pn) localStorage.setItem("wa-panel-pos", e.data.pn);
@@ -1650,7 +1655,12 @@
       c.removeAttribute("data-wa-tdh"); c.removeAttribute("data-wa-tdd");
     });
   }
-  function tdTitle(w) { var sp = D.querySelector("#wa-iktitle span"); if (sp && sp.textContent !== w) sp.textContent = w; }
+  function tdTitle(w) {
+    var sp = D.querySelector("#wa-iktitle span"); if (sp && sp.textContent !== w) sp.textContent = w;
+    /* 상단바는 채팅 프레임 밖에 있어서, 바깥 화면에 알려 줌 */
+    var ty = w === "온라인" ? "0" : "1";
+    if (td.ty !== ty) { td.ty = ty; tell({ __wa: "set", ty: ty }); }
+  }
   function tdEnd(show) {
     var was = td.armed, first = D.querySelector("[data-wa-tdh]");
     td.armed = false;

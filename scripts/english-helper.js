@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         영어 도우미 (교포 영어방용 · EN 버튼)
 // @namespace    vivianchoiey-english-helper
-// @version      0.6.3
+// @version      0.6.4
 // @description  제타 영어방에서 캐릭터 대사 뜻·자연스러운 표현 보기, 내 문장 봐주기, 답장 후보, 듣기·말하기, 어록 서랍·대사 가챠·내 명대사·진행 상황. 클로드 API 키는 "다음 턴"에 넣어둔 것을 그대로 씀. 기록은 이 기기에만 저장됨
 // @match        https://zeta-ai.io/*
 // @match        https://www.zeta-ai.io/*
@@ -12,7 +12,7 @@
 (() => {
   'use strict';
   if (window.__ENG_HELPER__) return;
-  window.__ENG_HELPER__ = '0.6.3';
+  window.__ENG_HELPER__ = '0.6.4';
   const D = document;
   const ZETA = /^https:\/\/(www\.)?zeta-ai\.io$/;
   const FRAME = 'https://frame.pingpong.ai';
@@ -85,7 +85,7 @@
 
   /* ---------- 저장 (이 기기에만) ---------- */
   const raw = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (_) { return d; } };
-  const DEF = { cards: [], mine: [], sent: [], days: {}, said: 0, mistakes: [], best: 0, streak: 0, mode: 'uk', rooms: {}, plots: {}, helped: [], seen: {}, rev: [], key: '', ui: null, fab: null, fs: 1, win: true, del: [] };
+  const DEF = { cards: [], mine: [], sent: [], days: {}, said: 0, mistakes: [], best: 0, streak: 0, mode: 'uk', rooms: {}, plots: {}, okd: [], helped: [], seen: {}, rev: [], key: '', ui: null, fab: null, fs: 1, win: true, del: [] };
   let DB = Object.assign({}, DEF, raw('engh:data', {}));
   const saveLocal = () => { try { localStorage.setItem('engh:data', JSON.stringify(DB)); } catch (_) {} };
   let syT = 0;
@@ -95,7 +95,7 @@
   const SB = 'https://tobmonpdkkprjlxfxfba.supabase.co/rest/v1/rpc/engh_sync', SBK = 'sb_publishable_a-szp3yun-muE6OKdToPNw_U2WqxzUf';
   let SY = Object.assign({ pass: '', at: null, sig: '', ok: 0, err: '' }, raw('engh:sync', {}));
   const sySave = () => { try { localStorage.setItem('engh:sync', JSON.stringify(SY)); } catch (_) {} };
-  const LOCAL = ['key', 'ui', 'fab', 'fs', 'win', 'streak', 'helped', 'rooms', 'plots']; /* 기기마다 따로 두는 것 */
+  const LOCAL = ['key', 'ui', 'fab', 'fs', 'win', 'streak', 'helped', 'rooms', 'plots', 'okd']; /* 기기마다 따로 두는 것 */
   const strip = d => { const o = Object.assign({}, d); LOCAL.forEach(k => delete o[k]); return o; };
   const canon = v => Array.isArray(v) ? '[' + v.map(canon).join(',') + ']' : v && typeof v === 'object' ? '{' + Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + canon(v[k])).join(',') + '}' : JSON.stringify(v === undefined ? null : v);
   const sigOf = t => { let a = 5381, b = 52711; for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i); a = (a * 33 ^ c) >>> 0; b = (b * 31 + c) >>> 0; } return a.toString(36) + b.toString(36) + t.length.toString(36); };
@@ -209,10 +209,10 @@
     const a = t.indexOf('{'), b = t.lastIndexOf('}');
     try { return JSON.parse(t.slice(a, b + 1)); } catch (_) { throw new Error('클로드 답을 읽지 못했어요. 다시 눌러주세요.'); }
   }
-  const P_ANALYZE = () => '너는 영어 회화 선생님이야. 롤플레이 채팅에서 캐릭터가 한 말을 받아. *별표* 안이나 한국어로 된 지문은 무시하고, 입 밖으로 낸 영어 대사만 문장 단위로 나눠.\n각 문장이 원어민이 가까운 사이에서 실제로 쓰는 말인지 봐. 기준은 ' + styleOf() + '. 틀렸거나, 교과서처럼 딱딱하거나, 원어민이 잘 안 쓰는 문장만 ok를 false로 해. 자연스러우면 그대로 둬. 호칭과 뜻은 바꾸지 마.\n형식: {"s":[{"t":"원문 문장 그대로","ok":true,"n":"더 자연스러운 문장(ok가 true면 빈 문자열)","ko":"자연스러운 한국어 뜻","why":"왜 어색한지 한국어 한 문장(ok가 true면 빈 문자열)"}],"w":[{"w":"B2 이상 단어나 표현","m":"한국어 뜻과 뉘앙스 한 줄"}]}\nw는 0~3개.';
-  const P_CHECK = () => '너는 영어 회화 선생님이야. 학습자(B1~B2)가 롤플레이 채팅에 보낼 문장을 받아. 기준은 ' + styleOf() + '.\n판정 v: 문법이나 단어가 틀렸으면 "wrong", 맞지만 원어민이 잘 안 쓰거나 더 흔한 말이 있으면 "odd", 그대로 자연스러우면 "fine", 한국어로 쓴 문장이면 "ko".\n형식: {"v":"wrong|odd|fine|ko","fix":"고친 문장 또는 더 흔한 말 또는 영어로 옮긴 문장(fine이면 빈 문자열)","ko":"fix의 한국어 뜻","why":"한국어 한 문장 설명(fine이면 빈 문자열)","tag":"wrong일 때 실수 종류를 8글자 안팎으로(예: didn\'t 뒤 동사, a/the 빼먹기). 아니면 빈 문자열"}\n뜻과 말투는 바꾸지 마. 학습자 말투보다 지나치게 어려운 단어는 쓰지 마.';
+  const P_ANALYZE = () => '너는 영어 회화 선생님이야. 롤플레이 채팅에서 캐릭터가 한 말을 받아. *별표* 안이나 한국어로 된 지문은 무시하고, 입 밖으로 낸 영어 대사만 문장 단위로 나눠.\n각 문장이 원어민이 가까운 사이에서 실제로 쓰는 말인지 봐. 기준은 ' + styleOf() + '. 문법이 틀렸거나 원어민이 그 상황에서 실제로 안 쓸 만큼 어색한 문장만 ok를 false로 해. 틀린 데가 없고 원어민이 듣기에 어색하지 않으면 통과야. 더 흔하거나 더 나은 말이 있다는 이유만으로 지적하지 마. 미국식·영국식 철자 차이도 지적하지 마. 애매하면 통과시켜. 고친 문장은 같은 기준으로 다시 봐도 고칠 데가 없어야 해. 호칭과 뜻은 바꾸지 마.\n형식: {"s":[{"t":"원문 문장 그대로","ok":true,"n":"더 자연스러운 문장(ok가 true면 빈 문자열)","ko":"자연스러운 한국어 뜻","why":"왜 어색한지 한국어 한 문장(ok가 true면 빈 문자열)"}],"w":[{"w":"B2 이상 단어나 표현","m":"한국어 뜻과 뉘앙스 한 줄"}]}\nw는 0~3개.';
+  const P_CHECK = () => '너는 영어 회화 선생님이야. 학습자(B1~B2)가 롤플레이 채팅에 보낼 문장을 받아. 기준은 ' + styleOf() + '.\n판정 v: 문법이나 단어가 틀렸으면 "wrong", 맞지만 원어민이 듣기에 어색하면 "odd", 그대로 자연스러우면 "fine", 한국어로 쓴 문장이면 "ko".\n형식: {"v":"wrong|odd|fine|ko","fix":"고친 문장 또는 영어로 옮긴 문장(fine이면 빈 문자열)","ko":"fix의 한국어 뜻","why":"한국어 한 문장 설명(fine이면 빈 문자열)","tag":"wrong일 때 실수 종류를 8글자 안팎으로(예: didn\'t 뒤 동사, a/the 빼먹기). 아니면 빈 문자열"}\n뜻과 말투는 바꾸지 마. 틀린 데가 없고 원어민이 듣기에 어색하지 않으면 통과야. 더 흔하거나 더 나은 말이 있다는 이유만으로 지적하지 마. 미국식·영국식 철자 차이도 지적하지 마. 애매하면 통과시켜. 고친 문장은 같은 기준으로 다시 봐도 고칠 데가 없어야 해. 학습자 말투보다 지나치게 어려운 단어는 쓰지 마.';
   const P_SUGGEST = () => '너는 영어 회화 선생님이야. 롤플레이 채팅의 최근 대화를 받아. 학습자(B1~B2)가 캐릭터에게 할 만한 답장 3개를 써. 기준은 ' + styleOf() + '. 실제로 입에서 나오는 말투로, 지문 없이 대사만.\n형식: {"r":[{"k":"짧게","en":"","ko":""},{"k":"보통","en":"","ko":""},{"k":"살짝 어렵게","en":"","ko":""}]}';
-  const P_REVIEW = () => '너는 영어 회화 선생님이야. 학습자(B1~B2)가 롤플레이 채팅에서 이미 보낸 문장들을 번호와 함께 받아. 기준은 ' + styleOf() + '. 채팅 말투(소문자, 말줄임표, 늘여 쓴 글자)는 틀린 걸로 치지 마.\n문장마다 판정해: 문법이나 단어가 틀렸으면 "wrong", 맞지만 원어민이 잘 안 쓰면 "odd", 자연스러우면 "fine".\n형식: {"r":[{"i":번호,"v":"wrong|odd|fine","fix":"고친 문장(fine이면 빈 문자열)","why":"한국어 한 문장(fine이면 빈 문자열)","tag":"wrong일 때 실수 종류 8글자 안팎, 아니면 빈 문자열"}],"sum":"전체를 보고 자주 보이는 버릇을 한국어 한두 문장으로"}\n뜻과 말투는 바꾸지 마.';
+  const P_REVIEW = () => '너는 영어 회화 선생님이야. 학습자(B1~B2)가 롤플레이 채팅에서 이미 보낸 문장들을 번호와 함께 받아. 기준은 ' + styleOf() + '. 채팅 말투(소문자, 말줄임표, 늘여 쓴 글자)는 틀린 걸로 치지 마.\n문장마다 판정해: 문법이나 단어가 틀렸으면 "wrong", 맞지만 원어민이 듣기에 어색하면 "odd", 자연스러우면 "fine". 틀린 데가 없고 원어민이 듣기에 어색하지 않으면 통과야. 더 흔하거나 더 나은 말이 있다는 이유만으로 지적하지 마. 미국식·영국식 철자 차이도 지적하지 마. 애매하면 통과시켜. 고친 문장은 같은 기준으로 다시 봐도 고칠 데가 없어야 해.\n형식: {"r":[{"i":번호,"v":"wrong|odd|fine","fix":"고친 문장(fine이면 빈 문자열)","why":"한국어 한 문장(fine이면 빈 문자열)","tag":"wrong일 때 실수 종류 8글자 안팎, 아니면 빈 문자열"}],"sum":"전체를 보고 자주 보이는 버릇을 한국어 한두 문장으로"}\n뜻과 말투는 바꾸지 마.';
   const P_CARD = '영어 문장 하나를 받아. 학습 카드 정보를 만들어.\n형식: {"ko":"자연스러운 한국어 뜻","point":"핵심 표현 = 한국어 뜻 (한 줄)","key":"그 핵심 표현(영어 원형, 1~3단어)","tag":"설렘|다정|티격태격|일상 중 하나","wh":true 또는 false(해외 생활·알바·주문·집 구하기 등 실생활에서 그대로 쓸 만하면 true),"t":["친구한테 하는 말","직장에서 하는 말","처음 보는 사람에게 하는 말"]}';
 
   /* ---------- 소리 ---------- */
@@ -241,6 +241,11 @@
   }
   const words = s => String(s).toLowerCase().replace(/[^a-z0-9' ]+/g, ' ').split(/\s+/).filter(Boolean);
   const match = (said, want) => { const w = words(want), s = words(said); if (!w.length) return 0; let hit = 0; const pool = s.slice(); w.forEach(x => { const i = pool.indexOf(x); if (i >= 0) { hit++; pool.splice(i, 1); } }); return Math.round(hit / w.length * 100); };
+  /* 내가 추천해서 쓴 문장은 다시 지적하지 않음 */
+  const nw = t => ' ' + words(String(t).replace(/[\u2018\u2019]/g, "'")).join(' ') + ' ';
+  const okAdd = t => { const n = nw(t); if (n.trim()) DB.okd = [n, ...(DB.okd || []).filter(x => x !== n)].slice(0, 400); };
+  const okHas = t => { const n = nw(t); return n.trim().includes(' ') ? (DB.okd || []).some(x => x.includes(n)) : (DB.okd || []).includes(n); };
+  const settle = a => { a.s.forEach(x => { if (x && x.ok === false && (!x.n || nw(x.n) === nw(x.t) || okHas(x.t))) { x.ok = true; x.n = ''; x.why = ''; } }); return a; };
   const isEn = t => { const l = (String(t).match(/[A-Za-z]/g) || []).length, k = (String(t).match(/[가-힣]/g) || []).length; return l >= 4 && l > k; };
   /* 나레이션은 글 안에 이미 별표가 있어서, 한 겹만 남김 */
   const narrText = t => '*' + String(t).replace(/\*/g, '').trim() + '*';
@@ -307,12 +312,12 @@
   }
   async function analyze() {
     const c = S.char; if (!c) return;
-    const k = c.id + DB.mode;
-    { const a = cache.find(k, c.text); if (a) { c.a = a; return draw(); } }
+    const k = c.id + DB.mode + '2';
+    { const a = cache.find(k, c.text); if (a) { c.a = settle(a); return draw(); } }
     if (!isEn(spoken(c.text))) { c.a = { s: [], w: [] }; return draw(); }
     if (!ckey()) return draw();
     S.busy = 'analyze'; draw();
-    try { const a = await ask(P_ANALYZE(), c.text, 2000); a.s = Array.isArray(a.s) ? a.s : []; a.w = Array.isArray(a.w) ? a.w : []; cache.put(k, c.text, a); if (S.char === c) c.a = a; S.busy = ''; draw(); }
+    try { const a = await ask(P_ANALYZE(), c.text, 2000); a.s = Array.isArray(a.s) ? a.s : []; a.w = Array.isArray(a.w) ? a.w : []; settle(a); cache.put(k, c.text, a); if (S.char === c) c.a = a; S.busy = ''; draw(); }
     catch (e) { S.busy = ''; say(e.message, true); }
   }
   async function addCard(en, ko, from) {
@@ -377,8 +382,8 @@
   const btn = (a, label, extra, style) => `<button class="eh-bv eh-btn" data-a="${a}" ${extra || ''} style="${style || ''}">${label}</button>`;
   const win = (title, body, right) => `<div class="eh-bv eh-win"><div class="eh-tb"><div>${title}</div>${right == null ? '<button class="eh-bv eh-x" data-a="closeWin" aria-label="닫기">x</button>' : right}</div><div class="eh-in">${body}</div></div>`;
   const CSS = `
-#engh,#engh *{box-sizing:border-box;font-family:'Pretendard',-apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;letter-spacing:0}
-#engh{position:fixed;z-index:2147483000;right:10px;bottom:150px;color:#111;font-size:calc(13px*var(--ehf,1));line-height:1.45}
+#engh,#engh *{scrollbar-width:thin;scrollbar-color:#808080 #DDF1EE;box-sizing:border-box;font-family:'Pretendard',-apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;letter-spacing:0}
+#engh{position:fixed;z-index:2147483000;right:10px;bottom:150px;color:#111;-webkit-text-fill-color:currentcolor;color-scheme:light;text-align:left;text-shadow:none;font-style:normal;font-weight:400;font-size:calc(13px*var(--ehf,1));line-height:1.45}
 #engh button{cursor:pointer;color:#111;font-size:calc(14px*var(--ehf,1));margin:0}
 #engh .eh-bv{background:#C0C0C0;border:2px solid;border-color:#FFF #404040 #404040 #FFF;border-radius:0}
 #engh .eh-sk{background:#FFF;border:2px solid;border-color:#404040 #FFF #FFF #404040}
@@ -412,10 +417,14 @@
 #engh .eh-num b{display:block;font-size:calc(20px*var(--ehf,1))}
 @media (max-width:480px){#engh .eh-panel{right:0;bottom:0;width:100vw;max-width:100vw;max-height:82vh}}
 `;
-  let root;
+  let root, host;
   function mount() {
     if (root && root.isConnected) return;
-    root = D.createElement('div'); root.id = 'engh';
+    /* 채팅 테마가 색·글씨·스크롤 막대를 덧칠하지 못하게 섀도 DOM 안에 그림 */
+    if (host) host.remove();
+    host = D.createElement('div'); host.id = 'engh-host'; host.style.cssText = 'display:contents';
+    root = D.createElement('div'); root.id = 'engh'; host.attachShadow({ mode: 'open' }).appendChild(root);
+    ['keydown', 'keypress', 'keyup'].forEach(t => root.addEventListener(t, e => { if (/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) e.stopPropagation(); }));
     const st = D.createElement('style'); st.textContent = CSS; root.appendChild(st);
     try { const l = D.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css'; root.appendChild(l); } catch (_) {}
     const wrap = D.createElement('div'); wrap.className = 'eh-wrap'; root.appendChild(wrap);
@@ -424,7 +433,7 @@
     root.addEventListener('pointerdown', grabStart);
     root.addEventListener('dblclick', e => { if (e.target.closest('.eh-panel>.eh-tb') && !e.target.closest('button') && DB.ui) { DB.ui = null; save(); draw(); } });
     if (!mount.once) { mount.once = true; addEventListener('pointermove', grabMove, { passive: false }); addEventListener('pointerup', grabEnd); addEventListener('pointercancel', grabEnd); addEventListener('resize', () => { if (S.open ? DB.ui : DB.fab) draw(); }); }
-    (D.body || D.documentElement).appendChild(root);
+    (D.body || D.documentElement).appendChild(host);
   }
   const TABS = [['chat', '대화'], ['drawer', '서랍'], ['gacha', '가챠'], ['mine', '내 명대사'], ['prog', '진행']];
   /* 창 위치·크기 (이 기기에만 기억) */
@@ -467,7 +476,7 @@
   }
   function grabEnd() { if (!grab) return; const m = grab.moved; if (m && grab.how === 'fab') noClick = Date.now(); grab = null; if (m) saveLocal(); }
   function draw() {
-    if (!roomNow()) { if (root) root.remove(); return; }
+    if (!roomNow()) { if (host) host.remove(); return; }
     mount();
     const wrap = root.querySelector('.eh-wrap');
     root.style.setProperty('--ehf', DB.fs || 1);
@@ -599,7 +608,7 @@ ${DB.mine.length ? DB.mine.map(x => `<div class="eh-sk eh-card"><div class="eh-e
     async syncNow() { S.busy = 'sync'; S.msg = ''; draw(); const r = await sync(); S.busy = ''; if (r.err === 'pass') return say('비밀번호가 바뀐 것 같아요. 다시 넣어주세요.', true); say(r.err ? '지금은 연결이 안 돼요. 기록은 이 기기에 그대로 있어요.' : '맞췄어요.', !!r.err); },
     syncOff() { SY = { pass: '', at: null, sig: '', ok: 0, err: '' }; sySave(); say('이 기기에서 껐어요. 기록은 그대로 남아 있어요.'); },
     roomOn() { DB.rooms[S.room] = !on(); if (!DB.rooms[S.room]) delete DB.rooms[S.room]; S.touched = true; if (S.plot) { if (on()) DB.plots[S.plot] = true; else delete DB.plots[S.plot]; } save(); draw(); if (on()) refresh(true); },
-    reload() { S.msg = ''; if (S.char) cache.drop(S.char.id + DB.mode); S.char = null; return refresh(true).then(() => { if (S.char && S.char.a && !S.char.a.s.length) say('방금 다시 읽었어요.'); }); },
+    reload() { S.msg = ''; if (S.char) cache.drop(S.char.id + DB.mode + '2'); S.char = null; return refresh(true).then(() => { if (S.char && S.char.a && !S.char.a.s.length) say('방금 다시 읽었어요.'); }); },
     closeWin() { S.win = ''; draw(); },
     pick(d) { const i = +d.i; S.win = S.win === 'card' && S.sel === i ? '' : 'card'; S.sel = i; draw(); },
     word(d) { const i = +d.i; S.win = S.win === 'word' && S.word === i ? '' : 'word'; S.word = i; draw(); },
@@ -610,7 +619,7 @@ ${DB.mine.length ? DB.mine.map(x => `<div class="eh-sk eh-card"><div class="eh-e
       S.busy = 'fix'; S.msg = ''; draw();
       let r; try { r = await toComposer('', '', { from: s.t, to: s.n }); } catch (_) { r = { ok: false }; }
       S.busy = '';
-      if (r && r.ok) { s.t = s.n; s.ok = true; s.n = ''; DB.fixed = (DB.fixed || 0) + 1; save(); say('제타 대사를 고쳤어요.'); }
+      if (r && r.ok) { okAdd(s.n); s.t = s.n; s.ok = true; s.n = ''; DB.fixed = (DB.fixed || 0) + 1; save(); say('제타 대사를 고쳤어요.'); }
       else {
         const why = { nomatch: '제타 대사에서 이 문장을 못 찾았어요. "새로 읽기"를 누르고 다시 해보세요.', many: '같은 문장이 여러 번 있어서 안 고쳤어요.', nobtn: '고칠 수 있는 건 맨 마지막 캐릭터 말뿐이에요. 제타의 연필 버튼이 안 보여요.', editing: '제타에서 이미 수정 창이 열려 있어요. 닫고 다시 눌러주세요.', slow: '저장을 눌렀는데 확인을 못 했어요. 제타 화면을 확인해주세요.' }[r && r.why] || '못 고쳤어요. 제타 대사는 그대로예요.';
         say(why, true);
@@ -625,12 +634,12 @@ ${DB.mine.length ? DB.mine.map(x => `<div class="eh-sk eh-card"><div class="eh-e
       S.busy = 'check'; S.msg = ''; draw();
       try {
         const k = await ask(P_CHECK(), (S.char ? '[캐릭터의 마지막 말]\n' + S.char.text + '\n\n' : '') + '[내가 보낼 문장]\n' + text, 900);
-        k.v = ['wrong', 'odd', 'fine', 'ko'].includes(k.v) ? k.v : (k.fix ? 'odd' : 'fine'); k.src = text;
+        k.v = ['wrong', 'odd', 'fine', 'ko'].includes(k.v) ? k.v : (k.fix ? 'odd' : 'fine'); k.src = text; if (k.v === 'odd' || k.v === 'wrong') { if (okHas(text) || nw(k.fix) === nw(text)) k.v = 'fine'; }
         if (k.v === 'fine') { DB.streak++; DB.best = Math.max(DB.best, DB.streak); } else if (k.v === 'wrong') { DB.streak = 0; DB.mistakes.push({ tag: String(k.tag || '').slice(0, 20), d: ymd(), i: uid() }); if (DB.mistakes.length > 1000) DB.mistakes.shift(); }
         stamp(); save(); S.check = k; S.win = 'check'; S.busy = ''; draw();
       } catch (e) { S.busy = ''; throw e; }
     },
-    async useFix() { const k = S.check; const r = await toComposer(k.fix, 'replace'); if (!r.ok) return say('입력창에 넣지 못했어요. 문장을 길게 눌러 복사해주세요.', true); helped(k.fix); S.win = ''; say('입력창에 넣었어요.'); },
+    async useFix() { const k = S.check; const r = await toComposer(k.fix, 'replace'); if (!r.ok) return say('입력창에 넣지 못했어요. 문장을 길게 눌러 복사해주세요.', true); okAdd(k.fix); helped(k.fix); S.win = ''; say('입력창에 넣었어요.'); },
     saveFix() { return addCard(S.check.fix, S.check.ko, ''); },
     async suggest() {
       S.busy = 'suggest'; S.msg = ''; draw();
@@ -644,14 +653,14 @@ ${DB.mine.length ? DB.mine.map(x => `<div class="eh-sk eh-card"><div class="eh-e
         if (!msgs.length) { S.busy = ''; return say('이 방에서 내가 영어로 보낸 말을 못 찾았어요.'); }
         const j = await ask(P_REVIEW(), msgs.map((m, i) => (i + 1) + '. ' + m.text).join('\n'), 2500);
         const by = {}; (Array.isArray(j.r) ? j.r : []).forEach(x => { by[+x.i] = x; });
-        const list = msgs.map((m, i) => { const x = by[i + 1] || {}; const v = ['wrong', 'odd', 'fine'].includes(x.v) ? x.v : 'fine'; return { id: m.id, src: m.text, v, fix: v === 'fine' ? '' : String(x.fix || ''), why: v === 'fine' ? '' : String(x.why || ''), tag: String(x.tag || '').slice(0, 20), d: ymd(m.t) }; });
+        const list = msgs.map((m, i) => { const x = by[i + 1] || {}; const v = ['wrong', 'odd'].includes(x.v) && !okHas(m.text) && nw(x.fix || '') !== nw(m.text) ? x.v : 'fine'; return { id: m.id, src: m.text, v, fix: v === 'fine' ? '' : String(x.fix || ''), why: v === 'fine' ? '' : String(x.why || ''), tag: String(x.tag || '').slice(0, 20), d: ymd(m.t) }; });
         list.forEach(x => { if (x.v === 'wrong' && x.tag && !DB.rev.includes(x.id)) DB.mistakes.push({ tag: x.tag, d: x.d, i: 'r' + x.id }); if (!DB.rev.includes(x.id)) DB.rev.push(x.id); });
         DB.rev = DB.rev.slice(-500); save();
         S.rv = { list: list.reverse(), sum: String(j.sum || '') }; S.win = 'review'; S.busy = ''; draw();
       } catch (e) { S.busy = ''; throw e; }
     },
     saveRev(d) { const x = S.rv.list[+d.i]; return addCard(x.fix, '', ''); },
-    async useSug(d) { const r = S.sug[+d.i]; const p = await toComposer(r.en, 'replace'); if (!p.ok) return say('입력창에 넣지 못했어요.', true); helped(r.en); S.win = ''; say('입력창에 넣었어요.'); },
+    async useSug(d) { const r = S.sug[+d.i]; const p = await toComposer(r.en, 'replace'); if (!p.ok) return say('입력창에 넣지 못했어요.', true); okAdd(r.en); helped(r.en); S.win = ''; say('입력창에 넣었어요.'); },
     async talk() { S.busy = 'talk'; S.msg = ''; draw(); try { const t = await listen(); S.busy = ''; DB.said++; DB.mic = (DB.mic || 0) + 1; save(); const p = await toComposer(t, 'replace'); say(p.ok ? '말한 걸 입력창에 넣었어요.' : '들은 말: ' + t); } catch (e) { S.busy = ''; throw e; } },
     saveMine() { const m = S.lastMine; if (!m || m.saved) return; DB.mine.unshift({ id: uid(), en: m.text, date: ymd(m.t), solo: m.solo }); m.saved = true; save(); draw(); },
     mineDel(d) { DB.mine = DB.mine.filter(x => x.id !== d.id); (DB.del = DB.del || []).push(d.id); save(); draw(); },

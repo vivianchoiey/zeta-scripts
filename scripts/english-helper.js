@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         영어 도우미 (교포 영어방용 · EN 버튼)
 // @namespace    vivianchoiey-english-helper
-// @version      0.4.0
+// @version      0.5.0
 // @description  제타 영어방에서 캐릭터 대사 뜻·자연스러운 표현 보기, 내 문장 봐주기, 답장 후보, 듣기·말하기, 어록 서랍·대사 가챠·내 명대사·진행 상황. 클로드 API 키는 "다음 턴"에 넣어둔 것을 그대로 씀. 기록은 이 기기에만 저장됨
 // @match        https://zeta-ai.io/*
 // @match        https://www.zeta-ai.io/*
@@ -12,7 +12,7 @@
 (() => {
   'use strict';
   if (window.__ENG_HELPER__) return;
-  window.__ENG_HELPER__ = '0.4.0';
+  window.__ENG_HELPER__ = '0.5.0';
   const D = document;
   const ZETA = /^https:\/\/(www\.)?zeta-ai\.io$/;
   const FRAME = 'https://frame.pingpong.ai';
@@ -85,9 +85,68 @@
 
   /* ---------- 저장 (이 기기에만) ---------- */
   const raw = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (_) { return d; } };
-  const DEF = { cards: [], mine: [], sent: [], days: {}, said: 0, mistakes: [], best: 0, streak: 0, mode: 'uk', rooms: {}, helped: [], seen: {}, rev: [], key: '', ui: null };
+  const DEF = { cards: [], mine: [], sent: [], days: {}, said: 0, mistakes: [], best: 0, streak: 0, mode: 'uk', rooms: {}, helped: [], seen: {}, rev: [], key: '', ui: null, del: [] };
   let DB = Object.assign({}, DEF, raw('engh:data', {}));
-  const save = () => { try { localStorage.setItem('engh:data', JSON.stringify(DB)); } catch (_) {} };
+  const saveLocal = () => { try { localStorage.setItem('engh:data', JSON.stringify(DB)); } catch (_) {} };
+  let syT = 0;
+  const save = () => { saveLocal(); if (SY.pass) { clearTimeout(syT); syT = setTimeout(() => sync(), 5000); } };
+
+  /* ---------- 기기끼리 맞추기 (비밀번호로 잠긴 저장소. 클로드 키와 창 위치는 안 올림) ---------- */
+  const SB = 'https://tobmonpdkkprjlxfxfba.supabase.co/rest/v1/rpc/engh_sync', SBK = 'sb_publishable_a-szp3yun-muE6OKdToPNw_U2WqxzUf';
+  let SY = Object.assign({ pass: '', at: null, sig: '', ok: 0, err: '' }, raw('engh:sync', {}));
+  const sySave = () => { try { localStorage.setItem('engh:sync', JSON.stringify(SY)); } catch (_) {} };
+  const LOCAL = ['key', 'ui', 'streak', 'helped', 'rooms']; /* 기기마다 따로 두는 것 */
+  const strip = d => { const o = Object.assign({}, d); LOCAL.forEach(k => delete o[k]); return o; };
+  const canon = v => Array.isArray(v) ? '[' + v.map(canon).join(',') + ']' : v && typeof v === 'object' ? '{' + Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + canon(v[k])).join(',') + '}' : JSON.stringify(v === undefined ? null : v);
+  const sigOf = t => { let a = 5381, b = 52711; for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i); a = (a * 33 ^ c) >>> 0; b = (b * 31 + c) >>> 0; } return a.toString(36) + b.toString(36) + t.length.toString(36); };
+  async function rpc(body) {
+    let r; try { r = await fetch(SB, { method: 'POST', headers: { apikey: SBK, Authorization: 'Bearer ' + SBK, 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); } catch (_) { throw new Error('net'); }
+    if (!r.ok) throw new Error('net');
+    return r.json();
+  }
+  function merge(L, R) {
+    const arr = x => Array.isArray(x) ? x : [], obj = x => x && typeof x === 'object' && !Array.isArray(x) ? x : {};
+    const M = Object.assign({}, L, R); /* 아래에서 따로 안 합치는 값은 저장소 쪽을 따름 */
+    const rich = x => (x.point ? 1 : 0) + (x.key ? 1 : 0) + (x.t && x.t.length ? 1 : 0);
+    const del = [...new Set([...arr(R.del), ...arr(L.del)])].sort().slice(-3000), gone = new Set(del);
+    const byId = (a, b, fix) => { const m = new Map(); arr(b).forEach(x => { if (x && x.id && !gone.has(x.id)) m.set(x.id, x); }); arr(a).forEach(x => { if (!x || !x.id || gone.has(x.id)) return; const o = m.get(x.id); m.set(x.id, o && fix ? fix(x, o) : x); }); return [...m.values()].sort((x, y) => x.id < y.id ? 1 : x.id > y.id ? -1 : 0); };
+    const mixed = (a, b, k, cap) => { const old = x => arr(x).filter(e => e && e[k] == null), oa = old(a), ob = old(b); const m = new Map(); [...arr(b), ...arr(a)].forEach(e => { if (!e || e[k] == null) return; const o = m.get(e[k]); m.set(e[k], o && 'solo' in e ? Object.assign({}, e, { solo: !!(e.solo && o.solo) }) : o || e); }); return (oa.length > ob.length || (oa.length === ob.length && canon(oa) >= canon(ob)) ? oa : ob).concat([...m.values()].sort((x, y) => x[k] < y[k] ? -1 : x[k] > y[k] ? 1 : 0)).slice(-cap); };
+    M.del = del;
+    M.cards = byId(L.cards, R.cards, (l, r) => { const used = Math.max(l.used || 0, r.used || 0); if (rich(r) > rich(l) || (rich(r) === rich(l) && canon(r) > canon(l))) Object.assign(l, r); l.used = used; return l; });
+    M.mine = byId(L.mine, R.mine);
+    M.sent = mixed(L.sent, R.sent, 't', 3000);
+    M.mistakes = mixed(L.mistakes, R.mistakes, 'i', 1000);
+    M.days = Object.assign({}, obj(R.days), obj(L.days));
+    M.got = Object.assign({}, obj(R.got), obj(L.got));
+    M.seen = Object.assign({}, obj(R.seen)); Object.keys(obj(L.seen)).forEach(k => { M.seen[k] = Math.max(M.seen[k] || 0, L.seen[k] || 0); });
+    M.rev = [...new Set([...arr(R.rev), ...arr(L.rev)])].sort().slice(-500);
+    if ((L.modeAt || 0) > (R.modeAt || 0)) { M.mode = L.mode; M.modeAt = L.modeAt; }
+    ['said', 'best', 'mic', 'perfect', 'fixed'].forEach(k => { M[k] = Math.max(L[k] || 0, R[k] || 0); });
+    return M;
+  }
+  let syBusy = false;
+  async function sync() {
+    if (!SY.pass || syBusy) return SY.err ? { err: SY.err } : { ok: true };
+    syBusy = true; clearTimeout(syT);
+    try {
+      let r = await rpc({ p_pass: SY.pass, p_seen: SY.at });
+      if (r.err) { SY.err = r.err; if (r.err === 'pass' || r.err === 'short') SY.pass = ''; sySave(); return r; }
+      let at = r.at, remote = r.same ? null : r.data, pulled = false;
+      for (let i = 0; i < 3; i++) {
+        if (remote) { const before = canon(strip(DB)); { const keep = {}; LOCAL.forEach(k => { keep[k] = DB[k]; }); DB = Object.assign({}, DEF, merge(strip(DB), remote), keep); } if (canon(strip(DB)) !== before) { pulled = true; saveLocal(); } }
+        const mine = canon(strip(DB));
+        if (remote ? mine === canon(remote) : sigOf(mine) === SY.sig && r.same) { SY.sig = sigOf(mine); break; }
+        const w = await rpc({ p_pass: SY.pass, p_data: strip(DB), p_seen: at });
+        if (w.err) { SY.err = w.err; sySave(); return w; }
+        if (w.ok) { at = w.at; SY.sig = sigOf(mine); break; }
+        at = w.at; remote = w.data; /* 그 사이 다른 기기가 먼저 올림 → 합쳐서 다시 */
+      }
+      SY.at = at; SY.ok = Date.now(); SY.err = ''; sySave();
+      if (pulled && root && root.isConnected) draw();
+      return { ok: true, pulled };
+    } catch (_) { SY.err = 'net'; sySave(); return { err: 'net' }; }
+    finally { syBusy = false; }
+  }
   const ckey = () => String(DB.key || raw('nxt:ckey', '') || '').trim();
   const roomNow = () => (location.pathname.match(/\/rooms\/([0-9a-f-]{20,})/i) || [])[1] || '';
   const pad = n => String(n).padStart(2, '0');
@@ -207,7 +266,7 @@
         const text = spoken(m.parts.filter(p => !p.narr).map(p => p.text).join(' ')); DB.seen[room] = m.t; changed = true;
         if (!isEn(text)) return;
         const solo = !DB.helped.some(x => x && text.toLowerCase().includes(x.toLowerCase()));
-        DB.sent.push({ d: ymd(m.t), solo }); if (DB.sent.length > 3000) DB.sent.splice(0, DB.sent.length - 3000);
+        DB.sent.push({ d: ymd(m.t), solo, t: m.t }); if (DB.sent.length > 3000) DB.sent.splice(0, DB.sent.length - 3000);
         stamp();
         const low = ' ' + words(text).join(' ') + ' ';
         DB.cards.forEach(c => { if (c.key && low.includes(' ' + words(c.key).join(' ') + ' ')) c.used = (c.used || 0) + 1; });
@@ -392,7 +451,10 @@
   function vSet() {
     return win('설정', `<div class="eh-sm">영어</div><div class="eh-row" style="justify-content:flex-start">${btn('mode', '영국식', 'data-m="uk"', 'background:' + (DB.mode === 'uk' ? '#FFF' : '#C0C0C0'))}${btn('mode', '미국식', 'data-m="us"', 'background:' + (DB.mode === 'us' ? '#FFF' : '#C0C0C0'))}</div>
 <div class="eh-sm">클로드 API 키 ${raw('nxt:ckey', '') && !DB.key ? '· "다음 턴"에 넣어둔 키를 쓰는 중이에요' : ''}</div><label class="eh-sm" for="eh-key" style="position:absolute;left:-9999px">클로드 API 키</label><input id="eh-key" class="eh-sk" type="password" data-f="key" placeholder="sk-ant-..." value="${h(DB.key)}">
-<div class="eh-sm">키는 이 기기에만 저장되고 클로드(api.anthropic.com)에만 보내요. 서랍과 기록도 이 기기에만 저장돼요.</div>
+<div class="eh-sm">키는 이 기기에만 저장되고 클로드(api.anthropic.com)에만 보내요.</div>
+<div class="eh-sk eh-card" style="gap:6px"><div style="font-weight:800">기기끼리 맞추기 ${SY.pass ? '· 켜짐' : '· 꺼짐'}</div>
+${SY.pass ? `<div class="eh-sm">${SY.err === 'net' ? '방금은 연결이 안 됐어요. 기록은 이 기기에 그대로 있어요.' : SY.err === 'locked' ? '비밀번호가 여러 번 틀려서 10분 동안 잠겼어요.' : SY.ok ? '마지막으로 맞춘 때: ' + new Date(SY.ok).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '아직 맞춘 적이 없어요.'}</div><div class="eh-row">${btn('syncNow', S.busy === 'sync' ? '맞추는 중…' : '지금 맞추기')}${btn('syncOff', '이 기기에서 끄기')}</div>` : `<label class="eh-sm" for="eh-sync">비밀번호를 정해서 넣으세요 (8자 이상). 다른 기기에서도 똑같이 넣으면 서랍·레벨·스티커가 맞춰져요.</label><input id="eh-sync" class="eh-sk" type="password" autocomplete="off" placeholder="동기화 비밀번호"><div class="eh-row">${btn('syncOn', S.busy === 'sync' ? '확인 중…' : '켜기')}</div>`}
+<div class="eh-sm">클로드 키와 창 위치는 올리지 않아요.</div></div>
 <div class="eh-row">${btn('export', '기록 내보내기')}${btn('showImp', '기록 가져오기')}</div>
 ${S.imp ? '<label class="eh-sm" for="eh-imp">다른 기기에서 내보낸 글을 붙여넣으세요</label><textarea id="eh-imp" class="eh-sk" rows="3" data-f="imp"></textarea>' : ''}`, '');
   }
@@ -485,13 +547,25 @@ ${DB.mine.length ? DB.mine.map(x => `<div class="eh-sk eh-card"><div class="eh-e
 
   /* ---------- 버튼이 하는 일 ---------- */
   const ACT = {
-    open() { S.open = true; S.msg = ''; draw(); refresh(false); },
+    open() { S.open = true; S.msg = ''; draw(); refresh(false); if (SY.pass && Date.now() - SY.ok > 30000) sync(); },
     close() { S.open = false; draw(); },
     tab(d) { S.tab = d.t; S.set = false; S.msg = ''; draw(); },
     toggleSet() { S.set = !S.set; S.msg = ''; draw(); },
-    mode(d) { DB.mode = d.m; save(); if (S.char) { S.char.a = null; S.sel = -1; } draw(); if (on()) analyze(); },
+    mode(d) { DB.mode = d.m; DB.modeAt = Date.now(); save(); if (S.char) { S.char.a = null; S.sel = -1; } draw(); if (on()) analyze(); },
     export() { const o = Object.assign({}, DB, { key: '', ui: null }); const t = JSON.stringify(o); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => say('기록을 복사했어요. 다른 기기의 "기록 가져오기"에 붙여넣으세요.'), () => say('복사를 못 했어요. 다시 눌러주세요.', true)); },
     showImp() { S.imp = !S.imp; draw(); },
+    async syncOn() {
+      const el = root.querySelector('#eh-sync'), v = el ? el.value : '';
+      if (v.length < 8) return say('비밀번호는 8자 이상으로 정해주세요.', true);
+      SY = { pass: v, at: null, sig: '', ok: 0, err: '' }; S.busy = 'sync'; S.msg = ''; draw();
+      const r = await sync(); S.busy = '';
+      if (r.err === 'pass') return say('비밀번호가 달라요. 처음 정한 비밀번호를 넣어주세요.', true);
+      if (r.err === 'locked') { SY.pass = ''; sySave(); return say('비밀번호가 여러 번 틀려서 잠겼어요. 10분 뒤에 다시 해주세요.', true); }
+      if (r.err) { SY.pass = ''; sySave(); return say('지금은 연결이 안 돼요. 잠시 뒤에 다시 눌러주세요.', true); }
+      say(r.pulled ? '켰어요. 다른 기기의 기록을 가져와서 합쳤어요.' : '켰어요. 이 기기의 기록을 올렸어요.');
+    },
+    async syncNow() { S.busy = 'sync'; S.msg = ''; draw(); const r = await sync(); S.busy = ''; if (r.err === 'pass') return say('비밀번호가 바뀐 것 같아요. 다시 넣어주세요.', true); say(r.err ? '지금은 연결이 안 돼요. 기록은 이 기기에 그대로 있어요.' : '맞췄어요.', !!r.err); },
+    syncOff() { SY = { pass: '', at: null, sig: '', ok: 0, err: '' }; sySave(); say('이 기기에서 껐어요. 기록은 그대로 남아 있어요.'); },
     roomOn() { DB.rooms[S.room] = !on(); if (!DB.rooms[S.room]) delete DB.rooms[S.room]; save(); draw(); if (on()) refresh(true); },
     reload() { S.msg = ''; if (S.char) cache.delete(S.char.id + DB.mode); S.char = null; return refresh(true); },
     closeWin() { S.win = ''; draw(); },
@@ -520,7 +594,7 @@ ${DB.mine.length ? DB.mine.map(x => `<div class="eh-sk eh-card"><div class="eh-e
       try {
         const k = await ask(P_CHECK(), (S.char ? '[캐릭터의 마지막 말]\n' + S.char.text + '\n\n' : '') + '[내가 보낼 문장]\n' + text, 900);
         k.v = ['wrong', 'odd', 'fine', 'ko'].includes(k.v) ? k.v : (k.fix ? 'odd' : 'fine'); k.src = text;
-        if (k.v === 'fine') { DB.streak++; DB.best = Math.max(DB.best, DB.streak); } else if (k.v === 'wrong') { DB.streak = 0; DB.mistakes.push({ tag: String(k.tag || '').slice(0, 20), d: ymd() }); if (DB.mistakes.length > 1000) DB.mistakes.shift(); }
+        if (k.v === 'fine') { DB.streak++; DB.best = Math.max(DB.best, DB.streak); } else if (k.v === 'wrong') { DB.streak = 0; DB.mistakes.push({ tag: String(k.tag || '').slice(0, 20), d: ymd(), i: uid() }); if (DB.mistakes.length > 1000) DB.mistakes.shift(); }
         stamp(); save(); S.check = k; S.win = 'check'; S.busy = ''; draw();
       } catch (e) { S.busy = ''; throw e; }
     },
@@ -539,7 +613,7 @@ ${DB.mine.length ? DB.mine.map(x => `<div class="eh-sk eh-card"><div class="eh-e
         const j = await ask(P_REVIEW(), msgs.map((m, i) => (i + 1) + '. ' + m.text).join('\n'), 2500);
         const by = {}; (Array.isArray(j.r) ? j.r : []).forEach(x => { by[+x.i] = x; });
         const list = msgs.map((m, i) => { const x = by[i + 1] || {}; const v = ['wrong', 'odd', 'fine'].includes(x.v) ? x.v : 'fine'; return { id: m.id, src: m.text, v, fix: v === 'fine' ? '' : String(x.fix || ''), why: v === 'fine' ? '' : String(x.why || ''), tag: String(x.tag || '').slice(0, 20), d: ymd(m.t) }; });
-        list.forEach(x => { if (x.v === 'wrong' && x.tag && !DB.rev.includes(x.id)) DB.mistakes.push({ tag: x.tag, d: x.d }); if (!DB.rev.includes(x.id)) DB.rev.push(x.id); });
+        list.forEach(x => { if (x.v === 'wrong' && x.tag && !DB.rev.includes(x.id)) DB.mistakes.push({ tag: x.tag, d: x.d, i: 'r' + x.id }); if (!DB.rev.includes(x.id)) DB.rev.push(x.id); });
         DB.rev = DB.rev.slice(-500); save();
         S.rv = { list: list.reverse(), sum: String(j.sum || '') }; S.win = 'review'; S.busy = ''; draw();
       } catch (e) { S.busy = ''; throw e; }
@@ -548,7 +622,7 @@ ${DB.mine.length ? DB.mine.map(x => `<div class="eh-sk eh-card"><div class="eh-e
     async useSug(d) { const r = S.sug[+d.i]; const p = await toComposer(r.en, 'replace'); if (!p.ok) return say('입력창에 넣지 못했어요.', true); helped(r.en); S.win = ''; say('입력창에 넣었어요.'); },
     async talk() { S.busy = 'talk'; S.msg = ''; draw(); try { const t = await listen(); S.busy = ''; DB.said++; DB.mic = (DB.mic || 0) + 1; save(); const p = await toComposer(t, 'replace'); say(p.ok ? '말한 걸 입력창에 넣었어요.' : '들은 말: ' + t); } catch (e) { S.busy = ''; throw e; } },
     saveMine() { const m = S.lastMine; if (!m || m.saved) return; DB.mine.unshift({ id: uid(), en: m.text, date: ymd(m.t), solo: m.solo }); m.saved = true; save(); draw(); },
-    mineDel(d) { DB.mine = DB.mine.filter(x => x.id !== d.id); save(); draw(); },
+    mineDel(d) { DB.mine = DB.mine.filter(x => x.id !== d.id); (DB.del = DB.del || []).push(d.id); save(); draw(); },
     drFilter(d) { S.dr.filter = d.f; draw(); },
     drKo() { S.dr.ko = !S.dr.ko; draw(); },
     drOpen(d) { Object.assign(S.dr, { open: d.id, show: false, tones: false, note: '' }); draw(); },
@@ -559,7 +633,7 @@ ${DB.mine.length ? DB.mine.map(x => `<div class="eh-sk eh-card"><div class="eh-e
     async drShadow() { const c = curCard(); S.busy = 'shadow'; draw(); try { const t = await listen(); DB.said++; if (match(t, c.en) >= 100) DB.perfect = (DB.perfect || 0) + 1; save(); S.busy = ''; S.dr.show = true; S.dr.note = match(t, c.en) + '% 맞게 말했어요. 들린 말: ' + t; draw(); } catch (e) { S.busy = ''; S.dr.note = e.message; draw(); } },
     drTones() { S.dr.tones = !S.dr.tones; S.dr.show = true; draw(); },
     drTag() { const c = curCard(), T = ['설렘', '다정', '티격태격', '일상']; c.tag = T[(T.indexOf(c.tag) + 1) % T.length]; save(); S.dr.note = '분위기를 "' + c.tag + '"(으)로 바꿨어요.'; draw(); },
-    drDel() { DB.cards = DB.cards.filter(c => c.id !== S.dr.open); S.dr.open = ''; save(); draw(); },
+    drDel() { (DB.del = DB.del || []).push(S.dr.open); DB.cards = DB.cards.filter(c => c.id !== S.dr.open); S.dr.open = ''; save(); draw(); },
     pull() { const n = DB.cards.length; if (!n) return; let c = DB.cards[Math.floor(Math.random() * n)]; if (n > 1 && c.id === S.ga.id) c = DB.cards[(DB.cards.indexOf(c) + 1) % n]; S.ga = { id: c.id, en: false, note: '' }; draw(); },
     gaEn() { S.ga.en = !S.ga.en; draw(); },
     gaSpeak() { const c = DB.cards.find(x => x.id === S.ga.id); S.ga.en = true; speak(c.en); draw(); },
@@ -575,5 +649,7 @@ ${DB.mine.length ? DB.mine.map(x => `<div class="eh-sk eh-card"><div class="eh-e
       if (roomNow() && (!root || !root.isConnected)) draw();
     } catch (_) {}
   }, 800);
+  setTimeout(() => { if (SY.pass) sync(); }, 2500);
+  D.addEventListener('visibilitychange', () => { if (D.visibilityState === 'visible' && SY.pass && Date.now() - SY.ok > 60000) sync(); });
   setInterval(() => { try { if (S.open && S.tab === 'chat' && !S.set && !S.busy && on() && D.visibilityState === 'visible') refresh(false); } catch (_) {} }, 10000);
 })();

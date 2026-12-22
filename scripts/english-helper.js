@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         영어 도우미 (교포 영어방용 · EN 버튼)
 // @namespace    vivianchoiey-english-helper
-// @version      0.1.0
+// @version      0.2.0
 // @description  제타 영어방에서 캐릭터 대사 뜻·자연스러운 표현 보기, 내 문장 봐주기, 답장 후보, 듣기·말하기, 어록 서랍·대사 가챠·내 명대사·진행 상황. 클로드 API 키는 "다음 턴"에 넣어둔 것을 그대로 씀. 기록은 이 기기에만 저장됨
 // @match        https://zeta-ai.io/*
 // @match        https://www.zeta-ai.io/*
@@ -12,7 +12,7 @@
 (() => {
   'use strict';
   if (window.__ENG_HELPER__) return;
-  window.__ENG_HELPER__ = '0.1.0';
+  window.__ENG_HELPER__ = '0.2.0';
   const D = document;
   const ZETA = /^https:\/\/(www\.)?zeta-ai\.io$/;
   const FRAME = 'https://frame.pingpong.ai';
@@ -57,7 +57,7 @@
 
   /* ---------- 저장 (이 기기에만) ---------- */
   const raw = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (_) { return d; } };
-  const DEF = { cards: [], mine: [], sent: [], days: {}, said: 0, mistakes: [], best: 0, streak: 0, mode: 'uk', rooms: {}, helped: [], seen: {}, key: '' };
+  const DEF = { cards: [], mine: [], sent: [], days: {}, said: 0, mistakes: [], best: 0, streak: 0, mode: 'uk', rooms: {}, helped: [], seen: {}, rev: [], key: '' };
   let DB = Object.assign({}, DEF, raw('engh:data', {}));
   const save = () => { try { localStorage.setItem('engh:data', JSON.stringify(DB)); } catch (_) {} };
   const ckey = () => String(DB.key || raw('nxt:ckey', '') || '').trim();
@@ -93,8 +93,8 @@
     }
     throw new Error(st === 429 ? '제타가 잠깐 막았어요. 조금 뒤에 다시 눌러주세요.' : '제타 대화를 못 읽었어요. 새로고침하고 다시 눌러주세요.' + (st ? ' (' + st + ')' : ''));
   }
-  async function readRoom(room) {
-    const j = await zeta('/v1/rooms/' + room + '/messages?limit=14');
+  async function readRoom(room, n) {
+    const j = await zeta('/v1/rooms/' + room + '/messages?limit=' + (n || 14));
     const msgs = (j.messages || []).slice().sort((a, b) => Date.parse(a.messageTime) - Date.parse(b.messageTime));
     return msgs.map(m => {
       const mine = !!m.sender && m.sender.type === 'USER';
@@ -125,6 +125,7 @@
   const P_ANALYZE = () => '너는 영어 회화 선생님이야. 롤플레이 채팅에서 캐릭터가 한 말을 받아. *별표* 안이나 한국어로 된 지문은 무시하고, 입 밖으로 낸 영어 대사만 문장 단위로 나눠.\n각 문장이 원어민이 가까운 사이에서 실제로 쓰는 말인지 봐. 기준은 ' + styleOf() + '. 틀렸거나, 교과서처럼 딱딱하거나, 원어민이 잘 안 쓰는 문장만 ok를 false로 해. 자연스러우면 그대로 둬. 호칭과 뜻은 바꾸지 마.\n형식: {"s":[{"t":"원문 문장 그대로","ok":true,"n":"더 자연스러운 문장(ok가 true면 빈 문자열)","ko":"자연스러운 한국어 뜻","why":"왜 어색한지 한국어 한 문장(ok가 true면 빈 문자열)"}],"w":[{"w":"B2 이상 단어나 표현","m":"한국어 뜻과 뉘앙스 한 줄"}]}\nw는 0~3개.';
   const P_CHECK = () => '너는 영어 회화 선생님이야. 학습자(B1~B2)가 롤플레이 채팅에 보낼 문장을 받아. 기준은 ' + styleOf() + '.\n판정 v: 문법이나 단어가 틀렸으면 "wrong", 맞지만 원어민이 잘 안 쓰거나 더 흔한 말이 있으면 "odd", 그대로 자연스러우면 "fine", 한국어로 쓴 문장이면 "ko".\n형식: {"v":"wrong|odd|fine|ko","fix":"고친 문장 또는 더 흔한 말 또는 영어로 옮긴 문장(fine이면 빈 문자열)","ko":"fix의 한국어 뜻","why":"한국어 한 문장 설명(fine이면 빈 문자열)","tag":"wrong일 때 실수 종류를 8글자 안팎으로(예: didn\'t 뒤 동사, a/the 빼먹기). 아니면 빈 문자열"}\n뜻과 말투는 바꾸지 마. 학습자 말투보다 지나치게 어려운 단어는 쓰지 마.';
   const P_SUGGEST = () => '너는 영어 회화 선생님이야. 롤플레이 채팅의 최근 대화를 받아. 학습자(B1~B2)가 캐릭터에게 할 만한 답장 3개를 써. 기준은 ' + styleOf() + '. 실제로 입에서 나오는 말투로, 지문 없이 대사만.\n형식: {"r":[{"k":"짧게","en":"","ko":""},{"k":"보통","en":"","ko":""},{"k":"살짝 어렵게","en":"","ko":""}]}';
+  const P_REVIEW = () => '너는 영어 회화 선생님이야. 학습자(B1~B2)가 롤플레이 채팅에서 이미 보낸 문장들을 번호와 함께 받아. 기준은 ' + styleOf() + '. 채팅 말투(소문자, 말줄임표, 늘여 쓴 글자)는 틀린 걸로 치지 마.\n문장마다 판정해: 문법이나 단어가 틀렸으면 "wrong", 맞지만 원어민이 잘 안 쓰면 "odd", 자연스러우면 "fine".\n형식: {"r":[{"i":번호,"v":"wrong|odd|fine","fix":"고친 문장(fine이면 빈 문자열)","why":"한국어 한 문장(fine이면 빈 문자열)","tag":"wrong일 때 실수 종류 8글자 안팎, 아니면 빈 문자열"}],"sum":"전체를 보고 자주 보이는 버릇을 한국어 한두 문장으로"}\n뜻과 말투는 바꾸지 마.';
   const P_CARD = '영어 문장 하나를 받아. 학습 카드 정보를 만들어.\n형식: {"ko":"자연스러운 한국어 뜻","point":"핵심 표현 = 한국어 뜻 (한 줄)","key":"그 핵심 표현(영어 원형, 1~3단어)","tag":"설렘|다정|티격태격|일상 중 하나","wh":true 또는 false(해외 생활·알바·주문·집 구하기 등 실생활에서 그대로 쓸 만하면 true),"t":["친구한테 하는 말","직장에서 하는 말","처음 보는 사람에게 하는 말"]}';
 
   /* ---------- 소리 ---------- */
@@ -157,7 +158,7 @@
   const spoken = t => String(t).replace(/\*[^*]*\*/g, ' ').replace(/\s+/g, ' ').trim();
 
   /* ---------- 상태 ---------- */
-  const S = { open: false, tab: 'chat', room: '', busy: '', msg: '', err: false, char: null, sel: -1, word: -1, win: '', check: null, sug: null, draft: '', lastMine: null, shadow: '', set: false,
+  const S = { open: false, tab: 'chat', room: '', busy: '', msg: '', err: false, char: null, sel: -1, word: -1, win: '', check: null, sug: null, rv: null, draft: '', lastMine: null, shadow: '', set: false,
     dr: { filter: '전체', ko: false, open: '', show: false, tones: false, note: '' }, ga: { id: '', en: false, note: '' }, pg: { note: '' } };
   const cache = new Map();
   const say = (m, err) => { S.msg = m || ''; S.err = !!err; draw(); };
@@ -323,7 +324,7 @@ ${c.a.w.length ? `<div class="eh-row" style="justify-content:flex-start">${c.a.w
       const w = c.a.w[S.word];
       if (S.win === 'word' && w) o += win(h(w.w), `<div class="eh-sm">${h(w.m)}</div><div class="eh-row">${btn('speak', '듣기', `data-t="${h(w.w)}"`)}${btn('saveWord', '서랍에 담기')}</div>`);
     }
-    o += `<div class="eh-bv eh-win"><div class="eh-tb"><div>내 답장</div><div></div></div><div class="eh-in"><div class="eh-sm">제타 입력창에 쓴 글을 봐주거나, 답장 후보를 넣어줘요. 전송은 제타에서 직접 눌러요.</div><div class="eh-row">${btn('check', S.busy === 'check' ? '보는 중...' : '봐줘')}${btn('suggest', S.busy === 'suggest' ? '쓰는 중...' : '뭐라 하지?')}${SR ? btn('talk', S.busy === 'talk' ? '듣는 중...' : '말하기') : ''}</div></div></div>`;
+    o += `<div class="eh-bv eh-win"><div class="eh-tb"><div>내 답장</div><div></div></div><div class="eh-in"><div class="eh-sm">제타 입력창에 쓴 글을 봐주거나, 답장 후보를 넣어줘요. 전송은 제타에서 직접 눌러요.</div><div class="eh-row">${btn('check', S.busy === 'check' ? '보는 중...' : '봐줘')}${btn('suggest', S.busy === 'suggest' ? '쓰는 중...' : '뭐라 하지?')}${btn('review', S.busy === 'review' ? '훑는 중...' : '지난 답장 봐줘')}${SR ? btn('talk', S.busy === 'talk' ? '듣는 중...' : '말하기') : ''}</div></div></div>`;
     const k = S.check;
     if (S.win === 'check' && k) {
       if (k.v === 'fine') o += win('맞는 문장이에요', `<div class="eh-msg">틀린 곳도 없고, 원어민도 이렇게 말해요. 그대로 보내세요.</div>`);
@@ -333,6 +334,10 @@ ${c.a.w.length ? `<div class="eh-row" style="justify-content:flex-start">${c.a.w
       }
     }
     if (S.win === 'sug' && S.sug) o += win('뭐라고 답하지?', S.sug.map((r, i) => `<button class="eh-sk eh-card" data-a="useSug" data-i="${i}"><span class="eh-sm" style="color:#000080;font-weight:700">${h(r.k)}</span><span class="eh-en">${h(r.en)}</span><span class="eh-sm">${h(r.ko)}</span></button>`).join(''));
+    if (S.win === 'review' && S.rv) {
+      const V = { wrong: ['고칠 곳 있음', '#A30000'], odd: ['맞지만 어색함', '#8A5A00'], fine: ['자연스러움', '#0B5D1E'] };
+      o += win('지난 답장 ' + S.rv.list.length + '개', (S.rv.sum ? `<div class="eh-sk eh-card eh-sm"><b>자주 보이는 버릇</b>${h(S.rv.sum)}</div>` : '') + S.rv.list.map((x, i) => `<div class="eh-sk eh-card"><div class="eh-sm" style="font-weight:800;color:${V[x.v][1]}">${V[x.v][0]}</div><div class="eh-sm" style="color:#4A4A4A">${h(x.src)}</div>${x.fix ? `<div class="eh-en">${h(x.fix)}</div>` : ''}${x.why ? `<div class="eh-sm">${h(x.why)}</div>` : ''}${x.fix ? `<div class="eh-row">${btn('speak', '듣기', `data-t="${h(x.fix)}"`)}${btn('saveRev', '서랍에 담기', `data-i="${i}"`)}</div>` : ''}</div>`).join(''));
+    }
     const m = S.lastMine;
     if (m) o += `<div class="eh-sk eh-card" style="background:#FFFFE1"><div class="eh-sm">내가 방금 보낸 말 · ${m.solo ? '혼자 씀' : '도움받음'}</div><div class="eh-en">${h(m.text)}</div><div class="eh-row">${m.saved ? '<span class="eh-msg">내 명대사에 담았어요</span>' : btn('saveMine', '내 명대사로 담기')}</div></div>`;
     return o;
@@ -422,6 +427,20 @@ ${DB.mine.length ? DB.mine.map(x => `<div class="eh-sk eh-card"><div class="eh-e
       try { const j = await ask(P_SUGGEST(), await recent(), 900); S.sug = (Array.isArray(j.r) ? j.r : []).filter(x => x && x.en).slice(0, 3); S.win = 'sug'; S.busy = ''; if (!S.sug.length) throw new Error('답장 후보를 못 받았어요. 다시 눌러주세요.'); draw(); }
       catch (e) { S.busy = ''; throw e; }
     },
+    async review() {
+      S.busy = 'review'; S.msg = ''; draw();
+      try {
+        const msgs = (await readRoom(S.room, 80)).filter(m => m.mine).map(m => ({ id: m.id, t: m.t, text: spoken(m.parts.filter(p => !p.narr).map(p => p.text).join(' ')) })).filter(m => isEn(m.text)).slice(-10);
+        if (!msgs.length) { S.busy = ''; return say('이 방에서 내가 영어로 보낸 말을 못 찾았어요.'); }
+        const j = await ask(P_REVIEW(), msgs.map((m, i) => (i + 1) + '. ' + m.text).join('\n'), 2500);
+        const by = {}; (Array.isArray(j.r) ? j.r : []).forEach(x => { by[+x.i] = x; });
+        const list = msgs.map((m, i) => { const x = by[i + 1] || {}; const v = ['wrong', 'odd', 'fine'].includes(x.v) ? x.v : 'fine'; return { id: m.id, src: m.text, v, fix: v === 'fine' ? '' : String(x.fix || ''), why: v === 'fine' ? '' : String(x.why || ''), tag: String(x.tag || '').slice(0, 20), d: ymd(m.t) }; });
+        list.forEach(x => { if (x.v === 'wrong' && x.tag && !DB.rev.includes(x.id)) DB.mistakes.push({ tag: x.tag, d: x.d }); if (!DB.rev.includes(x.id)) DB.rev.push(x.id); });
+        DB.rev = DB.rev.slice(-500); save();
+        S.rv = { list: list.reverse(), sum: String(j.sum || '') }; S.win = 'review'; S.busy = ''; draw();
+      } catch (e) { S.busy = ''; throw e; }
+    },
+    saveRev(d) { const x = S.rv.list[+d.i]; return addCard(x.fix, '', ''); },
     async useSug(d) { const r = S.sug[+d.i]; const p = await toComposer(r.en, 'replace'); if (!p.ok) return say('입력창에 넣지 못했어요.', true); helped(r.en); S.win = ''; say('입력창에 넣었어요.'); },
     async talk() { S.busy = 'talk'; S.msg = ''; draw(); try { const t = await listen(); S.busy = ''; DB.said++; save(); const p = await toComposer(t, 'replace'); say(p.ok ? '말한 걸 입력창에 넣었어요.' : '들은 말: ' + t); } catch (e) { S.busy = ''; throw e; } },
     saveMine() { const m = S.lastMine; if (!m || m.saved) return; DB.mine.unshift({ id: uid(), en: m.text, date: ymd(m.t), solo: m.solo }); m.saved = true; save(); draw(); },

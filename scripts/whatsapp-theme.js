@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 왓츠앱 테마
 // @namespace    vivianchoiey-zeta-whatsapp
-// @version      1.9.55
+// @version      1.9.56
 // @description  제타 채팅방을 왓츠앱처럼 — 테마 10종(🌿로 고르기·랜덤), 글자 크기 조절, 낙서 배경, 시간·읽음 표시, 엔터 전송, 채팅방 밖 화면도 테마
 // @match        https://zeta-ai.io/*
 // @match        https://frame.pingpong.ai/*
@@ -728,7 +728,7 @@
       h += '<div class="wa-bgh">숨기면 화면 오른쪽 끝에 작은 손잡이로 남아요. 손잡이를 누르면 이 창이 열려요.' + (IK === "on" ? " (일코 모드에서는 자동으로 손잡이가 돼요)" : "") + "</div>";
       h += '<div class="wa-fsr"><span>일코 모드</span><button type="button" data-ik="on" class="' + (IK === "on" ? "on" : "") + '">켬</button><button type="button" data-ik="off" class="' + (IK !== "on" ? "on" : "") + '">끔</button></div>';
       h += '<div class="wa-fsr"><span>입력 중 점 표시</span><button type="button" data-td="on" class="' + (TD === "on" ? "on" : "") + '">켬</button><button type="button" data-td="off" class="' + (TD !== "on" ? "on" : "") + '">끔</button></div>';
-      h += '<div class="wa-bgh">캐릭터가 답을 쓰는 동안 글자 대신 ●●●만 보이고, 말풍선을 하나 다 쓸 때마다 떠요. 점을 꾹 누르고 있으면 그동안만 쓰는 중인 글이 보여요.</div>';
+      h += '<div class="wa-bgh">캐릭터가 답을 쓰는 동안 글자 대신 ●●●만 보이고, 말풍선을 하나 다 쓸 때마다 떠요. 점을 톡 누르면 쓰는 중인 글이 보이고, 다시 누르면 점으로 돌아가요.</div>';
       h += "</div></div>";
       panel.innerHTML = h;
     }
@@ -1629,7 +1629,7 @@
   };
   window.addEventListener("keydown", window.__waEnter, true);
 
-  /* 입력 중 점 표시: 캐릭터가 답을 쓰는 동안 글자 대신 ●●● — 다 쓰면 한 번에 보여 줌. 점을 꾹 누르고 있으면 그동안만 보임.
+  /* 입력 중 점 표시: 캐릭터가 답을 쓰는 동안 글자 대신 ●●● — 말풍선을 하나 다 쓸 때마다 보여 줌. 점을 톡 누르면 쓰는 중인 글이 펼쳐짐.
      제타 채팅 목록은 줄마다 자리를 계산해서 놓는 방식이라, 줄을 없애거나 끼워 넣지 않고 "답 줄 안쪽만 가리고 그 줄에 점을 그림".
      뭔가 안 맞으면 숨기지 않고 원래대로 보여 줌(답이 안 보이는 일이 없게) */
   var tds = D.createElement("style");
@@ -1717,17 +1717,21 @@
       tdTitle("입력 중…");
     } catch (e) { try { tdEnd(true); td.block = true; } catch (e2) {} }
   }
-  /* 점을 꾹 누르고 있는 동안만 쓰는 중인 글 보기 */
-  D.addEventListener("pointerdown", function (e) {
+  /* 점을 톡 누르면 쓰는 중인 글이 펼쳐지고, 다시 누르면(펼쳐진 글이나 점) 점으로 돌아감. 답이 끝나면 저절로 풀림 */
+  D.addEventListener("click", function (e) {
     var t = e.target;
-    if (!td.armed || !t || !t.hasAttribute || !t.hasAttribute("data-wa-tdh") || !t.hasAttribute("data-wa-tdd")) return;
-    var r = t.getBoundingClientRect();
-    if (e.clientX > r.left + (td.ml || 12) + 70 || e.clientY < r.bottom - 52) return;
+    if (!td.armed || !t || !t.closest) return;
+    var open = D.documentElement.classList.contains("wa-td-peek"), hit = false;
+    if (t.hasAttribute("data-wa-tdh") && t.hasAttribute("data-wa-tdd")) {
+      var r = t.getBoundingClientRect();
+      hit = e.clientX <= r.left + (td.ml || 12) + 70 && e.clientY >= r.bottom - 52;
+    }
+    if (!hit && open && t.closest("[data-wa-tdu]")) hit = true;
+    if (!hit) return;
     e.preventDefault();
-    try { t.setPointerCapture(e.pointerId); } catch (er) {}
-    tdPeek(true);
+    e.stopPropagation();
+    tdPeek(!open);
   }, true);
-  ["pointerup", "pointercancel"].forEach(function (n) { window.addEventListener(n, function () { if (D.documentElement.classList.contains("wa-td-peek")) tdPeek(false); }, true); });
   D.addEventListener("contextmenu", function (e) { var t = e.target; if (t && t.hasAttribute && t.hasAttribute("data-wa-tdd")) e.preventDefault(); }, true);
   window.__waTd = tdCheck;
   try { new MutationObserver(tdCheck).observe(D.body, { childList: true, subtree: true, characterData: true }); } catch (e) {}

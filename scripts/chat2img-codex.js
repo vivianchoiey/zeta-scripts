@@ -3685,14 +3685,14 @@ function pickWhBallet(sc,man){
 }
 // ===== 선우현 방(1.65.73): 발레복은 연습 장면에서만. 연습 장면엔 무대 의상(튀튀·티아라) 없이 연습복만 — 레오타드·타이츠·레그워머 =====
 const WHP_RE=/발레 연습|연습 중|연습하|연습을|연습이|리허설|발레 클래스|발레 레슨|발레 수업|워밍업/;
-function pickWhPractice(sc){
-  const T=String(sc||'').slice(-350);
+function pickWhPractice(sc,man){
+  man=man||'선우현';const T=String(sc||'').slice(-350);
   if(!((WHB_BALLET_RE.test(T)||WHP_RE.test(T))&&!WHB_OUT_RE.test(T)))return null;
   const B=WHB,j=a=>a.filter(Boolean).join(', ');
   const skirt=rnd(B.skirt.filter(x=>!/튀튀/.test(x)).concat(['']));
   const leg=Math.random()<0.7?rnd(['그레이 니트 레그워머(종아리에 주름지게 신음)','블랙 니트 레그워머(종아리에 주름지게 신음)','크림 니트 레그워머(종아리에 주름지게 신음)']):'';
   const warm=Math.random()<0.4?rnd(['레페토 연핑크 니트 랩 가디건','레페토 블랙 니트 랩 가디건','크림 니트 볼레로','한쪽 어깨가 흘러내린 헐렁한 그레이 스웨트셔츠']):'';
-  return '발레 연습복 — '+j([rnd(B.leo),skirt,rnd(B.tights),leg,warm,rnd(B.shoes),rnd(B.hair)])+' (발레복은 리본·튤·프릴 금지 규칙의 예외다). 연습 장면이라 무대 의상(튀튀·티아라·깃털 장식·화려한 보디스)은 그리지 않고 적힌 연습복 그대로 그린다. 머리는 아래 헤어 지시보다 여기 적힌 머리를 우선한다. 토슈즈를 신었어도 발끝으로 서는 것(포인트)은 대화에 춤·무용 동작을 하고 있다고 나올 때만 그린다. 이 옷과 머리는 최카야 한 사람만 해당한다. 선우현은 남자이고 발레를 하지 않는다 — 선우현에게 레오타드·타이츠·토슈즈·레그워머·랩 가디건·번 머리를 절대 입히거나 하지 않고, 선우현은 평소 남자 옷 그대로 그린다';
+  return '발레 연습복 — '+j([rnd(B.leo),skirt,rnd(B.tights),leg,warm,rnd(B.shoes),rnd(B.hair)])+' (발레복은 리본·튤·프릴 금지 규칙의 예외다). 연습 장면이라 무대 의상(튀튀·티아라·깃털 장식·화려한 보디스)은 그리지 않고 적힌 연습복 그대로 그린다. 머리는 아래 헤어 지시보다 여기 적힌 머리를 우선한다. 토슈즈를 신었어도 발끝으로 서는 것(포인트)은 대화에 춤·무용 동작을 하고 있다고 나올 때만 그린다. 이 옷과 머리는 최카야 한 사람만 해당한다. '+man+'은(는) 남자이고 발레를 하지 않는다 — '+man+'에게 레오타드·타이츠·토슈즈·레그워머·랩 가디건·번 머리를 절대 입히거나 하지 않고, '+man+'은(는) 평소 남자 옷 그대로 그린다';
 }
 // ===== 남해진·카야 방: 카야는 재벌집 딸 (2026-12-16). 기본 옷과 반반으로 샤넬·디올·에르메스 등 명품 룩을 섞음 =====
 const HJ_KAYA={
@@ -4617,7 +4617,7 @@ window.fetch=function(input,init){
             if(false&&def01&&(String(body.characterName||'').trim()==='동한'||characterText.includes('[동한]'))&&Math.random()<0.7){outfit=pickDhKaya(stripRuleLines(sceneText));console.log('[Chat2Img-Codex] 카야(동한 방) 의상:',outfit);}
             if(false&&def01&&(String(body.characterName||'').trim()==='동한'||characterText.includes('[동한]'))){outfit=String(outfit)+' — 동한과 카야는 같이 사는 사이다. 배경이 집 안(방·거실·부엌·욕실·현관 안쪽)이고 대화에 외출했다 막 들어왔다는 말이 없으면, 위 옷 대신 이 집옷으로 그린다: '+rnd(DH_KAYA.home)+', 맨발. 집 안에서는 신발·겉옷·가방·타이츠를 그리지 않는다. 집 안에서 부츠·운동화·구두를 신기지 않는다. 분홍색 옷은 절대 금지';}
             if(def01&&woohyunNoOutfit){const wp=pickWhPractice(stripRuleLines(sceneText));if(wp){outfit=wp;console.log('[Chat2Img-Codex] 카야(우현 방) 발레 연습복:',wp);}}
-            if(def01&&(characterText.includes('정유건')||String(body.characterName||'').includes('정유건'))){const yb=pickWhBallet(stripRuleLines(sceneText),'정유건');if(yb){outfit='카야는 발레리나다. '+yb;console.log('[Chat2Img-Codex] 카야(유건 방) 발레 의상:',yb);}}
+            if(def01&&(characterText.includes('정유건')||String(body.characterName||'').includes('정유건'))){const yb=pickWhPractice(stripRuleLines(sceneText),'정유건');if(yb){outfit='카야는 발레리나다. '+yb;console.log('[Chat2Img-Codex] 카야(유건 방) 발레 연습복:',yb);}} /* 1.65.73: 정유건 방도 선우현 방처럼 발레복은 연습 장면에서만(무대 의상·발레리나 사복 코디 끔) */
             if(def01&&(characterText.includes('남해진')||String(body.characterName||'').includes('남해진'))&&Math.random()<0.5){outfit=pickHjKaya();console.log('[Chat2Img-Codex] 카야(해진 방) 명품 룩:',outfit);}
             if(def01&&(characterText.includes('남해진')||String(body.characterName||'').includes('남해진'))){outfit=String(outfit)+', 머리: '+rnd(HJ_HAIR);}
             let openShirt=false;

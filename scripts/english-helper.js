@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         영어 도우미 (교포 영어방용 · EN 버튼)
 // @namespace    vivianchoiey-english-helper
-// @version      0.7.0
+// @version      0.7.1
 // @description  제타 영어방에서 캐릭터 대사 뜻·자연스러운 표현 보기, 내 문장 봐주기, 답장 후보, 듣기·말하기, 어록 서랍·대사 가챠·내 명대사·진행 상황. 클로드 API 키는 "다음 턴"에 넣어둔 것을 그대로 씀. 기록은 이 기기에만 저장됨
 // @match        https://zeta-ai.io/*
 // @match        https://www.zeta-ai.io/*
@@ -12,7 +12,7 @@
 (() => {
   'use strict';
   if (window.__ENG_HELPER__) return;
-  window.__ENG_HELPER__ = '0.7.0';
+  window.__ENG_HELPER__ = '0.7.1';
   const D = document;
   const ZETA = /^https:\/\/(www\.)?zeta-ai\.io$/;
   const FRAME = 'https://frame.pingpong.ai';
@@ -502,7 +502,7 @@
   }
   function vSet() {
     return win('설정', `<div class="eh-sm">영어</div><div class="eh-row" style="justify-content:flex-start">${btn('mode', '영국식', 'data-m="uk"', 'background:' + (DB.mode === 'uk' ? '#FFF' : '#C0C0C0'))}${btn('mode', '미국식', 'data-m="us"', 'background:' + (DB.mode === 'us' ? '#FFF' : '#C0C0C0'))}</div>
-<div class="eh-sm">AI</div><div class="eh-row" style="justify-content:flex-start">${btn('brain', '정확하게', 'data-b="pro"', 'background:' + (pro() ? '#FFF' : '#C0C0C0'))}${btn('brain', '싸게', 'data-b="eco"', 'background:' + (pro() ? '#C0C0C0' : '#FFF'))}</div><div class="eh-sm">정확하게는 대사 한 번 읽을 때 15원쯤, 싸게는 2원쯤이에요.</div>
+<div class="eh-sm">AI 모델</div><div class="eh-row" style="justify-content:flex-start">${btn('brain', 'Sonnet 5.6', 'data-b="pro"', 'background:' + (pro() ? '#FFF' : '#C0C0C0'))}${btn('brain', 'Haiku 5.5', 'data-b="eco"', 'background:' + (pro() ? '#C0C0C0' : '#FFF'))}</div><div class="eh-sm">대사 1회 분석 비용: Sonnet 약 15원, Haiku 약 2원</div>
 <div class="eh-sm">클로드 API 키 ${raw('nxt:ckey', '') && !DB.key ? '· "다음 턴"에 넣어둔 키를 쓰는 중이에요' : ''}</div><label class="eh-sm" for="eh-key" style="position:absolute;left:-9999px">클로드 API 키</label><input id="eh-key" class="eh-sk" type="password" data-f="key" placeholder="sk-ant-..." value="${h(DB.key)}">
 <div class="eh-sm">키는 이 기기에만 저장되고 클로드(api.anthropic.com)에만 보내요.</div>
 <div class="eh-sk eh-card" style="gap:6px"><div style="font-weight:800">기기끼리 맞추기 ${SY.pass ? '· 켜짐' : '· 꺼짐'}</div>
@@ -605,7 +605,7 @@ ${DB.mine.length ? DB.mine.map(x => `<div class="eh-sk eh-card"><div class="eh-e
     tab(d) { S.tab = d.t; S.set = false; S.msg = ''; draw(); },
     toggleSet() { S.set = !S.set; S.msg = ''; draw(); },
     mode(d) { DB.mode = d.m; DB.modeAt = Date.now(); save(); if (S.char) { S.char.a = null; S.sel = -1; } draw(); if (on()) analyze(); },
-    brain(d) { DB.brain = d.b === 'pro' ? 'pro' : 'eco'; S.char = null; S.check = null; S.win = ''; saveLocal(); say(pro() ? '정확하게로 바꿨어요.' : '싸게로 바꿨어요.'); refresh(false); },
+    brain(d) { DB.brain = d.b === 'pro' ? 'pro' : 'eco'; S.char = null; S.check = null; S.win = ''; saveLocal(); say((pro() ? 'Sonnet 5.6' : 'Haiku 5.5') + ' 모델을 사용해요.'); refresh(false); },
     export() { const o = Object.assign({}, DB, { key: '', ui: null, fab: null, fs: 1 }); const t = JSON.stringify(o); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => say('기록을 복사했어요. 다른 기기의 "기록 가져오기"에 붙여넣으세요.'), () => say('복사를 못 했어요. 다시 눌러주세요.', true)); },
     font(d) { let i = FS.findIndex(v => v >= (DB.fs || 1) - 0.001); if (i < 0) i = 1; DB.fs = FS[Math.max(0, Math.min(FS.length - 1, i + (+d.d)))]; saveLocal(); draw(); },
     showImp() { S.imp = !S.imp; draw(); },

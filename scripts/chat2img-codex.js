@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.65.75
+// @version      1.65.76
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -1531,6 +1531,140 @@ function buildDV1980Prompt(prompt,scene,off){
   }else{
     add+='\n현재 대화 또는 사용자 지정 의상을 그대로 유지한다. 랜덤 코디로 교체하지 않는다.';
   }
+  return prompt+add;
+}
+
+// ===== 주익헌·최지호 방 (1972년 서울 청계천 판자촌) — 현대 옷·명품 가방·브랜드 붙이기를 전부 끄고 시대 옷만 넣음 =====
+const JU1972_ROOM=(ct,cn)=>/주익헌/.test(cn||'')||/주익헌/.test(ct||'');
+const JU72={
+  man:{
+    top:{
+      cold:['흰 면 와이셔츠 위에 차콜 울 V넥 스웨터','흰 면 와이셔츠 위에 짙은 남색 울 V넥 스웨터','검정 울 터틀넥 스웨터','아이보리 울 터틀넥 스웨터','옅은 하늘색 옥스퍼드 셔츠 위에 진회색 양복 조끼','흰 면 와이셔츠에 가는 검정 넥타이를 느슨하게 맴','흰 면 와이셔츠 위에 진회색 울 카디건(단추를 풂)'],
+      mild:['흰 면 와이셔츠(맨 위 단추를 풀고 소매를 팔꿈치까지 걷음)','옅은 하늘색 옥스퍼드 셔츠(소매를 걷음)','아이보리 오픈칼라 셔츠','흰 면 와이셔츠 위에 짙은 남색 얇은 울 V넥 스웨터','흰 면 와이셔츠에 가는 검정 넥타이를 느슨하게 맴','흰 면 와이셔츠 위에 진회색 양복 조끼(소매를 걷음)'],
+      hot:['흰 반소매 면 와이셔츠(맨 위 단추를 풂)','흰 리넨 오픈칼라 반소매 셔츠','옅은 하늘색 반소매 셔츠','흰 면 와이셔츠(소매를 팔꿈치 위까지 걷음)'],
+    },
+    bottom:{
+      cold:['차콜 울 플란넬 양복바지','짙은 남색 울 양복바지','검정 울 양복바지','진회색 헤링본 울 바지'],
+      mild:['차콜 울 양복바지','짙은 남색 양복바지','검정 양복바지','진회색 면 바지'],
+      hot:['회색 여름 울 양복바지','짙은 남색 얇은 양복바지','검정 얇은 양복바지'],
+    },
+    outer:{
+      cold:['검정 울 체스터필드 롱코트','짙은 남색 울 더블 롱코트(깃을 세움)','차콜 헤링본 트위드 롱코트','짙은 회색 울 발마칸 코트','검정 울 더블 반코트'],
+      mild:['없음','없음','차콜 헤링본 트위드 재킷','짙은 남색 울 블레이저','진회색 양복 재킷(단추를 풂)','짙은 남색 면 발마칸 코트'],
+    },
+    scarf:['회색 울 목도리','검정 울 목도리','짙은 남색 울 목도리','차콜 체크 울 목도리'],
+    shoes:['검정 가죽 끈 구두에 검정 양말','짙은 갈색 가죽 끈 구두에 차콜 양말','검정 가죽 로퍼에 회색 울 양말','검정 가죽 끈 구두에 짙은 남색 양말'],
+    acc:['없음','없음','가죽 줄 손목시계','가죽 줄 손목시계','갈색 가죽 책가방을 손에 듦','가죽끈으로 묶은 책 두어 권을 옆구리에 낌','셔츠 주머니에 만년필'],
+    sleep:['옅은 하늘색 면 파자마 상하의(깃 달린 단추형)','흰 면 러닝셔츠에 회색 면 파자마 바지','남색 면 파자마 상하의(깃 달린 단추형)'],
+  },
+  girl:{
+    top:{
+      cold:['팥죽색 손뜨개 스웨터(목이 둥글고 소매가 살짝 긺)','크림색 손뜨개 스웨터(팔꿈치를 같은 색 털실로 기움)','겨자색 손뜨개 카디건 안에 흰 면 블라우스(작은 둥근 깃)','짙은 초록 손뜨개 카디건 안에 흰 면 블라우스(작은 둥근 깃)','남색 손뜨개 조끼 안에 흰 면 블라우스(작은 둥근 깃)','연회색 손뜨개 스웨터 안에 빨간 깅엄 체크 셔츠 깃이 보임','남색 손뜨개 스웨터 안에 흰 블라우스 깃이 보임'],
+      mild:['흰 면 블라우스(작은 둥근 깃, 소매를 두 번 접음)','색 바랜 하늘색 면 블라우스(작은 둥근 깃)','색 바랜 잔꽃무늬 면 블라우스','빨간 깅엄 체크 면 셔츠(소매를 접음)','남색 바탕 흰 물방울무늬 면 블라우스','흰 면 블라우스 위에 팥죽색 손뜨개 조끼','흰 면 블라우스 위에 겨자색 얇은 손뜨개 카디건'],
+      hot:['흰 반소매 포플린 블라우스(작은 둥근 깃)','색 바랜 하늘색 반소매 블라우스','잔꽃무늬 반소매 면 블라우스','남색 바탕 흰 물방울무늬 반소매 블라우스','빨간 깅엄 체크 반소매 셔츠'],
+    },
+    bottom:{
+      cold:['남색 모직 A라인 치마(무릎 바로 아래 길이)','짙은 팥색 코듀로이 A라인 치마(무릎 바로 아래 길이)','회색 모직 멜빵 치마(무릎 길이)','통 넓은 남색 면 바지(발목 위로 한 번 접음)','통 넓은 짙은 밤색 코듀로이 바지(발목 위로 한 번 접음)'],
+      mild:['남색 면 A라인 치마(무릎 바로 아래 길이)','색 바랜 겨자색 면 A라인 치마(무릎 바로 아래 길이)','남색 면 멜빵 치마(무릎 길이)','통 넓은 남색 면 바지(발목 위로 한 번 접음)','색 바랜 국방색 통 넓은 면 바지(발목 위로 한 번 접음)'],
+      hot:['남색 면 A라인 치마(무릎 길이)','흰 바탕 잔꽃무늬 면 치마(무릎 길이)','색 바랜 하늘색 면 A라인 치마(무릎 길이)','통 넓은 얇은 남색 면 바지(발목 위로 한 번 접음)'],
+    },
+    dress:{
+      cold:['남색 모직 멜빵 원피스 안에 흰 면 블라우스(작은 둥근 깃)','팥죽색 긴소매 모직 원피스(무릎 아래 길이) 위에 크림색 손뜨개 카디건'],
+      mild:['색 바랜 잔꽃무늬 면 원피스(허리끈, 무릎 아래 길이)','남색 바탕 흰 물방울무늬 면 원피스(작은 흰 깃, 무릎 아래 길이)','하늘색 깅엄 체크 셔츠 원피스(허리끈, 무릎 아래 길이)'],
+      hot:['색 바랜 잔꽃무늬 반소매 면 원피스(허리끈, 무릎 길이)','남색 바탕 흰 물방울무늬 반소매 원피스(작은 흰 깃)','하늘색 깅엄 체크 반소매 셔츠 원피스(허리끈)'],
+    },
+    coat:['물려받은 큰 남색 모직 반코트(소매를 한 번 접음, 단추 하나만 색이 다름)','어머니에게 물려받은 헐렁한 회색 모직 롱코트(어깨가 살짝 크고 소매를 접음)','짙은 밤색 모직 더플 반코트(낡았지만 단정함)','낡은 낙타색 모직 반코트(깃을 세움)'],
+    warm:['남색 누빔 솜 조끼','크림색 굵은 손뜨개 카디건(단추를 풂)','팥죽색 굵은 손뜨개 카디건(단추를 풂)'],
+    light:['없음','없음','없음','크림색 얇은 손뜨개 카디건(단추를 풂)','남색 얇은 손뜨개 카디건(단추를 풂)'],
+    scarf:['빨간 손뜨개 목도리','크림색 손뜨개 목도리','겨자색 손뜨개 목도리'],
+    shoes:{
+      cold:['두꺼운 회색 털양말을 접어 신고 낡은 검정 끈 단화','짙은 밤색 면 타이츠에 낡은 검정 끈 단화','흰 털양말에 검정 고무신','두꺼운 흰 털양말에 때 탄 흰 캔버스 운동화'],
+      mild:['흰 면양말을 발목에서 접어 신고 낡은 검정 끈 단화','흰 면양말에 때 탄 흰 캔버스 운동화','흰 면양말에 검정 고무신'],
+      hot:['흰 면양말을 발목에서 접어 신고 흰 캔버스 운동화','맨발에 흰 고무신','낡은 갈색 가죽 끈 샌들'],
+    },
+    acc:['없음','없음','없음','보자기에 싼 양은 도시락을 손에 듦','낡은 광목 천 가방을 어깨에 멤','옆머리에 작은 검정 실핀 하나'],
+    work:['색 바랜 하늘색 면 작업복 상의(가슴 주머니, 소매를 걷음)에 통 넓은 남색 작업 바지, 무명 앞치마, 흰 면 팔토시','색 바랜 남색 면 작업복 상의(소매를 걷음)에 통 넓은 남색 작업 바지, 흰 면 팔토시','회색 면 작업복 상의(가슴 주머니) 안에 흰 블라우스 깃이 보이고 통 넓은 남색 작업 바지, 무명 앞치마'],
+    sleep:{cold:['낡은 크림색 면 긴소매 내의에 색 바랜 꽃무늬 면 잠옷 바지','헐렁한 흰 면 긴소매 잠옷 셔츠에 남색 면 바지, 어깨에 남색 누빔 솜 조끼'],mild:['낡은 흰 면 긴소매 잠옷 셔츠에 색 바랜 꽃무늬 면 잠옷 바지','헐렁한 크림색 면 긴소매 내의에 남색 면 바지'],hot:['흰 면 민소매 속적삼에 얇은 꽃무늬 면 바지','헐렁한 흰 반소매 면 셔츠에 얇은 남색 면 바지']},
+  },
+};
+const JU72_WORLD='\n\n[주익헌 방 시대 규칙 — 1972년 서울 청계천 판자촌]\n배경은 1972년 대한민국 서울이다. 옷·소품·간판·탈것은 모두 1972년 한국에 있던 것으로만 그린다. 스마트폰·휴대전화·노트북·이어폰·스마트워치·플라스틱 생수병·편의점·LED 간판·현대식 자동차·고층 아파트 단지·패딩 점퍼·후드티·지퍼 달린 현대식 점퍼·브랜드 로고·로고 있는 운동화는 그리지 않는다. 배경이 판자촌이면 판자와 양철 지붕을 덧댄 낮은 집, 좁은 흙길, 빨랫줄, 연탄, 양동이, 나무 전봇대, 손글씨 한글 간판 같은 것으로 표현하고, 야학 교실이면 판자를 덧댄 허름한 교실에 낡은 칠판·긴 나무 책걸상·백열전구 하나로 표현한다. 구체적인 장소·날씨·인물 배치는 대화를 따른다. 이 방 여주(유저)는 가난한 신발 공장 여공이다 — 명품 가방·현대 옷·자가용은 이 방에 없다.';
+const JU72_NOTE=' 의상 (1972년 옷 — 대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): ';
+const JU72_MAN_RULE='. 1972년 부잣집 장손 대학생의 옷이다. 양복점에서 맞춘 듯 몸에 잘 맞고 원단이 좋으며 구김 없이 깨끗하다 — 판자촌 사람들의 낡은 옷과 뚜렷하게 대비된다. 바지는 다리에 붙지 않는 넉넉한 일자 통에 앞주름이 잡혀 있다. 셔츠는 목까지 다 잠그지 않는다(넥타이를 맨 경우만 예외). 귀걸이·피어싱·목걸이·팔찌는 없다. 적힌 옷 그대로 입히고 현대 옷으로 바꾸지 않는다.';
+const JU72_GIRL_RULE='. 1972년 가난한 신발 공장 여공의 옷이다. 여러 번 빨아 색이 살짝 바래고 작게 기운 자국이 한두 군데 있지만, 깨끗하게 빨아 반듯하게 입어 단정하고 맵시 있다. 색 조합은 차분하고 예쁘게 맞춘다. 찢어진 누더기·때 묻은 거지꼴로 그리지 않는다. 화장·귀걸이·목걸이·손목시계·핸드백은 없고, 프릴·레이스·큰 리본도 없다. 머리에 수건·두건·머릿수건을 두르지 않는다. 머리 모양은 참고 사진 그대로. 못 먹어서 체구가 작고 마른 성인 여자다 — 어린아이처럼 그리지 않는다. 적힌 옷 그대로 입히고 현대 옷으로 바꾸지 않는다.';
+function ju72Ctx(scene){
+  const sc=stripRuleLines(scene||'').replace(/^Scene description:\s*/i,'').replace(/\[지금 계절[^\]]*\]/g,'');
+  const outRe=/골목|길가|길을|길에서|거리|개천|청계천|천변|다리 위|시장|공터|마당|밖으로|밖에서|바깥|정류장|버스|전차|역 앞|언덕|공장 앞|교실 밖|문 앞|대문/;
+  const inRe=/교실|야학|칠판|수업|방 안|방안|집 안|집안|부엌|아랫목|이불|다방|식당 안|실내|공장 안|작업장|하숙|마루|책상/;
+  const indoors=inRe.test(sc)&&!outRe.test(sc);
+  const football=/축구|공을 차|공을 몰|공놀이|공을 쫓|골대/.test(sc);
+  const cls=/교실|야학|칠판|수업|가르치|가르쳐|산학|공책|받아쓰기|글자를|글을 읽|셈을/.test(sc);
+  const work=/공장 안|공장에서|작업장|미싱|재봉틀|작업대|컨베이어|작업 중|작업을 하|일하는 중|밑창|접착|본드|신발을 꿰|야근 중|잔업/.test(sc)&&!/퇴근|공장을 나|공장 앞|공장 밖|일을 마치|끝나고|끝났|돌아오|돌아가|돌아온|나오는|나온|나와|골목|길에서|천변|청계천/.test(sc);
+  const room=indoors&&/방 안|방안|집 안|집안|아랫목|이불|마루|하숙방/.test(sc)&&!/교실|야학|공장|다방|식당/.test(sc);
+  return {indoors,football,cls,work,room};
+}
+function ju72Climate(season){return season==='겨울'?'cold':season==='여름'?'hot':'mild';}
+function makeJu72Man(scene,season,kind){
+  const m=JU72.man,c=ju72Climate(season),x=ju72Ctx(scene);
+  if(kind==='sleep')return rnd(m.sleep);
+  if(x.football){
+    const top=c==='cold'?rnd(['회색 울 크루넥 스웨터(소매를 걷음) 안에 흰 셔츠 깃이 보임','흰 면 와이셔츠 위에 짙은 남색 울 V넥 스웨터(소매를 걷음)']):rnd(['흰 면 와이셔츠(넥타이 없이 단추를 두 개 풀고 소매를 팔꿈치 위까지 걷음)','흰 면 러닝셔츠 위에 흰 와이셔츠를 풀어 입고 소매를 걷음']);
+    return [top,rnd(m.bottom[c])+'(바짓단을 두 번 접어 올림)','흰 캔버스 운동화에 흰 면양말','벗은 겉옷과 구두는 그리지 않는다'].join(', ');
+  }
+  const parts=[rnd(m.top[c]),rnd(m.bottom[c])];
+  if(c==='cold'){
+    if(!x.indoors||Math.random()<0.3){parts.push(rnd(m.outer.cold));if(Math.random()<0.55)parts.push(rnd(m.scarf));if(!x.indoors&&Math.random()<0.2)parts.push('검정 가죽 장갑');}
+  }else if(c==='mild'){
+    const o=rnd(m.outer.mild);if(o!=='없음'&&!(x.indoors&&/코트/.test(o))&&!(/조끼|스웨터/.test(parts[0])&&/재킷|블레이저/.test(o)&&Math.random()<0.5))parts.push(o);
+  }
+  parts.push(x.room?'방 안이라 구두는 벗고 '+rnd(['검정','차콜','회색'])+' 양말만 신음':rnd(m.shoes));
+  if(x.cls&&Math.random()<0.5)parts.push(rnd(['한 손에 분필을 듦','한 손에 낡은 산학책을 펴 듦','소매에 분필 가루가 살짝 묻음']));
+  else{const a=rnd(m.acc);if(a!=='없음')parts.push(a);}
+  return parts.join(', ');
+}
+function makeJu72Girl(scene,season,kind){
+  const g=JU72.girl,c=ju72Climate(season),x=ju72Ctx(scene);
+  if(kind==='sleep')return rnd(g.sleep[c]);
+  if(x.work)return rnd(g.work)+', '+(c==='cold'?'흰 털양말에 낡은 검정 끈 단화':'흰 면양말에 낡은 검정 끈 단화');
+  const pat=/꽃무늬|깅엄|물방울/;
+  let parts;
+  if(Math.random()<0.25){parts=[rnd(g.dress[c])];}
+  else{
+    let top=rnd(g.top[c]);
+    let pool=g.bottom[c].filter(b=>!(pat.test(top)&&pat.test(b))&&!(/멜빵/.test(b)&&!/블라우스|셔츠/.test(top))&&!(/멜빵/.test(b)&&/카디건|조끼/.test(top)));
+    if(!pool.length)pool=g.bottom[c];
+    parts=[top,rnd(pool)];
+  }
+  const layered=/카디건|조끼/.test(parts.join(' '));
+  if(c==='cold'){
+    if(x.indoors){if(Math.random()<0.3)parts.push(rnd(g.coat));else if(!layered&&Math.random()<0.6){const col=(parts[0].match(/^(\S+색)/)||[])[1];const wp=g.warm.filter(w=>!col||!w.startsWith(col));parts.push(rnd(wp.length?wp:g.warm));}}
+    else parts.push(rnd(g.coat));
+    if(!x.indoors?Math.random()<0.7:Math.random()<0.25)parts.push(rnd(g.scarf));
+    if(!x.indoors&&Math.random()<0.3)parts.push(rnd(['빨간 털실 벙어리장갑','크림색 털실 벙어리장갑']));
+  }else if(c==='mild'&&!layered){const o=rnd(g.light);if(o!=='없음')parts.push(o);}
+  let sh=rnd(g.shoes[c]);
+  if(/타이츠/.test(sh)&&/바지/.test(parts.join(' ')))sh=g.shoes[c][0];
+  if(/샌들|맨발/.test(sh)&&/바지/.test(parts.join(' '))&&Math.random()<0.5)sh=g.shoes[c][0];
+  parts.push(x.room?'방 안이라 신발은 벗고 '+(c==='hot'?'맨발':c==='cold'?'두꺼운 흰 털양말만 신음':'흰 면양말만 신음'):sh);
+  if(x.cls&&Math.random()<0.55)parts.push(rnd(['산학책과 공책을 가슴에 안음','몽당연필과 공책을 손에 쥠']));
+  else{const a=rnd(g.acc);if(a!=='없음')parts.push(a);}
+  return parts.join(', ');
+}
+function pickJu72(role,scene,season,kind){
+  const key='chat2img_codex_last_ju72_'+role,fn=role==='man'?makeJu72Man:makeJu72Girl;
+  let last='';try{last=localStorage.getItem(key)||'';}catch(e){}
+  let o=fn(scene,season,kind),t=0;
+  while(o===last&&t++<12)o=fn(scene,season,kind);
+  try{localStorage.setItem(key,o);}catch(e){}
+  return o;
+}
+function buildJu72Prompt(prompt,scene,off,season,kind,body){
+  let add=JU72_WORLD;
+  if(/최카야/.test(prompt))add+=' 고정 프롬프트에 최카야라고 적힌 유저가 이 방의 여주다. 고정 프롬프트의 최카야 칸에 적힌 현대 옷 취향(프렌치시크·매니시·부츠·명품)과 키 170cm는 이 방에서는 따르지 않는다 — 얼굴·머리·눈 색만 유저 참고 사진과 그 칸대로 그린다.';
+  const soloChar=body&&body.mode==='solo'&&body.soloTarget!=='persona',soloPersona=body&&body.mode==='solo'&&body.soloTarget==='persona';
+  if(off||kind==='swim'){add+='\n현재 대화 또는 사용자가 지정한 옷을 그대로 유지한다. 다만 옷과 소품은 1972년에 있던 것으로만 그린다.';return prompt+add;}
+  if(!soloPersona){const mo=pickJu72('man',scene,season,kind);add+='\n\n주익헌'+JU72_NOTE+mo+JU72_MAN_RULE;console.log('[Chat2Img-Codex] 주익헌 방(1972) 주익헌 의상:',mo);}
+  if(!soloChar){const go=pickJu72('girl',scene,season,kind);add+='\n\n유저(여주)'+JU72_NOTE+go+JU72_GIRL_RULE;console.log('[Chat2Img-Codex] 주익헌 방(1972) 여주 의상:',go);}
+  add+='\n\n[계절 — 두 사람 모두 똑같이] 지금은 '+season+'이다. 옷 두께와 배경 풍경을 이 계절에 맞추고, 한 사람만 다른 계절 옷을 입지 않게 한다. 대화에 옷이 직접 나와 있으면 그 옷을 우선한다.';
   return prompt+add;
 }
 
@@ -4449,7 +4583,8 @@ window.fetch=function(input,init){
         if(collage&&!p.includes('[콜라주 의상]')){body.prompt+='\n\n[콜라주 의상]\n여러 장 콜라주다. 옷은 한 벌로 통일하지 말고 칸마다 그 사진의 날짜·장소·상황에 맞춰 정한다. 같은 날 같은 장소 칸은 같은 옷, 날짜나 상황이 다른 칸은 서로 다른 옷을 입힌다.';if(p.includes('권승재')){const L=[...SJ_KAYA_LOOKS.cold,...SJ_KAYA_LOOKS.mild].map(SJ_KAYA_LOOK_FIX).filter(x=>!/니트|카디건/.test(x)).sort(()=>Math.random()-.5).slice(0,4);body.prompt+='\n[콜라주 — 최카야 옷] 최카야가 나오는 칸은 아래 코디 중에서 골라 칸마다 다르게 입힌다(집 안 칸은 몸에 맞는 고급 홈웨어, 잠자리 칸은 실크 잠옷): '+L.map((x,i)=>(i+1)+') '+x).join(' / ')+'. 크림·아이보리·베이지 두꺼운 꽈배기(케이블) 니트, 목까지 올라오는 두꺼운 터틀넥 니트, 크림·베이지 한 톤 코디, 비니, 베이지 퀼팅 체인백은 금지.';}init={...init,body:JSON.stringify(body)};console.log('[Chat2Img-Codex] 콜라주 감지: 옷 랜덤 대신 칸별 의상');}
         // 다이스케 방에서는 일반 현대 의상 풀 대신 1980년 전용 분기를 사용.
         const profileText=sceneIdx>=0?p.slice(0,sceneIdx):p;
-        const daisukeRoom=/다이스케|\bDaisuke\b/i.test(profileText);
+        const juRoom=JU1972_ROOM(profileText,body.characterName); /* 주익헌 방(1972): 다이스케 방처럼 현대 옷·가방·계절 문구를 전부 건너뜀 */
+        const daisukeRoom=/다이스케|\bDaisuke\b/i.test(profileText)||juRoom;
         let kayaHomeKind=!off&&!skip&&!daisukeRoom?kayaSeolgiHomeKind(characterText,sceneText,body):null;let shPj=false;if(suhyeonRoom){const sT0=stripRuleLines(sceneText);if(!kayaHomeKind&&!off&&!skip&&shHome(sT0)&&!(body.mode==='solo'&&body.soloTarget!=='persona')&&!/맨몸|알몸|상의\s*탈의|목욕 중|샤워 중|속옷만/.test(sT0))kayaHomeKind='home';shPj=shHome(sT0)&&(shBedNow(sT0)||Math.random()<0.15);if(shPj&&kayaHomeKind==='home')kayaHomeKind='sleep';} /* 수현 방: 잠옷은 둘이 같이 정함 — 침대에서 자는 장면이거나 집 장면의 15%. 한 명만 잠옷이 되지 않게 */
         const baekRoom=BSH_NAME_RE.test(characterText)||BSH_NAME_RE.test(sceneText);
         const baekKaya=false&&baekRoom&& /* 2026-12-21: 백수현 방 카야도 공통 새 옷 풀로 *//카야|\bKaya\b/i.test(p)&&!(body.mode==='solo'&&body.soloTarget!=='persona');
@@ -4463,7 +4598,10 @@ window.fetch=function(input,init){
         const gudalKaya=GUDAL_NAME_RE.test(characterText)&&sharedKayaBag&&!(body.mode==='solo'&&body.soloTarget!=='persona');
         const gudalMode=gudalRoom?gudalSceneMode(sceneText,sceneKind):null;
         const baekHomeKind=baekKaya&&!off&&!skip&&sharedKayaBag?baekKayaHomeKind(sceneText,sceneKind):null;
-        if(daisukeRoom){
+        if(juRoom){
+          body.prompt=buildJu72Prompt(p,sceneIdx>=0?sceneText:'',off||collage||SKIP_WORDS.some(w=>/환자복|병원복/.test(w)?kayaPatient:skipScene.includes(w)),SEASON.season,sceneKind,body);
+          init={...init,body:JSON.stringify(body)};
+        }else if(daisukeRoom){
           body.prompt=buildDV1980Prompt(p,sceneIdx>=0?sceneText:'',off||dv1980KeepSceneClothes(sceneIdx>=0?'':p));
           init={...init,body:JSON.stringify(body)};
         }else if(!off&&!skip&&sceneKind&&!(sceneIdx>=0?p.slice(0,sceneIdx):p).includes('최모아')){

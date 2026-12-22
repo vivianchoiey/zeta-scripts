@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         영어 도우미 (교포 영어방용 · EN 버튼)
 // @namespace    vivianchoiey-english-helper
-// @version      0.2.1
+// @version      0.3.0
 // @description  제타 영어방에서 캐릭터 대사 뜻·자연스러운 표현 보기, 내 문장 봐주기, 답장 후보, 듣기·말하기, 어록 서랍·대사 가챠·내 명대사·진행 상황. 클로드 API 키는 "다음 턴"에 넣어둔 것을 그대로 씀. 기록은 이 기기에만 저장됨
 // @match        https://zeta-ai.io/*
 // @match        https://www.zeta-ai.io/*
@@ -12,7 +12,7 @@
 (() => {
   'use strict';
   if (window.__ENG_HELPER__) return;
-  window.__ENG_HELPER__ = '0.2.1';
+  window.__ENG_HELPER__ = '0.3.0';
   const D = document;
   const ZETA = /^https:\/\/(www\.)?zeta-ai\.io$/;
   const FRAME = 'https://frame.pingpong.ai';
@@ -32,26 +32,54 @@
     try { ta.focus({ preventScroll: true }); ta.setSelectionRange(text.length, text.length); } catch (_) {}
     return { ok: ta.value === text, cur: text };
   }
+  /* 마지막 캐릭터 말풍선에서 한 문장만 바꿔 저장 (제타의 수정 버튼을 대신 눌러줌) */
+  async function fixLast(from, to) {
+    const wait = (fn, ms) => new Promise(res => { const t0 = Date.now(); const iv = setInterval(() => { let v = null; try { v = fn(); } catch (_) {} if (v || Date.now() - t0 > ms) { clearInterval(iv); res(v || null); } }, 80); });
+    const saveBtn = () => D.querySelector('button[aria-label="Save edit"]');
+    const editBox = () => { let p = saveBtn(); for (let i = 0; i < 8 && p; i++) { p = p.parentElement; const t = p && p.querySelector('textarea'); if (t) return t; } return null; };
+    const cancel = () => { const c = D.querySelector('button[aria-label="Cancel editing"]'); if (c) c.click(); };
+    from = String(from || '').trim(); to = String(to || '').trim();
+    if (!from || !to) return { ok: false, why: 'empty' };
+    if (saveBtn()) return { ok: false, why: 'editing' };
+    const eb = [...D.querySelectorAll('button[aria-label="Edit message"]')].pop();
+    if (!eb) return { ok: false, why: 'nobtn' };
+    eb.click();
+    const ta = await wait(() => { const t = editBox(); return t && t.value ? t : null; }, 3000);
+    if (!ta) { cancel(); return { ok: false, why: 'nobox' }; }
+    const rx = new RegExp(from.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/['\u2018\u2019]/g, "['\u2018\u2019]").replace(/["\u201C\u201D]/g, '["\u201C\u201D]').replace(/\s+/g, '\\s+'), 'g');
+    const hit = ta.value.match(rx);
+    if (!hit || hit.length !== 1) { cancel(); return { ok: false, why: hit ? 'many' : 'nomatch' }; }
+    const next = ta.value.replace(rx, () => to);
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(ta, next);
+    ta.dispatchEvent(new Event('input', { bubbles: true }));
+    await new Promise(r => setTimeout(r, 200));
+    const sv = saveBtn();
+    if (!sv || sv.disabled || ta.value !== next) { cancel(); return { ok: false, why: 'nosave' }; }
+    sv.click();
+    const gone = await wait(() => !saveBtn(), 6000);
+    return gone ? { ok: true } : { ok: false, why: 'slow' };
+  }
   if (location.origin === FRAME) {
-    addEventListener('message', e => {
-      if (!ZETA.test(e.origin) || !e.data || e.data.type !== 'engh-put') return;
-      let r; try { r = putText(String(e.data.text || ''), e.data.how); } catch (_) { r = { ok: false }; }
+    addEventListener('message', async e => {
+      if (!ZETA.test(e.origin) || !e.data || (e.data.type !== 'engh-put' && e.data.type !== 'engh-fix')) return;
+      let r;
+      try { r = e.data.type === 'engh-fix' ? await fixLast(e.data.from, e.data.to) : putText(String(e.data.text || ''), e.data.how); } catch (_) { r = { ok: false }; }
       e.source.postMessage({ type: 'engh-put-result', id: e.data.id, ...r }, e.origin);
     });
     return;
   }
   if (window.top !== window || !ZETA.test(location.origin)) return;
 
-  function toComposer(text, how) {
+  function toComposer(text, how, fix) {
     const f = [...D.querySelectorAll('iframe')].filter(x => /frame\.pingpong\.ai/.test(x.src || '') && !/warm\.html/.test(x.src)).sort((a, b) => b.offsetWidth * b.offsetHeight - a.offsetWidth * a.offsetHeight)[0];
-    if (!f) return Promise.resolve(putText(text, how));
+    if (!f) return fix ? fixLast(fix.from, fix.to) : Promise.resolve(putText(text, how));
     const id = 'eh' + Date.now() + Math.random().toString(36).slice(2, 6);
     return new Promise(res => {
       const done = r => { removeEventListener('message', hd); clearTimeout(to); res(r); };
       const hd = e => { if (e.origin === FRAME && e.data && e.data.type === 'engh-put-result' && e.data.id === id) done(e.data); };
-      const to = setTimeout(() => done({ ok: false }), 2500);
+      const to = setTimeout(() => done({ ok: false, why: 'noframe' }), fix ? 12000 : 2500);
       addEventListener('message', hd);
-      f.contentWindow.postMessage({ type: 'engh-put', id, text, how }, FRAME);
+      f.contentWindow.postMessage(fix ? { type: 'engh-fix', id, from: fix.from, to: fix.to } : { type: 'engh-put', id, text, how }, FRAME);
     });
   }
 
@@ -320,7 +348,7 @@ ${c.a.w.length ? `<div class="eh-row" style="justify-content:flex-start">${c.a.w
       const s = c.a.s[S.sel];
       if (S.win === 'card' && s) {
         const en = s.ok === false && s.n ? s.n : s.t;
-        o += win(s.ok === false ? '원어민은 이렇게 말해요' : '자연스러운 문장이에요', `<div class="eh-sk eh-card"><div class="eh-en">${h(en)}</div><div class="eh-ko">${h(s.ko)}</div></div>${s.why ? `<div class="eh-sm">${h(s.why)}</div>` : ''}<div class="eh-row">${btn('speak', '듣기', `data-t="${h(en)}"`)}${btn('saveLine', '서랍에 담기')}</div>`);
+        o += win(s.ok === false ? '원어민은 이렇게 말해요' : '자연스러운 문장이에요', `<div class="eh-sk eh-card"><div class="eh-en">${h(en)}</div><div class="eh-ko">${h(s.ko)}</div></div>${s.why ? `<div class="eh-sm">${h(s.why)}</div>` : ''}<div class="eh-row">${btn('speak', '듣기', `data-t="${h(en)}"`)}${btn('saveLine', '서랍에 담기')}${s.ok === false && s.n ? `<button class="eh-bv eh-btn" data-a="fixLine" ${S.busy === 'fix' ? 'disabled' : ''} style="color:#000080">${S.busy === 'fix' ? '고치는 중…' : '대사 고치기'}</button>` : ''}</div>`);
       }
       const w = c.a.w[S.word];
       if (S.win === 'word' && w) o += win(h(w.w), `<div class="eh-sm">${h(w.m)}</div><div class="eh-row">${btn('speak', '듣기', `data-t="${h(w.w)}"`)}${btn('saveWord', '서랍에 담기')}</div>`);
@@ -408,6 +436,18 @@ ${DB.mine.length ? DB.mine.map(x => `<div class="eh-sk eh-card"><div class="eh-e
     word(d) { const i = +d.i; S.win = S.win === 'word' && S.word === i ? '' : 'word'; S.word = i; draw(); },
     speak(d) { if (!speak(d.t)) say('이 브라우저에서는 소리를 못 내요.', true); },
     saveLine() { const s = S.char.a.s[S.sel]; return addCard(s.ok === false && s.n ? s.n : s.t, s.ko, S.char.name); },
+    async fixLine() {
+      const s = S.char.a.s[S.sel]; if (!s || s.ok !== false || !s.n || S.busy) return;
+      S.busy = 'fix'; S.msg = ''; draw();
+      let r; try { r = await toComposer('', '', { from: s.t, to: s.n }); } catch (_) { r = { ok: false }; }
+      S.busy = '';
+      if (r && r.ok) { s.t = s.n; s.ok = true; s.n = ''; say('제타 대사를 고쳤어요.'); }
+      else {
+        const why = { nomatch: '제타 대사에서 이 문장을 못 찾았어요. "새로 읽기"를 누르고 다시 해보세요.', many: '같은 문장이 여러 번 있어서 안 고쳤어요.', nobtn: '고칠 수 있는 건 맨 마지막 캐릭터 말뿐이에요. 제타의 연필 버튼이 안 보여요.', editing: '제타에서 이미 수정 창이 열려 있어요. 닫고 다시 눌러주세요.', slow: '저장을 눌렀는데 확인을 못 했어요. 제타 화면을 확인해주세요.' }[r && r.why] || '못 고쳤어요. 제타 대사는 그대로예요.';
+        say(why, true);
+      }
+      draw();
+    },
     saveWord() { const w = S.char.a.w[S.word]; return addCard(w.w, w.m, S.char.name); },
     async check() {
       const r = await toComposer('', 'peek'); const text = (r.cur || '').trim();

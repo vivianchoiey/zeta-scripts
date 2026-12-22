@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 왓츠앱 테마
 // @namespace    vivianchoiey-zeta-whatsapp
-// @version      1.9.48
+// @version      1.9.49
 // @description  제타 채팅방을 왓츠앱처럼 — 테마 10종(🌿로 고르기·랜덤), 글자 크기 조절, 낙서 배경, 시간·읽음 표시, 엔터 전송, 채팅방 밖 화면도 테마
 // @match        https://zeta-ai.io/*
 // @match        https://frame.pingpong.ai/*
@@ -1714,6 +1714,7 @@
     e.preventDefault();
     try { t.setPointerCapture(e.pointerId); } catch (er) {}
     tdPeek(true);
+    td.pk = (td.pk || 0) + 1;
   }, true);
   ["pointerup", "pointercancel"].forEach(function (n) { window.addEventListener(n, function () { if (D.documentElement.classList.contains("wa-td-peek")) tdPeek(false); }, true); });
   D.addEventListener("contextmenu", function (e) { var t = e.target; if (t && t.hasAttribute && t.hasAttribute("data-wa-tdd")) e.preventDefault(); }, true);
@@ -1734,7 +1735,7 @@
     var dock = D.querySelector('[data-testid="chat-bottom-dock"]');
     if (dock) o.dock = [].map.call(dock.querySelectorAll("button"), function (x) { return (x.getAttribute("aria-label") || "") + "|" + (x.getAttribute("data-testid") || "") + "|" + (x.disabled ? "d" : ""); });
     var one = log.querySelector('div[style*="translate3d"]'); if (one) { o.lc = tdDesc(one.parentElement); o.kids = [].map.call(one.parentElement.children, tdDesc).slice(-14); }
-    o.st = { armed: td.armed, idle: td.idle, block: td.block, len: td.len, ml: td.ml }; o.marks = [].map.call(D.querySelectorAll("[data-wa-tdh],[data-wa-tdd]"), function (c) { return (c.hasAttribute("data-wa-tdh") ? "h" : "") + (c.hasAttribute("data-wa-tdd") ? "d" : "") + ":" + tdY(c) + ":" + c.offsetHeight; });
+    o.st = { armed: td.armed, idle: td.idle, block: td.block, len: td.len, ml: td.ml, pk: td.pk || 0, peek: D.documentElement.classList.contains("wa-td-peek") }; o.marks = [].map.call(D.querySelectorAll("[data-wa-tdh],[data-wa-tdd]"), function (c) { return (c.hasAttribute("data-wa-tdh") ? "h" : "") + (c.hasAttribute("data-wa-tdd") ? "d" : "") + ":" + tdY(c) + ":" + c.offsetHeight; });
     return o;
   }
   window.addEventListener("message", function (e) {

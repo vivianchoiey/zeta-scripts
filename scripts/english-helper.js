@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         영어 도우미 (교포 영어방용 · EN 버튼)
 // @namespace    vivianchoiey-english-helper
-// @version      0.6.0
+// @version      0.6.1
 // @description  제타 영어방에서 캐릭터 대사 뜻·자연스러운 표현 보기, 내 문장 봐주기, 답장 후보, 듣기·말하기, 어록 서랍·대사 가챠·내 명대사·진행 상황. 클로드 API 키는 "다음 턴"에 넣어둔 것을 그대로 씀. 기록은 이 기기에만 저장됨
 // @match        https://zeta-ai.io/*
 // @match        https://www.zeta-ai.io/*
@@ -12,7 +12,7 @@
 (() => {
   'use strict';
   if (window.__ENG_HELPER__) return;
-  window.__ENG_HELPER__ = '0.6.0';
+  window.__ENG_HELPER__ = '0.6.1';
   const D = document;
   const ZETA = /^https:\/\/(www\.)?zeta-ai\.io$/;
   const FRAME = 'https://frame.pingpong.ai';
@@ -85,7 +85,7 @@
 
   /* ---------- 저장 (이 기기에만) ---------- */
   const raw = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (_) { return d; } };
-  const DEF = { cards: [], mine: [], sent: [], days: {}, said: 0, mistakes: [], best: 0, streak: 0, mode: 'uk', rooms: {}, helped: [], seen: {}, rev: [], key: '', ui: null, fab: null, fs: 1, del: [] };
+  const DEF = { cards: [], mine: [], sent: [], days: {}, said: 0, mistakes: [], best: 0, streak: 0, mode: 'uk', rooms: {}, helped: [], seen: {}, rev: [], key: '', ui: null, fab: null, fs: 1, win: true, del: [] };
   let DB = Object.assign({}, DEF, raw('engh:data', {}));
   const saveLocal = () => { try { localStorage.setItem('engh:data', JSON.stringify(DB)); } catch (_) {} };
   let syT = 0;
@@ -95,7 +95,7 @@
   const SB = 'https://tobmonpdkkprjlxfxfba.supabase.co/rest/v1/rpc/engh_sync', SBK = 'sb_publishable_a-szp3yun-muE6OKdToPNw_U2WqxzUf';
   let SY = Object.assign({ pass: '', at: null, sig: '', ok: 0, err: '' }, raw('engh:sync', {}));
   const sySave = () => { try { localStorage.setItem('engh:sync', JSON.stringify(SY)); } catch (_) {} };
-  const LOCAL = ['key', 'ui', 'fab', 'fs', 'streak', 'helped', 'rooms']; /* 기기마다 따로 두는 것 */
+  const LOCAL = ['key', 'ui', 'fab', 'fs', 'win', 'streak', 'helped', 'rooms']; /* 기기마다 따로 두는 것 */
   const strip = d => { const o = Object.assign({}, d); LOCAL.forEach(k => delete o[k]); return o; };
   const canon = v => Array.isArray(v) ? '[' + v.map(canon).join(',') + ']' : v && typeof v === 'object' ? '{' + Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + canon(v[k])).join(',') + '}' : JSON.stringify(v === undefined ? null : v);
   const sigOf = t => { let a = 5381, b = 52711; for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i); a = (a * 33 ^ c) >>> 0; b = (b * 31 + c) >>> 0; } return a.toString(36) + b.toString(36) + t.length.toString(36); };
@@ -247,7 +247,10 @@
   /* ---------- 상태 ---------- */
   const S = { open: false, tab: 'chat', room: '', busy: '', msg: '', err: false, char: null, sel: -1, word: -1, win: '', check: null, sug: null, rv: null, draft: '', lastMine: null, shadow: '', set: false,
     dr: { filter: '전체', ko: false, open: '', show: false, tones: false, note: '' }, ga: { id: '', en: false, note: '' }, pg: { note: '' } };
-  const cache = new Map();
+  /* 설명은 최근 8개를 이 기기에 남겨서, 새로고침해도 같은 대사를 AI에게 다시 묻지 않음 */
+  const cache = { m: raw('engh:last', []), find(k, t) { const x = (Array.isArray(this.m) ? this.m : []).find(x => x && x.k === k && x.t === t); return x && x.a; },
+    put(k, t, a) { this.m = [{ k, t, a }, ...(Array.isArray(this.m) ? this.m : []).filter(x => x && x.k !== k)].slice(0, 8); try { localStorage.setItem('engh:last', JSON.stringify(this.m)); } catch (_) {} },
+    drop(k) { this.m = (Array.isArray(this.m) ? this.m : []).filter(x => x && x.k !== k); } };
   const say = (m, err) => { S.msg = m || ''; S.err = !!err; draw(); };
   const on = () => !!DB.rooms[S.room];
 
@@ -285,11 +288,11 @@
   async function analyze() {
     const c = S.char; if (!c) return;
     const k = c.id + DB.mode;
-    if (cache.has(k)) { c.a = cache.get(k); return draw(); }
+    { const a = cache.find(k, c.text); if (a) { c.a = a; return draw(); } }
     if (!isEn(spoken(c.text))) { c.a = { s: [], w: [] }; return draw(); }
     if (!ckey()) return draw();
     S.busy = 'analyze'; draw();
-    try { const a = await ask(P_ANALYZE(), c.text, 2000); a.s = Array.isArray(a.s) ? a.s : []; a.w = Array.isArray(a.w) ? a.w : []; cache.set(k, a); if (S.char === c) c.a = a; S.busy = ''; draw(); }
+    try { const a = await ask(P_ANALYZE(), c.text, 2000); a.s = Array.isArray(a.s) ? a.s : []; a.w = Array.isArray(a.w) ? a.w : []; cache.put(k, c.text, a); if (S.char === c) c.a = a; S.busy = ''; draw(); }
     catch (e) { S.busy = ''; say(e.message, true); }
   }
   async function addCard(en, ko, from) {
@@ -555,8 +558,8 @@ ${DB.mine.length ? DB.mine.map(x => `<div class="eh-sk eh-card"><div class="eh-e
 
   /* ---------- 버튼이 하는 일 ---------- */
   const ACT = {
-    open() { S.open = true; S.msg = ''; draw(); refresh(false); if (SY.pass && Date.now() - SY.ok > 30000) sync(); },
-    close() { S.open = false; draw(); },
+    open() { S.open = true; if (!DB.win) { DB.win = true; saveLocal(); } S.msg = ''; draw(); refresh(false); if (SY.pass && Date.now() - SY.ok > 30000) sync(); },
+    close() { S.open = false; DB.win = false; saveLocal(); draw(); },
     tab(d) { S.tab = d.t; S.set = false; S.msg = ''; draw(); },
     toggleSet() { S.set = !S.set; S.msg = ''; draw(); },
     mode(d) { DB.mode = d.m; DB.modeAt = Date.now(); save(); if (S.char) { S.char.a = null; S.sel = -1; } draw(); if (on()) analyze(); },
@@ -576,7 +579,7 @@ ${DB.mine.length ? DB.mine.map(x => `<div class="eh-sk eh-card"><div class="eh-e
     async syncNow() { S.busy = 'sync'; S.msg = ''; draw(); const r = await sync(); S.busy = ''; if (r.err === 'pass') return say('비밀번호가 바뀐 것 같아요. 다시 넣어주세요.', true); say(r.err ? '지금은 연결이 안 돼요. 기록은 이 기기에 그대로 있어요.' : '맞췄어요.', !!r.err); },
     syncOff() { SY = { pass: '', at: null, sig: '', ok: 0, err: '' }; sySave(); say('이 기기에서 껐어요. 기록은 그대로 남아 있어요.'); },
     roomOn() { DB.rooms[S.room] = !on(); if (!DB.rooms[S.room]) delete DB.rooms[S.room]; save(); draw(); if (on()) refresh(true); },
-    reload() { S.msg = ''; if (S.char) cache.delete(S.char.id + DB.mode); S.char = null; return refresh(true); },
+    reload() { S.msg = ''; if (S.char) cache.drop(S.char.id + DB.mode); S.char = null; return refresh(true); },
     closeWin() { S.win = ''; draw(); },
     pick(d) { const i = +d.i; S.win = S.win === 'card' && S.sel === i ? '' : 'card'; S.sel = i; draw(); },
     word(d) { const i = +d.i; S.win = S.win === 'word' && S.word === i ? '' : 'word'; S.word = i; draw(); },
@@ -654,10 +657,12 @@ ${DB.mine.length ? DB.mine.map(x => `<div class="eh-sk eh-card"><div class="eh-e
   let lastPath = '';
   setInterval(() => {
     try {
-      if (location.pathname !== lastPath) { lastPath = location.pathname; if (roomNow() !== S.room) { S.room = roomNow(); S.char = null; S.win = ''; S.lastMine = null; S.msg = ''; } draw(); }
+      if (location.pathname !== lastPath) { lastPath = location.pathname; if (roomNow() !== S.room) { S.room = roomNow(); S.char = null; S.win = ''; S.lastMine = null; S.msg = ''; if (S.room && on() && DB.win && !S.open) { S.open = true; refresh(false); } } draw(); }
       if (roomNow() && (!root || !root.isConnected)) draw();
     } catch (_) {}
   }, 800);
+  /* 다른 탭에서 바꾼 것을 이 탭이 옛 기록으로 덮어쓰지 않게 */
+  addEventListener('storage', e => { try { if (e.key === 'engh:data' && e.newValue) { DB = Object.assign({}, DEF, JSON.parse(e.newValue)); } } catch (_) {} });
   setTimeout(() => { if (SY.pass) sync(); }, 2500);
   D.addEventListener('visibilitychange', () => { if (D.visibilityState === 'visible' && SY.pass && Date.now() - SY.ok > 60000) sync(); });
   setInterval(() => { try { if (S.open && S.tab === 'chat' && !S.set && !S.busy && on() && D.visibilityState === 'visible') refresh(false); } catch (_) {} }, 10000);

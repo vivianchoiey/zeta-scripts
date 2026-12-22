@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         영어 도우미 (교포 영어방용 · EN 버튼)
 // @namespace    vivianchoiey-english-helper
-// @version      0.3.1
+// @version      0.4.0
 // @description  제타 영어방에서 캐릭터 대사 뜻·자연스러운 표현 보기, 내 문장 봐주기, 답장 후보, 듣기·말하기, 어록 서랍·대사 가챠·내 명대사·진행 상황. 클로드 API 키는 "다음 턴"에 넣어둔 것을 그대로 씀. 기록은 이 기기에만 저장됨
 // @match        https://zeta-ai.io/*
 // @match        https://www.zeta-ai.io/*
@@ -12,7 +12,7 @@
 (() => {
   'use strict';
   if (window.__ENG_HELPER__) return;
-  window.__ENG_HELPER__ = '0.3.1';
+  window.__ENG_HELPER__ = '0.4.0';
   const D = document;
   const ZETA = /^https:\/\/(www\.)?zeta-ai\.io$/;
   const FRAME = 'https://frame.pingpong.ai';
@@ -242,11 +242,12 @@
   const helped = t => { DB.helped.unshift(t); DB.helped = DB.helped.slice(0, 40); save(); };
 
   /* ---------- 숫자 계산 ---------- */
-  const LV = [[0, '첫걸음'], [3, '입 떼기'], [8, '수다쟁이'], [15, '말동무'], [25, '이야기꾼'], [40, '분위기 메이커'], [60, '능청꾼'], [90, '현지인']];
+  const LVN = [0, 3, 8, 15, 25, 40, 60, 90];
+  const lvAt = i => i < LVN.length ? LVN[i] : 90 + (i - LVN.length + 1) * 40; /* 레벨 i가 시작되는 혼자 쓴 문장 수 */
   function stats() {
     const solo = DB.sent.filter(x => x.solo).length;
-    let lv = 0; LV.forEach((x, i) => { if (solo >= x[0]) lv = i; });
-    const next = LV[lv + 1];
+    let lv = 0; while (solo >= lvAt(lv + 1)) lv++;
+    const from = lvAt(lv), to = lvAt(lv + 1), pct = Math.min(99, Math.floor((solo - from) / (to - from) * 100));
     const mon = ymd().slice(0, 7), days = Object.keys(DB.days).filter(d => d.startsWith(mon)).length;
     const wk = n => { const out = []; for (let i = 0; i < 7; i++) out.push(ymd(Date.now() - (n * 7 + i) * 864e5)); return out; };
     const ratio = [3, 2, 1, 0].map(n => { const ds = wk(n), a = DB.sent.filter(x => ds.includes(x.d)); return { label: n ? n + '주 전' : '이번 주', n: a.length, pct: a.length ? Math.round(a.filter(x => x.solo).length / a.length * 100) : 0 }; });
@@ -254,15 +255,39 @@
     DB.mistakes.forEach(m => { if (!m.tag) return; const t = tags[m.tag] = tags[m.tag] || { tag: m.tag, now: 0, prev: 0 }; if (w0.includes(m.d)) t.now++; else if (w1.includes(m.d)) t.prev++; });
     const mist = Object.values(tags).filter(t => t.now + t.prev).sort((a, b) => (b.now + b.prev) - (a.now + a.prev)).slice(0, 3);
     const used = DB.cards.filter(c => c.used).length;
+    const tagN = t => DB.cards.filter(c => c.tag === t).length, whN = DB.cards.filter(c => c.wh).length, cN = DB.cards.length;
+    let run = 0, bestRun = 0; Object.keys(DB.days).sort().forEach((d, i, a) => { run = i && new Date(d) - new Date(a[i - 1]) === 864e5 ? run + 1 : 1; bestRun = Math.max(bestRun, run); });
+    const tamed = Object.values(tags).some(t => t.prev >= 2 && t.now === 0);
+    const Y = '#FFE14D', P = '#FFB3C6', G = '#B8F0D0', B = '#C9D4FF', O = '#FFC9A8';
     const stickers = [
-      { name: '첫 문장', got: DB.sent.length >= 1, how: '영어로 첫 문장을 보내면 받아요.', color: '#FFE14D' },
-      { name: '서랍 10장', got: DB.cards.length >= 10, how: '대사 10장을 모으면 받아요. 지금 ' + DB.cards.length + '장.', color: '#FFB3C6' },
-      { name: '5연속 통과', got: DB.best >= 5, how: '"봐줘"에서 고칠 곳 없는 문장이 5번 연달아 나오면 받아요. 최고 ' + DB.best + '번.', color: '#B8F0D0' },
-      { name: '서랍 50장', got: DB.cards.length >= 50, how: '대사 50장을 모으면 받아요. 지금 ' + DB.cards.length + '장.', color: '#C9D4FF' },
-      { name: '써먹음 10개', got: used >= 10, how: '주운 표현 10개를 대화에서 쓰면 받아요. 지금 ' + used + '개.', color: '#FFC9A8' },
-      { name: '도장 20개', got: days >= 20, how: '한 달에 20일 대화하면 받아요. 이번 달 ' + days + '일.', color: '#FFE14D' },
+      { name: '첫 문장', got: DB.sent.length >= 1, how: '영어로 첫 문장을 보내면 받아요.', color: Y },
+      { name: '혼자서 10문장', got: solo >= 10, how: '도움 없이 10문장을 보내면 받아요. 지금 ' + solo + '문장.', color: G },
+      { name: '혼자서 50문장', got: solo >= 50, how: '도움 없이 50문장을 보내면 받아요. 지금 ' + solo + '문장.', color: G },
+      { name: '입이 트였다', got: (DB.mic || 0) >= 10, how: '"말하기"로 10번 입력하면 받아요. 지금 ' + (DB.mic || 0) + '번.', color: O },
+      { name: '복붙 아님', got: (DB.perfect || 0) >= 1, how: '따라 말하기에서 100%가 한 번 나오면 받아요.', color: O },
+      { name: '서랍 10장', got: cN >= 10, how: '대사 10장을 모으면 받아요. 지금 ' + cN + '장.', color: P },
+      { name: '서랍 50장', got: cN >= 50, how: '대사 50장을 모으면 받아요. 지금 ' + cN + '장.', color: P },
+      { name: '서랍 100장', got: cN >= 100, how: '대사 100장을 모으면 받아요. 지금 ' + cN + '장.', color: P },
+      { name: '설렘 수집가', got: tagN('설렘') >= 10, how: '설렘 대사 10장을 모으면 받아요. 지금 ' + tagN('설렘') + '장.', color: P },
+      { name: '티격태격 수집가', got: tagN('티격태격') >= 10, how: '티격태격 대사 10장을 모으면 받아요. 지금 ' + tagN('티격태격') + '장.', color: B },
+      { name: '워홀 준비물', got: whN >= 10, how: '워홀 표시가 붙은 대사 10장을 모으면 받아요. 지금 ' + whN + '장.', color: B },
+      { name: '내 명대사 5개', got: DB.mine.length >= 5, how: '내 명대사를 5개 담으면 받아요. 지금 ' + DB.mine.length + '개.', color: Y },
+      { name: '써먹음 1개', got: used >= 1, how: '주운 표현을 대화에서 처음 쓰면 받아요.', color: O },
+      { name: '써먹음 10개', got: used >= 10, how: '주운 표현 10개를 대화에서 쓰면 받아요. 지금 ' + used + '개.', color: O },
+      { name: '써먹음 30개', got: used >= 30, how: '주운 표현 30개를 대화에서 쓰면 받아요. 지금 ' + used + '개.', color: O },
+      { name: '3일 연속', got: bestRun >= 3, how: '3일 연달아 대화하면 받아요. 최고 ' + bestRun + '일.', color: Y },
+      { name: '7일 연속', got: bestRun >= 7, how: '7일 연달아 대화하면 받아요. 최고 ' + bestRun + '일.', color: Y },
+      { name: '도장 20개', got: days >= 20, how: '한 달에 20일 대화하면 받아요. 이번 달 ' + days + '일.', color: Y },
+      { name: '5연속 통과', got: DB.best >= 5, how: '"봐줘"에서 고칠 곳 없는 문장이 5번 연달아 나오면 받아요. 최고 ' + DB.best + '번.', color: G },
+      { name: '10연속 통과', got: DB.best >= 10, how: '"봐줘"에서 고칠 곳 없는 문장이 10번 연달아 나오면 받아요. 최고 ' + DB.best + '번.', color: G },
+      { name: '교정 선생님', got: (DB.fixed || 0) >= 10, how: '"대사 고치기"를 10번 누르면 받아요. 지금 ' + (DB.fixed || 0) + '번.', color: B },
+      { name: '버릇 하나 잡음', got: tamed, how: '지난주에 2번 넘게 틀린 실수가 이번 주에 0번이면 받아요.', color: G },
     ];
-    return { solo, lv, title: LV[lv][1], next, days, ratio, mist, used, stickers };
+    /* 한 번 받은 스티커는 계속 남김 */
+    DB.got = DB.got || {}; let fresh = false;
+    stickers.forEach(k => { if (k.got && !DB.got[k.name]) { DB.got[k.name] = 1; fresh = true; } k.got = !!DB.got[k.name]; });
+    if (fresh) save();
+    return { solo, lv, pct, to, days, ratio, mist, used, stickers };
   }
 
   /* ---------- 화면 ---------- */
@@ -440,13 +465,13 @@ ${DB.mine.length ? DB.mine.map(x => `<div class="eh-sk eh-card"><div class="eh-e
     const s = stats(), now = new Date(), y = now.getFullYear(), m = now.getMonth(), first = new Date(y, m, 1).getDay(), last = new Date(y, m + 1, 0).getDate();
     let cal = '일월화수목금토'.split('').map(d => `<div class="eh-sm" style="text-align:center;font-weight:700;color:#4A4A4A">${d}</div>`).join('') + '<div></div>'.repeat(first);
     for (let d = 1; d <= last; d++) { const k = y + '-' + pad(m + 1) + '-' + pad(d); cal += DB.days[k] ? `<div style="height:30px;width:30px;justify-self:center;display:flex;align-items:center;justify-content:center;background:#000080;color:#FFF;font-weight:800;border-radius:50%">${d}</div>` : `<div style="height:30px;display:flex;align-items:center;justify-content:center;color:${d <= now.getDate() ? '#111' : '#6A6A6A'}">${d}</div>`; }
-    const need = s.next ? s.next[0] - s.solo : 0, span = s.next ? s.next[0] - LV[s.lv][0] : 1, fill = s.next ? Math.round((s.solo - LV[s.lv][0]) / span * 10) : 10;
-    return win('진행 상황', `<div class="eh-sk eh-card" style="gap:6px"><div style="display:flex;justify-content:space-between;align-items:baseline"><div style="font-size:17px;font-weight:800">Lv.${s.lv + 1} ${s.title}</div><div class="eh-sm">혼자 쓴 문장 ${s.solo}${s.next ? ' / ' + s.next[0] : ''}</div></div><div style="display:flex;gap:2px;padding:2px;border:1px solid #404040">${Array.from({ length: 10 }, (_, i) => `<div style="flex:1;height:14px;background:${i < fill ? '#000080' : '#FFF'}"></div>`).join('')}</div><div class="eh-sm">${s.next ? `${need}문장만 더 혼자 쓰면 <b>Lv.${s.lv + 2} ${s.next[1]}</b>이 돼요.` : '마지막 레벨이에요.'}</div></div>
+    const need = s.to - s.solo, fill = Math.round(s.pct / 5);
+    return win('진행 상황', `<div class="eh-sk eh-card" style="gap:6px"><div style="display:flex;justify-content:space-between;align-items:baseline"><div style="font-size:17px;font-weight:800">Lv.${s.lv + 1}</div><div style="font-size:17px;font-weight:800;color:#000080">${s.pct}%</div></div><div role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${s.pct}" aria-label="다음 레벨까지" style="display:flex;gap:2px;padding:2px;border:2px solid;border-color:#404040 #FFF #FFF #404040;background:#FFF">${Array.from({ length: 20 }, (_, i) => `<div style="flex:1;height:16px;background:${i < fill ? '#000080' : 'transparent'}"></div>`).join('')}</div><div class="eh-sm">혼자 쓴 문장 ${s.solo} / ${s.to} · ${need}문장 더 쓰면 <b>Lv.${s.lv + 2}</b></div></div>
 <div class="eh-grid" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div class="eh-sk eh-num"><b>${DB.cards.length}</b>모은 대사</div><div class="eh-sk eh-num"><b style="color:#0B5D1E">${s.solo}</b>혼자 쓴 문장</div><div class="eh-sk eh-num"><b>${DB.said}</b>소리 내 말함</div></div>
 <div class="eh-sk eh-card" style="gap:6px"><div style="font-weight:800">도장판 · 이번 달 ${s.days}일</div><div class="eh-grid" style="grid-template-columns:repeat(7,minmax(0,1fr));gap:2px">${cal}</div><div class="eh-sm">영어로 대화한 날에 자동으로 찍혀요. 빠진 날은 그냥 빈칸이에요.</div></div>
 <div class="eh-sk eh-card" style="gap:6px"><div style="font-weight:800">혼자 쓴 문장 비율</div><div style="display:flex;gap:10px;align-items:flex-end;padding:0 6px">${s.ratio.map(r => `<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:2px"><div class="eh-sm" style="font-weight:800">${r.n ? r.pct + '%' : '-'}</div><div style="width:100%;height:${r.n ? Math.max(2, r.pct) : 2}px;background:#000080"></div><div class="eh-sm">${r.label}</div></div>`).join('')}</div></div>
 <div class="eh-sk eh-card"><div style="font-weight:800">줄어든 실수</div>${s.mist.length ? s.mist.map(t => `<div>${h(t.tag)} · 지난주 ${t.prev}번 → <b style="color:#0B5D1E">이번 주 ${t.now}번</b></div>`).join('') : '<div class="eh-sm">"봐줘"를 쓰다 보면 자주 틀리는 것이 여기에 모여요.</div>'}</div>
-<div class="eh-sk eh-card" style="gap:6px"><div style="font-weight:800">스티커 ${s.stickers.filter(k => k.got).length} / ${s.stickers.length}</div><div class="eh-grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">${s.stickers.map((k, i) => `<button data-a="sticker" data-i="${i}" style="min-height:60px;padding:4px 2px;background:${k.got ? '#FFF' : '#F2F2F2'};border:2px solid ${k.got ? '#111' : '#8A8A8A'};display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><path d="M12 2.5l2.8 5.8 6.4.9-4.6 4.4 1.1 6.3L12 17l-5.7 2.9 1.1-6.3-4.6-4.4 6.4-.9z" fill="${k.got ? k.color : '#E4E4E4'}" stroke="${k.got ? '#111' : '#8A8A8A'}" stroke-width="1.6" stroke-linejoin="round"></path></svg><span style="font-size:11px;font-weight:700;color:${k.got ? '#111' : '#5A5A5A'}">${k.name}</span></button>`).join('')}</div><div class="eh-sm" style="color:#000080;font-weight:700;min-height:16px">${h(S.pg.note || '스티커를 눌러보세요.')}</div></div>`, `<div>${m + 1}월</div>`);
+<div class="eh-sk eh-card" style="gap:6px"><div style="font-weight:800">스티커 ${s.stickers.filter(k => k.got).length} / ${s.stickers.length}</div><div class="eh-grid" style="grid-template-columns:repeat(4,minmax(0,1fr))">${s.stickers.map((k, i) => `<button data-a="sticker" data-i="${i}" style="min-height:58px;padding:3px 1px;word-break:keep-all;line-height:1.2;background:${k.got ? '#FFF' : '#F2F2F2'};border:2px solid ${k.got ? '#111' : '#8A8A8A'};display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><path d="M12 2.5l2.8 5.8 6.4.9-4.6 4.4 1.1 6.3L12 17l-5.7 2.9 1.1-6.3-4.6-4.4 6.4-.9z" fill="${k.got ? k.color : '#E4E4E4'}" stroke="${k.got ? '#111' : '#8A8A8A'}" stroke-width="1.6" stroke-linejoin="round"></path></svg><span style="font-size:11px;font-weight:700;color:${k.got ? '#111' : '#5A5A5A'}">${k.name}</span></button>`).join('')}</div><div class="eh-sm" style="color:#000080;font-weight:700;min-height:16px">${h(S.pg.note || '스티커를 눌러보세요.')}</div></div>`, `<div>${m + 1}월</div>`);
   }
   const GACHA = '<svg role="img" aria-label="캡슐이 든 분홍색 가챠 기계" width="200" height="214" viewBox="0 0 280 300"><rect x="52" y="276" width="34" height="16" rx="6" fill="#111"></rect><rect x="194" y="276" width="34" height="16" rx="6" fill="#111"></rect><path d="M30 158 A110 118 0 0 1 250 158 Z" fill="#F2FBFF" stroke="#111" stroke-width="3" stroke-linejoin="round"></path>' +
     [[78, 128, '#FFB3C6'], [126, 134, '#C9D4FF'], [176, 128, '#FFE14D'], [214, 132, '#B8F0D0'], [100, 92, '#B8F0D0'], [150, 90, '#FFC9A8'], [196, 96, '#FFB3C6'], [128, 54, '#C9D4FF']].map((c, i) => `<g transform="translate(${c[0]} ${c[1]}) rotate(${(i * 37) % 50 - 25})"><circle r="21" fill="#FFF" stroke="#111" stroke-width="2.5"></circle><path d="M-21 0 A21 21 0 0 1 21 0 Z" fill="${c[2]}" stroke="#111" stroke-width="2.5" stroke-linejoin="round"></path>${i % 2 ? '' : '<circle cx="-7" cy="7" r="2.4" fill="#111"></circle><circle cx="7" cy="7" r="2.4" fill="#111"></circle><path d="M-3 11 Q0 14 3 11" fill="none" stroke="#111" stroke-width="2" stroke-linecap="round"></path>'}</g>`).join('') +
@@ -479,7 +504,7 @@ ${DB.mine.length ? DB.mine.map(x => `<div class="eh-sk eh-card"><div class="eh-e
       S.busy = 'fix'; S.msg = ''; draw();
       let r; try { r = await toComposer('', '', { from: s.t, to: s.n }); } catch (_) { r = { ok: false }; }
       S.busy = '';
-      if (r && r.ok) { s.t = s.n; s.ok = true; s.n = ''; say('제타 대사를 고쳤어요.'); }
+      if (r && r.ok) { s.t = s.n; s.ok = true; s.n = ''; DB.fixed = (DB.fixed || 0) + 1; save(); say('제타 대사를 고쳤어요.'); }
       else {
         const why = { nomatch: '제타 대사에서 이 문장을 못 찾았어요. "새로 읽기"를 누르고 다시 해보세요.', many: '같은 문장이 여러 번 있어서 안 고쳤어요.', nobtn: '고칠 수 있는 건 맨 마지막 캐릭터 말뿐이에요. 제타의 연필 버튼이 안 보여요.', editing: '제타에서 이미 수정 창이 열려 있어요. 닫고 다시 눌러주세요.', slow: '저장을 눌렀는데 확인을 못 했어요. 제타 화면을 확인해주세요.' }[r && r.why] || '못 고쳤어요. 제타 대사는 그대로예요.';
         say(why, true);
@@ -521,7 +546,7 @@ ${DB.mine.length ? DB.mine.map(x => `<div class="eh-sk eh-card"><div class="eh-e
     },
     saveRev(d) { const x = S.rv.list[+d.i]; return addCard(x.fix, '', ''); },
     async useSug(d) { const r = S.sug[+d.i]; const p = await toComposer(r.en, 'replace'); if (!p.ok) return say('입력창에 넣지 못했어요.', true); helped(r.en); S.win = ''; say('입력창에 넣었어요.'); },
-    async talk() { S.busy = 'talk'; S.msg = ''; draw(); try { const t = await listen(); S.busy = ''; DB.said++; save(); const p = await toComposer(t, 'replace'); say(p.ok ? '말한 걸 입력창에 넣었어요.' : '들은 말: ' + t); } catch (e) { S.busy = ''; throw e; } },
+    async talk() { S.busy = 'talk'; S.msg = ''; draw(); try { const t = await listen(); S.busy = ''; DB.said++; DB.mic = (DB.mic || 0) + 1; save(); const p = await toComposer(t, 'replace'); say(p.ok ? '말한 걸 입력창에 넣었어요.' : '들은 말: ' + t); } catch (e) { S.busy = ''; throw e; } },
     saveMine() { const m = S.lastMine; if (!m || m.saved) return; DB.mine.unshift({ id: uid(), en: m.text, date: ymd(m.t), solo: m.solo }); m.saved = true; save(); draw(); },
     mineDel(d) { DB.mine = DB.mine.filter(x => x.id !== d.id); save(); draw(); },
     drFilter(d) { S.dr.filter = d.f; draw(); },
@@ -531,14 +556,14 @@ ${DB.mine.length ? DB.mine.map(x => `<div class="eh-sk eh-card"><div class="eh-e
     drShow() { S.dr.show = true; draw(); },
     drStep(d) { const i = DB.cards.findIndex(c => c.id === S.dr.open), n = DB.cards.length; if (i < 0 || !n) return; Object.assign(S.dr, { open: DB.cards[(i + +d.n + n) % n].id, show: false, tones: false, note: '' }); draw(); },
     drSpeak() { S.dr.show = true; speak(curCard().en); draw(); },
-    async drShadow() { const c = curCard(); S.busy = 'shadow'; draw(); try { const t = await listen(); DB.said++; save(); S.busy = ''; S.dr.show = true; S.dr.note = match(t, c.en) + '% 맞게 말했어요. 들린 말: ' + t; draw(); } catch (e) { S.busy = ''; S.dr.note = e.message; draw(); } },
+    async drShadow() { const c = curCard(); S.busy = 'shadow'; draw(); try { const t = await listen(); DB.said++; if (match(t, c.en) >= 100) DB.perfect = (DB.perfect || 0) + 1; save(); S.busy = ''; S.dr.show = true; S.dr.note = match(t, c.en) + '% 맞게 말했어요. 들린 말: ' + t; draw(); } catch (e) { S.busy = ''; S.dr.note = e.message; draw(); } },
     drTones() { S.dr.tones = !S.dr.tones; S.dr.show = true; draw(); },
     drTag() { const c = curCard(), T = ['설렘', '다정', '티격태격', '일상']; c.tag = T[(T.indexOf(c.tag) + 1) % T.length]; save(); S.dr.note = '분위기를 "' + c.tag + '"(으)로 바꿨어요.'; draw(); },
     drDel() { DB.cards = DB.cards.filter(c => c.id !== S.dr.open); S.dr.open = ''; save(); draw(); },
     pull() { const n = DB.cards.length; if (!n) return; let c = DB.cards[Math.floor(Math.random() * n)]; if (n > 1 && c.id === S.ga.id) c = DB.cards[(DB.cards.indexOf(c) + 1) % n]; S.ga = { id: c.id, en: false, note: '' }; draw(); },
     gaEn() { S.ga.en = !S.ga.en; draw(); },
     gaSpeak() { const c = DB.cards.find(x => x.id === S.ga.id); S.ga.en = true; speak(c.en); draw(); },
-    async gaSay() { const c = DB.cards.find(x => x.id === S.ga.id); S.busy = 'gasay'; draw(); try { const t = await listen(); DB.said++; save(); S.busy = ''; S.ga.en = true; S.ga.note = match(t, c.en) + '% 맞게 말했어요. 들린 말: ' + t; draw(); } catch (e) { S.busy = ''; S.ga.note = e.message; draw(); } },
+    async gaSay() { const c = DB.cards.find(x => x.id === S.ga.id); S.busy = 'gasay'; draw(); try { const t = await listen(); DB.said++; if (match(t, c.en) >= 100) DB.perfect = (DB.perfect || 0) + 1; save(); S.busy = ''; S.ga.en = true; S.ga.note = match(t, c.en) + '% 맞게 말했어요. 들린 말: ' + t; draw(); } catch (e) { S.busy = ''; S.ga.note = e.message; draw(); } },
     sticker(d) { S.pg.note = stats().stickers[+d.i].how; draw(); },
   };
 

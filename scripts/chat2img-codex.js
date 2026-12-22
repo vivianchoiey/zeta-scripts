@@ -4406,7 +4406,7 @@ window.fetch=function(input,init){
         const damyoonRoom=/담윤/.test(characterText)||/담윤/.test(body.characterName||'')||/(?:^|\n)\s*@?서담윤\s*[:：]/m.test(sceneText)||/서담윤/.test(stripRuleLines(sceneText));
         // 선우현·카야 방(0dba83f4): 옷 스크립트 전부 끔 (2026-12-15 Vivian) — 옷은 고정 프롬프트·대화대로
         const woohyunNoOutfit=/0dba83f4-fe00-4e1c-8139-d6e2c47bb297/.test(location.href)||(characterText.includes('선우현')&&!characterText.includes('이정원'));
-        const off=p.includes(OFF_WORD)||p.includes('#옷지정')||woohyunNoOutfit;
+        const off=p.includes(OFF_WORD)||p.includes('#옷지정'); /* 1.65.73: 선우현 방도 다른 방과 똑같이 옷을 넣음(전용 코디 끔). 휠체어 체형·얼굴 밴드 문구는 아래 whExtra로 그대로 붙임 */
         const suhyeonRoom=characterText.includes('이수현')||String(body.characterName||'').includes('이수현');
         // 환자복·병원복은 '그 옷을 입은 사람'만 건너뜀. 남주가 환자인 병문안 장면에서 카야 옷까지 끄지 않는다.
         const skipScene=stripRuleLines(sceneText);
@@ -4415,9 +4415,9 @@ window.fetch=function(input,init){
         const collage=/콜라[주쥬]|갤러리|분할\s*컷|\d+\s*칸/.test(skipScene);
         const skip=collage||SKIP_WORDS.some(w=>/환자복|병원복/.test(w)?kayaPatient:skipScene.includes(w))||(SKIP_GENRES.some(w=>p.includes(w))&&!/담윤/.test(p));
         // 선우현·카야 방: 다른 옷 스크립트는 다 끄고 카야만 고른 완성 코디로
-        if(woohyunNoOutfit&&!skip&&!p.includes(OFF_WORD)&&!p.includes('#옷지정')){const wk=pickWhBallet(stripRuleLines(sceneText))||(Math.random()<0.5?pickWhKaya(stripRuleLines(sceneText)):String(pickOutfit01()));body.prompt+='\n\n최카야 의상 (카야는 발레리나다. 대화 내용에 카야가 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 한 벌을 그대로 입힌다. 아이템을 바꾸거나 더하지 않는다): '+wk;console.log('[Chat2Img-Codex] 카야(우현 방) 의상:',wk);}
-        if(woohyunNoOutfit)body.prompt+='\n\n선우현 얼굴 상처 (2026-12-16부터 Vivian이 그만하라고 할 때까지, 모든 장면에서 항상 그린다): 선우현의 광대뼈에 하나, 턱에 하나, 얼굴 두 군데에 흰색 드레싱 밴드(거즈 반창고)가 붙어 있다. 두 개 다 선우현 얼굴에만 붙이고 최카야에게는 붙이지 않는다.';
-        if(woohyunNoOutfit)body.prompt+='\n\n선우현 체형 (옷과 상관없이 항상 지킨다): 항상 전동휠체어에 앉아 있다. 181cm 키가 앉아 있어도 드러나게 다리가 아주 길다 — 무릎이 좌석보다 높이 올라오고, 무릎에서 발끝까지 정강이가 허벅지만큼 길게 내려와 휠체어의 낮은 발판에 발이 놓인다. 발판은 바닥 가까이, 좌석 앞 가장자리에서 살짝만 앞에 있다 — 무릎은 직각보다 조금만 더 펴진 정도로 굽혀 있고, 발끝이 휠체어 앞바퀴보다 멀리 튀어나오지 않는다. 발판을 멀리 앞으로 빼서 다리를 쭉 뻗은 것처럼 그리지 않는다(다리 길이는 발판을 앞으로 빼서가 아니라 높은 무릎과 긴 정강이로 보여준다). 발이 좌석 바로 밑에 붙거나 정강이가 짧게 접힌 모습도 금지. 몸을 고정하는 벨트를 그린다: 골반 위를 가로지르는 검은 골반 벨트 하나, 양쪽 종아리를 발판 쪽에 잡아 주는 검은 다리 스트랩 하나. 벨트는 얇고 눈에 덜 띄게 그리고, 담요를 덮었거나 침대·소파·차에 있을 때는 그리지 않는다. 다리를 짧거나 뭉툭하게, 상체만 길게 그리지 않는다. 담요를 덮어도 다리가 길게 보여야 한다 — 담요는 허벅지 위에 얇게 얹고, 그 아래로 무릎과 긴 정강이가 쭉 내려와 발판에 닿게. 바지는 앉았을 때 무릎·정강이 라인이 보이게 떨어지는 핏으로 그린다(바짓단이 발등에 뭉치거나 통이 과하게 펑퍼짐해서 다리가 짧아 보이지 않게). 침대·소파에 있을 때도 다리는 길게 그린다.';
+        if(false&&woohyunNoOutfit&&!skip&&!p.includes(OFF_WORD)&&!p.includes('#옷지정')){const wk=pickWhBallet(stripRuleLines(sceneText))||(Math.random()<0.5?pickWhKaya(stripRuleLines(sceneText)):String(pickOutfit01()));body.prompt+='\n\n최카야 의상 (카야는 발레리나다. 대화 내용에 카야가 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 한 벌을 그대로 입힌다. 아이템을 바꾸거나 더하지 않는다): '+wk;console.log('[Chat2Img-Codex] 카야(우현 방) 의상:',wk);}
+        let whExtra='';if(woohyunNoOutfit)whExtra+='\n\n선우현 얼굴 상처 (2026-12-16부터 Vivian이 그만하라고 할 때까지, 모든 장면에서 항상 그린다): 선우현의 광대뼈에 하나, 턱에 하나, 얼굴 두 군데에 흰색 드레싱 밴드(거즈 반창고)가 붙어 있다. 두 개 다 선우현 얼굴에만 붙이고 최카야에게는 붙이지 않는다.';
+        if(woohyunNoOutfit)whExtra+='\n\n선우현 체형 (옷과 상관없이 항상 지킨다): 항상 전동휠체어에 앉아 있다. 181cm 키가 앉아 있어도 드러나게 다리가 아주 길다 — 무릎이 좌석보다 높이 올라오고, 무릎에서 발끝까지 정강이가 허벅지만큼 길게 내려와 휠체어의 낮은 발판에 발이 놓인다. 발판은 바닥 가까이, 좌석 앞 가장자리에서 살짝만 앞에 있다 — 무릎은 직각보다 조금만 더 펴진 정도로 굽혀 있고, 발끝이 휠체어 앞바퀴보다 멀리 튀어나오지 않는다. 발판을 멀리 앞으로 빼서 다리를 쭉 뻗은 것처럼 그리지 않는다(다리 길이는 발판을 앞으로 빼서가 아니라 높은 무릎과 긴 정강이로 보여준다). 발이 좌석 바로 밑에 붙거나 정강이가 짧게 접힌 모습도 금지. 몸을 고정하는 벨트를 그린다: 골반 위를 가로지르는 검은 골반 벨트 하나, 양쪽 종아리를 발판 쪽에 잡아 주는 검은 다리 스트랩 하나. 벨트는 얇고 눈에 덜 띄게 그리고, 담요를 덮었거나 침대·소파·차에 있을 때는 그리지 않는다. 다리를 짧거나 뭉툭하게, 상체만 길게 그리지 않는다. 담요를 덮어도 다리가 길게 보여야 한다 — 담요는 허벅지 위에 얇게 얹고, 그 아래로 무릎과 긴 정강이가 쭉 내려와 발판에 닿게. 바지는 앉았을 때 무릎·정강이 라인이 보이게 떨어지는 핏으로 그린다(바짓단이 발등에 뭉치거나 통이 과하게 펑퍼짐해서 다리가 짧아 보이지 않게). 침대·소파에 있을 때도 다리는 길게 그린다.';
         if(collage&&!p.includes('[콜라주 의상]')){body.prompt+='\n\n[콜라주 의상]\n여러 장 콜라주다. 옷은 한 벌로 통일하지 말고 칸마다 그 사진의 날짜·장소·상황에 맞춰 정한다. 같은 날 같은 장소 칸은 같은 옷, 날짜나 상황이 다른 칸은 서로 다른 옷을 입힌다.';if(p.includes('권승재')){const L=[...SJ_KAYA_LOOKS.cold,...SJ_KAYA_LOOKS.mild].map(SJ_KAYA_LOOK_FIX).filter(x=>!/니트|카디건/.test(x)).sort(()=>Math.random()-.5).slice(0,4);body.prompt+='\n[콜라주 — 최카야 옷] 최카야가 나오는 칸은 아래 코디 중에서 골라 칸마다 다르게 입힌다(집 안 칸은 몸에 맞는 고급 홈웨어, 잠자리 칸은 실크 잠옷): '+L.map((x,i)=>(i+1)+') '+x).join(' / ')+'. 크림·아이보리·베이지 두꺼운 꽈배기(케이블) 니트, 목까지 올라오는 두꺼운 터틀넥 니트, 크림·베이지 한 톤 코디, 비니, 베이지 퀼팅 체인백은 금지.';}init={...init,body:JSON.stringify(body)};console.log('[Chat2Img-Codex] 콜라주 감지: 옷 랜덤 대신 칸별 의상');}
         // 다이스케 방에서는 일반 현대 의상 풀 대신 1980년 전용 분기를 사용.
         const profileText=sceneIdx>=0?p.slice(0,sceneIdx):p;
@@ -4953,6 +4953,7 @@ window.fetch=function(input,init){
            body.prompt+=globalKayaBagDirection(sceneText,sceneKind,FORMAL_RE.test(sceneText),off||skip,home,kCasual);}
           init={...init,body:JSON.stringify(body)};
         }
+        if(whExtra&&!body.prompt.includes('선우현 체형 (옷과 상관없이')){body.prompt+=whExtra;init={...init,body:JSON.stringify(body)};}
         try{if(body&&typeof body.prompt==='string'&&!/\[남자 인물 공통\]/.test(body.prompt)){body.prompt+='\n\n[남자 인물 공통] 남자 인물은 니트·스웨터·카디건을 어깨에 두르거나 소매를 가슴 앞에서 묶어 걸치지 않는다. 니트는 제대로 입거나 아예 없다. 남자 바지는 다리에 딱 달라붙는 스키니 핏으로 그리지 않는다 — 스트레이트나 여유 있는 핏으로, 다리가 가늘고 말라 보이지 않게 그린다.';init={...init,body:JSON.stringify(body)};}}catch(_){}
         if(noSeason&&!collage){
           body.prompt+='\n\n[배경 계절] 페르녹스 세계관의 특수한 배경이다. 눈·낙엽·벚꽃 같은 지구의 계절 풍경을 넣지 않고, 계절 때문에 인물 옷을 패딩·목도리·코트로 바꾸지 않는다. 위에서 정한 옷을 그대로 입힌다.';

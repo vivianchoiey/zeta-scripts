@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         영어 도우미 (교포 영어방용 · EN 버튼)
 // @namespace    vivianchoiey-english-helper
-// @version      0.6.6
+// @version      0.7.0
 // @description  제타 영어방에서 캐릭터 대사 뜻·자연스러운 표현 보기, 내 문장 봐주기, 답장 후보, 듣기·말하기, 어록 서랍·대사 가챠·내 명대사·진행 상황. 클로드 API 키는 "다음 턴"에 넣어둔 것을 그대로 씀. 기록은 이 기기에만 저장됨
 // @match        https://zeta-ai.io/*
 // @match        https://www.zeta-ai.io/*
@@ -12,7 +12,7 @@
 (() => {
   'use strict';
   if (window.__ENG_HELPER__) return;
-  window.__ENG_HELPER__ = '0.6.6';
+  window.__ENG_HELPER__ = '0.7.0';
   const D = document;
   const ZETA = /^https:\/\/(www\.)?zeta-ai\.io$/;
   const FRAME = 'https://frame.pingpong.ai';
@@ -85,7 +85,7 @@
 
   /* ---------- 저장 (이 기기에만) ---------- */
   const raw = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (_) { return d; } };
-  const DEF = { cards: [], mine: [], sent: [], days: {}, said: 0, mistakes: [], best: 0, streak: 0, mode: 'uk', rooms: {}, plots: {}, okd: [], helped: [], seen: {}, rev: [], key: '', ui: null, fab: null, fs: 1, win: true, del: [] };
+  const DEF = { cards: [], mine: [], sent: [], days: {}, said: 0, mistakes: [], best: 0, streak: 0, mode: 'uk', rooms: {}, plots: {}, okd: [], brain: 'eco', helped: [], seen: {}, rev: [], key: '', ui: null, fab: null, fs: 1, win: true, del: [] };
   let DB = Object.assign({}, DEF, raw('engh:data', {}));
   const saveLocal = () => { try { localStorage.setItem('engh:data', JSON.stringify(DB)); } catch (_) {} };
   let syT = 0;
@@ -95,7 +95,7 @@
   const SB = 'https://tobmonpdkkprjlxfxfba.supabase.co/rest/v1/rpc/engh_sync', SBK = 'sb_publishable_a-szp3yun-muE6OKdToPNw_U2WqxzUf';
   let SY = Object.assign({ pass: '', at: null, sig: '', ok: 0, err: '' }, raw('engh:sync', {}));
   const sySave = () => { try { localStorage.setItem('engh:sync', JSON.stringify(SY)); } catch (_) {} };
-  const LOCAL = ['key', 'ui', 'fab', 'fs', 'win', 'streak', 'helped', 'rooms', 'plots', 'okd']; /* 기기마다 따로 두는 것 */
+  const LOCAL = ['key', 'ui', 'fab', 'fs', 'win', 'streak', 'helped', 'rooms', 'plots', 'okd', 'brain']; /* 기기마다 따로 두는 것 */
   const strip = d => { const o = Object.assign({}, d); LOCAL.forEach(k => delete o[k]); return o; };
   const canon = v => Array.isArray(v) ? '[' + v.map(canon).join(',') + ']' : v && typeof v === 'object' ? '{' + Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + canon(v[k])).join(',') + '}' : JSON.stringify(v === undefined ? null : v);
   const sigOf = t => { let a = 5381, b = 52711; for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i); a = (a * 33 ^ c) >>> 0; b = (b * 31 + c) >>> 0; } return a.toString(36) + b.toString(36) + t.length.toString(36); };
@@ -191,14 +191,15 @@
   }
 
   /* ---------- 클로드 ---------- */
-  const MODEL = 'claude-haiku-5-5';
+  const MODEL = 'claude-haiku-5-5', PRO = 'claude-sonnet-5-6';
+  const pro = () => DB.brain === 'pro';
   const styleOf = () => DB.mode === 'us' ? '미국식 일상 구어' : '영국식 일상 구어(슬랭은 과하지 않게)';
-  async function ask(sys, user, max) {
+  async function ask(sys, user, max, eco) {
     if (!ckey()) throw new Error('클로드 API 키가 없어요. 설정에서 키를 넣어주세요.');
     let r;
     try {
       r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', cache: 'no-store', headers: { 'content-type': 'application/json', 'x-api-key': ckey(), 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
-        body: JSON.stringify({ model: MODEL, max_tokens: max || 1500, system: sys + '\n\n반드시 JSON 하나만 출력해. 코드블록, 설명, 머리말은 쓰지 마.', messages: [{ role: 'user', content: user }] }) });
+        body: JSON.stringify({ ...(pro() && !eco ? { model: PRO, output_config: { effort: 'low' } } : { model: MODEL }), max_tokens: max || 1500, system: sys + '\n\n반드시 JSON 하나만 출력해. 코드블록, 설명, 머리말은 쓰지 마.', messages: [{ role: 'user', content: user }] }) });
     } catch (_) { throw new Error('클로드에 연결이 안 돼요. 인터넷을 확인하고 다시 눌러주세요.'); }
     if (!r.ok) {
       const e = ((await r.json().catch(() => ({}))).error || {}), m = String(e.message || '');
@@ -209,11 +210,12 @@
     const a = t.indexOf('{'), b = t.lastIndexOf('}');
     try { return JSON.parse(t.slice(a, b + 1)); } catch (_) { throw new Error('클로드 답을 읽지 못했어요. 다시 눌러주세요.'); }
   }
-  const ODD = '문법은 맞는데 원어민은 보통 이렇게 말하지 않음(줄임말을 안 써서 딱딱함, 교과서 말투, 한국어를 그대로 옮긴 느낌, 단어 짝이 안 맞음)';
-  const P_ANALYZE = () => '너는 영어 회화 선생님이야. 롤플레이 채팅에서 캐릭터가 한 말을 받아. *별표* 안이나 한국어로 된 지문은 무시하고, 입 밖으로 낸 영어 대사만 문장 단위로 나눠.\n문장마다 점수 g를 매겨. 기준은 ' + styleOf() + '이고, 가까운 사이에서 말로 하는 상황이야.\n3 = 원어민이 실제로 이렇게 말함. 말할 때 흔한 생략, 짧게 끊은 말, 농담, 미국식·영국식 철자 차이도 3.\n2 = ' + ODD + '.\n1 = 문법이나 단어가 틀림.\n더 나은 말이 있다는 이유만으로 점수를 깎지 마. g가 1이나 2일 때만 n과 why를 써. n은 다시 봐도 3이어야 하고 호칭과 뜻은 그대로 둬.\n형식: {"s":[{"t":"원문 문장 그대로","c":"원어민 귀에 어떻게 들리는지 한국어 짧게","g":3,"n":"","ko":"자연스러운 한국어 뜻","why":"왜 어색한지 한국어 한 문장"}],"w":[{"w":"B2 이상 단어나 표현","m":"한국어 뜻과 뉘앙스 한 줄"}]}\nw는 0~3개.';
-  const P_CHECK = () => '너는 영어 회화 선생님이야. 학습자(B1~B2)가 롤플레이 채팅에 보낼 문장을 받아. 기준은 ' + styleOf() + '. 채팅 말투(소문자, 구두점 빠짐, 쉼표로 이은 짧은 문장, 말줄임표, 늘여 쓴 글자, oppa 같은 한국어 호칭)는 틀린 것도 어색한 것도 아니야. 절대 지적하지 마.\n판정 v: 문법이나 단어가 틀렸으면 "wrong", "odd"는 ' + ODD + ', 그대로 자연스러우면 "fine", 한국어로 쓴 문장이면 "ko".\n형식: {"v":"wrong|odd|fine|ko","fix":"고친 문장 또는 영어로 옮긴 문장(fine이면 빈 문자열)","ko":"fix의 한국어 뜻","why":"한국어 한 문장 설명(fine이면 빈 문자열)","tag":"wrong일 때 실수 종류를 8글자 안팎으로(예: didn\'t 뒤 동사, a/the 빼먹기). 아니면 빈 문자열"}\n뜻과 말투는 바꾸지 마. 틀린 데가 없고 원어민이 듣기에 어색하지 않으면 통과야. 더 흔하거나 더 나은 말이 있다는 이유만으로 지적하지 마. 미국식·영국식 철자 차이도 지적하지 마. 고친 문장은 같은 기준으로 다시 봐도 고칠 데가 없어야 해. 학습자 말투보다 지나치게 어려운 단어는 쓰지 마.';
+  const ODD = '알아듣지만 원어민은 보통 다르게 말함. 단어 선택이 한국어식(예: 현관 비밀번호를 password라고 함), 어색한 단어 짝, 딱딱한 말투, 흔히 쓰는 표현이 따로 있는데 풀어서 말한 경우';
+  const NAT = '원어민이 실제로 가장 흔히 하는 말로 고쳐. 뜻과 호칭은 그대로, 과한 슬랭이나 지어낸 관용구는 금지. 이미 흔한 말을 비슷한 말로 바꾸기만 하는 거라면 지적하지 마. 미국식·영국식 철자 차이도 지적하지 마.';
+  const P_ANALYZE = () => '너는 영어 원어민 드라마 대본 작가야. 롤플레이 채팅에서 캐릭터가 한 말을 받아. *별표* 안이나 한국어 지문은 장면을 이해하는 데만 쓰고, 입 밖으로 낸 영어 대사만 문장 단위로 나눠.\n문장마다 물어봐: ' + styleOf() + '를 쓰는 진짜 원어민이 이 장면에서 이 뜻을 말한다면, 정말 이 문장이 입에서 나올까?\ng 점수:\n3 = 그렇다. 원어민이 흔히 이대로 말함.\n2 = ' + ODD + '.\n1 = 문법이나 단어가 틀림.\ng가 1이나 2일 때만 n과 why를 써. n은 ' + NAT + '\n형식: {"s":[{"t":"원문 문장 그대로","c":"원어민이라면 뭐라고 할지 먼저 짧게 생각","g":3,"n":"","ko":"자연스러운 한국어 뜻","why":"왜 바꾸는지 한국어 한 문장"}],"w":[{"w":"B2 이상 단어나 표현","m":"한국어 뜻과 뉘앙스 한 줄"}]}\nw는 0~3개.';
+  const P_CHECK = () => '너는 영어 회화 선생님이야. 학습자(B1~B2)가 롤플레이 채팅에 보낼 문장을 받아. 기준은 ' + styleOf() + '. 채팅 말투(소문자, 구두점 빠짐, 쉼표로 이은 짧은 문장, 말줄임표, 늘여 쓴 글자, oppa 같은 한국어 호칭)는 틀린 것도 어색한 것도 아니야. 절대 지적하지 마.\n판정 v: 문법이나 단어가 틀렸으면 "wrong", "odd"는 ' + ODD + ', 그대로 자연스러우면 "fine", 한국어로 쓴 문장이면 "ko".\n형식: {"v":"wrong|odd|fine|ko","fix":"고친 문장 또는 영어로 옮긴 문장(fine이면 빈 문자열)","ko":"fix의 한국어 뜻","why":"한국어 한 문장 설명(fine이면 빈 문자열)","tag":"wrong일 때 실수 종류를 8글자 안팎으로(예: didn\'t 뒤 동사, a/the 빼먹기). 아니면 빈 문자열"}\n뜻과 말투는 바꾸지 마. ' + NAT + ' 학습자 말투보다 지나치게 어려운 단어는 쓰지 마.';
   const P_SUGGEST = () => '너는 영어 회화 선생님이야. 롤플레이 채팅의 최근 대화를 받아. 학습자(B1~B2)가 캐릭터에게 할 만한 답장 3개를 써. 기준은 ' + styleOf() + '. 실제로 입에서 나오는 말투로, 지문 없이 대사만.\n형식: {"r":[{"k":"짧게","en":"","ko":""},{"k":"보통","en":"","ko":""},{"k":"살짝 어렵게","en":"","ko":""}]}';
-  const P_REVIEW = () => '너는 영어 회화 선생님이야. 학습자(B1~B2)가 롤플레이 채팅에서 이미 보낸 문장들을 번호와 함께 받아. 기준은 ' + styleOf() + '. 채팅 말투(소문자, 구두점 빠짐, 쉼표로 이은 짧은 문장, 말줄임표, 늘여 쓴 글자, oppa 같은 한국어 호칭)는 틀린 것도 어색한 것도 아니야. 절대 지적하지 마.\n문장마다 판정해: 문법이나 단어가 틀렸으면 "wrong", "odd"는 ' + ODD + ', 자연스러우면 "fine". 틀린 데가 없고 원어민이 듣기에 어색하지 않으면 통과야. 더 흔하거나 더 나은 말이 있다는 이유만으로 지적하지 마. 미국식·영국식 철자 차이도 지적하지 마. 고친 문장은 같은 기준으로 다시 봐도 고칠 데가 없어야 해.\n형식: {"r":[{"i":번호,"v":"wrong|odd|fine","fix":"고친 문장(fine이면 빈 문자열)","why":"한국어 한 문장(fine이면 빈 문자열)","tag":"wrong일 때 실수 종류 8글자 안팎, 아니면 빈 문자열"}],"sum":"전체를 보고 자주 보이는 버릇을 한국어 한두 문장으로"}\n뜻과 말투는 바꾸지 마.';
+  const P_REVIEW = () => '너는 영어 회화 선생님이야. 학습자(B1~B2)가 롤플레이 채팅에서 이미 보낸 문장들을 번호와 함께 받아. 기준은 ' + styleOf() + '. 채팅 말투(소문자, 구두점 빠짐, 쉼표로 이은 짧은 문장, 말줄임표, 늘여 쓴 글자, oppa 같은 한국어 호칭)는 틀린 것도 어색한 것도 아니야. 절대 지적하지 마.\n문장마다 판정해: 문법이나 단어가 틀렸으면 "wrong", "odd"는 ' + ODD + ', 자연스러우면 "fine". ' + NAT + '\n형식: {"r":[{"i":번호,"v":"wrong|odd|fine","fix":"고친 문장(fine이면 빈 문자열)","why":"한국어 한 문장(fine이면 빈 문자열)","tag":"wrong일 때 실수 종류 8글자 안팎, 아니면 빈 문자열"}],"sum":"전체를 보고 자주 보이는 버릇을 한국어 한두 문장으로"}\n뜻과 말투는 바꾸지 마.';
   const P_CARD = '영어 문장 하나를 받아. 학습 카드 정보를 만들어.\n형식: {"ko":"자연스러운 한국어 뜻","point":"핵심 표현 = 한국어 뜻 (한 줄)","key":"그 핵심 표현(영어 원형, 1~3단어)","tag":"설렘|다정|티격태격|일상 중 하나","wh":true 또는 false(해외 생활·알바·주문·집 구하기 등 실생활에서 그대로 쓸 만하면 true),"t":["친구한테 하는 말","직장에서 하는 말","처음 보는 사람에게 하는 말"]}';
 
   /* ---------- 소리 ---------- */
@@ -310,19 +312,19 @@
       else draw();
     } catch (e) { if (manual) say(e.message, true); }
   }
-  /* AI 판단이 볼 때마다 조금씩 달라서, 동시에 두 번 물어보고 한 번이라도 걸린 문장을 표시 */
+  /* 정확: Sonnet 한 번. 절약: Haiku가 볼 때마다 조금씩 달라서 두 번 물어보고 둘 다 지적한 문장만 표시 */
   async function judge(text) {
-    const rs = await Promise.allSettled([ask(P_ANALYZE(), text, 6000), ask(P_ANALYZE(), text, 6000)]);
+    const rs = await Promise.allSettled(pro() ? [ask(P_ANALYZE(), text, 8000)] : [ask(P_ANALYZE(), text, 6000), ask(P_ANALYZE(), text, 6000)]);
     const good = rs.filter(x => x.status === 'fulfilled' && Array.isArray(x.value.s) && x.value.s.length).map(x => x.value);
     if (!good.length) { const bad = rs.find(x => x.status === 'rejected'); if (bad) throw bad.reason; return { s: [], w: [] }; }
-    good.forEach(a => { a.w = Array.isArray(a.w) ? a.w : []; a.s = a.s.filter(x => x && x.t); a.s.forEach(x => { const bad = x.g != null ? +x.g < 3 : x.ok === false; x.ok = !(bad && x.n); if (x.ok) { x.n = ''; x.why = ''; } delete x.c; }); });
+    good.forEach(a => { a.w = Array.isArray(a.w) ? a.w : []; a.s = a.s.filter(x => x && x.t); a.s.forEach(x => { const bad = x.g != null ? +x.g < 3 : x.ok === false; x.sure = +x.g === 1; x.ok = !(bad && x.n); if (x.ok) { x.n = ''; x.why = ''; } delete x.c; }); });
     const [a, b] = good;
-    if (b) a.s = a.s.map(x => (x.ok && b.s.find(y => !y.ok && nw(y.t) === nw(x.t))) || x);
+    if (b) a.s = a.s.map(x => { const y = b.s.find(z => nw(z.t) === nw(x.t)); if (!y || x.ok === y.ok) return x; const f = x.ok ? y : x; return f.sure ? f : { ...x, ok: true, n: '', why: '' }; });
     return a;
   }
   async function analyze() {
     const c = S.char; if (!c) return;
-    const k = c.id + DB.mode + '3';
+    const k = c.id + DB.mode + DB.brain + '4';
     { const a = cache.find(k, c.text); if (a) { c.a = settle(a); return draw(); } }
     if (!isEn(spoken(c.text))) { c.a = { s: [], w: [] }; return draw(); }
     if (!ckey()) return draw();
@@ -334,7 +336,7 @@
     if (DB.cards.some(c => c.en === en)) return say('이미 서랍에 있어요.');
     const card = { id: uid(), en, ko: ko || '', date: ymd(), tag: '일상', point: '', key: '', used: 0, wh: false, t: [], char: from || '', room: S.room };
     DB.cards.unshift(card); stamp(); save(); say('어록 서랍에 담았어요. (' + DB.cards.length + '장)');
-    try { const j = await ask(P_CARD, en, 3000); Object.assign(card, { ko: card.ko || j.ko || '', point: j.point || '', key: j.key || '', tag: ['설렘', '다정', '티격태격', '일상'].includes(j.tag) ? j.tag : '일상', wh: !!j.wh, t: Array.isArray(j.t) ? j.t.slice(0, 3) : [] }); save(); if (S.open) draw(); } catch (_) {}
+    try { const j = await ask(P_CARD, en, 3000, true); Object.assign(card, { ko: card.ko || j.ko || '', point: j.point || '', key: j.key || '', tag: ['설렘', '다정', '티격태격', '일상'].includes(j.tag) ? j.tag : '일상', wh: !!j.wh, t: Array.isArray(j.t) ? j.t.slice(0, 3) : [] }); save(); if (S.open) draw(); } catch (_) {}
   }
   const helped = t => { DB.helped.unshift(t); DB.helped = DB.helped.slice(0, 40); save(); };
 
@@ -500,6 +502,7 @@
   }
   function vSet() {
     return win('설정', `<div class="eh-sm">영어</div><div class="eh-row" style="justify-content:flex-start">${btn('mode', '영국식', 'data-m="uk"', 'background:' + (DB.mode === 'uk' ? '#FFF' : '#C0C0C0'))}${btn('mode', '미국식', 'data-m="us"', 'background:' + (DB.mode === 'us' ? '#FFF' : '#C0C0C0'))}</div>
+<div class="eh-sm">AI</div><div class="eh-row" style="justify-content:flex-start">${btn('brain', '정확하게', 'data-b="pro"', 'background:' + (pro() ? '#FFF' : '#C0C0C0'))}${btn('brain', '싸게', 'data-b="eco"', 'background:' + (pro() ? '#C0C0C0' : '#FFF'))}</div><div class="eh-sm">정확하게는 대사 한 번 읽을 때 15원쯤, 싸게는 2원쯤이에요.</div>
 <div class="eh-sm">클로드 API 키 ${raw('nxt:ckey', '') && !DB.key ? '· "다음 턴"에 넣어둔 키를 쓰는 중이에요' : ''}</div><label class="eh-sm" for="eh-key" style="position:absolute;left:-9999px">클로드 API 키</label><input id="eh-key" class="eh-sk" type="password" data-f="key" placeholder="sk-ant-..." value="${h(DB.key)}">
 <div class="eh-sm">키는 이 기기에만 저장되고 클로드(api.anthropic.com)에만 보내요.</div>
 <div class="eh-sk eh-card" style="gap:6px"><div style="font-weight:800">기기끼리 맞추기 ${SY.pass ? '· 켜짐' : '· 꺼짐'}</div>
@@ -602,6 +605,7 @@ ${DB.mine.length ? DB.mine.map(x => `<div class="eh-sk eh-card"><div class="eh-e
     tab(d) { S.tab = d.t; S.set = false; S.msg = ''; draw(); },
     toggleSet() { S.set = !S.set; S.msg = ''; draw(); },
     mode(d) { DB.mode = d.m; DB.modeAt = Date.now(); save(); if (S.char) { S.char.a = null; S.sel = -1; } draw(); if (on()) analyze(); },
+    brain(d) { DB.brain = d.b === 'pro' ? 'pro' : 'eco'; S.char = null; S.check = null; S.win = ''; saveLocal(); say(pro() ? '정확하게로 바꿨어요.' : '싸게로 바꿨어요.'); refresh(false); },
     export() { const o = Object.assign({}, DB, { key: '', ui: null, fab: null, fs: 1 }); const t = JSON.stringify(o); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => say('기록을 복사했어요. 다른 기기의 "기록 가져오기"에 붙여넣으세요.'), () => say('복사를 못 했어요. 다시 눌러주세요.', true)); },
     font(d) { let i = FS.findIndex(v => v >= (DB.fs || 1) - 0.001); if (i < 0) i = 1; DB.fs = FS[Math.max(0, Math.min(FS.length - 1, i + (+d.d)))]; saveLocal(); draw(); },
     showImp() { S.imp = !S.imp; draw(); },

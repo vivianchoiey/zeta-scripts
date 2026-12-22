@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 왓츠앱 테마
 // @namespace    vivianchoiey-zeta-whatsapp
-// @version      1.9.54
+// @version      1.9.55
 // @description  제타 채팅방을 왓츠앱처럼 — 테마 10종(🌿로 고르기·랜덤), 글자 크기 조절, 낙서 배경, 시간·읽음 표시, 엔터 전송, 채팅방 밖 화면도 테마
 // @match        https://zeta-ai.io/*
 // @match        https://frame.pingpong.ai/*
@@ -1701,7 +1701,12 @@
       var unit = null;
       if (hide.length) {
         var li = hide[hide.length - 1], bs = li.querySelectorAll(".message-context-menu-trigger");
-        if (bs.length) { unit = bs[bs.length - 1]; while (unit.parentElement && unit.parentElement !== li && unit.parentElement.querySelectorAll(".message-context-menu-trigger").length === 1) unit = unit.parentElement; }
+        if (bs.length) {
+          /* 말풍선 한 줄만 가림(프사 포함). 더 위까지 가리면 "새 답변" 때 예전 답이 대신 보임 */
+          unit = bs[bs.length - 1];
+          var cap = /bg-gray-main/.test(String(unit.className)) ? 1 : 3;
+          while (cap-- > 0 && unit.parentElement && unit.parentElement !== li && unit.parentElement.querySelectorAll(".message-context-menu-trigger").length === 1) unit = unit.parentElement;
+        }
         else unit = li.firstElementChild;
         host = li;
       }

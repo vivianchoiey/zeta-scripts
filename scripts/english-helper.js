@@ -1,0 +1,456 @@
+// ==UserScript==
+// @name         영어 도우미 (교포 영어방용 · EN 버튼)
+// @namespace    vivianchoiey-english-helper
+// @version      0.1.0
+// @description  제타 영어방에서 캐릭터 대사 뜻·자연스러운 표현 보기, 내 문장 봐주기, 답장 후보, 듣기·말하기, 어록 서랍·대사 가챠·내 명대사·진행 상황. 클로드 API 키는 "다음 턴"에 넣어둔 것을 그대로 씀. 기록은 이 기기에만 저장됨
+// @match        https://zeta-ai.io/*
+// @match        https://www.zeta-ai.io/*
+// @match        https://frame.pingpong.ai/*
+// @run-at       document-idle
+// @grant        none
+// ==/UserScript==
+(() => {
+  'use strict';
+  if (window.__ENG_HELPER__) return;
+  window.__ENG_HELPER__ = '0.1.0';
+  const D = document;
+  const ZETA = /^https:\/\/(www\.)?zeta-ai\.io$/;
+  const FRAME = 'https://frame.pingpong.ai';
+
+  /* ---------- 입력창 (채팅 프레임 안에 있음) ---------- */
+  const box = () => {
+    const ok = t => t.offsetParent !== null;
+    const a = [...D.querySelectorAll('[data-testid="composer-input-box"] textarea,textarea[testid="chat-message-input"],[data-sentry-component="ChatInput"] textarea')];
+    return a.find(ok) || a[0] || null;
+  };
+  function putText(text, how) {
+    const ta = box(); if (!ta) return { ok: false };
+    const cur = ta.value;
+    if (how === 'peek') return { ok: true, cur };
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(ta, text);
+    ta.dispatchEvent(new Event('input', { bubbles: true }));
+    try { ta.focus({ preventScroll: true }); ta.setSelectionRange(text.length, text.length); } catch (_) {}
+    return { ok: ta.value === text, cur: text };
+  }
+  if (location.origin === FRAME) {
+    addEventListener('message', e => {
+      if (!ZETA.test(e.origin) || !e.data || e.data.type !== 'engh-put') return;
+      let r; try { r = putText(String(e.data.text || ''), e.data.how); } catch (_) { r = { ok: false }; }
+      e.source.postMessage({ type: 'engh-put-result', id: e.data.id, ...r }, e.origin);
+    });
+    return;
+  }
+  if (window.top !== window || !ZETA.test(location.origin)) return;
+
+  function toComposer(text, how) {
+    const f = [...D.querySelectorAll('iframe')].filter(x => /frame\.pingpong\.ai/.test(x.src || '') && !/warm\.html/.test(x.src)).sort((a, b) => b.offsetWidth * b.offsetHeight - a.offsetWidth * a.offsetHeight)[0];
+    if (!f) return Promise.resolve(putText(text, how));
+    const id = 'eh' + Date.now() + Math.random().toString(36).slice(2, 6);
+    return new Promise(res => {
+      const done = r => { removeEventListener('message', hd); clearTimeout(to); res(r); };
+      const hd = e => { if (e.origin === FRAME && e.data && e.data.type === 'engh-put-result' && e.data.id === id) done(e.data); };
+      const to = setTimeout(() => done({ ok: false }), 2500);
+      addEventListener('message', hd);
+      f.contentWindow.postMessage({ type: 'engh-put', id, text, how }, FRAME);
+    });
+  }
+
+  /* ---------- 저장 (이 기기에만) ---------- */
+  const raw = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (_) { return d; } };
+  const DEF = { cards: [], mine: [], sent: [], days: {}, said: 0, mistakes: [], best: 0, streak: 0, mode: 'uk', rooms: {}, helped: [], seen: {}, key: '' };
+  let DB = Object.assign({}, DEF, raw('engh:data', {}));
+  const save = () => { try { localStorage.setItem('engh:data', JSON.stringify(DB)); } catch (_) {} };
+  const ckey = () => String(DB.key || raw('nxt:ckey', '') || '').trim();
+  const roomNow = () => (location.pathname.match(/\/rooms\/([0-9a-f-]{20,})/i) || [])[1] || '';
+  const pad = n => String(n).padStart(2, '0');
+  const ymd = (t = Date.now()) => { const d = new Date(t); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+  const md = s => String(s).slice(5).replace('-', '.');
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const stamp = () => { DB.days[ymd()] = 1; };
+
+  /* ---------- 제타 대화 읽기 (읽기만 함) ---------- */
+  const API = 'https://api.zeta-ai.io';
+  let seenAuth = '', goodAuth = '';
+  try {
+    const XO = XMLHttpRequest.prototype.open, XS = XMLHttpRequest.prototype.setRequestHeader;
+    XMLHttpRequest.prototype.open = function (m, u) { this.__ehu = String(u); return XO.apply(this, arguments); };
+    XMLHttpRequest.prototype.setRequestHeader = function (k, v) { try { if (/^authorization$/i.test(k) && this.__ehu.startsWith(API)) seenAuth = String(v); } catch (_) {} return XS.apply(this, arguments); };
+  } catch (_) {}
+  function auths() {
+    const out = [goodAuth, seenAuth, window.__ZETA_AUTH__];
+    const add = v => (String(v || '').match(/eyJ[\w-]+\.[\w-]+\.[\w-]+/g) || []).forEach(t => out.push('Bearer ' + t));
+    try { for (let i = 0; i < localStorage.length; i++) add(localStorage.getItem(localStorage.key(i))); } catch (_) {}
+    try { add(decodeURIComponent(D.cookie)); } catch (_) {}
+    const temp = a => { try { return !!JSON.parse(atob(a.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).ano; } catch (_) { return false; } };
+    return [...new Set(out.filter(Boolean))].sort((a, b) => temp(a) - temp(b));
+  }
+  async function zeta(path) {
+    let st = 0;
+    for (const a of auths()) {
+      const r = await fetch(API + path, { headers: { authorization: a, accept: 'application/json' } });
+      if (r.ok) { goodAuth = a; return r.json(); }
+      st = r.status; if (st === 429 || st >= 500) break;
+    }
+    throw new Error(st === 429 ? '제타가 잠깐 막았어요. 조금 뒤에 다시 눌러주세요.' : '제타 대화를 못 읽었어요. 새로고침하고 다시 눌러주세요.' + (st ? ' (' + st + ')' : ''));
+  }
+  async function readRoom(room) {
+    const j = await zeta('/v1/rooms/' + room + '/messages?limit=14');
+    const msgs = (j.messages || []).slice().sort((a, b) => Date.parse(a.messageTime) - Date.parse(b.messageTime));
+    return msgs.map(m => {
+      const mine = !!m.sender && m.sender.type === 'USER';
+      const parts = (m.contents || []).filter(c => c.type === 'TEXT' && c.text).map(c => ({ narr: c.position === 'NARRATOR', name: c.speakerName || '', text: c.text }));
+      return { id: m.id, mine, t: Date.parse(m.messageTime) || 0, parts, name: (parts.find(p => !p.narr && p.name) || {}).name || '' };
+    }).filter(m => m.parts.length);
+  }
+
+  /* ---------- 클로드 ---------- */
+  const MODEL = 'claude-haiku-5-5';
+  const styleOf = () => DB.mode === 'us' ? '미국식 일상 구어' : '영국식 일상 구어(슬랭은 과하지 않게)';
+  async function ask(sys, user, max) {
+    if (!ckey()) throw new Error('클로드 API 키가 없어요. 설정에서 키를 넣어주세요.');
+    let r;
+    try {
+      r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', cache: 'no-store', headers: { 'content-type': 'application/json', 'x-api-key': ckey(), 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+        body: JSON.stringify({ model: MODEL, max_tokens: max || 1500, system: sys + '\n\n반드시 JSON 하나만 출력해. 코드블록, 설명, 머리말은 쓰지 마.', messages: [{ role: 'user', content: user }] }) });
+    } catch (_) { throw new Error('클로드에 연결이 안 돼요. 인터넷을 확인하고 다시 눌러주세요.'); }
+    if (!r.ok) {
+      const e = ((await r.json().catch(() => ({}))).error || {}), m = String(e.message || '');
+      throw new Error(r.status === 401 ? 'API 키가 맞지 않아요. 설정에서 키를 다시 넣어주세요.' : /credit balance/i.test(m) ? 'API 크레딧이 없어요. 클로드 콘솔의 Billing에서 잔액을 확인해주세요.' : r.status === 429 ? '클로드가 잠깐 막았어요. 조금 뒤에 다시 눌러주세요.' : '클로드가 답을 못 줬어요. (' + r.status + ')');
+    }
+    const j = await r.json();
+    const t = ((j.content || []).find(c => c.type === 'text') || {}).text || '';
+    const a = t.indexOf('{'), b = t.lastIndexOf('}');
+    try { return JSON.parse(t.slice(a, b + 1)); } catch (_) { throw new Error('클로드 답을 읽지 못했어요. 다시 눌러주세요.'); }
+  }
+  const P_ANALYZE = () => '너는 영어 회화 선생님이야. 롤플레이 채팅에서 캐릭터가 한 말을 받아. *별표* 안이나 한국어로 된 지문은 무시하고, 입 밖으로 낸 영어 대사만 문장 단위로 나눠.\n각 문장이 원어민이 가까운 사이에서 실제로 쓰는 말인지 봐. 기준은 ' + styleOf() + '. 틀렸거나, 교과서처럼 딱딱하거나, 원어민이 잘 안 쓰는 문장만 ok를 false로 해. 자연스러우면 그대로 둬. 호칭과 뜻은 바꾸지 마.\n형식: {"s":[{"t":"원문 문장 그대로","ok":true,"n":"더 자연스러운 문장(ok가 true면 빈 문자열)","ko":"자연스러운 한국어 뜻","why":"왜 어색한지 한국어 한 문장(ok가 true면 빈 문자열)"}],"w":[{"w":"B2 이상 단어나 표현","m":"한국어 뜻과 뉘앙스 한 줄"}]}\nw는 0~3개.';
+  const P_CHECK = () => '너는 영어 회화 선생님이야. 학습자(B1~B2)가 롤플레이 채팅에 보낼 문장을 받아. 기준은 ' + styleOf() + '.\n판정 v: 문법이나 단어가 틀렸으면 "wrong", 맞지만 원어민이 잘 안 쓰거나 더 흔한 말이 있으면 "odd", 그대로 자연스러우면 "fine", 한국어로 쓴 문장이면 "ko".\n형식: {"v":"wrong|odd|fine|ko","fix":"고친 문장 또는 더 흔한 말 또는 영어로 옮긴 문장(fine이면 빈 문자열)","ko":"fix의 한국어 뜻","why":"한국어 한 문장 설명(fine이면 빈 문자열)","tag":"wrong일 때 실수 종류를 8글자 안팎으로(예: didn\'t 뒤 동사, a/the 빼먹기). 아니면 빈 문자열"}\n뜻과 말투는 바꾸지 마. 학습자 말투보다 지나치게 어려운 단어는 쓰지 마.';
+  const P_SUGGEST = () => '너는 영어 회화 선생님이야. 롤플레이 채팅의 최근 대화를 받아. 학습자(B1~B2)가 캐릭터에게 할 만한 답장 3개를 써. 기준은 ' + styleOf() + '. 실제로 입에서 나오는 말투로, 지문 없이 대사만.\n형식: {"r":[{"k":"짧게","en":"","ko":""},{"k":"보통","en":"","ko":""},{"k":"살짝 어렵게","en":"","ko":""}]}';
+  const P_CARD = '영어 문장 하나를 받아. 학습 카드 정보를 만들어.\n형식: {"ko":"자연스러운 한국어 뜻","point":"핵심 표현 = 한국어 뜻 (한 줄)","key":"그 핵심 표현(영어 원형, 1~3단어)","tag":"설렘|다정|티격태격|일상 중 하나","wh":true 또는 false(해외 생활·알바·주문·집 구하기 등 실생활에서 그대로 쓸 만하면 true),"t":["친구한테 하는 말","직장에서 하는 말","처음 보는 사람에게 하는 말"]}';
+
+  /* ---------- 소리 ---------- */
+  const LANG = () => DB.mode === 'us' ? 'en-US' : 'en-GB';
+  function speak(text) {
+    try {
+      const u = new SpeechSynthesisUtterance(text); u.lang = LANG(); u.rate = 0.95;
+      const v = speechSynthesis.getVoices().find(x => x.lang === LANG()) || speechSynthesis.getVoices().find(x => x.lang.startsWith('en'));
+      if (v) u.voice = v; speechSynthesis.cancel(); speechSynthesis.speak(u); return true;
+    } catch (_) { return false; }
+  }
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  function listen() {
+    return new Promise((res, rej) => {
+      if (!SR) return rej(new Error('이 브라우저에서는 말하기를 쓸 수 없어요. 키보드의 마이크 버튼을 써주세요.'));
+      let got = '';
+      try {
+        try { speechSynthesis.cancel(); } catch (_) {}
+        const r = new SR(); r.lang = LANG(); r.interimResults = false; r.maxAlternatives = 1;
+        r.onresult = e => { got = e.results[0][0].transcript; };
+        r.onerror = e => rej(new Error(e.error === 'not-allowed' ? '마이크 허용이 꺼져 있어요. 사파리 설정에서 마이크를 허용해주세요.' : '말을 못 들었어요. 다시 눌러주세요.'));
+        r.onend = () => got ? res(got) : rej(new Error('말을 못 들었어요. 다시 눌러주세요.'));
+        r.start();
+      } catch (_) { rej(new Error('말하기를 시작하지 못했어요. 다시 눌러주세요.')); }
+    });
+  }
+  const words = s => String(s).toLowerCase().replace(/[^a-z0-9' ]+/g, ' ').split(/\s+/).filter(Boolean);
+  const match = (said, want) => { const w = words(want), s = words(said); if (!w.length) return 0; let hit = 0; const pool = s.slice(); w.forEach(x => { const i = pool.indexOf(x); if (i >= 0) { hit++; pool.splice(i, 1); } }); return Math.round(hit / w.length * 100); };
+  const isEn = t => { const l = (String(t).match(/[A-Za-z]/g) || []).length, k = (String(t).match(/[가-힣]/g) || []).length; return l >= 4 && l > k; };
+  const spoken = t => String(t).replace(/\*[^*]*\*/g, ' ').replace(/\s+/g, ' ').trim();
+
+  /* ---------- 상태 ---------- */
+  const S = { open: false, tab: 'chat', room: '', busy: '', msg: '', err: false, char: null, sel: -1, word: -1, win: '', check: null, sug: null, draft: '', lastMine: null, shadow: '', set: false,
+    dr: { filter: '전체', ko: false, open: '', show: false, tones: false, note: '' }, ga: { id: '', en: false, note: '' }, pg: { note: '' } };
+  const cache = new Map();
+  const say = (m, err) => { S.msg = m || ''; S.err = !!err; draw(); };
+  const on = () => !!DB.rooms[S.room];
+
+  async function refresh(manual) {
+    const room = roomNow(); if (!room) return;
+    if (S.room !== room) { S.room = room; S.char = null; S.sel = -1; S.word = -1; S.win = ''; S.lastMine = null; }
+    if (!on() && !manual) return;
+    try {
+      const msgs = await readRoom(room);
+      const lastChar = [...msgs].reverse().find(m => !m.mine);
+      const mine = msgs.filter(m => m.mine);
+      const seen = DB.seen[room] || 0;
+      let changed = false;
+      if (!seen) { DB.seen[room] = mine.length ? mine[mine.length - 1].t : Date.now() - 1; changed = true; }
+      else mine.filter(m => m.t > seen).forEach(m => {
+        const text = spoken(m.parts.filter(p => !p.narr).map(p => p.text).join(' ')); DB.seen[room] = m.t; changed = true;
+        if (!isEn(text)) return;
+        const solo = !DB.helped.some(x => x && text.toLowerCase().includes(x.toLowerCase()));
+        DB.sent.push({ d: ymd(m.t), solo }); if (DB.sent.length > 3000) DB.sent.splice(0, DB.sent.length - 3000);
+        stamp();
+        const low = ' ' + words(text).join(' ') + ' ';
+        DB.cards.forEach(c => { if (c.key && low.includes(' ' + words(c.key).join(' ') + ' ')) c.used = (c.used || 0) + 1; });
+        S.lastMine = { text, solo, t: m.t, saved: false };
+      });
+      if (changed) save();
+      if (lastChar && (!S.char || S.char.id !== lastChar.id)) {
+        S.char = { id: lastChar.id, name: lastChar.name, text: lastChar.parts.map(p => (p.narr ? '*' + p.text + '*' : p.text)).join('\n'), a: null };
+        S.sel = -1; S.word = -1; if (S.win === 'card') S.win = '';
+        analyze();
+      }
+      if (manual) say('');
+      else draw();
+    } catch (e) { if (manual) say(e.message, true); }
+  }
+  async function analyze() {
+    const c = S.char; if (!c) return;
+    const k = c.id + DB.mode;
+    if (cache.has(k)) { c.a = cache.get(k); return draw(); }
+    if (!isEn(spoken(c.text))) { c.a = { s: [], w: [] }; return draw(); }
+    if (!ckey()) return draw();
+    S.busy = 'analyze'; draw();
+    try { const a = await ask(P_ANALYZE(), c.text, 2000); a.s = Array.isArray(a.s) ? a.s : []; a.w = Array.isArray(a.w) ? a.w : []; cache.set(k, a); if (S.char === c) c.a = a; S.busy = ''; draw(); }
+    catch (e) { S.busy = ''; say(e.message, true); }
+  }
+  async function addCard(en, ko, from) {
+    if (DB.cards.some(c => c.en === en)) return say('이미 서랍에 있어요.');
+    const card = { id: uid(), en, ko: ko || '', date: ymd(), tag: '일상', point: '', key: '', used: 0, wh: false, t: [], char: from || '', room: S.room };
+    DB.cards.unshift(card); stamp(); save(); say('어록 서랍에 담았어요. (' + DB.cards.length + '장)');
+    try { const j = await ask(P_CARD, en, 700); Object.assign(card, { ko: card.ko || j.ko || '', point: j.point || '', key: j.key || '', tag: ['설렘', '다정', '티격태격', '일상'].includes(j.tag) ? j.tag : '일상', wh: !!j.wh, t: Array.isArray(j.t) ? j.t.slice(0, 3) : [] }); save(); if (S.open) draw(); } catch (_) {}
+  }
+  const helped = t => { DB.helped.unshift(t); DB.helped = DB.helped.slice(0, 40); save(); };
+
+  /* ---------- 숫자 계산 ---------- */
+  const LV = [[0, '첫걸음'], [3, '입 떼기'], [8, '수다쟁이'], [15, '말동무'], [25, '이야기꾼'], [40, '분위기 메이커'], [60, '능청꾼'], [90, '현지인']];
+  function stats() {
+    const solo = DB.sent.filter(x => x.solo).length;
+    let lv = 0; LV.forEach((x, i) => { if (solo >= x[0]) lv = i; });
+    const next = LV[lv + 1];
+    const mon = ymd().slice(0, 7), days = Object.keys(DB.days).filter(d => d.startsWith(mon)).length;
+    const wk = n => { const out = []; for (let i = 0; i < 7; i++) out.push(ymd(Date.now() - (n * 7 + i) * 864e5)); return out; };
+    const ratio = [3, 2, 1, 0].map(n => { const ds = wk(n), a = DB.sent.filter(x => ds.includes(x.d)); return { label: n ? n + '주 전' : '이번 주', n: a.length, pct: a.length ? Math.round(a.filter(x => x.solo).length / a.length * 100) : 0 }; });
+    const w0 = wk(0), w1 = wk(1), tags = {};
+    DB.mistakes.forEach(m => { if (!m.tag) return; const t = tags[m.tag] = tags[m.tag] || { tag: m.tag, now: 0, prev: 0 }; if (w0.includes(m.d)) t.now++; else if (w1.includes(m.d)) t.prev++; });
+    const mist = Object.values(tags).filter(t => t.now + t.prev).sort((a, b) => (b.now + b.prev) - (a.now + a.prev)).slice(0, 3);
+    const used = DB.cards.filter(c => c.used).length;
+    const stickers = [
+      { name: '첫 문장', got: DB.sent.length >= 1, how: '영어로 첫 문장을 보내면 받아요.', color: '#FFE14D' },
+      { name: '서랍 10장', got: DB.cards.length >= 10, how: '대사 10장을 모으면 받아요. 지금 ' + DB.cards.length + '장.', color: '#FFB3C6' },
+      { name: '5연속 통과', got: DB.best >= 5, how: '"봐줘"에서 고칠 곳 없는 문장이 5번 연달아 나오면 받아요. 최고 ' + DB.best + '번.', color: '#B8F0D0' },
+      { name: '서랍 50장', got: DB.cards.length >= 50, how: '대사 50장을 모으면 받아요. 지금 ' + DB.cards.length + '장.', color: '#C9D4FF' },
+      { name: '써먹음 10개', got: used >= 10, how: '주운 표현 10개를 대화에서 쓰면 받아요. 지금 ' + used + '개.', color: '#FFC9A8' },
+      { name: '도장 20개', got: days >= 20, how: '한 달에 20일 대화하면 받아요. 이번 달 ' + days + '일.', color: '#FFE14D' },
+    ];
+    return { solo, lv, title: LV[lv][1], next, days, ratio, mist, used, stickers };
+  }
+
+  /* ---------- 화면 ---------- */
+  const h = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const btn = (a, label, extra, style) => `<button class="eh-bv eh-btn" data-a="${a}" ${extra || ''} style="${style || ''}">${label}</button>`;
+  const win = (title, body, right) => `<div class="eh-bv eh-win"><div class="eh-tb"><div>${title}</div>${right == null ? '<button class="eh-bv eh-x" data-a="closeWin" aria-label="닫기">x</button>' : right}</div><div class="eh-in">${body}</div></div>`;
+  const CSS = `
+#engh,#engh *{box-sizing:border-box;font-family:'Pretendard',-apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;letter-spacing:0}
+#engh{position:fixed;z-index:2147483000;right:10px;bottom:150px;color:#111;font-size:13px;line-height:1.45}
+#engh button{cursor:pointer;color:#111;font-size:14px;margin:0}
+#engh .eh-bv{background:#C0C0C0;border:2px solid;border-color:#FFF #404040 #404040 #FFF;border-radius:0}
+#engh .eh-sk{background:#FFF;border:2px solid;border-color:#404040 #FFF #FFF #404040}
+#engh .eh-fab{width:44px;height:44px;font-weight:800;font-size:13px;padding:0}
+#engh .eh-panel{position:fixed;right:10px;bottom:10px;width:390px;max-width:calc(100vw - 12px);max-height:min(86vh,760px);display:flex;flex-direction:column;padding:2px;background:#C0C0C0}
+#engh .eh-tb{background:#000080;color:#FFF;font-size:13px;font-weight:700;padding:3px 6px;display:flex;justify-content:space-between;align-items:center;gap:6px}
+#engh .eh-body{overflow-y:auto;padding:6px;display:flex;flex-direction:column;gap:6px;background:#DDF1EE;min-height:120px}
+#engh .eh-btn{min-height:40px;padding:0 10px;font-weight:700;white-space:nowrap}
+#engh .eh-x{width:40px;height:22px;padding:0;font-size:12px;font-weight:800;border-width:1px}
+#engh .eh-win{padding:2px;display:flex;flex-direction:column}
+#engh .eh-in{padding:6px;display:flex;flex-direction:column;gap:6px}
+#engh .eh-row{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+#engh .eh-tabs{display:flex;gap:2px;padding:4px 4px 0}
+#engh .eh-tabs button{flex:1;padding:0 2px;font-size:13px}
+#engh .eh-card{padding:6px 8px;display:flex;flex-direction:column;gap:2px;text-align:left;width:100%}
+#engh .eh-en{font-weight:800;font-size:15px;line-height:1.4}
+#engh .eh-ko{font-weight:700;font-size:13px;color:#000080}
+#engh .eh-sm{font-size:12px}
+#engh .eh-line{display:block;width:100%;text-align:left;background:transparent;border:0;padding:6px 4px;font-weight:800;font-size:15px;line-height:1.45;min-height:40px}
+#engh .eh-bad{text-decoration:underline wavy #D40000;text-underline-offset:4px}
+#engh .eh-on{background:#FFFFE1}
+#engh .eh-msg{font-size:12px;font-weight:700;color:#0B5D1E}
+#engh .eh-err{color:#A30000}
+#engh input,#engh textarea{font-size:14px;padding:6px;width:100%;border-radius:0}
+#engh .eh-grid{display:grid;gap:4px}
+#engh .eh-num{padding:6px;text-align:center}
+#engh .eh-num b{display:block;font-size:20px}
+@media (max-width:480px){#engh .eh-panel{right:0;bottom:0;width:100vw;max-width:100vw;max-height:82vh}}
+`;
+  let root;
+  function mount() {
+    if (root && root.isConnected) return;
+    root = D.createElement('div'); root.id = 'engh';
+    const st = D.createElement('style'); st.textContent = CSS; root.appendChild(st);
+    try { const l = D.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css'; root.appendChild(l); } catch (_) {}
+    const wrap = D.createElement('div'); wrap.className = 'eh-wrap'; root.appendChild(wrap);
+    root.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b || !root.contains(b)) return; const f = ACT[b.dataset.a]; if (f) { e.preventDefault(); try { Promise.resolve(f(b.dataset)).catch(er => say(er.message, true)); } catch (er) { say(er.message, true); } } });
+    root.addEventListener('change', e => { const k = e.target.dataset && e.target.dataset.f; if (k === 'key') { DB.key = e.target.value.trim(); save(); say('키를 저장했어요.'); } if (k === 'imp') importData(e.target.value); });
+    (D.body || D.documentElement).appendChild(root);
+  }
+  const TABS = [['chat', '대화'], ['drawer', '서랍'], ['gacha', '가챠'], ['mine', '내 명대사'], ['prog', '진행']];
+  function draw() {
+    if (!roomNow()) { if (root) root.remove(); return; }
+    mount();
+    const wrap = root.querySelector('.eh-wrap');
+    if (!S.open) { wrap.innerHTML = `<button class="eh-bv eh-fab" data-a="open" aria-label="영어 도우미 열기" title="영어 도우미">EN</button>`; return; }
+    const keep = wrap.querySelector('.eh-body'), top = keep ? keep.scrollTop : 0;
+    const body = S.set ? vSet() : ({ chat: vChat, drawer: vDrawer, gacha: vGacha, mine: vMine, prog: vProg })[S.tab]();
+    wrap.innerHTML = `<div class="eh-bv eh-panel"><div class="eh-tb"><div>영어 도우미 · ${DB.mode === 'us' ? '미국식' : '영국식'}</div><div style="display:flex;gap:2px"><button class="eh-bv eh-x" data-a="toggleSet" aria-label="설정">설정</button><button class="eh-bv eh-x" data-a="close" aria-label="닫기">x</button></div></div>
+<div class="eh-tabs">${TABS.map(t => `<button class="eh-bv eh-btn" data-a="tab" data-t="${t[0]}" style="background:${!S.set && S.tab === t[0] ? '#FFF' : '#C0C0C0'}">${t[1]}</button>`).join('')}</div>
+<div class="eh-body">${body}${S.msg ? `<div class="eh-msg ${S.err ? 'eh-err' : ''}" role="status">${h(S.msg)}</div>` : ''}</div></div>`;
+    const nb = wrap.querySelector('.eh-body'); if (nb) nb.scrollTop = top;
+  }
+  function vSet() {
+    return win('설정', `<div class="eh-sm">영어</div><div class="eh-row" style="justify-content:flex-start">${btn('mode', '영국식', 'data-m="uk"', 'background:' + (DB.mode === 'uk' ? '#FFF' : '#C0C0C0'))}${btn('mode', '미국식', 'data-m="us"', 'background:' + (DB.mode === 'us' ? '#FFF' : '#C0C0C0'))}</div>
+<div class="eh-sm">클로드 API 키 ${raw('nxt:ckey', '') && !DB.key ? '· "다음 턴"에 넣어둔 키를 쓰는 중이에요' : ''}</div><label class="eh-sm" for="eh-key" style="position:absolute;left:-9999px">클로드 API 키</label><input id="eh-key" class="eh-sk" type="password" data-f="key" placeholder="sk-ant-..." value="${h(DB.key)}">
+<div class="eh-sm">키는 이 기기에만 저장되고 클로드(api.anthropic.com)에만 보내요. 서랍과 기록도 이 기기에만 저장돼요.</div>
+<div class="eh-row">${btn('export', '기록 내보내기')}${btn('showImp', '기록 가져오기')}</div>
+${S.imp ? '<label class="eh-sm" for="eh-imp">다른 기기에서 내보낸 글을 붙여넣으세요</label><textarea id="eh-imp" class="eh-sk" rows="3" data-f="imp"></textarea>' : ''}`, '');
+  }
+  function vChat() {
+    let o = `<div class="eh-row" style="justify-content:space-between;align-items:center"><div class="eh-sm">서랍 ${DB.cards.length}장</div><div class="eh-row">${btn('roomOn', on() ? '이 방: 켜짐' : '이 방: 꺼짐', '', 'background:' + (on() ? '#FFFFE1' : '#C0C0C0'))}${btn('reload', '새로 읽기')}</div></div>`;
+    if (!ckey()) o += `<div class="eh-sk eh-card eh-sm">클로드 API 키가 없어요. 위의 "설정"에서 키를 넣어주세요.</div>`;
+    if (!on()) return o + `<div class="eh-sk eh-card eh-sm">이 방에서 영어 도우미를 쓰려면 "이 방: 꺼짐"을 눌러 켜주세요. 켜둔 방에서만 대사를 읽어요.</div>`;
+    const c = S.char;
+    if (!c) o += `<div class="eh-sk eh-card eh-sm">아직 읽은 대사가 없어요. "새로 읽기"를 눌러주세요.</div>`;
+    else if (!c.a) o += `<div class="eh-sk eh-card eh-sm">${S.busy === 'analyze' ? '대사를 읽는 중이에요...' : '대사를 아직 못 읽었어요. "새로 읽기"를 눌러주세요.'}</div>`;
+    else if (!c.a.s.length) o += `<div class="eh-sk eh-card eh-sm">마지막 답변에 영어 대사가 없어요.</div>`;
+    else {
+      o += `<div class="eh-sk" style="padding:4px 6px"><div class="eh-sm" style="color:#4A4A4A">${h(c.name || '캐릭터')}의 마지막 말</div>${c.a.s.map((s, i) => `<button class="eh-line ${s.ok === false ? 'eh-bad' : ''} ${S.win === 'card' && S.sel === i ? 'eh-on' : ''}" data-a="pick" data-i="${i}">${h(s.t)}</button>`).join('')}
+${c.a.w.length ? `<div class="eh-row" style="justify-content:flex-start">${c.a.w.map((w, i) => `<button class="eh-bv eh-btn" data-a="word" data-i="${i}" style="color:#000080">${h(w.w)}</button>`).join('')}</div>` : ''}</div>
+<div class="eh-sm" style="color:#A30000;font-weight:700">빨간 밑줄은 원어민이 잘 안 쓰는 문장이에요. 문장이나 단어를 눌러보세요.</div>`;
+      const s = c.a.s[S.sel];
+      if (S.win === 'card' && s) {
+        const en = s.ok === false && s.n ? s.n : s.t;
+        o += win(s.ok === false ? '원어민은 이렇게 말해요' : '자연스러운 문장이에요', `<div class="eh-sk eh-card"><div class="eh-en">${h(en)}</div><div class="eh-ko">${h(s.ko)}</div></div>${s.why ? `<div class="eh-sm">${h(s.why)}</div>` : ''}<div class="eh-row">${btn('speak', '듣기', `data-t="${h(en)}"`)}${btn('saveLine', '서랍에 담기')}</div>`);
+      }
+      const w = c.a.w[S.word];
+      if (S.win === 'word' && w) o += win(h(w.w), `<div class="eh-sm">${h(w.m)}</div><div class="eh-row">${btn('speak', '듣기', `data-t="${h(w.w)}"`)}${btn('saveWord', '서랍에 담기')}</div>`);
+    }
+    o += `<div class="eh-bv eh-win"><div class="eh-tb"><div>내 답장</div><div></div></div><div class="eh-in"><div class="eh-sm">제타 입력창에 쓴 글을 봐주거나, 답장 후보를 넣어줘요. 전송은 제타에서 직접 눌러요.</div><div class="eh-row">${btn('check', S.busy === 'check' ? '보는 중...' : '봐줘')}${btn('suggest', S.busy === 'suggest' ? '쓰는 중...' : '뭐라 하지?')}${SR ? btn('talk', S.busy === 'talk' ? '듣는 중...' : '말하기') : ''}</div></div></div>`;
+    const k = S.check;
+    if (S.win === 'check' && k) {
+      if (k.v === 'fine') o += win('맞는 문장이에요', `<div class="eh-msg">틀린 곳도 없고, 원어민도 이렇게 말해요. 그대로 보내세요.</div>`);
+      else {
+        const title = { wrong: '내 문장 고침', odd: '맞는 문장이에요', ko: '영어로는 이렇게 말해요' }[k.v] || '내 문장';
+        o += win(title, `${k.v === 'odd' ? '<div class="eh-msg">틀린 곳은 없어요. 그대로 보내도 돼요.</div>' : ''}<div class="eh-sk eh-card">${k.v === 'odd' ? '<div class="eh-sm" style="color:#000080;font-weight:700">더 흔한 말</div>' : ''}<div class="eh-en">${h(k.fix)}</div><div class="eh-ko">${h(k.ko)}</div></div>${k.why ? `<div class="eh-sm">${h(k.why)}</div>` : ''}<div class="eh-row">${btn('useFix', '이걸로 바꾸기')}${btn('speak', '듣기', `data-t="${h(k.fix)}"`)}${btn('saveFix', '서랍에 담기')}</div>`);
+      }
+    }
+    if (S.win === 'sug' && S.sug) o += win('뭐라고 답하지?', S.sug.map((r, i) => `<button class="eh-sk eh-card" data-a="useSug" data-i="${i}"><span class="eh-sm" style="color:#000080;font-weight:700">${h(r.k)}</span><span class="eh-en">${h(r.en)}</span><span class="eh-sm">${h(r.ko)}</span></button>`).join(''));
+    const m = S.lastMine;
+    if (m) o += `<div class="eh-sk eh-card" style="background:#FFFFE1"><div class="eh-sm">내가 방금 보낸 말 · ${m.solo ? '혼자 씀' : '도움받음'}</div><div class="eh-en">${h(m.text)}</div><div class="eh-row">${m.saved ? '<span class="eh-msg">내 명대사에 담았어요</span>' : btn('saveMine', '내 명대사로 담기')}</div></div>`;
+    return o;
+  }
+  const curCard = () => DB.cards.find(c => c.id === S.dr.open);
+  function vDrawer() {
+    const d = S.dr, c = curCard();
+    if (c) {
+      const showEn = !d.ko || d.show;
+      return win(`어록 서랍 · ${h(c.char || '대사')}`, `<div style="background:#FFF;border:2px solid #111;padding:4px;position:relative"><div style="border:1px solid #000080;padding:16px 10px;display:flex;flex-direction:column;gap:8px;align-items:center;text-align:center"><div class="eh-sm" style="color:#000080;font-weight:700">${h(md(c.date))} · ${h(c.tag)}</div><div style="font-size:17px;font-weight:800">${h(c.ko || '뜻을 준비하는 중이에요')}</div>${showEn ? `<div style="font-size:19px;font-weight:800;color:#000080">${h(c.en)}</div>` : btn('drShow', '영어 보기')}</div>${c.used ? `<div style="position:absolute;top:8px;right:8px;transform:rotate(8deg);border:2px solid #0B5D1E;color:#0B5D1E;font-size:12px;font-weight:800;padding:1px 6px;background:#FFF">써먹음 ${c.used}번</div>` : ''}</div>
+${c.point ? `<div class="eh-sk eh-card eh-sm"><div><b>표현</b> · ${h(c.point)}</div></div>` : ''}
+${d.tones && c.t && c.t.length ? `<div class="eh-sk eh-card eh-sm">${['친구한테', '직장에서', '처음 보는 사람'].map((n, i) => c.t[i] ? `<div><b>${n}</b> · ${h(c.t[i])}</div>` : '').join('')}</div>` : ''}
+<div class="eh-row">${btn('drSpeak', '듣기')}${SR ? btn('drShadow', S.busy === 'shadow' ? '듣는 중...' : '따라 말하기') : ''}${c.t && c.t.length ? btn('drTones', '톤') : ''}${btn('drTag', '분위기 바꾸기')}${btn('drDel', '빼기')}</div>
+<div class="eh-row">${btn('drStep', '이전 카드', 'data-n="-1"', 'flex:1')}${btn('drBack', '목록', '', 'flex:1')}${btn('drStep', '다음 카드', 'data-n="1"', 'flex:1')}</div>${d.note ? `<div class="eh-msg">${h(d.note)}</div>` : ''}`, `<div>${DB.cards.length}장</div>`);
+    }
+    const chars = [...new Set(DB.cards.map(x => x.char).filter(Boolean))];
+    const list = DB.cards.filter(x => d.filter === '전체' || (d.filter === '워홀' ? x.wh : x.tag === d.filter || x.char === d.filter));
+    return win('어록 서랍', `<div class="eh-row" style="justify-content:flex-start">${['전체', '설렘', '다정', '티격태격', '워홀', ...chars].map(f => btn('drFilter', h(f), `data-f="${h(f)}"`, 'font-size:13px;padding:0 8px;background:' + (d.filter === f ? '#FFF' : '#C0C0C0'))).join('')}${btn('drKo', d.ko ? '한국어만: 켜짐' : '한국어만: 꺼짐', '', 'font-size:13px;padding:0 8px;background:' + (d.ko ? '#FFFFE1' : '#C0C0C0'))}</div>
+${list.length ? list.map(x => `<button class="eh-sk eh-card" data-a="drOpen" data-id="${x.id}"><span class="eh-en" style="color:${d.ko ? '#6A6A6A' : '#111'}">${d.ko ? '눌러서 영어 보기' : h(x.en)}</span><span class="eh-ko">${h(x.ko)}</span><span class="eh-sm" style="display:flex;justify-content:space-between"><span style="color:#4A4A4A">${h(md(x.date))} · ${h(x.tag)}</span><span style="color:#0B5D1E;font-weight:800">${x.used ? '써먹음 ' + x.used + '번' : ''}</span></span></button>`).join('') : '<div class="eh-sk eh-card eh-sm">아직 담은 대사가 없어요. "대화" 탭에서 마음에 드는 문장을 눌러 "서랍에 담기"를 해보세요.</div>'}`, `<div>${DB.cards.length}장 · 써먹음 ${DB.cards.filter(x => x.used).length}장</div>`);
+  }
+  function vGacha() {
+    const g = S.ga, c = DB.cards.find(x => x.id === g.id);
+    let o = win('대사 가챠', `<div class="eh-sk" style="display:flex;justify-content:center;padding:6px 0;background:#FFF7FB">${GACHA}</div>${btn('pull', c ? '한 번 더 뽑기' : '뽑기', DB.cards.length ? '' : 'disabled')}${DB.cards.length ? '' : '<div class="eh-sm">서랍에 대사를 담으면 뽑을 수 있어요.</div>'}`, `<div>서랍 ${DB.cards.length}장</div>`);
+    if (c) o += win('캡슐에서 나온 말', `<div style="background:#FFF;border:2px solid #111;padding:4px"><div style="border:1px solid #000080;background:#FFF7FB;padding:14px 10px;display:flex;flex-direction:column;gap:8px;align-items:center;text-align:center"><div style="font-size:19px;font-weight:800">${h(c.ko || c.en)}</div>${g.en ? `<div style="font-size:18px;font-weight:800;color:#000080">${h(c.en)}</div>` : '<div class="eh-sm" style="color:#4A4A4A">영어로 뭐였더라?</div>'}</div></div><div class="eh-row">${btn('gaEn', g.en ? '영어 가리기' : '영어 보기')}${btn('gaSpeak', '듣기')}${SR ? btn('gaSay', S.busy === 'gasay' ? '듣는 중...' : '말해보기') : ''}</div>${g.note ? `<div class="eh-msg">${h(g.note)}</div>` : ''}`, `<div>${h(c.char || '')} ${h(md(c.date))}</div>`);
+    return o;
+  }
+  function vMine() {
+    const solo = DB.mine.filter(x => x.solo).length;
+    return win('내 명대사', `<div class="eh-grid" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div class="eh-sk eh-num"><b style="color:#0B5D1E">${solo}</b>혼자 쓴 문장</div><div class="eh-sk eh-num"><b>${DB.mine.length - solo}</b>도움받은 문장</div></div>
+${DB.mine.length ? DB.mine.map(x => `<div class="eh-sk eh-card"><div class="eh-en">${h(x.en)}</div><div class="eh-sm" style="display:flex;justify-content:space-between;align-items:center;color:${x.solo ? '#0B5D1E' : '#4A4A4A'};font-weight:${x.solo ? 700 : 400}"><span>${h(md(x.date))} · ${x.solo ? '혼자 씀' : '도움받음'}</span><span>${btn('speak', '듣기', `data-t="${h(x.en)}"`)}${btn('mineDel', '빼기', `data-id="${x.id}"`)}</span></div></div>`).join('') : '<div class="eh-sk eh-card eh-sm">"대화" 탭에서 내가 보낸 말 아래의 "내 명대사로 담기"를 누르면 여기에 쌓여요.</div>'}`, `<div>${DB.mine.length}개</div>`);
+  }
+  function vProg() {
+    const s = stats(), now = new Date(), y = now.getFullYear(), m = now.getMonth(), first = new Date(y, m, 1).getDay(), last = new Date(y, m + 1, 0).getDate();
+    let cal = '일월화수목금토'.split('').map(d => `<div class="eh-sm" style="text-align:center;font-weight:700;color:#4A4A4A">${d}</div>`).join('') + '<div></div>'.repeat(first);
+    for (let d = 1; d <= last; d++) { const k = y + '-' + pad(m + 1) + '-' + pad(d); cal += DB.days[k] ? `<div style="height:30px;width:30px;justify-self:center;display:flex;align-items:center;justify-content:center;background:#000080;color:#FFF;font-weight:800;border-radius:50%">${d}</div>` : `<div style="height:30px;display:flex;align-items:center;justify-content:center;color:${d <= now.getDate() ? '#111' : '#6A6A6A'}">${d}</div>`; }
+    const need = s.next ? s.next[0] - s.solo : 0, span = s.next ? s.next[0] - LV[s.lv][0] : 1, fill = s.next ? Math.round((s.solo - LV[s.lv][0]) / span * 10) : 10;
+    return win('진행 상황', `<div class="eh-sk eh-card" style="gap:6px"><div style="display:flex;justify-content:space-between;align-items:baseline"><div style="font-size:17px;font-weight:800">Lv.${s.lv + 1} ${s.title}</div><div class="eh-sm">혼자 쓴 문장 ${s.solo}${s.next ? ' / ' + s.next[0] : ''}</div></div><div style="display:flex;gap:2px;padding:2px;border:1px solid #404040">${Array.from({ length: 10 }, (_, i) => `<div style="flex:1;height:14px;background:${i < fill ? '#000080' : '#FFF'}"></div>`).join('')}</div><div class="eh-sm">${s.next ? `${need}문장만 더 혼자 쓰면 <b>Lv.${s.lv + 2} ${s.next[1]}</b>이 돼요.` : '마지막 레벨이에요.'}</div></div>
+<div class="eh-grid" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div class="eh-sk eh-num"><b>${DB.cards.length}</b>모은 대사</div><div class="eh-sk eh-num"><b style="color:#0B5D1E">${s.solo}</b>혼자 쓴 문장</div><div class="eh-sk eh-num"><b>${DB.said}</b>소리 내 말함</div></div>
+<div class="eh-sk eh-card" style="gap:6px"><div style="font-weight:800">도장판 · 이번 달 ${s.days}일</div><div class="eh-grid" style="grid-template-columns:repeat(7,minmax(0,1fr));gap:2px">${cal}</div><div class="eh-sm">영어로 대화한 날에 자동으로 찍혀요. 빠진 날은 그냥 빈칸이에요.</div></div>
+<div class="eh-sk eh-card" style="gap:6px"><div style="font-weight:800">혼자 쓴 문장 비율</div><div style="display:flex;gap:10px;align-items:flex-end;padding:0 6px">${s.ratio.map(r => `<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:2px"><div class="eh-sm" style="font-weight:800">${r.n ? r.pct + '%' : '-'}</div><div style="width:100%;height:${r.n ? Math.max(2, r.pct) : 2}px;background:#000080"></div><div class="eh-sm">${r.label}</div></div>`).join('')}</div></div>
+<div class="eh-sk eh-card"><div style="font-weight:800">줄어든 실수</div>${s.mist.length ? s.mist.map(t => `<div>${h(t.tag)} · 지난주 ${t.prev}번 → <b style="color:#0B5D1E">이번 주 ${t.now}번</b></div>`).join('') : '<div class="eh-sm">"봐줘"를 쓰다 보면 자주 틀리는 것이 여기에 모여요.</div>'}</div>
+<div class="eh-sk eh-card" style="gap:6px"><div style="font-weight:800">스티커 ${s.stickers.filter(k => k.got).length} / ${s.stickers.length}</div><div class="eh-grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">${s.stickers.map((k, i) => `<button data-a="sticker" data-i="${i}" style="min-height:60px;padding:4px 2px;background:${k.got ? '#FFF' : '#F2F2F2'};border:2px solid ${k.got ? '#111' : '#8A8A8A'};display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><path d="M12 2.5l2.8 5.8 6.4.9-4.6 4.4 1.1 6.3L12 17l-5.7 2.9 1.1-6.3-4.6-4.4 6.4-.9z" fill="${k.got ? k.color : '#E4E4E4'}" stroke="${k.got ? '#111' : '#8A8A8A'}" stroke-width="1.6" stroke-linejoin="round"></path></svg><span style="font-size:11px;font-weight:700;color:${k.got ? '#111' : '#5A5A5A'}">${k.name}</span></button>`).join('')}</div><div class="eh-sm" style="color:#000080;font-weight:700;min-height:16px">${h(S.pg.note || '스티커를 눌러보세요.')}</div></div>`, `<div>${m + 1}월</div>`);
+  }
+  const GACHA = '<svg role="img" aria-label="캡슐이 든 분홍색 가챠 기계" width="200" height="214" viewBox="0 0 280 300"><rect x="52" y="276" width="34" height="16" rx="6" fill="#111"></rect><rect x="194" y="276" width="34" height="16" rx="6" fill="#111"></rect><path d="M30 158 A110 118 0 0 1 250 158 Z" fill="#F2FBFF" stroke="#111" stroke-width="3" stroke-linejoin="round"></path>' +
+    [[78, 128, '#FFB3C6'], [126, 134, '#C9D4FF'], [176, 128, '#FFE14D'], [214, 132, '#B8F0D0'], [100, 92, '#B8F0D0'], [150, 90, '#FFC9A8'], [196, 96, '#FFB3C6'], [128, 54, '#C9D4FF']].map((c, i) => `<g transform="translate(${c[0]} ${c[1]}) rotate(${(i * 37) % 50 - 25})"><circle r="21" fill="#FFF" stroke="#111" stroke-width="2.5"></circle><path d="M-21 0 A21 21 0 0 1 21 0 Z" fill="${c[2]}" stroke="#111" stroke-width="2.5" stroke-linejoin="round"></path>${i % 2 ? '' : '<circle cx="-7" cy="7" r="2.4" fill="#111"></circle><circle cx="7" cy="7" r="2.4" fill="#111"></circle><path d="M-3 11 Q0 14 3 11" fill="none" stroke="#111" stroke-width="2" stroke-linecap="round"></path>'}</g>`).join('') +
+    '<rect x="18" y="154" width="244" height="126" rx="18" fill="#FF9EC4" stroke="#111" stroke-width="3"></rect><rect x="18" y="154" width="244" height="22" rx="11" fill="#FFD1E6" stroke="#111" stroke-width="3"></rect><rect x="40" y="188" width="92" height="30" rx="8" fill="#FFF" stroke="#111" stroke-width="2.5"></rect><text x="86" y="209" text-anchor="middle" font-weight="800" font-size="16" fill="#000080">GACHA</text><circle cx="86" cy="246" r="20" fill="#FFE14D" stroke="#111" stroke-width="3"></circle><rect x="68" y="241" width="36" height="10" rx="5" fill="#FFF" stroke="#111" stroke-width="2.5"></rect><rect x="154" y="196" width="86" height="64" rx="12" fill="#111"></rect><g transform="translate(197 246)"><circle r="20" fill="#FFF" stroke="#111" stroke-width="2.5"></circle><path d="M-20 0 A20 20 0 0 1 20 0 Z" fill="#C9D4FF" stroke="#111" stroke-width="2.5"></path><circle cx="-6" cy="7" r="2.2" fill="#111"></circle><circle cx="6" cy="7" r="2.2" fill="#111"></circle></g></svg>';
+
+  function importData(text) {
+    try { const j = JSON.parse(text); if (!j || !Array.isArray(j.cards)) throw 0; const key = DB.key; DB = Object.assign({}, DEF, j, { key }); save(); S.imp = false; say('기록을 가져왔어요.'); }
+    catch (_) { say('가져올 글이 맞지 않아요. 내보낸 글을 통째로 붙여넣어 주세요.', true); }
+  }
+  const recent = async () => { const msgs = await readRoom(S.room); return msgs.slice(-6).map(m => (m.mine ? '[나] ' : '[' + (m.name || '캐릭터') + '] ') + m.parts.map(p => (p.narr ? '*' + p.text + '*' : p.text)).join(' ')).join('\n'); };
+
+  /* ---------- 버튼이 하는 일 ---------- */
+  const ACT = {
+    open() { S.open = true; S.msg = ''; draw(); refresh(false); },
+    close() { S.open = false; draw(); },
+    tab(d) { S.tab = d.t; S.set = false; S.msg = ''; draw(); },
+    toggleSet() { S.set = !S.set; S.msg = ''; draw(); },
+    mode(d) { DB.mode = d.m; save(); if (S.char) { S.char.a = null; S.sel = -1; } draw(); if (on()) analyze(); },
+    export() { const o = Object.assign({}, DB, { key: '' }); const t = JSON.stringify(o); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => say('기록을 복사했어요. 다른 기기의 "기록 가져오기"에 붙여넣으세요.'), () => say('복사를 못 했어요. 다시 눌러주세요.', true)); },
+    showImp() { S.imp = !S.imp; draw(); },
+    roomOn() { DB.rooms[S.room] = !on(); if (!DB.rooms[S.room]) delete DB.rooms[S.room]; save(); draw(); if (on()) refresh(true); },
+    reload() { S.msg = ''; if (S.char) cache.delete(S.char.id + DB.mode); S.char = null; return refresh(true); },
+    closeWin() { S.win = ''; draw(); },
+    pick(d) { const i = +d.i; S.win = S.win === 'card' && S.sel === i ? '' : 'card'; S.sel = i; draw(); },
+    word(d) { const i = +d.i; S.win = S.win === 'word' && S.word === i ? '' : 'word'; S.word = i; draw(); },
+    speak(d) { if (!speak(d.t)) say('이 브라우저에서는 소리를 못 내요.', true); },
+    saveLine() { const s = S.char.a.s[S.sel]; return addCard(s.ok === false && s.n ? s.n : s.t, s.ko, S.char.name); },
+    saveWord() { const w = S.char.a.w[S.word]; return addCard(w.w, w.m, S.char.name); },
+    async check() {
+      const r = await toComposer('', 'peek'); const text = (r.cur || '').trim();
+      if (!r.ok) return say('제타 입력창을 못 찾았어요. 채팅 화면에서 다시 눌러주세요.', true);
+      if (!text) return say('제타 입력창에 문장을 먼저 써주세요.');
+      S.busy = 'check'; S.msg = ''; draw();
+      try {
+        const k = await ask(P_CHECK(), (S.char ? '[캐릭터의 마지막 말]\n' + S.char.text + '\n\n' : '') + '[내가 보낼 문장]\n' + text, 900);
+        k.v = ['wrong', 'odd', 'fine', 'ko'].includes(k.v) ? k.v : (k.fix ? 'odd' : 'fine'); k.src = text;
+        if (k.v === 'fine') { DB.streak++; DB.best = Math.max(DB.best, DB.streak); } else if (k.v === 'wrong') { DB.streak = 0; DB.mistakes.push({ tag: String(k.tag || '').slice(0, 20), d: ymd() }); if (DB.mistakes.length > 1000) DB.mistakes.shift(); }
+        stamp(); save(); S.check = k; S.win = 'check'; S.busy = ''; draw();
+      } catch (e) { S.busy = ''; throw e; }
+    },
+    async useFix() { const k = S.check; const r = await toComposer(k.fix, 'replace'); if (!r.ok) return say('입력창에 넣지 못했어요. 문장을 길게 눌러 복사해주세요.', true); helped(k.fix); S.win = ''; say('입력창에 넣었어요.'); },
+    saveFix() { return addCard(S.check.fix, S.check.ko, ''); },
+    async suggest() {
+      S.busy = 'suggest'; S.msg = ''; draw();
+      try { const j = await ask(P_SUGGEST(), await recent(), 900); S.sug = (Array.isArray(j.r) ? j.r : []).filter(x => x && x.en).slice(0, 3); S.win = 'sug'; S.busy = ''; if (!S.sug.length) throw new Error('답장 후보를 못 받았어요. 다시 눌러주세요.'); draw(); }
+      catch (e) { S.busy = ''; throw e; }
+    },
+    async useSug(d) { const r = S.sug[+d.i]; const p = await toComposer(r.en, 'replace'); if (!p.ok) return say('입력창에 넣지 못했어요.', true); helped(r.en); S.win = ''; say('입력창에 넣었어요.'); },
+    async talk() { S.busy = 'talk'; S.msg = ''; draw(); try { const t = await listen(); S.busy = ''; DB.said++; save(); const p = await toComposer(t, 'replace'); say(p.ok ? '말한 걸 입력창에 넣었어요.' : '들은 말: ' + t); } catch (e) { S.busy = ''; throw e; } },
+    saveMine() { const m = S.lastMine; if (!m || m.saved) return; DB.mine.unshift({ id: uid(), en: m.text, date: ymd(m.t), solo: m.solo }); m.saved = true; save(); draw(); },
+    mineDel(d) { DB.mine = DB.mine.filter(x => x.id !== d.id); save(); draw(); },
+    drFilter(d) { S.dr.filter = d.f; draw(); },
+    drKo() { S.dr.ko = !S.dr.ko; draw(); },
+    drOpen(d) { Object.assign(S.dr, { open: d.id, show: false, tones: false, note: '' }); draw(); },
+    drBack() { S.dr.open = ''; draw(); },
+    drShow() { S.dr.show = true; draw(); },
+    drStep(d) { const i = DB.cards.findIndex(c => c.id === S.dr.open), n = DB.cards.length; if (i < 0 || !n) return; Object.assign(S.dr, { open: DB.cards[(i + +d.n + n) % n].id, show: false, tones: false, note: '' }); draw(); },
+    drSpeak() { S.dr.show = true; speak(curCard().en); draw(); },
+    async drShadow() { const c = curCard(); S.busy = 'shadow'; draw(); try { const t = await listen(); DB.said++; save(); S.busy = ''; S.dr.show = true; S.dr.note = match(t, c.en) + '% 맞게 말했어요. 들린 말: ' + t; draw(); } catch (e) { S.busy = ''; S.dr.note = e.message; draw(); } },
+    drTones() { S.dr.tones = !S.dr.tones; S.dr.show = true; draw(); },
+    drTag() { const c = curCard(), T = ['설렘', '다정', '티격태격', '일상']; c.tag = T[(T.indexOf(c.tag) + 1) % T.length]; save(); S.dr.note = '분위기를 "' + c.tag + '"(으)로 바꿨어요.'; draw(); },
+    drDel() { DB.cards = DB.cards.filter(c => c.id !== S.dr.open); S.dr.open = ''; save(); draw(); },
+    pull() { const n = DB.cards.length; if (!n) return; let c = DB.cards[Math.floor(Math.random() * n)]; if (n > 1 && c.id === S.ga.id) c = DB.cards[(DB.cards.indexOf(c) + 1) % n]; S.ga = { id: c.id, en: false, note: '' }; draw(); },
+    gaEn() { S.ga.en = !S.ga.en; draw(); },
+    gaSpeak() { const c = DB.cards.find(x => x.id === S.ga.id); S.ga.en = true; speak(c.en); draw(); },
+    async gaSay() { const c = DB.cards.find(x => x.id === S.ga.id); S.busy = 'gasay'; draw(); try { const t = await listen(); DB.said++; save(); S.busy = ''; S.ga.en = true; S.ga.note = match(t, c.en) + '% 맞게 말했어요. 들린 말: ' + t; draw(); } catch (e) { S.busy = ''; S.ga.note = e.message; draw(); } },
+    sticker(d) { S.pg.note = stats().stickers[+d.i].how; draw(); },
+  };
+
+  /* ---------- 돌리기 ---------- */
+  let lastPath = '';
+  setInterval(() => {
+    try {
+      if (location.pathname !== lastPath) { lastPath = location.pathname; if (roomNow() !== S.room) { S.room = roomNow(); S.char = null; S.win = ''; S.lastMine = null; S.msg = ''; } draw(); }
+      if (roomNow() && (!root || !root.isConnected)) draw();
+    } catch (_) {}
+  }, 800);
+  setInterval(() => { try { if (S.open && S.tab === 'chat' && !S.set && !S.busy && on() && D.visibilityState === 'visible') refresh(false); } catch (_) {} }, 10000);
+})();

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 왓츠앱 테마
 // @namespace    vivianchoiey-zeta-whatsapp
-// @version      1.9.51
+// @version      1.9.52
 // @description  제타 채팅방을 왓츠앱처럼 — 테마 10종(🌿로 고르기·랜덤), 글자 크기 조절, 낙서 배경, 시간·읽음 표시, 엔터 전송, 채팅방 밖 화면도 테마
 // @match        https://zeta-ai.io/*
 // @match        https://frame.pingpong.ai/*
@@ -1682,7 +1682,7 @@
       var editing = !!D.querySelector("[data-wa-edit]");
       if (!gen) { td.idle = true; td.block = false; }
       if (!td.armed) {
-        if (gen && td.idle && !td.block && !editing && now - td.seen > 1500) { td.armed = true; td.t0 = now; td.len = -1; td.chg = now; }
+        if (gen && td.idle && !td.block && !editing && now - td.seen > 1500) { td.armed = true; td.t0 = now; td.len = -1; td.chg = now; td.ml = 0; }
         else return;
       }
       if (!gen || editing) { tdEnd(true); return; }

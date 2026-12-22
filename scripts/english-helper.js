@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         영어 도우미 (교포 영어방용 · EN 버튼)
 // @namespace    vivianchoiey-english-helper
-// @version      0.6.1
+// @version      0.6.2
 // @description  제타 영어방에서 캐릭터 대사 뜻·자연스러운 표현 보기, 내 문장 봐주기, 답장 후보, 듣기·말하기, 어록 서랍·대사 가챠·내 명대사·진행 상황. 클로드 API 키는 "다음 턴"에 넣어둔 것을 그대로 씀. 기록은 이 기기에만 저장됨
 // @match        https://zeta-ai.io/*
 // @match        https://www.zeta-ai.io/*
@@ -12,7 +12,7 @@
 (() => {
   'use strict';
   if (window.__ENG_HELPER__) return;
-  window.__ENG_HELPER__ = '0.6.1';
+  window.__ENG_HELPER__ = '0.6.2';
   const D = document;
   const ZETA = /^https:\/\/(www\.)?zeta-ai\.io$/;
   const FRAME = 'https://frame.pingpong.ai';
@@ -85,7 +85,7 @@
 
   /* ---------- 저장 (이 기기에만) ---------- */
   const raw = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (_) { return d; } };
-  const DEF = { cards: [], mine: [], sent: [], days: {}, said: 0, mistakes: [], best: 0, streak: 0, mode: 'uk', rooms: {}, helped: [], seen: {}, rev: [], key: '', ui: null, fab: null, fs: 1, win: true, del: [] };
+  const DEF = { cards: [], mine: [], sent: [], days: {}, said: 0, mistakes: [], best: 0, streak: 0, mode: 'uk', rooms: {}, plots: {}, helped: [], seen: {}, rev: [], key: '', ui: null, fab: null, fs: 1, win: true, del: [] };
   let DB = Object.assign({}, DEF, raw('engh:data', {}));
   const saveLocal = () => { try { localStorage.setItem('engh:data', JSON.stringify(DB)); } catch (_) {} };
   let syT = 0;
@@ -95,7 +95,7 @@
   const SB = 'https://tobmonpdkkprjlxfxfba.supabase.co/rest/v1/rpc/engh_sync', SBK = 'sb_publishable_a-szp3yun-muE6OKdToPNw_U2WqxzUf';
   let SY = Object.assign({ pass: '', at: null, sig: '', ok: 0, err: '' }, raw('engh:sync', {}));
   const sySave = () => { try { localStorage.setItem('engh:sync', JSON.stringify(SY)); } catch (_) {} };
-  const LOCAL = ['key', 'ui', 'fab', 'fs', 'win', 'streak', 'helped', 'rooms']; /* 기기마다 따로 두는 것 */
+  const LOCAL = ['key', 'ui', 'fab', 'fs', 'win', 'streak', 'helped', 'rooms', 'plots']; /* 기기마다 따로 두는 것 */
   const strip = d => { const o = Object.assign({}, d); LOCAL.forEach(k => delete o[k]); return o; };
   const canon = v => Array.isArray(v) ? '[' + v.map(canon).join(',') + ']' : v && typeof v === 'object' ? '{' + Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + canon(v[k])).join(',') + '}' : JSON.stringify(v === undefined ? null : v);
   const sigOf = t => { let a = 5381, b = 52711; for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i); a = (a * 33 ^ c) >>> 0; b = (b * 31 + c) >>> 0; } return a.toString(36) + b.toString(36) + t.length.toString(36); };
@@ -254,9 +254,26 @@
   const say = (m, err) => { S.msg = m || ''; S.err = !!err; draw(); };
   const on = () => !!DB.rooms[S.room];
 
+  /* 제타는 대화를 새로 시작하면 방 번호가 바뀜 → 켜짐은 플롯(캐릭터) 기준으로도 기억 */
+  const showIfOn = () => { if (on() && DB.win && !S.open) { S.open = true; draw(); refresh(false); } };
+  async function enterRoom(room) {
+    Object.assign(S, { room, plot: '', touched: false, char: null, sel: -1, word: -1, win: '', lastMine: null, msg: '' });
+    if (!room) return;
+    showIfOn();
+    for (let i = 0; i < 4 && S.room === room; i++) {
+      let id = ''; try { const j = await zeta('/v1/rooms/' + room); id = (j.plot && j.plot.id) || ''; } catch (_) {}
+      if (S.room !== room) return;
+      if (id) {
+        S.plot = id; const had = !!DB.plots[id];
+        if (on()) DB.plots[id] = true; else if (S.touched) delete DB.plots[id]; else if (had) DB.rooms[room] = true;
+        saveLocal(); if (!S.touched) showIfOn(); draw(); return;
+      }
+      await new Promise(f => setTimeout(f, 2500));
+    }
+  }
   async function refresh(manual) {
     const room = roomNow(); if (!room) return;
-    if (S.room !== room) { S.room = room; S.char = null; S.sel = -1; S.word = -1; S.win = ''; S.lastMine = null; }
+    if (S.room !== room) enterRoom(room);
     if (!on() && !manual) return;
     try {
       const msgs = await readRoom(room);
@@ -578,7 +595,7 @@ ${DB.mine.length ? DB.mine.map(x => `<div class="eh-sk eh-card"><div class="eh-e
     },
     async syncNow() { S.busy = 'sync'; S.msg = ''; draw(); const r = await sync(); S.busy = ''; if (r.err === 'pass') return say('비밀번호가 바뀐 것 같아요. 다시 넣어주세요.', true); say(r.err ? '지금은 연결이 안 돼요. 기록은 이 기기에 그대로 있어요.' : '맞췄어요.', !!r.err); },
     syncOff() { SY = { pass: '', at: null, sig: '', ok: 0, err: '' }; sySave(); say('이 기기에서 껐어요. 기록은 그대로 남아 있어요.'); },
-    roomOn() { DB.rooms[S.room] = !on(); if (!DB.rooms[S.room]) delete DB.rooms[S.room]; save(); draw(); if (on()) refresh(true); },
+    roomOn() { DB.rooms[S.room] = !on(); if (!DB.rooms[S.room]) delete DB.rooms[S.room]; S.touched = true; if (S.plot) { if (on()) DB.plots[S.plot] = true; else delete DB.plots[S.plot]; } save(); draw(); if (on()) refresh(true); },
     reload() { S.msg = ''; if (S.char) cache.drop(S.char.id + DB.mode); S.char = null; return refresh(true); },
     closeWin() { S.win = ''; draw(); },
     pick(d) { const i = +d.i; S.win = S.win === 'card' && S.sel === i ? '' : 'card'; S.sel = i; draw(); },
@@ -657,7 +674,7 @@ ${DB.mine.length ? DB.mine.map(x => `<div class="eh-sk eh-card"><div class="eh-e
   let lastPath = '';
   setInterval(() => {
     try {
-      if (location.pathname !== lastPath) { lastPath = location.pathname; if (roomNow() !== S.room) { S.room = roomNow(); S.char = null; S.win = ''; S.lastMine = null; S.msg = ''; if (S.room && on() && DB.win && !S.open) { S.open = true; refresh(false); } } draw(); }
+      if (location.pathname !== lastPath) { lastPath = location.pathname; if (roomNow() !== S.room) enterRoom(roomNow()); draw(); }
       if (roomNow() && (!root || !root.isConnected)) draw();
     } catch (_) {}
   }, 800);

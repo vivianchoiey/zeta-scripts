@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         영어 도우미 (교포 영어방용 · EN 버튼)
 // @namespace    vivianchoiey-english-helper
-// @version      0.2.0
+// @version      0.2.1
 // @description  제타 영어방에서 캐릭터 대사 뜻·자연스러운 표현 보기, 내 문장 봐주기, 답장 후보, 듣기·말하기, 어록 서랍·대사 가챠·내 명대사·진행 상황. 클로드 API 키는 "다음 턴"에 넣어둔 것을 그대로 씀. 기록은 이 기기에만 저장됨
 // @match        https://zeta-ai.io/*
 // @match        https://www.zeta-ai.io/*
@@ -12,7 +12,7 @@
 (() => {
   'use strict';
   if (window.__ENG_HELPER__) return;
-  window.__ENG_HELPER__ = '0.2.0';
+  window.__ENG_HELPER__ = '0.2.1';
   const D = document;
   const ZETA = /^https:\/\/(www\.)?zeta-ai\.io$/;
   const FRAME = 'https://frame.pingpong.ai';
@@ -247,7 +247,8 @@
 #engh button{cursor:pointer;color:#111;font-size:14px;margin:0}
 #engh .eh-bv{background:#C0C0C0;border:2px solid;border-color:#FFF #404040 #404040 #FFF;border-radius:0}
 #engh .eh-sk{background:#FFF;border:2px solid;border-color:#404040 #FFF #FFF #404040}
-#engh .eh-fab{width:44px;height:44px;font-weight:800;font-size:13px;padding:0}
+#engh .eh-fab{width:44px;height:44px;padding:0;display:flex;align-items:center;justify-content:center}
+#engh .eh-fab svg{display:block}
 #engh .eh-panel{position:fixed;right:10px;bottom:10px;width:390px;max-width:calc(100vw - 12px);max-height:min(86vh,760px);display:flex;flex-direction:column;padding:2px;background:#C0C0C0}
 #engh .eh-tb{background:#000080;color:#FFF;font-size:13px;font-weight:700;padding:3px 6px;display:flex;justify-content:space-between;align-items:center;gap:6px}
 #engh .eh-body{overflow-y:auto;padding:6px;display:flex;flex-direction:column;gap:6px;background:#DDF1EE;min-height:120px}
@@ -289,7 +290,7 @@
     if (!roomNow()) { if (root) root.remove(); return; }
     mount();
     const wrap = root.querySelector('.eh-wrap');
-    if (!S.open) { wrap.innerHTML = `<button class="eh-bv eh-fab" data-a="open" aria-label="영어 도우미 열기" title="영어 도우미">EN</button>`; return; }
+    if (!S.open) { wrap.innerHTML = `<button class="eh-bv eh-fab" data-a="open" aria-label="영어 도우미 열기" title="영어 도우미"><svg viewBox="0 0 48 48" width="36" height="36" aria-hidden="true"><path d="M8 22l1-13 10 7a16 16 0 0 1 10 0l10-7 1 13a16 15 0 1 1-32 0z" fill="#fff" stroke="#111" stroke-width="2.4" stroke-linejoin="round"/><circle cx="17.5" cy="27" r="2.2" fill="#111"/><circle cx="30.5" cy="27" r="2.2" fill="#111"/><path d="M22 32l2 2 2-2" fill="none" stroke="#111" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12.5" cy="32" r="2.8" fill="#FFB3C6"/><circle cx="35.5" cy="32" r="2.8" fill="#FFB3C6"/></svg></button>`; return; }
     const keep = wrap.querySelector('.eh-body'), top = keep ? keep.scrollTop : 0;
     const body = S.set ? vSet() : ({ chat: vChat, drawer: vDrawer, gacha: vGacha, mine: vMine, prog: vProg })[S.tab]();
     wrap.innerHTML = `<div class="eh-bv eh-panel"><div class="eh-tb"><div>영어 도우미 · ${DB.mode === 'us' ? '미국식' : '영국식'}</div><div style="display:flex;gap:2px"><button class="eh-bv eh-x" data-a="toggleSet" aria-label="설정">설정</button><button class="eh-bv eh-x" data-a="close" aria-label="닫기">x</button></div></div>

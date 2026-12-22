@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 왓츠앱 테마
 // @namespace    vivianchoiey-zeta-whatsapp
-// @version      1.9.53
+// @version      1.9.54
 // @description  제타 채팅방을 왓츠앱처럼 — 테마 10종(🌿로 고르기·랜덤), 글자 크기 조절, 낙서 배경, 시간·읽음 표시, 엔터 전송, 채팅방 밖 화면도 테마
 // @match        https://zeta-ai.io/*
 // @match        https://frame.pingpong.ai/*
@@ -728,7 +728,7 @@
       h += '<div class="wa-bgh">숨기면 화면 오른쪽 끝에 작은 손잡이로 남아요. 손잡이를 누르면 이 창이 열려요.' + (IK === "on" ? " (일코 모드에서는 자동으로 손잡이가 돼요)" : "") + "</div>";
       h += '<div class="wa-fsr"><span>일코 모드</span><button type="button" data-ik="on" class="' + (IK === "on" ? "on" : "") + '">켬</button><button type="button" data-ik="off" class="' + (IK !== "on" ? "on" : "") + '">끔</button></div>';
       h += '<div class="wa-fsr"><span>입력 중 점 표시</span><button type="button" data-td="on" class="' + (TD === "on" ? "on" : "") + '">켬</button><button type="button" data-td="off" class="' + (TD !== "on" ? "on" : "") + '">끔</button></div>';
-      h += '<div class="wa-bgh">캐릭터가 답을 쓰는 동안 글자 대신 ●●●만 보이고, 다 쓰면 한 번에 떠요. 점을 꾹 누르고 있으면 그동안만 쓰는 중인 글이 보여요.</div>';
+      h += '<div class="wa-bgh">캐릭터가 답을 쓰는 동안 글자 대신 ●●●만 보이고, 말풍선을 하나 다 쓸 때마다 떠요. 점을 꾹 누르고 있으면 그동안만 쓰는 중인 글이 보여요.</div>';
       h += "</div></div>";
       panel.innerHTML = h;
     }
@@ -1635,8 +1635,8 @@
   var tds = D.createElement("style");
   tds.id = "wa-td-css";
   var TDG = "radial-gradient(circle,var(--wa-sub) 0 3.2px,transparent 3.7px)";
-  tds.textContent = 'html:not(.wa-td-peek) [data-wa-tdh]>*{display:none!important;}' +
-    '[data-wa-tdd]{-webkit-touch-callout:none;}[data-wa-tdd][data-wa-tdh]{touch-action:none;}' +
+  tds.textContent = 'html:not(.wa-td-peek) [data-wa-tdu]{display:none!important;}[data-wa-tdh] div:has(>div>button[aria-label="Edit message"]){display:none!important;}' +
+    '[data-wa-tdd]{-webkit-touch-callout:none;}' +
     '[data-wa-tdd]::after{content:"";display:block;flex:none;align-self:flex-start;box-sizing:border-box;width:54px;height:34px;margin:3px 0 9px var(--wa-td-ml,12px);border-radius:14px;background-color:var(--wa-cb);box-shadow:0 1px .5px rgba(11,20,26,.13);cursor:pointer;' +
     'background-image:' + TDG + ',' + TDG + ',' + TDG + ';background-size:8px 8px;background-repeat:no-repeat;background-position:13px 13px,23px 13px,33px 13px;animation:waTd 1.2s infinite ease-in-out;}' +
     '@keyframes waTd{0%,60%,100%{background-position:13px 13px,23px 13px,33px 13px;}15%{background-position:13px 9px,23px 13px,33px 13px;}30%{background-position:13px 13px,23px 9px,33px 13px;}45%{background-position:13px 13px,23px 13px,33px 9px;}}';
@@ -1649,6 +1649,7 @@
     return [].some.call(it.querySelectorAll(".message-context-menu-trigger"), function (b) { return /self-end|bg-bubble-user|bg-gray-sub3|bg-\[rgba\(62,62,65|bg-\[#DED6FF\]/.test(String(b.className)); });
   }
   function tdClear(keep) {
+    D.querySelectorAll("[data-wa-tdu]").forEach(function (c) { if (!keep || c !== keep.u) c.removeAttribute("data-wa-tdu"); });
     D.querySelectorAll("[data-wa-tdh],[data-wa-tdd]").forEach(function (c) {
       if (keep && keep.h.indexOf(c) >= 0) { if (c !== keep.d && c.hasAttribute("data-wa-tdd")) c.removeAttribute("data-wa-tdd"); return; }
       if (keep && c === keep.d) { c.removeAttribute("data-wa-tdh"); return; }
@@ -1662,27 +1663,14 @@
     if (td.ty !== ty) { td.ty = ty; tell({ __wa: "set", ty: ty }); }
   }
   function tdEnd(show) {
-    var was = td.armed, first = D.querySelector("[data-wa-tdh]");
     td.armed = false;
     tdPeek(false);
     tdClear(null);
     tdTitle("온라인");
-    /* 글이 한 번에 뜰 때: 답이 화면보다 길면 첫 줄이 보이게 올려 줌 */
-    if (was && show && first) {
-      var go = function () {
-        try {
-          if (!first.isConnected) return;
-          var r = first.getBoundingClientRect();
-          if (r.height > innerHeight * 0.7) { first.style.scrollMarginTop = "64px"; first.scrollIntoView({ block: "start" }); }
-        } catch (e) {}
-      };
-      requestAnimationFrame(function () { requestAnimationFrame(go); });
-      setTimeout(go, 400);
-    }
   }
   function tdCheck() {
     try {
-      if (TD !== "on") { if (td.armed || D.querySelector("[data-wa-tdh],[data-wa-tdd]")) tdEnd(false); td.log = null; return; }
+      if (TD !== "on") { if (td.armed || D.querySelector("[data-wa-tdh],[data-wa-tdd],[data-wa-tdu]")) tdEnd(false); td.log = null; return; }
       var log = D.querySelector('[role="log"]');
       if (!log) { if (td.armed) tdEnd(false); td.log = null; return; }
       var now = Date.now();
@@ -1709,7 +1697,16 @@
       if (len !== td.len) { td.len = len; td.chg = now; }
       if ((hide.length && now - td.chg > 30000) || (!hide.length && now - td.t0 > 60000) || now - td.t0 > 300000) { tdEnd(true); td.block = true; return; }
       if (!td.ml) { var cb = log.querySelector('[data-sentry-component="LeftTextContent"] ' + BUB); if (cb) { var it0 = cb.closest('div[style*="translate3d"]'); var dx = it0 ? Math.round(cb.getBoundingClientRect().left - it0.getBoundingClientRect().left) : 0; if (dx > 0 && dx < 120) { td.ml = dx; D.documentElement.style.setProperty("--wa-td-ml", dx + "px"); } } }
-      tdClear({ h: hide, d: host });
+      /* 말풍선이 여러 개면 다 쓴 말풍선은 바로 보여 주고, 지금 쓰는 마지막 말풍선만 가림 */
+      var unit = null;
+      if (hide.length) {
+        var li = hide[hide.length - 1], bs = li.querySelectorAll(".message-context-menu-trigger");
+        if (bs.length) { unit = bs[bs.length - 1]; while (unit.parentElement && unit.parentElement !== li && unit.parentElement.querySelectorAll(".message-context-menu-trigger").length === 1) unit = unit.parentElement; }
+        else unit = li.firstElementChild;
+        host = li;
+      }
+      tdClear({ h: hide, d: host, u: unit });
+      if (unit && !unit.hasAttribute("data-wa-tdu")) unit.setAttribute("data-wa-tdu", "1");
       hide.forEach(function (c) { if (!c.hasAttribute("data-wa-tdh")) c.setAttribute("data-wa-tdh", "1"); });
       if (host && !host.hasAttribute("data-wa-tdd")) host.setAttribute("data-wa-tdd", "1");
       tdTitle("입력 중…");
@@ -1720,7 +1717,7 @@
     var t = e.target;
     if (!td.armed || !t || !t.hasAttribute || !t.hasAttribute("data-wa-tdh") || !t.hasAttribute("data-wa-tdd")) return;
     var r = t.getBoundingClientRect();
-    if (e.clientX > r.left + (td.ml || 12) + 70) return;
+    if (e.clientX > r.left + (td.ml || 12) + 70 || e.clientY < r.bottom - 52) return;
     e.preventDefault();
     try { t.setPointerCapture(e.pointerId); } catch (er) {}
     tdPeek(true);

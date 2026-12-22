@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 왓츠앱 테마
 // @namespace    vivianchoiey-zeta-whatsapp
-// @version      1.9.47
+// @version      1.9.48
 // @description  제타 채팅방을 왓츠앱처럼 — 테마 10종(🌿로 고르기·랜덤), 글자 크기 조절, 낙서 배경, 시간·읽음 표시, 엔터 전송, 채팅방 밖 화면도 테마
 // @match        https://zeta-ai.io/*
 // @match        https://frame.pingpong.ai/*
@@ -1624,110 +1624,99 @@
   window.addEventListener("keydown", window.__waEnter, true);
 
   /* 입력 중 점 표시: 캐릭터가 답을 쓰는 동안 글자 대신 ●●● — 다 쓰면 한 번에 보여 줌. 점을 꾹 누르고 있으면 그동안만 보임.
+     제타 채팅 목록은 줄마다 자리를 계산해서 놓는 방식이라, 줄을 없애거나 끼워 넣지 않고 "답 줄 안쪽만 가리고 그 줄에 점을 그림".
      뭔가 안 맞으면 숨기지 않고 원래대로 보여 줌(답이 안 보이는 일이 없게) */
   var tds = D.createElement("style");
   tds.id = "wa-td-css";
-  tds.textContent = 'html:not(.wa-td-peek) [data-wa-tdh]{display:none!important;}' +
-    '#wa-td{display:flex;align-items:center;gap:5px;width:max-content;align-self:flex-start;margin:4px 0 8px 10px;padding:13px 14px;border-radius:14px;background:var(--wa-cb);box-shadow:0 1px .5px rgba(11,20,26,.13);cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none;}' +
-    '#wa-td i{display:block;width:7px;height:7px;border-radius:50%;background:var(--wa-sub);animation:waTd 1.2s infinite ease-in-out;}#wa-td i:nth-child(2){animation-delay:.15s;}#wa-td i:nth-child(3){animation-delay:.3s;}' +
-    '@keyframes waTd{0%,60%,100%{transform:translateY(0);opacity:.45;}30%{transform:translateY(-4px);opacity:1;}}';
+  var TDG = "radial-gradient(circle,var(--wa-sub) 0 3.2px,transparent 3.7px)";
+  tds.textContent = 'html:not(.wa-td-peek) [data-wa-tdh]>*{display:none!important;}' +
+    '[data-wa-tdd]{-webkit-touch-callout:none;}' +
+    '[data-wa-tdd]::after{content:"";display:block;flex:none;align-self:flex-start;box-sizing:border-box;width:54px;height:34px;margin:3px 0 9px var(--wa-td-ml,12px);border-radius:14px;background-color:var(--wa-cb);box-shadow:0 1px .5px rgba(11,20,26,.13);cursor:pointer;' +
+    'background-image:' + TDG + ',' + TDG + ',' + TDG + ';background-size:8px 8px;background-repeat:no-repeat;background-position:13px 13px,23px 13px,33px 13px;animation:waTd 1.2s infinite ease-in-out;}' +
+    '@keyframes waTd{0%,60%,100%{background-position:13px 13px,23px 13px,33px 13px;}15%{background-position:13px 9px,23px 13px,33px 13px;}30%{background-position:13px 13px,23px 9px,33px 13px;}45%{background-position:13px 13px,23px 13px,33px 9px;}}';
   (D.head || D.documentElement).appendChild(tds);
-  var MSGS = BUB + ',[data-sentry-component="NarratorBubble"]';
-  var td = { armed: false, t0: 0, txt: "", chg: 0, users: -1, hadEdit: false, log: null, seen: 0, pend: 0, pendTxt: "" };
+  var td = { armed: false, t0: 0, len: -1, chg: 0, log: null, seen: 0, idle: false, block: false, ml: 0 };
   function tdPeek(on) { D.documentElement.classList.toggle("wa-td-peek", !!on); }
-  function tdDot() {
-    var d = D.getElementById("wa-td");
-    if (d) return d;
-    d = D.createElement("div");
-    d.id = "wa-td";
-    d.setAttribute("aria-label", "입력 중");
-    d.innerHTML = "<i></i><i></i><i></i>";
-    d.addEventListener("pointerdown", function (e) { e.preventDefault(); try { d.setPointerCapture(e.pointerId); } catch (er) {} tdPeek(true); });
-    ["pointerup", "pointercancel", "lostpointercapture"].forEach(function (n) { d.addEventListener(n, function () { tdPeek(false); }); });
-    d.addEventListener("contextmenu", function (e) { e.preventDefault(); });
-    return d;
+  function tdY(el) { var m = /translate3d\(\s*[-\d.]+px\s*,\s*([-\d.]+)px/.exec(el.getAttribute("style") || ""); return m ? +m[1] : NaN; }
+  function tdMine(it) {
+    if (it.querySelector('[data-sentry-component="RightTextContent"]')) return true;
+    return [].some.call(it.querySelectorAll(".message-context-menu-trigger"), function (b) { return /self-end|bg-bubble-user|bg-gray-sub3|bg-\[rgba\(62,62,65|bg-\[#DED6FF\]/.test(String(b.className)); });
   }
-  function tdTop(b, log) {
-    var n = b;
-    while (n.parentElement && n.parentElement !== log && n.parentElement !== D.body && n.parentElement.querySelectorAll(MSGS).length === 1) n = n.parentElement;
-    return n;
+  function tdClear(keep) {
+    D.querySelectorAll("[data-wa-tdh],[data-wa-tdd]").forEach(function (c) {
+      if (keep && keep.h.indexOf(c) >= 0) { if (c !== keep.d && c.hasAttribute("data-wa-tdd")) c.removeAttribute("data-wa-tdd"); return; }
+      if (keep && c === keep.d) { c.removeAttribute("data-wa-tdh"); return; }
+      c.removeAttribute("data-wa-tdh"); c.removeAttribute("data-wa-tdd");
+    });
   }
-  function tdHas(c) { return !!((c.textContent || "").trim() || c.querySelector("img,.message-context-menu-trigger")); }
-  function tdScan(last, log) {
-    var top = tdTop(last, log), lc = top.parentElement;
-    if (!lc) return null;
-    var kids = [].filter.call(lc.children, function (c) { return c.id !== "wa-td"; });
-    var i = kids.indexOf(top);
-    if (i < 0) return null;
-    var rev = /reverse/.test(getComputedStyle(lc).flexDirection || "");
-    var its = (rev ? kids.slice(0, i).reverse() : kids.slice(i + 1)).filter(tdHas);
-    return { top: top, lc: lc, its: its, rev: rev, first: kids[0] };
-  }
+  function tdTitle(w) { var sp = D.querySelector("#wa-iktitle span"); if (sp && sp.textContent !== w) sp.textContent = w; }
   function tdEnd(show) {
-    var was = td.armed, first = null;
-    td.armed = false; td.pend = 0;
+    var was = td.armed, first = D.querySelector("[data-wa-tdh]");
+    td.armed = false;
     tdPeek(false);
-    D.querySelectorAll("[data-wa-tdh]").forEach(function (c) { if (!first) first = c; c.removeAttribute("data-wa-tdh"); });
-    var d = D.getElementById("wa-td");
-    if (d) d.remove();
-    var sp = D.querySelector("#wa-iktitle span");
-    if (sp && sp.textContent !== "온라인") sp.textContent = "온라인";
+    tdClear(null);
+    tdTitle("온라인");
     /* 글이 한 번에 뜰 때: 답이 화면보다 길면 첫 줄이 보이게 올려 줌 */
     if (was && show && first) {
-      var all = [first], n = first;
-      while ((n = n.nextElementSibling)) all.push(n);
       var go = function () {
         try {
-          var a = all[0].getBoundingClientRect(), z = all[all.length - 1].getBoundingClientRect();
-          var t0 = Math.min(a.top, z.top), b0 = Math.max(a.bottom, z.bottom);
-          var tgt = a.top <= z.top ? all[0] : all[all.length - 1];
-          if (b0 - t0 > innerHeight * 0.72) { tgt.style.scrollMarginTop = "70px"; tgt.scrollIntoView({ block: "start" }); }
+          if (!first.isConnected) return;
+          var r = first.getBoundingClientRect();
+          if (r.height > innerHeight * 0.7) { first.style.scrollMarginTop = "64px"; first.scrollIntoView({ block: "start" }); }
         } catch (e) {}
       };
       requestAnimationFrame(function () { requestAnimationFrame(go); });
-      setTimeout(go, 350);
+      setTimeout(go, 400);
     }
   }
   function tdCheck() {
     try {
-      if (TD !== "on") { if (td.armed || D.getElementById("wa-td")) tdEnd(false); td.users = -1; return; }
+      if (TD !== "on") { if (td.armed || D.querySelector("[data-wa-tdh],[data-wa-tdd]")) tdEnd(false); td.log = null; return; }
       var log = D.querySelector('[role="log"]');
-      if (!log) { if (td.armed) tdEnd(false); td.users = -1; return; }
+      if (!log) { if (td.armed) tdEnd(false); td.log = null; return; }
       var now = Date.now();
-      var ubs = log.querySelectorAll(UBS);
+      if (log !== td.log) { if (td.armed) tdEnd(false); td.log = log; td.seen = now; td.idle = false; td.block = false; return; }
+      var sb = D.querySelector('[data-testid="chat-send-button"]');
+      var gen = !!(sb && sb.disabled); /* 제타는 답을 쓰는 동안 전송 버튼을 잠가 둠 */
       var edit = !!D.querySelector('button[aria-label="Edit message"]');
       var editing = !!D.querySelector("[data-wa-edit]");
-      if (td.users < 0 || log !== td.log) { if (td.armed) tdEnd(false); td.log = log; td.users = ubs.length; td.hadEdit = edit; td.seen = now; return; }
-      var sc = ubs.length ? tdScan(ubs[ubs.length - 1], log) : null;
-      var txt = sc ? sc.its.map(function (c) { return c.textContent || ""; }).join("\u0001") : "";
+      if (!gen) { td.idle = true; td.block = false; }
       if (!td.armed) {
-        var settled = now - td.seen > 1500;
-        if (ubs.length !== td.users && ubs.length !== td.users + 1) td.seen = now; /* 지난 대화를 불러오는 중 */
-        else if (ubs.length === td.users + 1 && settled && !editing && sc) { td.armed = true; td.t0 = now; td.txt = txt; td.chg = now; }
-        else if (td.hadEdit && !edit && !editing && settled && sc && sc.its.length) { td.pend = now; td.pendTxt = txt; } /* 새 답변(다시 쓰기) */
-        if (!td.armed && td.pend) {
-          if (now - td.pend > 5000 || editing || edit) td.pend = 0;
-          else if (txt !== td.pendTxt) { td.pend = 0; td.armed = true; td.t0 = now; td.txt = txt; td.chg = now; }
-        }
+        if (gen && td.idle && !td.block && !edit && !editing && now - td.seen > 1500) { td.armed = true; td.t0 = now; td.len = -1; td.chg = now; }
+        else return;
       }
-      td.users = ubs.length; td.hadEdit = edit;
-      if (!td.armed) return;
-      if (!sc) { tdEnd(true); return; }
-      if (txt !== td.txt) { td.txt = txt; td.chg = now; }
-      var has = sc.its.length > 0;
-      if ((edit && has) || (has && now - td.chg > 6000) || (!has && now - td.t0 > 60000) || now - td.t0 > 240000) { tdEnd(true); return; }
-      sc.its.forEach(function (c) { if (!c.hasAttribute("data-wa-tdh")) c.setAttribute("data-wa-tdh", "1"); });
-      var d = tdDot(), fresh = !d.isConnected;
-      if (sc.rev) { if (d.parentElement !== sc.lc || d.nextElementSibling !== sc.first) sc.lc.insertBefore(d, sc.first); }
-      else {
-        var anc = has ? sc.its[sc.its.length - 1] : sc.top;
-        if (d.parentElement !== sc.lc || d.previousElementSibling !== anc) sc.lc.insertBefore(d, anc.nextSibling);
+      if (!gen || editing) { tdEnd(true); return; }
+      var one = log.querySelector('div[style*="translate3d"]'), lc = one && one.parentElement;
+      if (!lc) { tdEnd(true); td.block = true; return; }
+      var kids = [].filter.call(lc.children, function (c) { return !isNaN(tdY(c)); }).sort(function (x, y) { return tdY(x) - tdY(y); });
+      var lastK = kids[kids.length - 1], total = parseFloat(lc.style.height) || 0;
+      var hide = [], host = null;
+      if (lastK && (!total || tdY(lastK) + lastK.offsetHeight >= total - 120)) {
+        for (var i = kids.length - 1; i >= 0; i--) { if (tdMine(kids[i])) { if (!hide.length) host = kids[i]; break; } hide.unshift(kids[i]); }
+        if (hide.length) host = hide[0];
       }
-      if (fresh) { try { d.scrollIntoView({ block: "nearest" }); } catch (e) {} }
-      var sp = D.querySelector("#wa-iktitle span");
-      if (sp && sp.textContent !== "입력 중…") sp.textContent = "입력 중…";
-    } catch (e) { try { tdEnd(true); } catch (e2) {} }
+      var len = hide.reduce(function (n, c) { return n + (c.textContent || "").length; }, 0);
+      if (len !== td.len) { td.len = len; td.chg = now; }
+      if ((edit && hide.length && hide.some(function (c) { return !!c.querySelector('button[aria-label="Edit message"]'); })) || (hide.length && now - td.chg > 20000) || (!hide.length && now - td.t0 > 60000) || now - td.t0 > 300000) { tdEnd(true); td.block = true; return; }
+      if (!td.ml) { var cb = log.querySelector('[data-sentry-component="LeftTextContent"] ' + BUB); if (cb) { var it0 = cb.closest('div[style*="translate3d"]'); var dx = it0 ? Math.round(cb.getBoundingClientRect().left - it0.getBoundingClientRect().left) : 0; if (dx > 0 && dx < 120) { td.ml = dx; D.documentElement.style.setProperty("--wa-td-ml", dx + "px"); } } }
+      tdClear({ h: hide, d: host });
+      hide.forEach(function (c) { if (!c.hasAttribute("data-wa-tdh")) c.setAttribute("data-wa-tdh", "1"); });
+      if (host && !host.hasAttribute("data-wa-tdd")) host.setAttribute("data-wa-tdd", "1");
+      tdTitle("입력 중…");
+    } catch (e) { try { tdEnd(true); td.block = true; } catch (e2) {} }
   }
+  /* 점을 꾹 누르고 있는 동안만 쓰는 중인 글 보기 */
+  D.addEventListener("pointerdown", function (e) {
+    var t = e.target;
+    if (!td.armed || !t || !t.hasAttribute || !t.hasAttribute("data-wa-tdh") || !t.hasAttribute("data-wa-tdd")) return;
+    var r = t.getBoundingClientRect();
+    if (e.clientX > r.left + (td.ml || 12) + 70) return;
+    e.preventDefault();
+    try { t.setPointerCapture(e.pointerId); } catch (er) {}
+    tdPeek(true);
+  }, true);
+  ["pointerup", "pointercancel"].forEach(function (n) { window.addEventListener(n, function () { if (D.documentElement.classList.contains("wa-td-peek")) tdPeek(false); }, true); });
+  D.addEventListener("contextmenu", function (e) { var t = e.target; if (t && t.hasAttribute && t.hasAttribute("data-wa-tdd")) e.preventDefault(); }, true);
   /* 점검용: 바깥 화면에서 물어보면 채팅 목록 구조를 알려 줌 */
   var tdSm = [], tdSmOn = false;
   function tdDesc(el) { if (!el || el.nodeType !== 1) return null; var cs = getComputedStyle(el); return { t: el.tagName, id: el.id || "", c: String(el.className && el.className.baseVal !== undefined ? el.className.baseVal : el.className).slice(0, 110), sc: el.getAttribute("data-sentry-component") || "", st: (el.getAttribute("style") || "").slice(0, 120), n: el.children.length, pos: cs.position, dsp: cs.display, fd: cs.flexDirection, ov: cs.overflowY, h: Math.round(el.getBoundingClientRect().height), y: Math.round(el.getBoundingClientRect().top), tx: (el.textContent || "").length, al: el.getAttribute("aria-label") || "", ti: el.getAttribute("data-testid") || "" }; }
@@ -1744,7 +1733,8 @@
     o.edit = !!eb; if (eb) o.echain = chain(eb).slice(0, 8);
     var dock = D.querySelector('[data-testid="chat-bottom-dock"]');
     if (dock) o.dock = [].map.call(dock.querySelectorAll("button"), function (x) { return (x.getAttribute("aria-label") || "") + "|" + (x.getAttribute("data-testid") || "") + "|" + (x.disabled ? "d" : ""); });
-    if (lastU) { var sc = tdScan(lastU, log); if (sc) { o.rev = sc.rev; o.lc = tdDesc(sc.lc); o.kids = [].map.call(sc.lc.children, tdDesc).slice(-14); o.its = sc.its.length; } }
+    var one = log.querySelector('div[style*="translate3d"]'); if (one) { o.lc = tdDesc(one.parentElement); o.kids = [].map.call(one.parentElement.children, tdDesc).slice(-14); }
+    o.st = { armed: td.armed, idle: td.idle, block: td.block, len: td.len, ml: td.ml }; o.marks = [].map.call(D.querySelectorAll("[data-wa-tdh],[data-wa-tdd]"), function (c) { return (c.hasAttribute("data-wa-tdh") ? "h" : "") + (c.hasAttribute("data-wa-tdd") ? "d" : "") + ":" + tdY(c) + ":" + c.offsetHeight; });
     return o;
   }
   window.addEventListener("message", function (e) {

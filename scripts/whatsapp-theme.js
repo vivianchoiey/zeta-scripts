@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 왓츠앱 테마
 // @namespace    vivianchoiey-zeta-whatsapp
-// @version      1.9.50
+// @version      1.9.51
 // @description  제타 채팅방을 왓츠앱처럼 — 테마 10종(🌿로 고르기·랜덤), 글자 크기 조절, 낙서 배경, 시간·읽음 표시, 엔터 전송, 채팅방 밖 화면도 테마
 // @match        https://zeta-ai.io/*
 // @match        https://frame.pingpong.ai/*
@@ -125,7 +125,6 @@
           e.source.postMessage(m, "https://frame.pingpong.ai");
           return;
         }
-        if (e.data.__wa === "dbg") { window.__waDbg = e.data.d; return; }
         if (e.data.__wa === "set") {
           if (e.data.pick) localStorage.setItem("wa-theme-pick", e.data.pick);
           if (e.data.last) localStorage.setItem("wa-theme-last", e.data.last);
@@ -774,6 +773,8 @@
         IK = ikb.getAttribute("data-ik");
         applyNb();
         tell({ __wa: "set", ik: IK });
+        /* 일코 모드를 켜면 입력 중 점 표시도 같이 켬(따로 끌 수 있음). 끌 때는 그대로 둠 */
+        if (IK === "on" && TD !== "on") { TD = "on"; try { sessionStorage.setItem("wa-td", TD); } catch (er) {} tell({ __wa: "set", td: TD }); if (window.__waTd) window.__waTd(); }
         draw();
         return;
       }
@@ -1630,7 +1631,7 @@
   tds.id = "wa-td-css";
   var TDG = "radial-gradient(circle,var(--wa-sub) 0 3.2px,transparent 3.7px)";
   tds.textContent = 'html:not(.wa-td-peek) [data-wa-tdh]>*{display:none!important;}' +
-    '[data-wa-tdd]{-webkit-touch-callout:none;}' +
+    '[data-wa-tdd]{-webkit-touch-callout:none;}[data-wa-tdd][data-wa-tdh]{touch-action:none;}' +
     '[data-wa-tdd]::after{content:"";display:block;flex:none;align-self:flex-start;box-sizing:border-box;width:54px;height:34px;margin:3px 0 9px var(--wa-td-ml,12px);border-radius:14px;background-color:var(--wa-cb);box-shadow:0 1px .5px rgba(11,20,26,.13);cursor:pointer;' +
     'background-image:' + TDG + ',' + TDG + ',' + TDG + ';background-size:8px 8px;background-repeat:no-repeat;background-position:13px 13px,23px 13px,33px 13px;animation:waTd 1.2s infinite ease-in-out;}' +
     '@keyframes waTd{0%,60%,100%{background-position:13px 13px,23px 13px,33px 13px;}15%{background-position:13px 9px,23px 13px,33px 13px;}30%{background-position:13px 13px,23px 9px,33px 13px;}45%{background-position:13px 13px,23px 13px,33px 9px;}}';
@@ -1713,48 +1714,9 @@
     e.preventDefault();
     try { t.setPointerCapture(e.pointerId); } catch (er) {}
     tdPeek(true);
-    td.pk = (td.pk || 0) + 1;
   }, true);
   ["pointerup", "pointercancel"].forEach(function (n) { window.addEventListener(n, function () { if (D.documentElement.classList.contains("wa-td-peek")) tdPeek(false); }, true); });
   D.addEventListener("contextmenu", function (e) { var t = e.target; if (t && t.hasAttribute && t.hasAttribute("data-wa-tdd")) e.preventDefault(); }, true);
-  /* 점검용: 바깥 화면에서 물어보면 채팅 목록 구조를 알려 줌 */
-  var tdSm = [], tdSmOn = false;
-  function tdDesc(el) { if (!el || el.nodeType !== 1) return null; var cs = getComputedStyle(el); return { t: el.tagName, id: el.id || "", c: String(el.className && el.className.baseVal !== undefined ? el.className.baseVal : el.className).slice(0, 110), sc: el.getAttribute("data-sentry-component") || "", st: (el.getAttribute("style") || "").slice(0, 120), n: el.children.length, pos: cs.position, dsp: cs.display, fd: cs.flexDirection, ov: cs.overflowY, h: Math.round(el.getBoundingClientRect().height), y: Math.round(el.getBoundingClientRect().top), tx: (el.textContent || "").length, al: el.getAttribute("aria-label") || "", ti: el.getAttribute("data-testid") || "" }; }
-  function tdSnap() {
-    var log = D.querySelector('[role="log"]'), o = { at: Date.now(), td: TD, armed: td.armed, log: tdDesc(log) };
-    if (!log) return o;
-    var ubs = log.querySelectorAll(UBS), bubs = log.querySelectorAll(BUB);
-    o.nub = ubs.length; o.nb = bubs.length; o.nn = log.querySelectorAll('[data-sentry-component="NarratorBubble"]').length;
-    var lastB = bubs[bubs.length - 1], lastU = ubs[ubs.length - 1];
-    function chain(b) { var a = [], n = b; while (n && n !== log.parentElement) { a.push(tdDesc(n)); n = n.parentElement; } return a; }
-    if (lastU) o.uchain = chain(lastU);
-    if (lastB) o.bchain = chain(lastB);
-    var eb = D.querySelector('button[aria-label="Edit message"]');
-    o.edit = !!eb; if (eb) o.echain = chain(eb).slice(0, 8);
-    var dock = D.querySelector('[data-testid="chat-bottom-dock"]');
-    if (dock) o.dock = [].map.call(dock.querySelectorAll("button"), function (x) { return (x.getAttribute("aria-label") || "") + "|" + (x.getAttribute("data-testid") || "") + "|" + (x.disabled ? "d" : ""); });
-    var one = log.querySelector('div[style*="translate3d"]'); if (one) { o.lc = tdDesc(one.parentElement); o.kids = [].map.call(one.parentElement.children, tdDesc).slice(-14); }
-    o.st = { armed: td.armed, idle: td.idle, block: td.block, len: td.len, ml: td.ml, pk: td.pk || 0, peek: D.documentElement.classList.contains("wa-td-peek") }; o.marks = [].map.call(D.querySelectorAll("[data-wa-tdh],[data-wa-tdd]"), function (c) { return (c.hasAttribute("data-wa-tdh") ? "h" : "") + (c.hasAttribute("data-wa-tdd") ? "d" : "") + ":" + tdY(c) + ":" + c.offsetHeight; });
-    return o;
-  }
-  window.addEventListener("message", function (e) {
-    if (!/(^|\.)zeta-ai\.io$/.test((e.origin || "").replace(/^https:\/\//, "")) || !e.data || e.data.__wa !== "dbgq") return;
-    try {
-      if (e.data.rec === 1) { tdSmOn = true; tdSm = []; }
-      if (e.data.rec === 0) tdSmOn = false;
-      if (e.data.peek === 1 || e.data.peek === 0) tdPeek(e.data.peek === 1);
-      tell({ __wa: "dbg", d: e.data.sm ? { sm: tdSm } : tdSnap() });
-    } catch (er) { tell({ __wa: "dbg", d: { err: String(er) } }); }
-  });
-  setInterval(function () {
-    if (!tdSmOn) return;
-    try {
-      var log = D.querySelector('[role="log"]'); if (!log) return;
-      var bubs = log.querySelectorAll(BUB), lb = bubs[bubs.length - 1], dock = D.querySelector('[data-testid="chat-bottom-dock"]');
-      tdSm.push([Date.now() % 1000000, log.querySelectorAll(UBS).length, bubs.length, lb ? (lb.textContent || "").length : -1, D.querySelector('button[aria-label="Edit message"]') ? 1 : 0, dock ? [].map.call(dock.querySelectorAll("button"), function (x) { return (x.getAttribute("aria-label") || x.getAttribute("data-testid") || "?") + (x.disabled ? "!" : ""); }).join(",") : "", td.armed ? 1 : 0, D.querySelectorAll("[data-wa-tdh]").length]);
-      if (tdSm.length > 400) tdSm.shift();
-    } catch (er) {}
-  }, 250);
   window.__waTd = tdCheck;
   try { new MutationObserver(tdCheck).observe(D.body, { childList: true, subtree: true, characterData: true }); } catch (e) {}
   setInterval(tdCheck, 500);

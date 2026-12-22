@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         영어 도우미 (교포 영어방용 · EN 버튼)
 // @namespace    vivianchoiey-english-helper
-// @version      0.6.4
+// @version      0.6.5
 // @description  제타 영어방에서 캐릭터 대사 뜻·자연스러운 표현 보기, 내 문장 봐주기, 답장 후보, 듣기·말하기, 어록 서랍·대사 가챠·내 명대사·진행 상황. 클로드 API 키는 "다음 턴"에 넣어둔 것을 그대로 씀. 기록은 이 기기에만 저장됨
 // @match        https://zeta-ai.io/*
 // @match        https://www.zeta-ai.io/*
@@ -12,7 +12,7 @@
 (() => {
   'use strict';
   if (window.__ENG_HELPER__) return;
-  window.__ENG_HELPER__ = '0.6.4';
+  window.__ENG_HELPER__ = '0.6.5';
   const D = document;
   const ZETA = /^https:\/\/(www\.)?zeta-ai\.io$/;
   const FRAME = 'https://frame.pingpong.ai';
@@ -209,10 +209,11 @@
     const a = t.indexOf('{'), b = t.lastIndexOf('}');
     try { return JSON.parse(t.slice(a, b + 1)); } catch (_) { throw new Error('클로드 답을 읽지 못했어요. 다시 눌러주세요.'); }
   }
-  const P_ANALYZE = () => '너는 영어 회화 선생님이야. 롤플레이 채팅에서 캐릭터가 한 말을 받아. *별표* 안이나 한국어로 된 지문은 무시하고, 입 밖으로 낸 영어 대사만 문장 단위로 나눠.\n각 문장이 원어민이 가까운 사이에서 실제로 쓰는 말인지 봐. 기준은 ' + styleOf() + '. 문법이 틀렸거나 원어민이 그 상황에서 실제로 안 쓸 만큼 어색한 문장만 ok를 false로 해. 틀린 데가 없고 원어민이 듣기에 어색하지 않으면 통과야. 더 흔하거나 더 나은 말이 있다는 이유만으로 지적하지 마. 미국식·영국식 철자 차이도 지적하지 마. 애매하면 통과시켜. 고친 문장은 같은 기준으로 다시 봐도 고칠 데가 없어야 해. 호칭과 뜻은 바꾸지 마.\n형식: {"s":[{"t":"원문 문장 그대로","ok":true,"n":"더 자연스러운 문장(ok가 true면 빈 문자열)","ko":"자연스러운 한국어 뜻","why":"왜 어색한지 한국어 한 문장(ok가 true면 빈 문자열)"}],"w":[{"w":"B2 이상 단어나 표현","m":"한국어 뜻과 뉘앙스 한 줄"}]}\nw는 0~3개.';
-  const P_CHECK = () => '너는 영어 회화 선생님이야. 학습자(B1~B2)가 롤플레이 채팅에 보낼 문장을 받아. 기준은 ' + styleOf() + '.\n판정 v: 문법이나 단어가 틀렸으면 "wrong", 맞지만 원어민이 듣기에 어색하면 "odd", 그대로 자연스러우면 "fine", 한국어로 쓴 문장이면 "ko".\n형식: {"v":"wrong|odd|fine|ko","fix":"고친 문장 또는 영어로 옮긴 문장(fine이면 빈 문자열)","ko":"fix의 한국어 뜻","why":"한국어 한 문장 설명(fine이면 빈 문자열)","tag":"wrong일 때 실수 종류를 8글자 안팎으로(예: didn\'t 뒤 동사, a/the 빼먹기). 아니면 빈 문자열"}\n뜻과 말투는 바꾸지 마. 틀린 데가 없고 원어민이 듣기에 어색하지 않으면 통과야. 더 흔하거나 더 나은 말이 있다는 이유만으로 지적하지 마. 미국식·영국식 철자 차이도 지적하지 마. 애매하면 통과시켜. 고친 문장은 같은 기준으로 다시 봐도 고칠 데가 없어야 해. 학습자 말투보다 지나치게 어려운 단어는 쓰지 마.';
+  const ODD = '문법은 맞는데 원어민은 보통 이렇게 말하지 않음(줄임말을 안 써서 딱딱함, 교과서 말투, 한국어를 그대로 옮긴 느낌, 단어 짝이 안 맞음)';
+  const P_ANALYZE = () => '너는 영어 회화 선생님이야. 롤플레이 채팅에서 캐릭터가 한 말을 받아. *별표* 안이나 한국어로 된 지문은 무시하고, 입 밖으로 낸 영어 대사만 문장 단위로 나눠.\n문장마다 점수 g를 매겨. 기준은 ' + styleOf() + '이고, 가까운 사이에서 말로 하는 상황이야.\n3 = 원어민이 실제로 이렇게 말함. 말할 때 흔한 생략, 짧게 끊은 말, 농담, 미국식·영국식 철자 차이도 3.\n2 = ' + ODD + '.\n1 = 문법이나 단어가 틀림.\n더 나은 말이 있다는 이유만으로 점수를 깎지 마. g가 1이나 2일 때만 n과 why를 써. n은 다시 봐도 3이어야 하고 호칭과 뜻은 그대로 둬.\n형식: {"s":[{"t":"원문 문장 그대로","c":"원어민 귀에 어떻게 들리는지 한국어 짧게","g":3,"n":"","ko":"자연스러운 한국어 뜻","why":"왜 어색한지 한국어 한 문장"}],"w":[{"w":"B2 이상 단어나 표현","m":"한국어 뜻과 뉘앙스 한 줄"}]}\nw는 0~3개.';
+  const P_CHECK = () => '너는 영어 회화 선생님이야. 학습자(B1~B2)가 롤플레이 채팅에 보낼 문장을 받아. 기준은 ' + styleOf() + '.\n판정 v: 문법이나 단어가 틀렸으면 "wrong", "odd"는 ' + ODD + ', 그대로 자연스러우면 "fine", 한국어로 쓴 문장이면 "ko".\n형식: {"v":"wrong|odd|fine|ko","fix":"고친 문장 또는 영어로 옮긴 문장(fine이면 빈 문자열)","ko":"fix의 한국어 뜻","why":"한국어 한 문장 설명(fine이면 빈 문자열)","tag":"wrong일 때 실수 종류를 8글자 안팎으로(예: didn\'t 뒤 동사, a/the 빼먹기). 아니면 빈 문자열"}\n뜻과 말투는 바꾸지 마. 틀린 데가 없고 원어민이 듣기에 어색하지 않으면 통과야. 더 흔하거나 더 나은 말이 있다는 이유만으로 지적하지 마. 미국식·영국식 철자 차이도 지적하지 마. 고친 문장은 같은 기준으로 다시 봐도 고칠 데가 없어야 해. 학습자 말투보다 지나치게 어려운 단어는 쓰지 마.';
   const P_SUGGEST = () => '너는 영어 회화 선생님이야. 롤플레이 채팅의 최근 대화를 받아. 학습자(B1~B2)가 캐릭터에게 할 만한 답장 3개를 써. 기준은 ' + styleOf() + '. 실제로 입에서 나오는 말투로, 지문 없이 대사만.\n형식: {"r":[{"k":"짧게","en":"","ko":""},{"k":"보통","en":"","ko":""},{"k":"살짝 어렵게","en":"","ko":""}]}';
-  const P_REVIEW = () => '너는 영어 회화 선생님이야. 학습자(B1~B2)가 롤플레이 채팅에서 이미 보낸 문장들을 번호와 함께 받아. 기준은 ' + styleOf() + '. 채팅 말투(소문자, 말줄임표, 늘여 쓴 글자)는 틀린 걸로 치지 마.\n문장마다 판정해: 문법이나 단어가 틀렸으면 "wrong", 맞지만 원어민이 듣기에 어색하면 "odd", 자연스러우면 "fine". 틀린 데가 없고 원어민이 듣기에 어색하지 않으면 통과야. 더 흔하거나 더 나은 말이 있다는 이유만으로 지적하지 마. 미국식·영국식 철자 차이도 지적하지 마. 애매하면 통과시켜. 고친 문장은 같은 기준으로 다시 봐도 고칠 데가 없어야 해.\n형식: {"r":[{"i":번호,"v":"wrong|odd|fine","fix":"고친 문장(fine이면 빈 문자열)","why":"한국어 한 문장(fine이면 빈 문자열)","tag":"wrong일 때 실수 종류 8글자 안팎, 아니면 빈 문자열"}],"sum":"전체를 보고 자주 보이는 버릇을 한국어 한두 문장으로"}\n뜻과 말투는 바꾸지 마.';
+  const P_REVIEW = () => '너는 영어 회화 선생님이야. 학습자(B1~B2)가 롤플레이 채팅에서 이미 보낸 문장들을 번호와 함께 받아. 기준은 ' + styleOf() + '. 채팅 말투(소문자, 말줄임표, 늘여 쓴 글자)는 틀린 걸로 치지 마.\n문장마다 판정해: 문법이나 단어가 틀렸으면 "wrong", "odd"는 ' + ODD + ', 자연스러우면 "fine". 틀린 데가 없고 원어민이 듣기에 어색하지 않으면 통과야. 더 흔하거나 더 나은 말이 있다는 이유만으로 지적하지 마. 미국식·영국식 철자 차이도 지적하지 마. 고친 문장은 같은 기준으로 다시 봐도 고칠 데가 없어야 해.\n형식: {"r":[{"i":번호,"v":"wrong|odd|fine","fix":"고친 문장(fine이면 빈 문자열)","why":"한국어 한 문장(fine이면 빈 문자열)","tag":"wrong일 때 실수 종류 8글자 안팎, 아니면 빈 문자열"}],"sum":"전체를 보고 자주 보이는 버릇을 한국어 한두 문장으로"}\n뜻과 말투는 바꾸지 마.';
   const P_CARD = '영어 문장 하나를 받아. 학습 카드 정보를 만들어.\n형식: {"ko":"자연스러운 한국어 뜻","point":"핵심 표현 = 한국어 뜻 (한 줄)","key":"그 핵심 표현(영어 원형, 1~3단어)","tag":"설렘|다정|티격태격|일상 중 하나","wh":true 또는 false(해외 생활·알바·주문·집 구하기 등 실생활에서 그대로 쓸 만하면 true),"t":["친구한테 하는 말","직장에서 하는 말","처음 보는 사람에게 하는 말"]}';
 
   /* ---------- 소리 ---------- */
@@ -256,8 +257,7 @@
     dr: { filter: '전체', ko: false, open: '', show: false, tones: false, note: '' }, ga: { id: '', en: false, note: '' }, pg: { note: '' } };
   /* 설명은 최근 8개를 이 기기에 남겨서, 새로고침해도 같은 대사를 AI에게 다시 묻지 않음 */
   const cache = { m: raw('engh:last', []), find(k, t) { const x = (Array.isArray(this.m) ? this.m : []).find(x => x && x.k === k && x.t === t); return x && x.a; },
-    put(k, t, a) { this.m = [{ k, t, a }, ...(Array.isArray(this.m) ? this.m : []).filter(x => x && x.k !== k)].slice(0, 8); try { localStorage.setItem('engh:last', JSON.stringify(this.m)); } catch (_) {} },
-    drop(k) { this.m = (Array.isArray(this.m) ? this.m : []).filter(x => x && x.k !== k); } };
+    put(k, t, a) { this.m = [{ k, t, a }, ...(Array.isArray(this.m) ? this.m : []).filter(x => x && x.k !== k)].slice(0, 8); try { localStorage.setItem('engh:last', JSON.stringify(this.m)); } catch (_) {} }, };
   const say = (m, err) => { S.msg = m || ''; S.err = !!err; draw(); };
   const on = () => !!DB.rooms[S.room];
 
@@ -310,21 +310,31 @@
       else draw();
     } catch (e) { if (manual) say(e.message, true); }
   }
+  /* AI 판단이 볼 때마다 조금씩 달라서, 동시에 두 번 물어보고 한 번이라도 걸린 문장을 표시 */
+  async function judge(text) {
+    const rs = await Promise.allSettled([ask(P_ANALYZE(), text, 6000), ask(P_ANALYZE(), text, 6000)]);
+    const good = rs.filter(x => x.status === 'fulfilled' && Array.isArray(x.value.s) && x.value.s.length).map(x => x.value);
+    if (!good.length) { const bad = rs.find(x => x.status === 'rejected'); if (bad) throw bad.reason; return { s: [], w: [] }; }
+    good.forEach(a => { a.w = Array.isArray(a.w) ? a.w : []; a.s = a.s.filter(x => x && x.t); a.s.forEach(x => { const bad = x.g != null ? +x.g < 3 : x.ok === false; x.ok = !(bad && x.n); if (x.ok) { x.n = ''; x.why = ''; } delete x.c; }); });
+    const [a, b] = good;
+    if (b) a.s = a.s.map(x => (x.ok && b.s.find(y => !y.ok && nw(y.t) === nw(x.t))) || x);
+    return a;
+  }
   async function analyze() {
     const c = S.char; if (!c) return;
-    const k = c.id + DB.mode + '2';
+    const k = c.id + DB.mode + '3';
     { const a = cache.find(k, c.text); if (a) { c.a = settle(a); return draw(); } }
     if (!isEn(spoken(c.text))) { c.a = { s: [], w: [] }; return draw(); }
     if (!ckey()) return draw();
     S.busy = 'analyze'; draw();
-    try { const a = await ask(P_ANALYZE(), c.text, 2000); a.s = Array.isArray(a.s) ? a.s : []; a.w = Array.isArray(a.w) ? a.w : []; settle(a); cache.put(k, c.text, a); if (S.char === c) c.a = a; S.busy = ''; draw(); }
+    try { const a = await judge(c.text); settle(a); cache.put(k, c.text, a); if (S.char === c) c.a = a; S.busy = ''; draw(); }
     catch (e) { S.busy = ''; say(e.message, true); }
   }
   async function addCard(en, ko, from) {
     if (DB.cards.some(c => c.en === en)) return say('이미 서랍에 있어요.');
     const card = { id: uid(), en, ko: ko || '', date: ymd(), tag: '일상', point: '', key: '', used: 0, wh: false, t: [], char: from || '', room: S.room };
     DB.cards.unshift(card); stamp(); save(); say('어록 서랍에 담았어요. (' + DB.cards.length + '장)');
-    try { const j = await ask(P_CARD, en, 700); Object.assign(card, { ko: card.ko || j.ko || '', point: j.point || '', key: j.key || '', tag: ['설렘', '다정', '티격태격', '일상'].includes(j.tag) ? j.tag : '일상', wh: !!j.wh, t: Array.isArray(j.t) ? j.t.slice(0, 3) : [] }); save(); if (S.open) draw(); } catch (_) {}
+    try { const j = await ask(P_CARD, en, 3000); Object.assign(card, { ko: card.ko || j.ko || '', point: j.point || '', key: j.key || '', tag: ['설렘', '다정', '티격태격', '일상'].includes(j.tag) ? j.tag : '일상', wh: !!j.wh, t: Array.isArray(j.t) ? j.t.slice(0, 3) : [] }); save(); if (S.open) draw(); } catch (_) {}
   }
   const helped = t => { DB.helped.unshift(t); DB.helped = DB.helped.slice(0, 40); save(); };
 
@@ -608,7 +618,7 @@ ${DB.mine.length ? DB.mine.map(x => `<div class="eh-sk eh-card"><div class="eh-e
     async syncNow() { S.busy = 'sync'; S.msg = ''; draw(); const r = await sync(); S.busy = ''; if (r.err === 'pass') return say('비밀번호가 바뀐 것 같아요. 다시 넣어주세요.', true); say(r.err ? '지금은 연결이 안 돼요. 기록은 이 기기에 그대로 있어요.' : '맞췄어요.', !!r.err); },
     syncOff() { SY = { pass: '', at: null, sig: '', ok: 0, err: '' }; sySave(); say('이 기기에서 껐어요. 기록은 그대로 남아 있어요.'); },
     roomOn() { DB.rooms[S.room] = !on(); if (!DB.rooms[S.room]) delete DB.rooms[S.room]; S.touched = true; if (S.plot) { if (on()) DB.plots[S.plot] = true; else delete DB.plots[S.plot]; } save(); draw(); if (on()) refresh(true); },
-    reload() { S.msg = ''; if (S.char) cache.drop(S.char.id + DB.mode + '2'); S.char = null; return refresh(true).then(() => { if (S.char && S.char.a && !S.char.a.s.length) say('방금 다시 읽었어요.'); }); },
+    reload() { S.msg = ''; S.char = null; return refresh(true).then(() => { if (S.char && S.char.a) say(S.char.a.s.length ? '새 대사가 없어서 결과가 그대로예요.' : '방금 다시 읽었어요.'); }); },
     closeWin() { S.win = ''; draw(); },
     pick(d) { const i = +d.i; S.win = S.win === 'card' && S.sel === i ? '' : 'card'; S.sel = i; draw(); },
     word(d) { const i = +d.i; S.win = S.win === 'word' && S.word === i ? '' : 'word'; S.word = i; draw(); },
@@ -633,7 +643,7 @@ ${DB.mine.length ? DB.mine.map(x => `<div class="eh-sk eh-card"><div class="eh-e
       if (!text) return say('제타 입력창에 문장을 먼저 써주세요.');
       S.busy = 'check'; S.msg = ''; draw();
       try {
-        const k = await ask(P_CHECK(), (S.char ? '[캐릭터의 마지막 말]\n' + S.char.text + '\n\n' : '') + '[내가 보낼 문장]\n' + text, 900);
+        const k = await ask(P_CHECK(), (S.char ? '[캐릭터의 마지막 말]\n' + S.char.text + '\n\n' : '') + '[내가 보낼 문장]\n' + text, 4000);
         k.v = ['wrong', 'odd', 'fine', 'ko'].includes(k.v) ? k.v : (k.fix ? 'odd' : 'fine'); k.src = text; if (k.v === 'odd' || k.v === 'wrong') { if (okHas(text) || nw(k.fix) === nw(text)) k.v = 'fine'; }
         if (k.v === 'fine') { DB.streak++; DB.best = Math.max(DB.best, DB.streak); } else if (k.v === 'wrong') { DB.streak = 0; DB.mistakes.push({ tag: String(k.tag || '').slice(0, 20), d: ymd(), i: uid() }); if (DB.mistakes.length > 1000) DB.mistakes.shift(); }
         stamp(); save(); S.check = k; S.win = 'check'; S.busy = ''; draw();
@@ -643,7 +653,7 @@ ${DB.mine.length ? DB.mine.map(x => `<div class="eh-sk eh-card"><div class="eh-e
     saveFix() { return addCard(S.check.fix, S.check.ko, ''); },
     async suggest() {
       S.busy = 'suggest'; S.msg = ''; draw();
-      try { const j = await ask(P_SUGGEST(), await recent(), 900); S.sug = (Array.isArray(j.r) ? j.r : []).filter(x => x && x.en).slice(0, 3); S.win = 'sug'; S.busy = ''; if (!S.sug.length) throw new Error('답장 후보를 못 받았어요. 다시 눌러주세요.'); draw(); }
+      try { const j = await ask(P_SUGGEST(), await recent(), 4000); S.sug = (Array.isArray(j.r) ? j.r : []).filter(x => x && x.en).slice(0, 3); S.win = 'sug'; S.busy = ''; if (!S.sug.length) throw new Error('답장 후보를 못 받았어요. 다시 눌러주세요.'); draw(); }
       catch (e) { S.busy = ''; throw e; }
     },
     async review() {
@@ -651,7 +661,7 @@ ${DB.mine.length ? DB.mine.map(x => `<div class="eh-sk eh-card"><div class="eh-e
       try {
         const msgs = (await readRoom(S.room, 80)).filter(m => m.mine).map(m => ({ id: m.id, t: m.t, text: spoken(m.parts.filter(p => !p.narr).map(p => p.text).join(' ')) })).filter(m => isEn(m.text)).slice(-10);
         if (!msgs.length) { S.busy = ''; return say('이 방에서 내가 영어로 보낸 말을 못 찾았어요.'); }
-        const j = await ask(P_REVIEW(), msgs.map((m, i) => (i + 1) + '. ' + m.text).join('\n'), 2500);
+        const j = await ask(P_REVIEW(), msgs.map((m, i) => (i + 1) + '. ' + m.text).join('\n'), 10000);
         const by = {}; (Array.isArray(j.r) ? j.r : []).forEach(x => { by[+x.i] = x; });
         const list = msgs.map((m, i) => { const x = by[i + 1] || {}; const v = ['wrong', 'odd'].includes(x.v) && !okHas(m.text) && nw(x.fix || '') !== nw(m.text) ? x.v : 'fine'; return { id: m.id, src: m.text, v, fix: v === 'fine' ? '' : String(x.fix || ''), why: v === 'fine' ? '' : String(x.why || ''), tag: String(x.tag || '').slice(0, 20), d: ymd(m.t) }; });
         list.forEach(x => { if (x.v === 'wrong' && x.tag && !DB.rev.includes(x.id)) DB.mistakes.push({ tag: x.tag, d: x.d, i: 'r' + x.id }); if (!DB.rev.includes(x.id)) DB.rev.push(x.id); });

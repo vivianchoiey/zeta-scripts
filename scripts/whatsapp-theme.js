@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 왓츠앱 테마
 // @namespace    vivianchoiey-zeta-whatsapp
-// @version      1.9.45
+// @version      1.9.46
 // @description  제타 채팅방을 왓츠앱처럼 — 테마 10종(🌿로 고르기·랜덤), 글자 크기 조절, 낙서 배경, 시간·읽음 표시, 엔터 전송, 채팅방 밖 화면도 테마
 // @match        https://zeta-ai.io/*
 // @match        https://frame.pingpong.ai/*
@@ -111,7 +111,7 @@
     setInterval(applyIkTop, 1500);
     function stateMsg() {
       var b = bgState();
-      return { __wa: "state", pick: localStorage.getItem("wa-theme-pick") || "classic", last: localStorage.getItem("wa-theme-last"), fs: +localStorage.getItem("wa-fs") || 0, nb: localStorage.getItem("wa-nb") || "yellow", nm: localStorage.getItem("wa-nm") || "on", pf: localStorage.getItem("wa-pf") || "off", ik: localStorage.getItem("wa-ik") || "off", ft: localStorage.getItem("wa-ft") || "pretendard", pp: localStorage.getItem("wa-pick-pos") || "", pn: localStorage.getItem("wa-panel-pos") || "", ph: localStorage.getItem("wa-pick-hide") || "off", ext: localStorage.getItem("wa-ext") || "", cn: (roomId() && localStorage.getItem("wa-cn:" + roomId())) || "", bg: b.bg, bgFrom: b.bgFrom, bgOk: true };
+      return { __wa: "state", pick: localStorage.getItem("wa-theme-pick") || "classic", last: localStorage.getItem("wa-theme-last"), fs: +localStorage.getItem("wa-fs") || 0, nb: localStorage.getItem("wa-nb") || "yellow", nm: localStorage.getItem("wa-nm") || "on", pf: localStorage.getItem("wa-pf") || "off", ik: localStorage.getItem("wa-ik") || "off", td: localStorage.getItem("wa-td") || "off", ft: localStorage.getItem("wa-ft") || "pretendard", pp: localStorage.getItem("wa-pick-pos") || "", pn: localStorage.getItem("wa-panel-pos") || "", ph: localStorage.getItem("wa-pick-hide") || "off", ext: localStorage.getItem("wa-ext") || "", cn: (roomId() && localStorage.getItem("wa-cn:" + roomId())) || "", bg: b.bg, bgFrom: b.bgFrom, bgOk: true };
     }
     window.addEventListener("message", function (e) {
       if (e.origin !== "https://frame.pingpong.ai" || !e.data || !e.data.__wa) return;
@@ -133,6 +133,7 @@
           if (e.data.nm) localStorage.setItem("wa-nm", e.data.nm);
           if (e.data.pf) localStorage.setItem("wa-pf", e.data.pf);
           if (e.data.ik) { localStorage.setItem("wa-ik", e.data.ik); applyIkTop(); }
+          if (e.data.td) localStorage.setItem("wa-td", e.data.td);
           if (e.data.ft) localStorage.setItem("wa-ft", e.data.ft);
           if (e.data.pp) localStorage.setItem("wa-pick-pos", e.data.pp);
           if (e.data.pn) localStorage.setItem("wa-panel-pos", e.data.pn);
@@ -355,6 +356,7 @@
     if (e.data.nm && e.data.nm !== NM) { NM = e.data.nm; applyNb(); }
     if (e.data.pf && e.data.pf !== PF) { PF = e.data.pf; applyNb(); }
     if (e.data.ik && e.data.ik !== IK) { IK = e.data.ik; applyNb(); }
+    if (e.data.td && e.data.td !== TD) { TD = e.data.td; try { sessionStorage.setItem("wa-td", TD); } catch (er) {} if (window.__waTd) window.__waTd(); }
     if (e.data.ft && e.data.ft !== FT && FONTS[e.data.ft]) { FT = e.data.ft; applyFt(); }
     if (e.data.pp && e.data.pp !== PP) { PP = e.data.pp; if (window.__waPlace) window.__waPlace(); }
     if (e.data.pn && e.data.pn !== PNL) { PNL = e.data.pn; }
@@ -452,7 +454,8 @@
   applyFt();
   applyExt();
   /* 내레이션 칸: 노랑(기본) / 투명 */
-  var NB = "yellow", NM = "on", PF = "off", IK = "off";
+  var NB = "yellow", NM = "on", PF = "off", IK = "off", TD = "off";
+  try { TD = sessionStorage.getItem("wa-td") || "off"; } catch (e) {}
   try { NB = sessionStorage.getItem("wa-nb") || "yellow"; NM = sessionStorage.getItem("wa-nm") || "on"; PF = sessionStorage.getItem("wa-pf") || "off"; IK = sessionStorage.getItem("wa-ik") || "off"; } catch (e) {}
   var nbv = document.createElement("style");
   nbv.id = "wa-nb";
@@ -719,6 +722,8 @@
       h += '<div class="wa-fsr"><span>아이콘</span><button type="button" data-ph="off" class="' + (PH !== "on" ? "on" : "") + '">보통</button><button type="button" data-ph="on" class="' + (PH === "on" ? "on" : "") + '">숨기기</button></div>';
       h += '<div class="wa-bgh">숨기면 화면 오른쪽 끝에 작은 손잡이로 남아요. 손잡이를 누르면 이 창이 열려요.' + (IK === "on" ? " (일코 모드에서는 자동으로 손잡이가 돼요)" : "") + "</div>";
       h += '<div class="wa-fsr"><span>일코 모드</span><button type="button" data-ik="on" class="' + (IK === "on" ? "on" : "") + '">켬</button><button type="button" data-ik="off" class="' + (IK !== "on" ? "on" : "") + '">끔</button></div>';
+      h += '<div class="wa-fsr"><span>입력 중 점 표시</span><button type="button" data-td="on" class="' + (TD === "on" ? "on" : "") + '">켬</button><button type="button" data-td="off" class="' + (TD !== "on" ? "on" : "") + '">끔</button></div>';
+      h += '<div class="wa-bgh">캐릭터가 답을 쓰는 동안 글자 대신 ●●●만 보이고, 다 쓰면 한 번에 떠요. 점을 꾹 누르고 있으면 그동안만 쓰는 중인 글이 보여요.</div>';
       h += "</div></div>";
       panel.innerHTML = h;
     }
@@ -768,6 +773,15 @@
         IK = ikb.getAttribute("data-ik");
         applyNb();
         tell({ __wa: "set", ik: IK });
+        draw();
+        return;
+      }
+      var tdb = e.target.closest("button[data-td]");
+      if (tdb) {
+        TD = tdb.getAttribute("data-td");
+        try { sessionStorage.setItem("wa-td", TD); } catch (er) {}
+        tell({ __wa: "set", td: TD });
+        if (window.__waTd) window.__waTd();
         draw();
         return;
       }
@@ -1607,6 +1621,115 @@
     if (b) b.click();
   };
   window.addEventListener("keydown", window.__waEnter, true);
+
+  /* 입력 중 점 표시: 캐릭터가 답을 쓰는 동안 글자 대신 ●●● — 다 쓰면 한 번에 보여 줌. 점을 꾹 누르고 있으면 그동안만 보임.
+     뭔가 안 맞으면 숨기지 않고 원래대로 보여 줌(답이 안 보이는 일이 없게) */
+  var tds = D.createElement("style");
+  tds.id = "wa-td-css";
+  tds.textContent = 'html:not(.wa-td-peek) [data-wa-tdh]{display:none!important;}' +
+    '#wa-td{display:flex;align-items:center;gap:5px;width:max-content;align-self:flex-start;margin:4px 0 8px 10px;padding:13px 14px;border-radius:14px;background:var(--wa-cb);box-shadow:0 1px .5px rgba(11,20,26,.13);cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none;}' +
+    '#wa-td i{display:block;width:7px;height:7px;border-radius:50%;background:var(--wa-sub);animation:waTd 1.2s infinite ease-in-out;}#wa-td i:nth-child(2){animation-delay:.15s;}#wa-td i:nth-child(3){animation-delay:.3s;}' +
+    '@keyframes waTd{0%,60%,100%{transform:translateY(0);opacity:.45;}30%{transform:translateY(-4px);opacity:1;}}';
+  (D.head || D.documentElement).appendChild(tds);
+  var MSGS = BUB + ',[data-sentry-component="NarratorBubble"]';
+  var td = { armed: false, t0: 0, txt: "", chg: 0, users: -1, hadEdit: false, log: null, seen: 0, pend: 0, pendTxt: "" };
+  function tdPeek(on) { D.documentElement.classList.toggle("wa-td-peek", !!on); }
+  function tdDot() {
+    var d = D.getElementById("wa-td");
+    if (d) return d;
+    d = D.createElement("div");
+    d.id = "wa-td";
+    d.setAttribute("aria-label", "입력 중");
+    d.innerHTML = "<i></i><i></i><i></i>";
+    d.addEventListener("pointerdown", function (e) { e.preventDefault(); try { d.setPointerCapture(e.pointerId); } catch (er) {} tdPeek(true); });
+    ["pointerup", "pointercancel", "lostpointercapture"].forEach(function (n) { d.addEventListener(n, function () { tdPeek(false); }); });
+    d.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+    return d;
+  }
+  function tdTop(b, log) {
+    var n = b;
+    while (n.parentElement && n.parentElement !== log && n.parentElement !== D.body && n.parentElement.querySelectorAll(MSGS).length === 1) n = n.parentElement;
+    return n;
+  }
+  function tdHas(c) { return !!((c.textContent || "").trim() || c.querySelector("img,.message-context-menu-trigger")); }
+  function tdScan(last, log) {
+    var top = tdTop(last, log), lc = top.parentElement;
+    if (!lc) return null;
+    var kids = [].filter.call(lc.children, function (c) { return c.id !== "wa-td"; });
+    var i = kids.indexOf(top);
+    if (i < 0) return null;
+    var rev = /reverse/.test(getComputedStyle(lc).flexDirection || "");
+    var its = (rev ? kids.slice(0, i).reverse() : kids.slice(i + 1)).filter(tdHas);
+    return { top: top, lc: lc, its: its, rev: rev, first: kids[0] };
+  }
+  function tdEnd(show) {
+    var was = td.armed, first = null;
+    td.armed = false; td.pend = 0;
+    tdPeek(false);
+    D.querySelectorAll("[data-wa-tdh]").forEach(function (c) { if (!first) first = c; c.removeAttribute("data-wa-tdh"); });
+    var d = D.getElementById("wa-td");
+    if (d) d.remove();
+    var sp = D.querySelector("#wa-iktitle span");
+    if (sp && sp.textContent !== "온라인") sp.textContent = "온라인";
+    /* 글이 한 번에 뜰 때: 답이 화면보다 길면 첫 줄이 보이게 올려 줌 */
+    if (was && show && first) {
+      var all = [first], n = first;
+      while ((n = n.nextElementSibling)) all.push(n);
+      var go = function () {
+        try {
+          var a = all[0].getBoundingClientRect(), z = all[all.length - 1].getBoundingClientRect();
+          var t0 = Math.min(a.top, z.top), b0 = Math.max(a.bottom, z.bottom);
+          var tgt = a.top <= z.top ? all[0] : all[all.length - 1];
+          if (b0 - t0 > innerHeight * 0.72) { tgt.style.scrollMarginTop = "70px"; tgt.scrollIntoView({ block: "start" }); }
+        } catch (e) {}
+      };
+      requestAnimationFrame(function () { requestAnimationFrame(go); });
+      setTimeout(go, 350);
+    }
+  }
+  function tdCheck() {
+    try {
+      if (TD !== "on") { if (td.armed || D.getElementById("wa-td")) tdEnd(false); td.users = -1; return; }
+      var log = D.querySelector('[role="log"]');
+      if (!log) { if (td.armed) tdEnd(false); td.users = -1; return; }
+      var now = Date.now();
+      var ubs = log.querySelectorAll(UBS);
+      var edit = !!D.querySelector('button[aria-label="Edit message"]');
+      var editing = !!D.querySelector("[data-wa-edit]");
+      if (td.users < 0 || log !== td.log) { if (td.armed) tdEnd(false); td.log = log; td.users = ubs.length; td.hadEdit = edit; td.seen = now; return; }
+      var sc = ubs.length ? tdScan(ubs[ubs.length - 1], log) : null;
+      var txt = sc ? sc.its.map(function (c) { return c.textContent || ""; }).join("\u0001") : "";
+      if (!td.armed) {
+        var settled = now - td.seen > 1500;
+        if (ubs.length !== td.users && ubs.length !== td.users + 1) td.seen = now; /* 지난 대화를 불러오는 중 */
+        else if (ubs.length === td.users + 1 && settled && !editing && sc) { td.armed = true; td.t0 = now; td.txt = txt; td.chg = now; }
+        else if (td.hadEdit && !edit && !editing && settled && sc && sc.its.length) { td.pend = now; td.pendTxt = txt; } /* 새 답변(다시 쓰기) */
+        if (!td.armed && td.pend) {
+          if (now - td.pend > 5000 || editing || edit) td.pend = 0;
+          else if (txt !== td.pendTxt) { td.pend = 0; td.armed = true; td.t0 = now; td.txt = txt; td.chg = now; }
+        }
+      }
+      td.users = ubs.length; td.hadEdit = edit;
+      if (!td.armed) return;
+      if (!sc) { tdEnd(true); return; }
+      if (txt !== td.txt) { td.txt = txt; td.chg = now; }
+      var has = sc.its.length > 0;
+      if ((edit && has) || (has && now - td.chg > 6000) || (!has && now - td.t0 > 60000) || now - td.t0 > 240000) { tdEnd(true); return; }
+      sc.its.forEach(function (c) { if (!c.hasAttribute("data-wa-tdh")) c.setAttribute("data-wa-tdh", "1"); });
+      var d = tdDot(), fresh = !d.isConnected;
+      if (sc.rev) { if (d.parentElement !== sc.lc || d.nextElementSibling !== sc.first) sc.lc.insertBefore(d, sc.first); }
+      else {
+        var anc = has ? sc.its[sc.its.length - 1] : sc.top;
+        if (d.parentElement !== sc.lc || d.previousElementSibling !== anc) sc.lc.insertBefore(d, anc.nextSibling);
+      }
+      if (fresh) { try { d.scrollIntoView({ block: "nearest" }); } catch (e) {} }
+      var sp = D.querySelector("#wa-iktitle span");
+      if (sp && sp.textContent !== "입력 중…") sp.textContent = "입력 중…";
+    } catch (e) { try { tdEnd(true); } catch (e2) {} }
+  }
+  window.__waTd = tdCheck;
+  try { new MutationObserver(tdCheck).observe(D.body, { childList: true, subtree: true, characterData: true }); } catch (e) {}
+  setInterval(tdCheck, 500);
   }
   if (D.body && D.head) start();
   else D.addEventListener("DOMContentLoaded", start, { once: true });

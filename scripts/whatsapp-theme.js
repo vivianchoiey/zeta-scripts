@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 왓츠앱 테마
 // @namespace    vivianchoiey-zeta-whatsapp
-// @version      1.9.49
+// @version      1.9.50
 // @description  제타 채팅방을 왓츠앱처럼 — 테마 10종(🌿로 고르기·랜덤), 글자 크기 조절, 낙서 배경, 시간·읽음 표시, 엔터 전송, 채팅방 밖 화면도 테마
 // @match        https://zeta-ai.io/*
 // @match        https://frame.pingpong.ai/*
@@ -1678,11 +1678,10 @@
       if (log !== td.log) { if (td.armed) tdEnd(false); td.log = log; td.seen = now; td.idle = false; td.block = false; return; }
       var sb = D.querySelector('[data-testid="chat-send-button"]');
       var gen = !!(sb && sb.disabled); /* 제타는 답을 쓰는 동안 전송 버튼을 잠가 둠 */
-      var edit = !!D.querySelector('button[aria-label="Edit message"]');
       var editing = !!D.querySelector("[data-wa-edit]");
       if (!gen) { td.idle = true; td.block = false; }
       if (!td.armed) {
-        if (gen && td.idle && !td.block && !edit && !editing && now - td.seen > 1500) { td.armed = true; td.t0 = now; td.len = -1; td.chg = now; }
+        if (gen && td.idle && !td.block && !editing && now - td.seen > 1500) { td.armed = true; td.t0 = now; td.len = -1; td.chg = now; }
         else return;
       }
       if (!gen || editing) { tdEnd(true); return; }
@@ -1697,7 +1696,7 @@
       }
       var len = hide.reduce(function (n, c) { return n + (c.textContent || "").length; }, 0);
       if (len !== td.len) { td.len = len; td.chg = now; }
-      if ((edit && hide.length && hide.some(function (c) { return !!c.querySelector('button[aria-label="Edit message"]'); })) || (hide.length && now - td.chg > 20000) || (!hide.length && now - td.t0 > 60000) || now - td.t0 > 300000) { tdEnd(true); td.block = true; return; }
+      if ((hide.length && now - td.chg > 30000) || (!hide.length && now - td.t0 > 60000) || now - td.t0 > 300000) { tdEnd(true); td.block = true; return; }
       if (!td.ml) { var cb = log.querySelector('[data-sentry-component="LeftTextContent"] ' + BUB); if (cb) { var it0 = cb.closest('div[style*="translate3d"]'); var dx = it0 ? Math.round(cb.getBoundingClientRect().left - it0.getBoundingClientRect().left) : 0; if (dx > 0 && dx < 120) { td.ml = dx; D.documentElement.style.setProperty("--wa-td-ml", dx + "px"); } } }
       tdClear({ h: hide, d: host });
       hide.forEach(function (c) { if (!c.hasAttribute("data-wa-tdh")) c.setAttribute("data-wa-tdh", "1"); });
@@ -1743,6 +1742,7 @@
     try {
       if (e.data.rec === 1) { tdSmOn = true; tdSm = []; }
       if (e.data.rec === 0) tdSmOn = false;
+      if (e.data.peek === 1 || e.data.peek === 0) tdPeek(e.data.peek === 1);
       tell({ __wa: "dbg", d: e.data.sm ? { sm: tdSm } : tdSnap() });
     } catch (er) { tell({ __wa: "dbg", d: { err: String(er) } }); }
   });

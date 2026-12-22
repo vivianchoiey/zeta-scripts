@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         영어 도우미 (교포 영어방용 · EN 버튼)
 // @namespace    vivianchoiey-english-helper
-// @version      0.5.0
+// @version      0.6.0
 // @description  제타 영어방에서 캐릭터 대사 뜻·자연스러운 표현 보기, 내 문장 봐주기, 답장 후보, 듣기·말하기, 어록 서랍·대사 가챠·내 명대사·진행 상황. 클로드 API 키는 "다음 턴"에 넣어둔 것을 그대로 씀. 기록은 이 기기에만 저장됨
 // @match        https://zeta-ai.io/*
 // @match        https://www.zeta-ai.io/*
@@ -12,7 +12,7 @@
 (() => {
   'use strict';
   if (window.__ENG_HELPER__) return;
-  window.__ENG_HELPER__ = '0.5.0';
+  window.__ENG_HELPER__ = '0.6.0';
   const D = document;
   const ZETA = /^https:\/\/(www\.)?zeta-ai\.io$/;
   const FRAME = 'https://frame.pingpong.ai';
@@ -85,7 +85,7 @@
 
   /* ---------- 저장 (이 기기에만) ---------- */
   const raw = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (_) { return d; } };
-  const DEF = { cards: [], mine: [], sent: [], days: {}, said: 0, mistakes: [], best: 0, streak: 0, mode: 'uk', rooms: {}, helped: [], seen: {}, rev: [], key: '', ui: null, del: [] };
+  const DEF = { cards: [], mine: [], sent: [], days: {}, said: 0, mistakes: [], best: 0, streak: 0, mode: 'uk', rooms: {}, helped: [], seen: {}, rev: [], key: '', ui: null, fab: null, fs: 1, del: [] };
   let DB = Object.assign({}, DEF, raw('engh:data', {}));
   const saveLocal = () => { try { localStorage.setItem('engh:data', JSON.stringify(DB)); } catch (_) {} };
   let syT = 0;
@@ -95,7 +95,7 @@
   const SB = 'https://tobmonpdkkprjlxfxfba.supabase.co/rest/v1/rpc/engh_sync', SBK = 'sb_publishable_a-szp3yun-muE6OKdToPNw_U2WqxzUf';
   let SY = Object.assign({ pass: '', at: null, sig: '', ok: 0, err: '' }, raw('engh:sync', {}));
   const sySave = () => { try { localStorage.setItem('engh:sync', JSON.stringify(SY)); } catch (_) {} };
-  const LOCAL = ['key', 'ui', 'streak', 'helped', 'rooms']; /* 기기마다 따로 두는 것 */
+  const LOCAL = ['key', 'ui', 'fab', 'fs', 'streak', 'helped', 'rooms']; /* 기기마다 따로 두는 것 */
   const strip = d => { const o = Object.assign({}, d); LOCAL.forEach(k => delete o[k]); return o; };
   const canon = v => Array.isArray(v) ? '[' + v.map(canon).join(',') + ']' : v && typeof v === 'object' ? '{' + Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + canon(v[k])).join(',') + '}' : JSON.stringify(v === undefined ? null : v);
   const sigOf = t => { let a = 5381, b = 52711; for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i); a = (a * 33 ^ c) >>> 0; b = (b * 31 + c) >>> 0; } return a.toString(36) + b.toString(36) + t.length.toString(36); };
@@ -355,38 +355,38 @@
   const win = (title, body, right) => `<div class="eh-bv eh-win"><div class="eh-tb"><div>${title}</div>${right == null ? '<button class="eh-bv eh-x" data-a="closeWin" aria-label="닫기">x</button>' : right}</div><div class="eh-in">${body}</div></div>`;
   const CSS = `
 #engh,#engh *{box-sizing:border-box;font-family:'Pretendard',-apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;letter-spacing:0}
-#engh{position:fixed;z-index:2147483000;right:10px;bottom:150px;color:#111;font-size:13px;line-height:1.45}
-#engh button{cursor:pointer;color:#111;font-size:14px;margin:0}
+#engh{position:fixed;z-index:2147483000;right:10px;bottom:150px;color:#111;font-size:calc(13px*var(--ehf,1));line-height:1.45}
+#engh button{cursor:pointer;color:#111;font-size:calc(14px*var(--ehf,1));margin:0}
 #engh .eh-bv{background:#C0C0C0;border:2px solid;border-color:#FFF #404040 #404040 #FFF;border-radius:0}
 #engh .eh-sk{background:#FFF;border:2px solid;border-color:#404040 #FFF #FFF #404040}
-#engh .eh-fab{width:32px;height:32px;padding:0;display:flex;align-items:center;justify-content:center}
+#engh .eh-fab{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;width:32px;height:32px;padding:0;display:flex;align-items:center;justify-content:center}
 #engh .eh-fab svg{display:block}
 #engh .eh-panel{position:fixed;right:10px;bottom:10px;width:390px;max-width:calc(100vw - 12px);max-height:min(86vh,760px);display:flex;flex-direction:column;padding:2px;background:#C0C0C0}
-#engh .eh-tb{background:#000080;color:#FFF;font-size:13px;font-weight:700;padding:3px 6px;display:flex;justify-content:space-between;align-items:center;gap:6px}
+#engh .eh-tb{background:#000080;color:#FFF;font-size:calc(13px*var(--ehf,1));font-weight:700;padding:3px 6px;display:flex;justify-content:space-between;align-items:center;gap:6px}
 #engh .eh-body{flex:1 1 auto;min-height:0;overflow-y:auto;padding:6px;display:flex;flex-direction:column;gap:6px;background:#DDF1EE}
 #engh .eh-panel>.eh-tb{cursor:move;touch-action:none;user-select:none;-webkit-user-select:none}
 #engh .eh-grip{position:absolute;right:0;bottom:0;width:18px;height:18px;cursor:nwse-resize;touch-action:none;background:linear-gradient(135deg,transparent 0 50%,#404040 50% 58%,transparent 58% 68%,#404040 68% 76%,transparent 76% 86%,#404040 86% 94%,transparent 94%)}
 #engh .eh-lines{max-height:230px;overflow-y:auto;flex:none}
 #engh .eh-btn{min-height:40px;padding:0 10px;font-weight:700;white-space:nowrap}
-#engh .eh-x{width:40px;height:22px;padding:0;font-size:12px;font-weight:800;border-width:1px}
+#engh .eh-x{width:auto;min-width:28px;height:auto;min-height:22px;white-space:nowrap;padding:0 6px;font-size:calc(12px*var(--ehf,1));font-weight:800;border-width:1px}
 #engh .eh-win{padding:2px;display:flex;flex-direction:column}
 #engh .eh-in{padding:6px;display:flex;flex-direction:column;gap:6px}
 #engh .eh-row{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
 #engh .eh-tabs{display:flex;gap:2px;padding:4px 4px 0}
-#engh .eh-tabs button{flex:1;padding:0 2px;font-size:13px}
+#engh .eh-tabs button{flex:1;padding:0 2px;font-size:calc(13px*var(--ehf,1))}
 #engh .eh-card{padding:6px 8px;display:flex;flex-direction:column;gap:2px;text-align:left;width:100%}
-#engh .eh-en{font-weight:800;font-size:15px;line-height:1.4}
-#engh .eh-ko{font-weight:700;font-size:13px;color:#000080}
-#engh .eh-sm{font-size:12px}
-#engh .eh-line{display:block;width:100%;text-align:left;background:transparent;border:0;padding:6px 4px;font-weight:800;font-size:15px;line-height:1.45;min-height:40px}
+#engh .eh-en{font-weight:800;font-size:calc(15px*var(--ehf,1));line-height:1.4}
+#engh .eh-ko{font-weight:700;font-size:calc(13px*var(--ehf,1));color:#000080}
+#engh .eh-sm{font-size:calc(12px*var(--ehf,1))}
+#engh .eh-line{display:block;width:100%;text-align:left;background:transparent;border:0;padding:6px 4px;font-weight:800;font-size:calc(15px*var(--ehf,1));line-height:1.45;min-height:40px}
 #engh .eh-bad{text-decoration:underline wavy #D40000;text-underline-offset:4px}
 #engh .eh-on{background:#FFFFE1}
-#engh .eh-msg{font-size:12px;font-weight:700;color:#0B5D1E}
+#engh .eh-msg{font-size:calc(12px*var(--ehf,1));font-weight:700;color:#0B5D1E}
 #engh .eh-err{color:#A30000}
-#engh input,#engh textarea{font-size:14px;padding:6px;width:100%;border-radius:0}
+#engh input,#engh textarea{font-size:calc(14px*var(--ehf,1));padding:6px;width:100%;border-radius:0}
 #engh .eh-grid{display:grid;gap:4px}
 #engh .eh-num{padding:6px;text-align:center}
-#engh .eh-num b{display:block;font-size:20px}
+#engh .eh-num b{display:block;font-size:calc(20px*var(--ehf,1))}
 @media (max-width:480px){#engh .eh-panel{right:0;bottom:0;width:100vw;max-width:100vw;max-height:82vh}}
 `;
   let root;
@@ -396,11 +396,11 @@
     const st = D.createElement('style'); st.textContent = CSS; root.appendChild(st);
     try { const l = D.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css'; root.appendChild(l); } catch (_) {}
     const wrap = D.createElement('div'); wrap.className = 'eh-wrap'; root.appendChild(wrap);
-    root.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b || !root.contains(b)) return; const f = ACT[b.dataset.a]; if (f) { e.preventDefault(); try { Promise.resolve(f(b.dataset)).catch(er => say(er.message, true)); } catch (er) { say(er.message, true); } } });
+    root.addEventListener('click', e => { if (Date.now() - noClick < 350) { noClick = 0; e.preventDefault(); return; } const b = e.target.closest('[data-a]'); if (!b || !root.contains(b)) return; const f = ACT[b.dataset.a]; if (f) { e.preventDefault(); try { Promise.resolve(f(b.dataset)).catch(er => say(er.message, true)); } catch (er) { say(er.message, true); } } });
     root.addEventListener('change', e => { const k = e.target.dataset && e.target.dataset.f; if (k === 'key') { DB.key = e.target.value.trim(); save(); say('키를 저장했어요.'); } if (k === 'imp') importData(e.target.value); });
     root.addEventListener('pointerdown', grabStart);
     root.addEventListener('dblclick', e => { if (e.target.closest('.eh-panel>.eh-tb') && !e.target.closest('button') && DB.ui) { DB.ui = null; save(); draw(); } });
-    if (!mount.once) { mount.once = true; addEventListener('pointermove', grabMove, { passive: false }); addEventListener('pointerup', grabEnd); addEventListener('pointercancel', grabEnd); addEventListener('resize', () => { if (S.open && DB.ui) draw(); }); }
+    if (!mount.once) { mount.once = true; addEventListener('pointermove', grabMove, { passive: false }); addEventListener('pointerup', grabEnd); addEventListener('pointercancel', grabEnd); addEventListener('resize', () => { if (S.open ? DB.ui : DB.fab) draw(); }); }
     (D.body || D.documentElement).appendChild(root);
   }
   const TABS = [['chat', '대화'], ['drawer', '서랍'], ['gacha', '가챠'], ['mine', '내 명대사'], ['prog', '진행']];
@@ -416,9 +416,15 @@
     const g = geoFit(DB.ui);
     return `left:${g.x}px;top:${g.y}px;right:auto;bottom:auto;width:${g.w}px;max-width:100vw;` + (g.h ? `height:${g.h}px;max-height:none` : `max-height:${Math.max(220, innerHeight - g.y)}px`);
   }
-  let grab = null;
+  /* 고양이 버튼 위치 */
+  const fabFit = f => ({ x: Math.round(Math.max(0, Math.min(f.x, innerWidth - 32))), y: Math.round(Math.max(0, Math.min(f.y, innerHeight - 32))) });
+  function fabCss() { if (!DB.fab) return ''; const f = fabFit(DB.fab); return `position:fixed;left:${f.x}px;top:${f.y}px`; }
+  const FS = [0.85, 1, 1.15, 1.3, 1.5, 1.75];
+  let grab = null, noClick = 0;
   function grabStart(e) {
     if (e.button) return;
+    const fb = e.target.closest('.eh-fab');
+    if (fb) { const r = fb.getBoundingClientRect(); grab = { how: 'fab', px: e.clientX, py: e.clientY, x: r.left, y: r.top, moved: false }; return; }
     const tb = e.target.closest('.eh-panel>.eh-tb'), gr = e.target.closest('.eh-grip');
     if ((!tb && !gr) || e.target.closest('button')) return;
     const p = root.querySelector('.eh-panel'); if (!p) return;
@@ -431,19 +437,21 @@
     const dx = e.clientX - grab.px, dy = e.clientY - grab.py;
     if (!grab.moved && Math.abs(dx) + Math.abs(dy) < 4) return;
     grab.moved = true;
+    if (grab.how === 'fab') { DB.fab = fabFit({ x: grab.x + dx, y: grab.y + dy }); const b = root && root.querySelector('.eh-fab'); if (b) b.style.cssText = fabCss(); e.preventDefault(); return; }
     DB.ui = geoFit(grab.how === 'move' ? { x: grab.x + dx, y: grab.y + dy, w: grab.w, h: grab.hadH ? grab.h : 0 } : { x: grab.x, y: grab.y, w: grab.w + dx, h: grab.h + dy });
     const p = root && root.querySelector('.eh-panel'); if (p) p.style.cssText = geoCss();
     e.preventDefault();
   }
-  function grabEnd() { if (!grab) return; const m = grab.moved; grab = null; if (m) save(); }
+  function grabEnd() { if (!grab) return; const m = grab.moved; if (m && grab.how === 'fab') noClick = Date.now(); grab = null; if (m) saveLocal(); }
   function draw() {
     if (!roomNow()) { if (root) root.remove(); return; }
     mount();
     const wrap = root.querySelector('.eh-wrap');
-    if (!S.open) { wrap.innerHTML = `<button class="eh-bv eh-fab" data-a="open" aria-label="영어 도우미 열기" title="영어 도우미"><svg viewBox="0 0 48 48" width="26" height="26" aria-hidden="true"><path d="M8 22l1-13 10 7a16 16 0 0 1 10 0l10-7 1 13a16 15 0 1 1-32 0z" fill="#fff" stroke="#111" stroke-width="2.4" stroke-linejoin="round"/><circle cx="17.5" cy="27" r="2.2" fill="#111"/><circle cx="30.5" cy="27" r="2.2" fill="#111"/><path d="M22 32l2 2 2-2" fill="none" stroke="#111" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12.5" cy="32" r="2.8" fill="#FFB3C6"/><circle cx="35.5" cy="32" r="2.8" fill="#FFB3C6"/></svg></button>`; return; }
+    root.style.setProperty('--ehf', DB.fs || 1);
+    if (!S.open) { wrap.innerHTML = `<button class="eh-bv eh-fab" data-a="open" style="${fabCss()}" aria-label="영어 도우미 열기" title="영어 도우미"><svg viewBox="0 0 48 48" width="26" height="26" aria-hidden="true"><path d="M8 22l1-13 10 7a16 16 0 0 1 10 0l10-7 1 13a16 15 0 1 1-32 0z" fill="#fff" stroke="#111" stroke-width="2.4" stroke-linejoin="round"/><circle cx="17.5" cy="27" r="2.2" fill="#111"/><circle cx="30.5" cy="27" r="2.2" fill="#111"/><path d="M22 32l2 2 2-2" fill="none" stroke="#111" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12.5" cy="32" r="2.8" fill="#FFB3C6"/><circle cx="35.5" cy="32" r="2.8" fill="#FFB3C6"/></svg></button>`; return; }
     const keep = wrap.querySelector('.eh-body'), top = keep ? keep.scrollTop : 0;
     const body = S.set ? vSet() : ({ chat: vChat, drawer: vDrawer, gacha: vGacha, mine: vMine, prog: vProg })[S.tab]();
-    wrap.innerHTML = `<div class="eh-bv eh-panel" style="${geoCss()}"><div class="eh-tb" title="잡고 끌면 옮겨져요. 두 번 누르면 제자리로."><div>영어 도우미 · ${DB.mode === 'us' ? '미국식' : '영국식'}</div><div style="display:flex;gap:2px"><button class="eh-bv eh-x" data-a="toggleSet" aria-label="설정">설정</button><button class="eh-bv eh-x" data-a="close" aria-label="닫기">x</button></div></div>
+    wrap.innerHTML = `<div class="eh-bv eh-panel" style="${geoCss()}"><div class="eh-tb" title="잡고 끌면 옮겨져요. 두 번 누르면 제자리로."><div>영어 도우미 · ${DB.mode === 'us' ? '미국식' : '영국식'}</div><div style="display:flex;gap:2px;flex:none"><button class="eh-bv eh-x" data-a="font" data-d="-1" aria-label="글씨 작게" title="글씨 작게">가-</button><button class="eh-bv eh-x" data-a="font" data-d="1" aria-label="글씨 크게" title="글씨 크게">가+</button><button class="eh-bv eh-x" data-a="toggleSet" aria-label="설정">설정</button><button class="eh-bv eh-x" data-a="close" aria-label="닫기">x</button></div></div>
 <div class="eh-tabs">${TABS.map(t => `<button class="eh-bv eh-btn" data-a="tab" data-t="${t[0]}" style="background:${!S.set && S.tab === t[0] ? '#FFF' : '#C0C0C0'}">${t[1]}</button>`).join('')}</div>
 <div class="eh-body">${body}${S.msg ? `<div class="eh-msg ${S.err ? 'eh-err' : ''}" role="status">${h(S.msg)}</div>` : ''}</div><div class="eh-grip" aria-hidden="true"></div></div>`;
     const nb = wrap.querySelector('.eh-body'); if (nb) nb.scrollTop = top;
@@ -501,7 +509,7 @@ ${c.a.w.length ? `<div class="eh-row" style="justify-content:flex-start">${c.a.w
     const d = S.dr, c = curCard();
     if (c) {
       const showEn = !d.ko || d.show;
-      return win(`어록 서랍 · ${h(c.char || '대사')}`, `<div style="background:#FFF;border:2px solid #111;padding:4px;position:relative"><div style="border:1px solid #000080;padding:16px 10px;display:flex;flex-direction:column;gap:8px;align-items:center;text-align:center"><div class="eh-sm" style="color:#000080;font-weight:700">${h(md(c.date))} · ${h(c.tag)}</div><div style="font-size:17px;font-weight:800">${h(c.ko || '뜻을 준비하는 중이에요')}</div>${showEn ? `<div style="font-size:19px;font-weight:800;color:#000080">${h(c.en)}</div>` : btn('drShow', '영어 보기')}</div>${c.used ? `<div style="position:absolute;top:8px;right:8px;transform:rotate(8deg);border:2px solid #0B5D1E;color:#0B5D1E;font-size:12px;font-weight:800;padding:1px 6px;background:#FFF">써먹음 ${c.used}번</div>` : ''}</div>
+      return win(`어록 서랍 · ${h(c.char || '대사')}`, `<div style="background:#FFF;border:2px solid #111;padding:4px;position:relative"><div style="border:1px solid #000080;padding:16px 10px;display:flex;flex-direction:column;gap:8px;align-items:center;text-align:center"><div class="eh-sm" style="color:#000080;font-weight:700">${h(md(c.date))} · ${h(c.tag)}</div><div style="font-size:calc(17px*var(--ehf,1));font-weight:800">${h(c.ko || '뜻을 준비하는 중이에요')}</div>${showEn ? `<div style="font-size:calc(19px*var(--ehf,1));font-weight:800;color:#000080">${h(c.en)}</div>` : btn('drShow', '영어 보기')}</div>${c.used ? `<div style="position:absolute;top:8px;right:8px;transform:rotate(8deg);border:2px solid #0B5D1E;color:#0B5D1E;font-size:calc(12px*var(--ehf,1));font-weight:800;padding:1px 6px;background:#FFF">써먹음 ${c.used}번</div>` : ''}</div>
 ${c.point ? `<div class="eh-sk eh-card eh-sm"><div><b>표현</b> · ${h(c.point)}</div></div>` : ''}
 ${d.tones && c.t && c.t.length ? `<div class="eh-sk eh-card eh-sm">${['친구한테', '직장에서', '처음 보는 사람'].map((n, i) => c.t[i] ? `<div><b>${n}</b> · ${h(c.t[i])}</div>` : '').join('')}</div>` : ''}
 <div class="eh-row">${btn('drSpeak', '듣기')}${SR ? btn('drShadow', S.busy === 'shadow' ? '듣는 중...' : '따라 말하기') : ''}${c.t && c.t.length ? btn('drTones', '톤') : ''}${btn('drTag', '분위기 바꾸기')}${btn('drDel', '빼기')}</div>
@@ -509,13 +517,13 @@ ${d.tones && c.t && c.t.length ? `<div class="eh-sk eh-card eh-sm">${['친구한
     }
     const chars = [...new Set(DB.cards.map(x => x.char).filter(Boolean))];
     const list = DB.cards.filter(x => d.filter === '전체' || (d.filter === '워홀' ? x.wh : x.tag === d.filter || x.char === d.filter));
-    return win('어록 서랍', `<div class="eh-row" style="justify-content:flex-start">${['전체', '설렘', '다정', '티격태격', '워홀', ...chars].map(f => btn('drFilter', h(f), `data-f="${h(f)}"`, 'font-size:13px;padding:0 8px;background:' + (d.filter === f ? '#FFF' : '#C0C0C0'))).join('')}${btn('drKo', d.ko ? '한국어만: 켜짐' : '한국어만: 꺼짐', '', 'font-size:13px;padding:0 8px;background:' + (d.ko ? '#FFFFE1' : '#C0C0C0'))}</div>
+    return win('어록 서랍', `<div class="eh-row" style="justify-content:flex-start">${['전체', '설렘', '다정', '티격태격', '워홀', ...chars].map(f => btn('drFilter', h(f), `data-f="${h(f)}"`, 'font-size:calc(13px*var(--ehf,1));padding:0 8px;background:' + (d.filter === f ? '#FFF' : '#C0C0C0'))).join('')}${btn('drKo', d.ko ? '한국어만: 켜짐' : '한국어만: 꺼짐', '', 'font-size:calc(13px*var(--ehf,1));padding:0 8px;background:' + (d.ko ? '#FFFFE1' : '#C0C0C0'))}</div>
 ${list.length ? list.map(x => `<button class="eh-sk eh-card" data-a="drOpen" data-id="${x.id}"><span class="eh-en" style="color:${d.ko ? '#6A6A6A' : '#111'}">${d.ko ? '눌러서 영어 보기' : h(x.en)}</span><span class="eh-ko">${h(x.ko)}</span><span class="eh-sm" style="display:flex;justify-content:space-between"><span style="color:#4A4A4A">${h(md(x.date))} · ${h(x.tag)}</span><span style="color:#0B5D1E;font-weight:800">${x.used ? '써먹음 ' + x.used + '번' : ''}</span></span></button>`).join('') : '<div class="eh-sk eh-card eh-sm">아직 담은 대사가 없어요. "대화" 탭에서 마음에 드는 문장을 눌러 "서랍에 담기"를 해보세요.</div>'}`, `<div>${DB.cards.length}장 · 써먹음 ${DB.cards.filter(x => x.used).length}장</div>`);
   }
   function vGacha() {
     const g = S.ga, c = DB.cards.find(x => x.id === g.id);
     let o = win('대사 가챠', `<div class="eh-sk" style="display:flex;justify-content:center;padding:6px 0;background:#FFF7FB">${GACHA}</div>${btn('pull', c ? '한 번 더 뽑기' : '뽑기', DB.cards.length ? '' : 'disabled')}${DB.cards.length ? '' : '<div class="eh-sm">서랍에 대사를 담으면 뽑을 수 있어요.</div>'}`, `<div>서랍 ${DB.cards.length}장</div>`);
-    if (c) o += win('캡슐에서 나온 말', `<div style="background:#FFF;border:2px solid #111;padding:4px"><div style="border:1px solid #000080;background:#FFF7FB;padding:14px 10px;display:flex;flex-direction:column;gap:8px;align-items:center;text-align:center"><div style="font-size:19px;font-weight:800">${h(c.ko || c.en)}</div>${g.en ? `<div style="font-size:18px;font-weight:800;color:#000080">${h(c.en)}</div>` : '<div class="eh-sm" style="color:#4A4A4A">영어로 뭐였더라?</div>'}</div></div><div class="eh-row">${btn('gaEn', g.en ? '영어 가리기' : '영어 보기')}${btn('gaSpeak', '듣기')}${SR ? btn('gaSay', S.busy === 'gasay' ? '듣는 중...' : '말해보기') : ''}</div>${g.note ? `<div class="eh-msg">${h(g.note)}</div>` : ''}`, `<div>${h(c.char || '')} ${h(md(c.date))}</div>`);
+    if (c) o += win('캡슐에서 나온 말', `<div style="background:#FFF;border:2px solid #111;padding:4px"><div style="border:1px solid #000080;background:#FFF7FB;padding:14px 10px;display:flex;flex-direction:column;gap:8px;align-items:center;text-align:center"><div style="font-size:calc(19px*var(--ehf,1));font-weight:800">${h(c.ko || c.en)}</div>${g.en ? `<div style="font-size:calc(18px*var(--ehf,1));font-weight:800;color:#000080">${h(c.en)}</div>` : '<div class="eh-sm" style="color:#4A4A4A">영어로 뭐였더라?</div>'}</div></div><div class="eh-row">${btn('gaEn', g.en ? '영어 가리기' : '영어 보기')}${btn('gaSpeak', '듣기')}${SR ? btn('gaSay', S.busy === 'gasay' ? '듣는 중...' : '말해보기') : ''}</div>${g.note ? `<div class="eh-msg">${h(g.note)}</div>` : ''}`, `<div>${h(c.char || '')} ${h(md(c.date))}</div>`);
     return o;
   }
   function vMine() {
@@ -528,12 +536,12 @@ ${DB.mine.length ? DB.mine.map(x => `<div class="eh-sk eh-card"><div class="eh-e
     let cal = '일월화수목금토'.split('').map(d => `<div class="eh-sm" style="text-align:center;font-weight:700;color:#4A4A4A">${d}</div>`).join('') + '<div></div>'.repeat(first);
     for (let d = 1; d <= last; d++) { const k = y + '-' + pad(m + 1) + '-' + pad(d); cal += DB.days[k] ? `<div style="height:30px;width:30px;justify-self:center;display:flex;align-items:center;justify-content:center;background:#000080;color:#FFF;font-weight:800;border-radius:50%">${d}</div>` : `<div style="height:30px;display:flex;align-items:center;justify-content:center;color:${d <= now.getDate() ? '#111' : '#6A6A6A'}">${d}</div>`; }
     const need = s.to - s.solo, fill = Math.round(s.pct / 5);
-    return win('진행 상황', `<div class="eh-sk eh-card" style="gap:6px"><div style="display:flex;justify-content:space-between;align-items:baseline"><div style="font-size:17px;font-weight:800">Lv.${s.lv + 1}</div><div style="font-size:17px;font-weight:800;color:#000080">${s.pct}%</div></div><div role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${s.pct}" aria-label="다음 레벨까지" style="display:flex;gap:2px;padding:2px;border:2px solid;border-color:#404040 #FFF #FFF #404040;background:#FFF">${Array.from({ length: 20 }, (_, i) => `<div style="flex:1;height:16px;background:${i < fill ? '#000080' : 'transparent'}"></div>`).join('')}</div><div class="eh-sm">혼자 쓴 문장 ${s.solo} / ${s.to} · ${need}문장 더 쓰면 <b>Lv.${s.lv + 2}</b></div></div>
+    return win('진행 상황', `<div class="eh-sk eh-card" style="gap:6px"><div style="display:flex;justify-content:space-between;align-items:baseline"><div style="font-size:calc(17px*var(--ehf,1));font-weight:800">Lv.${s.lv + 1}</div><div style="font-size:calc(17px*var(--ehf,1));font-weight:800;color:#000080">${s.pct}%</div></div><div role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${s.pct}" aria-label="다음 레벨까지" style="display:flex;gap:2px;padding:2px;border:2px solid;border-color:#404040 #FFF #FFF #404040;background:#FFF">${Array.from({ length: 20 }, (_, i) => `<div style="flex:1;height:16px;background:${i < fill ? '#000080' : 'transparent'}"></div>`).join('')}</div><div class="eh-sm">혼자 쓴 문장 ${s.solo} / ${s.to} · ${need}문장 더 쓰면 <b>Lv.${s.lv + 2}</b></div></div>
 <div class="eh-grid" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div class="eh-sk eh-num"><b>${DB.cards.length}</b>모은 대사</div><div class="eh-sk eh-num"><b style="color:#0B5D1E">${s.solo}</b>혼자 쓴 문장</div><div class="eh-sk eh-num"><b>${DB.said}</b>소리 내 말함</div></div>
 <div class="eh-sk eh-card" style="gap:6px"><div style="font-weight:800">도장판 · 이번 달 ${s.days}일</div><div class="eh-grid" style="grid-template-columns:repeat(7,minmax(0,1fr));gap:2px">${cal}</div><div class="eh-sm">영어로 대화한 날에 자동으로 찍혀요. 빠진 날은 그냥 빈칸이에요.</div></div>
 <div class="eh-sk eh-card" style="gap:6px"><div style="font-weight:800">혼자 쓴 문장 비율</div><div style="display:flex;gap:10px;align-items:flex-end;padding:0 6px">${s.ratio.map(r => `<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:2px"><div class="eh-sm" style="font-weight:800">${r.n ? r.pct + '%' : '-'}</div><div style="width:100%;height:${r.n ? Math.max(2, r.pct) : 2}px;background:#000080"></div><div class="eh-sm">${r.label}</div></div>`).join('')}</div></div>
 <div class="eh-sk eh-card"><div style="font-weight:800">줄어든 실수</div>${s.mist.length ? s.mist.map(t => `<div>${h(t.tag)} · 지난주 ${t.prev}번 → <b style="color:#0B5D1E">이번 주 ${t.now}번</b></div>`).join('') : '<div class="eh-sm">"봐줘"를 쓰다 보면 자주 틀리는 것이 여기에 모여요.</div>'}</div>
-<div class="eh-sk eh-card" style="gap:6px"><div style="font-weight:800">스티커 ${s.stickers.filter(k => k.got).length} / ${s.stickers.length}</div><div class="eh-grid" style="grid-template-columns:repeat(4,minmax(0,1fr))">${s.stickers.map((k, i) => `<button data-a="sticker" data-i="${i}" style="min-height:58px;padding:3px 1px;word-break:keep-all;line-height:1.2;background:${k.got ? '#FFF' : '#F2F2F2'};border:2px solid ${k.got ? '#111' : '#8A8A8A'};display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><path d="M12 2.5l2.8 5.8 6.4.9-4.6 4.4 1.1 6.3L12 17l-5.7 2.9 1.1-6.3-4.6-4.4 6.4-.9z" fill="${k.got ? k.color : '#E4E4E4'}" stroke="${k.got ? '#111' : '#8A8A8A'}" stroke-width="1.6" stroke-linejoin="round"></path></svg><span style="font-size:11px;font-weight:700;color:${k.got ? '#111' : '#5A5A5A'}">${k.name}</span></button>`).join('')}</div><div class="eh-sm" style="color:#000080;font-weight:700;min-height:16px">${h(S.pg.note || '스티커를 눌러보세요.')}</div></div>`, `<div>${m + 1}월</div>`);
+<div class="eh-sk eh-card" style="gap:6px"><div style="font-weight:800">스티커 ${s.stickers.filter(k => k.got).length} / ${s.stickers.length}</div><div class="eh-grid" style="grid-template-columns:repeat(4,minmax(0,1fr))">${s.stickers.map((k, i) => `<button data-a="sticker" data-i="${i}" style="min-height:58px;padding:3px 1px;word-break:keep-all;line-height:1.2;background:${k.got ? '#FFF' : '#F2F2F2'};border:2px solid ${k.got ? '#111' : '#8A8A8A'};display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><path d="M12 2.5l2.8 5.8 6.4.9-4.6 4.4 1.1 6.3L12 17l-5.7 2.9 1.1-6.3-4.6-4.4 6.4-.9z" fill="${k.got ? k.color : '#E4E4E4'}" stroke="${k.got ? '#111' : '#8A8A8A'}" stroke-width="1.6" stroke-linejoin="round"></path></svg><span style="font-size:calc(11px*var(--ehf,1));font-weight:700;color:${k.got ? '#111' : '#5A5A5A'}">${k.name}</span></button>`).join('')}</div><div class="eh-sm" style="color:#000080;font-weight:700;min-height:16px">${h(S.pg.note || '스티커를 눌러보세요.')}</div></div>`, `<div>${m + 1}월</div>`);
   }
   const GACHA = '<svg role="img" aria-label="캡슐이 든 분홍색 가챠 기계" width="200" height="214" viewBox="0 0 280 300"><rect x="52" y="276" width="34" height="16" rx="6" fill="#111"></rect><rect x="194" y="276" width="34" height="16" rx="6" fill="#111"></rect><path d="M30 158 A110 118 0 0 1 250 158 Z" fill="#F2FBFF" stroke="#111" stroke-width="3" stroke-linejoin="round"></path>' +
     [[78, 128, '#FFB3C6'], [126, 134, '#C9D4FF'], [176, 128, '#FFE14D'], [214, 132, '#B8F0D0'], [100, 92, '#B8F0D0'], [150, 90, '#FFC9A8'], [196, 96, '#FFB3C6'], [128, 54, '#C9D4FF']].map((c, i) => `<g transform="translate(${c[0]} ${c[1]}) rotate(${(i * 37) % 50 - 25})"><circle r="21" fill="#FFF" stroke="#111" stroke-width="2.5"></circle><path d="M-21 0 A21 21 0 0 1 21 0 Z" fill="${c[2]}" stroke="#111" stroke-width="2.5" stroke-linejoin="round"></path>${i % 2 ? '' : '<circle cx="-7" cy="7" r="2.4" fill="#111"></circle><circle cx="7" cy="7" r="2.4" fill="#111"></circle><path d="M-3 11 Q0 14 3 11" fill="none" stroke="#111" stroke-width="2" stroke-linecap="round"></path>'}</g>`).join('') +
@@ -552,7 +560,8 @@ ${DB.mine.length ? DB.mine.map(x => `<div class="eh-sk eh-card"><div class="eh-e
     tab(d) { S.tab = d.t; S.set = false; S.msg = ''; draw(); },
     toggleSet() { S.set = !S.set; S.msg = ''; draw(); },
     mode(d) { DB.mode = d.m; DB.modeAt = Date.now(); save(); if (S.char) { S.char.a = null; S.sel = -1; } draw(); if (on()) analyze(); },
-    export() { const o = Object.assign({}, DB, { key: '', ui: null }); const t = JSON.stringify(o); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => say('기록을 복사했어요. 다른 기기의 "기록 가져오기"에 붙여넣으세요.'), () => say('복사를 못 했어요. 다시 눌러주세요.', true)); },
+    export() { const o = Object.assign({}, DB, { key: '', ui: null, fab: null, fs: 1 }); const t = JSON.stringify(o); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => say('기록을 복사했어요. 다른 기기의 "기록 가져오기"에 붙여넣으세요.'), () => say('복사를 못 했어요. 다시 눌러주세요.', true)); },
+    font(d) { let i = FS.findIndex(v => v >= (DB.fs || 1) - 0.001); if (i < 0) i = 1; DB.fs = FS[Math.max(0, Math.min(FS.length - 1, i + (+d.d)))]; saveLocal(); draw(); },
     showImp() { S.imp = !S.imp; draw(); },
     async syncOn() {
       const el = root.querySelector('#eh-sync'), v = el ? el.value : '';

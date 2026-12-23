@@ -393,7 +393,8 @@
   var IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
   function applyFs() {
     FS = Math.max(12, Math.min(22, FS));
-    fsv.textContent = ":root{--wa-fs:" + FS + "px;--wa-fi:" + (IOS ? Math.max(16, FS) : FS) + "px;}";
+    var FI = IOS ? Math.max(16, FS) : FS;
+    fsv.textContent = ":root{--wa-fs:" + FS + "px;--wa-fi:" + FI + "px;}" + (FI > 16 ? 'html body [data-wa-dock] textarea{line-height:1.35!important;}' : ""); /* 제타 입력칸 줄 높이는 16px 기준이라 크게 하면 줄이 붙음 */
     if (!fsv.isConnected) document.head.appendChild(fsv);
     try { sessionStorage.setItem("wa-fs", FS); } catch (e) {}
   }

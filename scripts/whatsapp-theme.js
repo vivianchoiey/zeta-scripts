@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 왓츠앱 테마
 // @namespace    vivianchoiey-zeta-whatsapp
-// @version      1.9.57
+// @version      1.9.58
 // @description  제타 채팅방을 왓츠앱처럼 — 테마 10종(🌿로 고르기·랜덤), 글자 크기 조절, 낙서 배경, 시간·읽음 표시, 엔터 전송, 채팅방 밖 화면도 테마
 // @match        https://zeta-ai.io/*
 // @match        https://frame.pingpong.ai/*
@@ -389,9 +389,11 @@
   try { FS = +sessionStorage.getItem("wa-fs") || FS0; } catch (e) {}
   var fsv = document.createElement("style");
   fsv.id = "wa-fs-var";
+  /* 입력창·수정 칸도 글자 크기를 따라감. 아이폰·아이패드 사파리는 16px보다 작은 입력칸을 누르면 화면을 확대해서 16px 밑으로는 안 줄임 */
+  var IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
   function applyFs() {
     FS = Math.max(12, Math.min(22, FS));
-    fsv.textContent = ":root{--wa-fs:" + FS + "px;}";
+    fsv.textContent = ":root{--wa-fs:" + FS + "px;--wa-fi:" + (IOS ? Math.max(16, FS) : FS) + "px;}";
     if (!fsv.isConnected) document.head.appendChild(fsv);
     try { sessionStorage.setItem("wa-fs", FS); } catch (e) {}
   }
@@ -937,7 +939,7 @@
     TX +
     "!important;caret-color:" +
     GR +
-    '!important;font-size:16px!important;font-style:normal!important;font-weight:400!important;letter-spacing:-0.2px!important;}:is([data-sentry-component="ChatComposer"],[data-wa-dock]) textarea::placeholder,[data-sentry-component="ChatInput"] textarea::placeholder{color:var(--wa-sub)!important;-webkit-text-fill-color:var(--wa-sub)!important;opacity:1!important;}:is(' +
+    '!important;font-size:var(--wa-fi,16px)!important;font-style:normal!important;font-weight:400!important;letter-spacing:-0.2px!important;}:is([data-sentry-component="ChatComposer"],[data-wa-dock]) textarea::placeholder,[data-sentry-component="ChatInput"] textarea::placeholder{color:var(--wa-sub)!important;-webkit-text-fill-color:var(--wa-sub)!important;opacity:1!important;}:is(' +
     CPS +
     ') button:not([data-testid="chat-send-button"]):not(#wa_x):not(#wa_y){background:transparent!important;background-color:transparent!important;background-image:none!important;border:0!important;box-shadow:none!important;}:is(' +
     CPS +

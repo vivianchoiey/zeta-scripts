@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 왓츠앱 테마
 // @namespace    vivianchoiey-zeta-whatsapp
-// @version      1.9.60
+// @version      1.9.61
 // @description  제타 채팅방을 왓츠앱처럼 — 테마 10종(🌿로 고르기·랜덤), 글자 크기 조절, 낙서 배경, 시간·읽음 표시, 엔터 전송, 채팅방 밖 화면도 테마
 // @match        https://zeta-ai.io/*
 // @match        https://frame.pingpong.ai/*
@@ -266,6 +266,13 @@
     /* 상태창: 제타가 이름표를 없애서 바탕만 투명해지고 글씨는 흰색으로 남던 것 (말풍선이 아닌 my-3 어두운 칸) */
     D.querySelectorAll('div[class~="my-3"][class~="rounded-12"][class~="bg-gray-main"]').forEach(function (b) {
       if (!b.classList.contains("message-context-menu-trigger") && !b.closest('[data-sentry-component="NarratorBubble"],[role="dialog"]')) tag(b, "InfoBoxContentView");
+    });
+    /* 맨 위 안내("답변은 모두 AI가…"·"첫 장면 없이 시작"): 그림 위가 아니라 배경 위에 바로 뜰 때만 진한 글씨로 */
+    D.querySelectorAll('[data-testid^="chat-intro-skip"]').forEach(function (b) {
+      var it = b.closest('div[style*="translate3d"]'), box = b.parentElement;
+      if (!it || !box) return;
+      if (it.querySelector("img")) box.removeAttribute("data-wa-guide");
+      else if (!box.hasAttribute("data-wa-guide")) box.setAttribute("data-wa-guide", "1");
     });
     var dock = D.querySelector('[data-testid="chat-bottom-dock"]');
     if (dock) {
@@ -984,6 +991,11 @@
     'div:has(>[data-testid="chat-intro-select-open"]):not(#wa_x){background:var(--wa-btn)!important;background-color:var(--wa-btn)!important;border-color:var(--wa-line)!important;}' +
     /* 상태창: 좌우 여백을 똑같이 */
     '[data-sentry-component="InfoBoxContentView"][class~="my-3"]{max-width:none!important;}' +
+    /* 상태창 글씨: 말풍선과 같은 크기 (캐릭터 이름만 조금 작게) */
+    '[data-sentry-component="InfoBoxContentView"] *{font-size:var(--wa-fs,16px)!important;line-height:1.5!important;}' +
+    '[data-sentry-component="InfoBoxContentView"] .caption1{font-size:calc(var(--wa-fs,16px) - 2px)!important;}' +
+    /* 맨 위 안내 글씨 */
+    ':is([data-wa-guide],div[class~="body12"][class*="bg-gray-main/80"][class~="rounded-full"]):not(#wa_x):not(#wa_y),:is([data-wa-guide],div[class~="body12"][class*="bg-gray-main/80"][class~="rounded-full"]):not(#wa_x):not(#wa_y) *{color:var(--wa-em)!important;-webkit-text-fill-color:var(--wa-em)!important;}' +
     /* 입력창: 흰 알약 + 초록 전송 */
     '[data-testid="composer-input-box"]{background:var(--wa-btn)!important;background-color:var(--wa-btn)!important;border:0!important;border-radius:24px!important;box-shadow:0 1px 1px rgba(0,0,0,.08)!important;}' +
     '[data-testid="chat-bottom-dock"] [class*="bg-linear-to-b"]{background:transparent!important;background-image:none!important;}' +

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 왓츠앱 테마
 // @namespace    vivianchoiey-zeta-whatsapp
-// @version      1.9.63
+// @version      1.9.64
 // @description  제타 채팅방을 왓츠앱처럼 — 테마 10종(🌿로 고르기·랜덤), 글자 크기 조절, 낙서 배경, 시간·읽음 표시, 엔터 전송, 채팅방 밖 화면도 테마
 // @match        https://zeta-ai.io/*
 // @match        https://frame.pingpong.ai/*
@@ -1002,6 +1002,9 @@
     /* 프로필 고른 뒤 나오는 '당신은 ○○예요' 줄 */
     'div[class~="h-px"][class~="bg-white/5"]+span[class~="caption1"]:not(#wa_x):not(#wa_y),div[class~="h-px"][class~="bg-white/5"]+span[class~="caption1"]:not(#wa_x):not(#wa_y) *{color:' + TX + '!important;-webkit-text-fill-color:' + TX + '!important;}' +
     'div[class~="h-px"][class~="bg-white/5"]:has(+span[class~="caption1"]):not(#wa_x),span[class~="caption1"]+div[class~="h-px"][class~="bg-white/5"]:not(#wa_x){background-color:var(--wa-line)!important;}' +
+    /* 맨 위 에피소드 제목(사진 없는 것): 배경 위에 흰 글씨라 안 보이던 것 — 사진 위(px-5)는 흰 글씨 그대로 */
+    'div[aria-live="polite"][class~="px-4"][class~="text-center"]>p:not(#wa_x):not(#wa_y){color:' + TX + '!important;-webkit-text-fill-color:' + TX + '!important;}' +
+    'div[aria-live="polite"][class~="px-4"][class~="text-center"]>p[class~="body2"]:not(#wa_x):not(#wa_y):not(#wa_z){color:var(--wa-sub)!important;-webkit-text-fill-color:var(--wa-sub)!important;}' +
     /* 상태창: 좌우 여백을 똑같이 */
     '[data-sentry-component="InfoBoxContentView"][class~="my-3"]{max-width:none!important;}' +
     /* 상태창 글씨: 말풍선과 같은 크기 (캐릭터 이름만 조금 작게) */

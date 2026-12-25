@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 왓츠앱 테마
 // @namespace    vivianchoiey-zeta-whatsapp
-// @version      1.9.62
+// @version      1.9.63
 // @description  제타 채팅방을 왓츠앱처럼 — 테마 10종(🌿로 고르기·랜덤), 글자 크기 조절, 낙서 배경, 시간·읽음 표시, 엔터 전송, 채팅방 밖 화면도 테마
 // @match        https://zeta-ai.io/*
 // @match        https://frame.pingpong.ai/*
@@ -991,6 +991,17 @@
     /* 입력창 위 "에피소드 변경" 버튼: 글씨가 버튼에 바로 들어 있어 흐린 회색으로 남던 것 + 둘레 어두운 바탕 */
     '[data-testid="chat-intro-select-open"]:not(#wa_x):not(#wa_y),[data-testid="chat-intro-select-open"]:not(#wa_x):not(#wa_y) *{color:' + TX + '!important;-webkit-text-fill-color:' + TX + '!important;}' +
     'div:has(>[data-testid="chat-intro-select-open"]):not(#wa_x){background:var(--wa-btn)!important;background-color:var(--wa-btn)!important;border-color:var(--wa-line)!important;}' +
+    /* 2026-12-25: 프로필 고르기 카드 — 흰 버튼에 흰 글씨라 '선택'이 안 보이던 것, 밝은 사진 위 이름이 묻히던 것 */
+    '[class~="isolate"][class*="snap-center"]:not(#wa_x){background-color:#232326!important;}' +
+    '[class~="isolate"][class*="snap-center"] button:is([class*="rounded-full"],[class*="bg-gray-7"],[class*="bg-gray-8"],[class*="bg-gray-9"]):not(#wa_x):not(#wa_y),[class~="isolate"][class*="snap-center"] button:is([class*="rounded-full"],[class*="bg-gray-7"],[class*="bg-gray-8"],[class*="bg-gray-9"]):not(#wa_x):not(#wa_y) *{color:' + TX + '!important;-webkit-text-fill-color:' + TX + '!important;}' +
+    '[class~="isolate"][class*="snap-center"] div[class~="z-[1]"][class~="gap-1"]:not(#wa_x){padding-top:36px!important;background:linear-gradient(180deg,rgba(0,0,0,0),rgba(0,0,0,.6) 40px)!important;}' +
+    '[class~="isolate"][class*="snap-center"] div[class~="z-[1]"][class~="mt-2"]:not(#wa_x){margin-top:0!important;padding-top:8px!important;background:rgba(0,0,0,.6)!important;}' +
+    /* 카드 아래 넘김 점 */
+    '[class~="snap-x"]~* [class~="size-1.5"][class~="rounded-full"]:not(#wa_x),[class~="snap-x"]~[class~="size-1.5"][class~="rounded-full"]:not(#wa_x){background-color:rgba(127,127,127,.4)!important;}' +
+    '[class~="snap-x"]~* [class~="size-1.5"][class~="bg-gray-200"]:not(#wa_x):not(#wa_y){background-color:var(--wa-gr)!important;}' +
+    /* 프로필 고른 뒤 나오는 '당신은 ○○예요' 줄 */
+    'div[class~="h-px"][class~="bg-white/5"]+span[class~="caption1"]:not(#wa_x):not(#wa_y),div[class~="h-px"][class~="bg-white/5"]+span[class~="caption1"]:not(#wa_x):not(#wa_y) *{color:' + TX + '!important;-webkit-text-fill-color:' + TX + '!important;}' +
+    'div[class~="h-px"][class~="bg-white/5"]:has(+span[class~="caption1"]):not(#wa_x),span[class~="caption1"]+div[class~="h-px"][class~="bg-white/5"]:not(#wa_x){background-color:var(--wa-line)!important;}' +
     /* 상태창: 좌우 여백을 똑같이 */
     '[data-sentry-component="InfoBoxContentView"][class~="my-3"]{max-width:none!important;}' +
     /* 상태창 글씨: 말풍선과 같은 크기 (캐릭터 이름만 조금 작게) */
@@ -1776,7 +1787,7 @@
   if (window.__waLit) return; window.__waLit = 1;
   var D = document, IN_FRAME_LIT = location.hostname === "frame.pingpong.ai";
   var st = D.createElement("style"); st.id = "wa-lit";
-  st.textContent = "[class~=\"isolate\"][class*=\"snap-center\"] :is(h1,h2,h3,h4,h5,p,span):not(#wa_x):not(#wa_y):not(#wa_z){color:#fff!important;-webkit-text-fill-color:#fff!important;}" +
+  st.textContent = "[class~=\"isolate\"][class*=\"snap-center\"] :is(h1,h2,h3,h4,h5,p,span):not(button *):not(#wa_x):not(#wa_y):not(#wa_z){color:#fff!important;-webkit-text-fill-color:#fff!important;}" +
     "[data-wa-lit-t=\"l\"]:not(#wa_x):not(#wa_y):not(#wa_z){color:#fff!important;-webkit-text-fill-color:#fff!important;}[data-wa-lit-t=\"d\"]:not(#wa_x):not(#wa_y):not(#wa_z){color:var(--wa-tx,#111B21)!important;-webkit-text-fill-color:var(--wa-tx,#111B21)!important;}" +
     "[data-wa-lit]:not(#wa_x):not(#wa_y){background-color:var(--wa-btn,#fff)!important;background-image:none!important;border-color:rgba(127,127,127,.25)!important;}" +
     "[data-wa-lit=\"pop\"]:not(#wa_x):not(#wa_y){border:1px solid var(--wa-gr,#21A963)!important;box-shadow:0 4px 16px rgba(0,0,0,.2)!important;}" +

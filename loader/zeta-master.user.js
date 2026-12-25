@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 스크립트 마스터 로더
 // @namespace    vivianchoiey-zeta-scripts
-// @version      1.7.0
+// @version      1.8.0
 // @description  GitHub(vivianchoiey/zeta-scripts)에 있는 제타 스크립트들을 불러옴 — 스크립트 켜고 끄기는 Tampermonkey 메뉴에서
 // @match        https://zeta-ai.io/*
 // @match        https://www.zeta-ai.io/*
@@ -148,18 +148,56 @@ if(window.top===window&&/(^|\.)zeta-ai\.io$/.test(location.hostname)){
 const BASE='https://vivianchoiey.github.io/zeta-scripts/';
 const d=document;
 
+/* ===== 받기 (1.8.0) =====
+   받기에 실패하면 잠깐 뒤 다시 받고, 그래도 안 되면 저번에 받아둔 것을 씀.
+   받아둔 것은 GM 저장소가 아니라 IndexedDB에 둠 (GM 저장소는 페이지마다 통째로 메모리에 올라가서 아이폰에 부담) */
+const nap=ms=>new Promise(r=>setTimeout(r,ms));
+const stamp=u=>u+(u.includes('?')?'&':'?')+'v='+Date.now();
+const KEEP_EVERY=12*3600e3,KEEP_MAX=2e6;
+let dbp=null;
+const db=()=>dbp||(dbp=new Promise(res=>{
+  setTimeout(()=>res(null),3000);
+  try{const q=indexedDB.open('zeta-scripts-loader',1);
+    q.onupgradeneeded=()=>q.result.createObjectStore('f');
+    q.onsuccess=()=>res(q.result);q.onerror=()=>res(null);
+  }catch(_){res(null)}
+}));
+const dbGet=async k=>{const b=await db();if(!b)return null;
+  return new Promise(res=>{try{const q=b.transaction('f').objectStore('f').get(k);q.onsuccess=()=>res(q.result??null);q.onerror=()=>res(null)}catch(_){res(null)}})};
+const needKeep=async u=>Date.now()-((await dbGet(u+'#at'))||0)>KEEP_EVERY;
+const keep=async(u,text)=>{
+  if(!text||text.length>KEEP_MAX)return;
+  const b=await db();if(!b)return;
+  try{const t=b.transaction('f','readwrite').objectStore('f');t.put(text,u);t.put(Date.now(),u+'#at')}catch(_){}
+};
+// 한 번 받기. 탬퍼몽키가 대답을 아예 안 하는 경우도 있어서 시간을 따로 잼
+const getOnce=(u,ms)=>new Promise((res,rej)=>{
+  const no=()=>rej(new Error('fail'));
+  setTimeout(no,ms+2000);
+  try{GM_xmlhttpRequest({method:'GET',url:stamp(u),timeout:ms,
+    onload:r=>r.status>=200&&r.status<300&&r.responseText?res(r.responseText):no(),onerror:no,ontimeout:no,onabort:no});}catch(_){no()}
+});
+const getText=async(u,ms,name)=>{
+  for(let i=0;i<2;i++){
+    if(i)await nap(1200);
+    try{const t=await getOnce(u,i?6000:ms);needKeep(u).then(y=>{if(y)keep(u,t)});return t}catch(_){}
+  }
+  // 탬퍼몽키를 거치지 않고 한 번 더
+  if(u.startsWith(BASE))try{const c=new AbortController();setTimeout(()=>c.abort(),6000);const r=await fetch(stamp(u),{signal:c.signal});if(r.ok)return await r.text()}catch(_){}
+  const old=await dbGet(u);
+  if(old){console.warn('[제타 마스터 로더] 새로 못 받아서 저번에 받아둔 것으로 실행:',name);return old}
+  console.warn('[제타 마스터 로더] 불러오기 실패:',name);
+  return null;
+};
+
 const getManifest=()=>new Promise(resolve=>{
   const cached=GM_getValue('manifest',null);
-  GM_xmlhttpRequest({
-    method:'GET',
-    url:BASE+'manifest.json?v='+Date.now(),
-    timeout:8000,
-    onload:r=>{
-      try{const m=JSON.parse(r.responseText);if(m&&Array.isArray(m.scripts)){GM_setValue('manifest',m);resolve(m);return}}catch(_){}
-      resolve(cached);
-    },
-    onerror:()=>resolve(cached),
-    ontimeout:()=>resolve(cached)
+  const parse=t=>{try{const m=JSON.parse(t);return m&&Array.isArray(m.scripts)?m:null}catch(_){return null}};
+  const ok=m=>{GM_setValue('manifest',m);resolve(m)};
+  getOnce(BASE+'manifest.json',cached?6000:8000).then(parse).catch(()=>null).then(m=>{
+    if(m)return ok(m);
+    if(cached)return resolve(cached);
+    getText(BASE+'manifest.json',8000,'스크립트 목록').then(t=>{const n=t&&parse(t);n?ok(n):resolve(null)});
   });
 });
 
@@ -180,50 +218,48 @@ const injectText=(s,code)=>{
 const inject=s=>{
   if(s.userscript){
     // 남이 만든 유저스크립트(GM 기능 필요)를 원본 그대로 받아서 로더 안에서 실행. 원작자 업데이트가 자동 반영됨
-    GM_xmlhttpRequest({method:'GET',url:s.userscript+(s.userscript.includes('?')?'&':'?')+'v='+Date.now(),timeout:15000,
-      onload:r=>{if(r.status<200||r.status>=300){console.warn('[제타 마스터 로더] 불러오기 실패:',s.name,r.status);return;}
-        try{new Function('GM_xmlhttpRequest','GM_registerMenuCommand','GM_getValue','GM_setValue','GM_addElement',r.responseText+'\n//# sourceURL='+s.userscript)(GM_xmlhttpRequest,GM_registerMenuCommand,GM_getValue,GM_setValue,GM_addElement);}
-        catch(e){console.warn('[제타 마스터 로더] 실행 오류:',s.name,e);}},
-      onerror:()=>console.warn('[제타 마스터 로더] 불러오기 실패:',s.name)});
+    getText(s.userscript,15000,s.name).then(code=>{if(!code)return;
+        try{new Function('GM_xmlhttpRequest','GM_registerMenuCommand','GM_getValue','GM_setValue','GM_addElement',code+'\n//# sourceURL='+s.userscript)(GM_xmlhttpRequest,GM_registerMenuCommand,GM_getValue,GM_setValue,GM_addElement);}
+        catch(e){console.warn('[제타 마스터 로더] 실행 오류:',s.name,e);}});
     return;
   }
   if(s.remotePatched&&!s.__rp){
     // 남이 만든 원격 스크립트를 받아서 manifest 의 patch([찾을 글, 바꿀 글]) 대로 숫자 등만 바꿔 넣음. 원작자 업데이트는 그대로 반영됨
     s.__rp=1;
     try{GM_addElement('script',{textContent:'window.__zsPatched_'+s.id.replace(/\W/g,'_')+'=1;'});}catch(e){const el=d.createElement('script');el.textContent='window.__zsPatched_'+s.id.replace(/\W/g,'_')+'=1;';(d.head||d.documentElement).appendChild(el);el.remove();}
-    GM_xmlhttpRequest({method:'GET',url:s.remotePatched+(s.remotePatched.includes('?')?'&':'?')+'v='+Date.now(),timeout:15000,
-      onload:r=>{if(r.status<200||r.status>=300){console.warn('[제타 마스터 로더] 불러오기 실패:',s.name,r.status);return;}
-        let code=r.responseText;(s.patch||[]).forEach(p=>{if(code.includes(p[0]))code=code.split(p[0]).join(p[1]);else console.warn('[제타 마스터 로더] 고칠 부분을 못 찾음:',s.name,p[0]);});
-        injectText(s,code);},
-      onerror:()=>console.warn('[제타 마스터 로더] 불러오기 실패:',s.name)});
+    getText(s.remotePatched,15000,s.name).then(code=>{if(!code)return;
+        (s.patch||[]).forEach(p=>{if(code.includes(p[0]))code=code.split(p[0]).join(p[1]);else console.warn('[제타 마스터 로더] 고칠 부분을 못 찾음:',s.name,p[0]);});
+        injectText(s,code);});
   }
   if(s.remote){
     // 남이 만든 원격 스크립트를 그대로(수정 없이) 바깥 페이지·대화 창 둘 다에 넣음
     if(s.remoteWhere==='frame'&&!IN_FRAME)return;
-    GM_xmlhttpRequest({method:'GET',url:s.remote+(s.remote.includes('?')?'&':'?')+'v='+Date.now(),timeout:15000,
-      onload:r=>{if(r.status>=200&&r.status<300)injectText(s,r.responseText);else console.warn('[제타 마스터 로더] 불러오기 실패:',s.name,r.status)},
-      onerror:()=>console.warn('[제타 마스터 로더] 불러오기 실패:',s.name)});
+    getText(s.remote,15000,s.name).then(code=>{if(code)injectText(s,code)});
     return;
   }
   if(IN_FRAME&&s.frameRemote){
     // 남이 만든 원격 테마: zeta-ai.io 에서만 돌게 막혀 있어서 주소 검사만 통과시키고 넣음
-    GM_xmlhttpRequest({method:'GET',url:s.frameRemote+'?v='+Date.now(),timeout:10000,
-      onload:r=>{if(r.status>=200&&r.status<300)injectText(s,r.responseText.replace(/location\.hostname/g,'"zeta-ai.io"').replace(/location\.host\b/g,'"zeta-ai.io"'));}});
+    getText(s.frameRemote,10000,s.name).then(code=>{if(code)injectText(s,code.replace(/location\.hostname/g,'"zeta-ai.io"').replace(/location\.host\b/g,'"zeta-ai.io"'));});
   }
   if(IN_FRAME){
     // 프레임 안은 다른 도메인이라 <script src>가 막힐 수 있어서 코드를 받아 직접 넣음
-    GM_xmlhttpRequest({method:'GET',url:BASE+s.file+'?v='+Date.now(),timeout:10000,
-      onload:r=>{if(r.status>=200&&r.status<300)injectText(s,r.responseText);else console.warn('[제타 마스터 로더] 불러오기 실패:',s.name,r.status)},
-      onerror:()=>console.warn('[제타 마스터 로더] 불러오기 실패:',s.name)});
+    getText(BASE+s.file,10000,s.name).then(code=>{if(code)injectText(s,code)});
     return;
   }
   const el=d.createElement('script');
-  el.src=BASE+s.file+'?v='+Date.now();
+  el.src=stamp(BASE+s.file);
   el.async=false;
-  el.onload=()=>el.remove();
-  el.onerror=()=>{el.remove();console.warn('[제타 마스터 로더] 불러오기 실패:',s.name)};
+  el.onload=()=>{el.remove();keepLater(BASE+s.file,el.src)};
+  el.onerror=()=>{el.remove();nap(800).then(()=>getText(BASE+s.file,10000,s.name)).then(code=>{if(code)injectText(s,code)})};
   (d.head||d.documentElement).appendChild(el);
 };
+// 잘 받아진 스크립트를 다음에 못 받을 때를 대비해 천천히 하나씩 받아둠 (방금 받은 것을 다시 씀, 12시간에 한 번)
+let queue=nap(10000);
+const keepLater=(u,src)=>{queue=queue.then(async()=>{
+  if(!await needKeep(u))return;
+  try{const r=await fetch(src,{cache:'force-cache'});if(r.ok)await keep(u,await r.text())}catch(_){}
+  await nap(300);
+})};
 
 const whenReady=fn=>{
   if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',fn,{once:true});

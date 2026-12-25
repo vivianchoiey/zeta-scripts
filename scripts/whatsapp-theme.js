@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 왓츠앱 테마
 // @namespace    vivianchoiey-zeta-whatsapp
-// @version      1.9.64
+// @version      1.9.65
 // @description  제타 채팅방을 왓츠앱처럼 — 테마 10종(🌿로 고르기·랜덤), 글자 크기 조절, 낙서 배경, 시간·읽음 표시, 엔터 전송, 채팅방 밖 화면도 테마
 // @match        https://zeta-ai.io/*
 // @match        https://frame.pingpong.ai/*
@@ -993,7 +993,12 @@
     'div:has(>[data-testid="chat-intro-select-open"]):not(#wa_x){background:var(--wa-btn)!important;background-color:var(--wa-btn)!important;border-color:var(--wa-line)!important;}' +
     /* 2026-12-25: 프로필 고르기 카드 — 흰 버튼에 흰 글씨라 '선택'이 안 보이던 것, 밝은 사진 위 이름이 묻히던 것 */
     '[class~="isolate"][class*="snap-center"]:not(#wa_x){background-color:#232326!important;}' +
-    '[class~="isolate"][class*="snap-center"] button:is([class*="rounded-full"],[class*="bg-gray-7"],[class*="bg-gray-8"],[class*="bg-gray-9"]):not(#wa_x):not(#wa_y),[class~="isolate"][class*="snap-center"] button:is([class*="rounded-full"],[class*="bg-gray-7"],[class*="bg-gray-8"],[class*="bg-gray-9"]):not(#wa_x):not(#wa_y) *{color:' + TX + '!important;-webkit-text-fill-color:' + TX + '!important;}' +
+    /* 카드 버튼은 제타 원래 모습(반투명 + 흰 글씨). 이름 밑 '더보기'는 바탕이 없는 버튼이라, 설명이 짧으면 아예 안 보이는 게 맞음 */
+    '[class*="snap-x"]>[class*="snap-center"] button:is([class*="rounded-full"],[class*="bg-gray-7"],[class*="bg-gray-8"],[class*="bg-gray-9"]):not(#wa_x):not(#wa_y){background:rgba(255,255,255,.16)!important;box-shadow:none!important;}' +
+    '[class*="snap-x"]>[class*="snap-center"] button:is([class*="rounded-full"],[class*="bg-gray-7"],[class*="bg-gray-8"],[class*="bg-gray-9"]):not(#wa_x):not(#wa_y),[class*="snap-x"]>[class*="snap-center"] button:is([class*="rounded-full"],[class*="bg-gray-7"],[class*="bg-gray-8"],[class*="bg-gray-9"]):not(#wa_x):not(#wa_y) *{color:#fff!important;-webkit-text-fill-color:#fff!important;}' +
+    '[class~="isolate"][class*="snap-center"] div[class~="z-[1]"][class~="mt-2"]>button:not(#wa_x):not(#wa_y):not(#wa_z){background:transparent!important;box-shadow:none!important;}' +
+    /* 오류 화면 글씨 */
+    'div[class~="h-full"][class~="justify-center"]>span[class~="text-center"][class~="body1"][class~="text-white/70"]:not(#wa_x){color:' + TX + '!important;-webkit-text-fill-color:' + TX + '!important;}' +
     '[class~="isolate"][class*="snap-center"] div[class~="z-[1]"][class~="gap-1"]:not(#wa_x){padding-top:36px!important;background:linear-gradient(180deg,rgba(0,0,0,0),rgba(0,0,0,.6) 40px)!important;}' +
     '[class~="isolate"][class*="snap-center"] div[class~="z-[1]"][class~="mt-2"]:not(#wa_x){margin-top:0!important;padding-top:8px!important;background:rgba(0,0,0,.6)!important;}' +
     /* 카드 아래 넘김 점 */
@@ -1601,6 +1606,7 @@
         if (
           d.closest(BUB) ||
           d.closest(HDRS) ||
+          d.closest('[class*="snap-x"]') || /* 프로필 고르기 카드·목록 */
           d.closest(
             '[data-sentry-component="NarratorBubble"],[data-sentry-component="InfoBoxContentView"]',
           )

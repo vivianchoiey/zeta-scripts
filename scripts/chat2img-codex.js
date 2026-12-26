@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.65.80
+// @version      1.65.81
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -3937,7 +3937,7 @@ const SH_RULE='. 최카야와 커플룩처럼 맞춰 입지 않는다 — 두 �
 const SH_BED_RE=/잠들|잠결|자고 있|자는 (?:얼굴|모습|중)|눈을 감고 누|이불 속|이불을 덮|침대에 (?:누워|누운|눕)|품에 안겨 (?:자|잠)/;
 /* 수현 방: 지금 침대에서 자는 장면인지(끝부분에 휠체어·욕실·부엌·거실·현관·외출이 나오면 아님) */
 const shBedNow=sc=>{const t=String(sc||'').slice(-400);return SH_BED_RE.test(t)&&!/휠체어|욕실|화장실|부엌|주방|거실|현관|식탁|외출|나가|출근/.test(t.slice(-160));};
-const SH_RATIO='\n두 사람 크기(이 방, 최우선): 이수현은 188cm 장신의 성인 남자, 최카야는 170cm 성인 여자다. 이수현이 더 크다 — 머리·어깨·손이 최카야보다 조금씩 크고 어깨가 더 넓다. 다만 차이는 조금이다: 최카야를 아이처럼 작게 그리지 않고, 이수현을 왜소하거나 키 작은 사람처럼 그리지도 않는다. 최카야는 얼굴과 머리가 작고, 늘씬하지만 깡마르지 않은 건강한 체형이다 — 머리를 몸에 비해 크게 그리거나 팔다리와 몸통을 젓가락처럼 가늘게 늘이지 않는다. 높이 기준: 이수현이 휠체어에 앉아 있고 최카야가 옆에 서 있으면 이수현의 정수리는 최카야의 어깨 높이쯤 온다(가슴이나 허리 높이로 낮게 그리지 않는다). 둘이 나란히 앉거나 누우면 최카야의 정수리가 이수현의 눈 높이쯤 온다.';
+const SH_RATIO='\n두 사람 크기(이 방, 최우선): 이수현은 188cm 장신의 성인 남자, 최카야는 172cm로 여자 중에서 키가 큰 성인 여자다(다리가 길어 서 있으면 다리가 키의 절반을 넘는다). 이수현이 더 크다 — 머리·어깨·손이 최카야보다 조금씩 크고 어깨가 더 넓다. 다만 차이는 조금이다: 최카야를 아이처럼 작게 그리지 않고, 이수현을 왜소하거나 키 작은 사람처럼 그리지도 않는다. 최카야는 얼굴과 머리가 작고, 늘씬하지만 깡마르지 않은 건강한 체형이다 — 머리를 몸에 비해 크게 그리거나 팔다리와 몸통을 젓가락처럼 가늘게 늘이지 않는다. 높이 기준: 이수현이 휠체어에 앉아 있고 최카야가 옆에 서 있으면 이수현의 정수리는 최카야의 어깨 높이쯤 온다(가슴이나 허리 높이로 낮게 그리지 않는다). 서 있는 최카야는 휠체어보다 훨씬 높다 — 휠체어 큰 뒷바퀴의 꼭대기는 최카야의 허벅지 중간 높이(골반보다 아래)이고, 등받이 위쪽은 최카야의 허리쯤이다. 최카야가 허리를 숙이거나 몸을 기울여도 다리 길이와 몸 크기는 줄이지 않는다. 둘이 나란히 앉거나 누우면 최카야의 정수리가 이수현의 눈 높이쯤 온다.';
 const SH_SOCKS='\n집 안 신발 규칙(이 방, 최우선): 배경이 집 안(거실·침실·부엌·현관 안쪽·작업실 방 등)이면 이수현과 최카야 둘 다 신발을 벗고 양말만 신은 발로 그린다. 위에 신발이 적혀 있어도 집 안에서는 신발·부츠·슬리퍼를 그리지 않고, 맨발로도 그리지 않는다(침대에서 자는 장면만 맨발이어도 된다).';
 const SH_KAYA_RULE='\n최카야 옷 규칙(이 방): 분홍색 옷(분홍 니트·분홍 코트·분홍 카디건 등)은 절대 금지. 부기장 제복은 공항·조종실·기내 같은 근무 장면에서만 입히고 그 밖의 장소에서는 입히지 않는다. 잠옷은 꽃무늬·캐릭터 무늬 없이 단색으로 그린다. 침대에 누운 장면에서는 외출복(코트·재킷·셔츠와 니트 겹쳐 입기·치마·부츠)을 입히지 않는다.';
 const PINK_RE=/더스티 로즈|더스티 핑크|베이비 핑크|파스텔 핑크|연분홍|연핑크|분홍|핑크/g;
@@ -4410,6 +4410,7 @@ const C2I_PHOTO_RE=/실사|실제 사진|real(?:istic)? photo|photo-?real/i;
 const C2I_PHOTO_NEG=/(?:반|비|극|준)실사|실사\s*(?:금지|X|x|아님|아니|말고|느낌\s*빼)/g;
 const C2I_PHOTO_RULE='\n\n[이번 요청 화풍 — 최우선]\n이번 이미지는 실사 사진으로 만든다. 위 고정 프롬프트나 화풍 설정에 있는 만화·웹툰·애니·일러스트 화풍 지시는 이번 요청에서만 무시한다. 콜라주·여러 장 구성이면 모든 칸을 예외 없이 같은 실사 사진 질감으로 만들고, 일러스트나 만화풍 칸을 한 장도 섞지 않는다. 인물 얼굴은 참고 사진대로 하되 실제 사람 사진처럼 표현한다.';
 const C2I_PHOTO_FACE_SH=' 참고 사진이 만화·일러스트 그림이므로 머리 모양·눈매·분위기만 따르고, 그림 특유의 길고 뾰족한 턱, 긴 얼굴, 긴 코와 긴 인중은 옮기지 않는다 — 실제 한국인 성인의 자연스러운 얼굴 비율로, 얼굴을 세로로 길게 늘이지 않고 중안부와 턱을 짧게, 턱선은 부드럽게 한다. 셀카·클로즈업은 광각 왜곡으로 얼굴이 길어 보이지 않게 찍는다.';
+const C2I_HOME_SHOES='\n\n[집 안 신발] 배경이 집 안(거실·침실·부엌·방·현관 안쪽 등 사람이 사는 집)이면 모든 인물은 실외 신발을 신지 않는다 — 구두·부츠·운동화·로퍼·힐은 벗고 양말이나 맨발, 또는 실내 슬리퍼로 그린다. 위 의상에 신발이 적혀 있어도 집 안에서는 그 신발을 그리지 않는다(현관에 벗어 둔 신발은 괜찮다). 집 밖·가게·회사·학교에서는 적힌 신발을 그대로 신긴다.';
 const C2I_KAYA_NO_LONGPAD='\n\n[최카야 패딩] 최카야에게 롱패딩(엉덩이 아래로 내려오는 긴 패딩·롱 다운·벤치코트)은 입히지 않는다. 패딩을 입힐 때는 허리 길이의 숏 패딩만 입힌다. 위에 적힌 최카야 겉옷이 코트·재킷이면 그것을 패딩으로 바꾸지 않는다.';
 function applyC2IAnatomy(input,init){
   // 이 코냅샷의 생성 요청에만 적용하며 다른 fetch 요청은 건드리지 않는다.
@@ -4438,6 +4439,7 @@ function applyC2IAnatomy(input,init){
       body.refs=body.refs.filter(r=>r&&r.slot!=='style');
       console.log('[Chat2Img-Codex] 실사 요청 감지: 웹툰 화풍 지시 무시, 전 칸 실사');
     }
+    if(!/Romance-fantasy setting/.test(body.prompt)&&!body.prompt.includes('[집 안 신발]'))body.prompt+=C2I_HOME_SHOES;
     if((/최카야/.test(body.prompt.split('Scene description:')[0])||/최카야 의상/.test(body.prompt))&&!body.prompt.includes('[최카야 패딩]'))body.prompt+=C2I_KAYA_NO_LONGPAD;
     body.prompt+=photoReq?C2I_ANATOMY_RULE.replace('의상, 화풍, 표정','의상, 표정'):C2I_ANATOMY_RULE;
     // 정재이(군부남)가 나오는 모든 방: 체격 3번 고정 (페르녹스 방이 아니어도)
@@ -5010,7 +5012,7 @@ window.fetch=function(input,init){
             add+='\n\n권이림 의상 (이 인물이 지금 장면에 등장할 때만 적용한다. 장면에 없는 인물은 그리지 않는다. 대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): '+ir+IRIM_RULE;
             console.log('[Chat2Img-Codex] 권이림 의상:',ir);
           }
-          if(suhyeonRoom)add+='\n\n'+SH_BODY;
+          if(suhyeonRoom){if(!add.includes('두 사람 크기(이 방'))add+=SH_RATIO;add+='\n\n'+SH_BODY;}
           if(suhyeonRoom&&!/맨몸|상의\s*탈의|알몸|탈의 중|목욕|샤워|속옷만|잠옷|파자마|수영복/.test(sceneText)){
             const shK=(add.match(/유저\(여주\) 의상[^\n]*?입힌다\): ([^\n]*?)\. 크리스탈/)||add.match(/최카야 전용 잠옷[^\]]*\] ([^\n]*?)\. 최카야가/)||[])[1]||'';
             const sh=shPj?('집에서 잠옷 차림 — '+rnd(SH_HOME.sleep)):pickIrimOutfit(sceneIdx>=0?((shHome(stripRuleLines(sceneText))&&!/출근|회사|외출|나가|약속|데이트/.test(stripRuleLines(sceneText))?'집 안 ':'')+sceneText):'').split(/,\s*/).filter(x=>!/목걸이|체인|펜던트|팔찌|반지|귀걸이|초커/.test(x)).join(', ')+'. 이수현은 목걸이·팔찌·반지 같은 장신구를 하지 않는다(시계는 괜찮다)'; /* 수현 방: 남자 장신구 뺌 */ /* 2026-12-19: 수현 옷을 동한과 같은 권이림 결 풀로 교체(잠옷은 그대로) */
@@ -5320,6 +5322,8 @@ const coreBoot=(async()=>{
       button,input,textarea,select{font:inherit}
       .hidden{display:none!important}
       .fab{position:fixed;right:16px;bottom:16px;z-index:2147483646;width:30px;height:30px;padding:0;border:1px solid #d8d8d8;border-radius:50%;background:#fff;color:#111;box-shadow:none;opacity:.8;display:flex;align-items:center;justify-content:center;font:17px/1 system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}.fab:active{cursor:grabbing;opacity:1}
+      .fab[data-st=count]{border:2px solid #BA7517;opacity:1;font-size:14px;font-weight:600;color:#854F0B}.fab[data-st=draw]{border:2px solid #d5dbe5;opacity:1}.fab[data-st=draw]::before{content:'';position:absolute;inset:-2px;border-radius:50%;border:2px solid transparent;border-top-color:#378ADD;border-right-color:#378ADD;animation:c2ispin 1.1s linear infinite;pointer-events:none}.fab[data-st=done]{border:2px solid #639922;opacity:1;color:#3B6D11;font-size:15px}.fab[data-st=fail]{border:2px solid #E24B4A;opacity:1}@keyframes c2ispin{to{transform:rotate(360deg)}}
+      .fabx{position:fixed;z-index:2147483647;width:20px;height:20px;padding:0;border:1px solid #e2a3a3;border-radius:50%;background:#fff3f3;color:#b3261e;font:12px/1 system-ui,-apple-system,sans-serif;display:flex;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation}
       .panel{position:fixed;right:14px;bottom:64px;z-index:2147483646;width:min(94vw,440px);max-height:min(84vh,760px);display:flex;flex-direction:column;background:#fff;color:#161616;border:1px solid #dedede;border-radius:15px;overflow:hidden;font:13px/1.45 system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}
       .head{display:flex;align-items:center;justify-content:space-between;padding:12px 14px 10px;border-bottom:1px solid #ececec;background:#fff}
       .title{font-size:15px;font-weight:750;letter-spacing:-.2px}.sub{font-size:10px;color:#999;margin-top:1px}.close{width:30px;height:30px;border:0;background:transparent;border-radius:8px;color:#777;font-size:20px;cursor:pointer}
@@ -5344,6 +5348,7 @@ const coreBoot=(async()=>{
       @media(max-width:390px){.panel{right:8px;bottom:58px;width:calc(100vw - 16px)}.body{padding:10px}.ref{grid-template-columns:62px minmax(0,1fr)}.thumbWrap{width:62px;height:62px}.grid3{grid-template-columns:1fr 1fr}}
     </style>
     <button class="fab" id="fab" aria-label="Chat2Img-Codex 열기">🎨</button>
+    <button class="fabx hidden" id="fabX" data-icd-skip type="button" aria-label="자동 그리기 취소" title="이번 자동 그림 취소">✕</button>
     <div class="panel" id="panel">
       <div class="head"><div><div class="title">Chat2Img-Codex</div><div class="sub">제타용 이미지 생성</div></div><div style="display:flex;align-items:center;gap:4px"><button class="close" id="sizeBtn" aria-label="창 크기" title="창 크기 바꾸기" style="font-size:12px;font-weight:700;width:auto;padding:0 8px">100%</button><button class="close" id="close" aria-label="닫기">×</button></div></div>
       <div class="tabs">
@@ -5401,6 +5406,7 @@ const coreBoot=(async()=>{
             <div class="row" style="gap:10px;margin-top:6px;flex-wrap:wrap"><label class="mini">긁어올 턴 <input id="autoTurns" type="number" min="1" max="10" style="width:46px"></label><label class="mini">몇 턴마다 <input id="autoGap" type="number" min="1" max="50" style="width:46px"></label><label class="mini">하루 최대 <input id="autoCap" type="number" min="1" max="300" style="width:52px"></label></div>
             <div class="hint" style="margin-top:4px">내 메시지에 📸를 넣으면 몇 턴마다·하루 최대와 상관없이 바로 그려요. 그린 그림은 미니홈피에 자동으로 올라가요.</div>
             <div id="autoStatus" class="hint" style="margin-top:2px"></div>
+            <div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap"><button id="autoCancel" class="hidden" type="button" style="border:1px solid #e2b4b4;background:#fff3f3;color:#b3261e;border-radius:7px;padding:3px 10px;cursor:pointer">✕ 이번 그림 취소</button><button id="autoRedoBtn" class="hidden" type="button" style="border:1px solid #b9c8e6;background:#f2f6ff;color:#1f3f7a;border-radius:7px;padding:3px 10px;cursor:pointer">🔄 같은 장면 다시 그리기</button></div>
           </div>
 
           <div class="card">
@@ -6126,15 +6132,38 @@ ${scene}`].filter(Boolean).join('\n\n');}
       if(/다시 그릴 그림이 없/.test(t))return ['#888780','그림 없음'];
       return ['#639922','대기'];
     }
-    function autoPill(t){
-      const room=roomIdNow(),on=!!(room&&autoRooms()[room]);let p=document.getElementById('c2i-auto-pill');
-      if(!on){if(p)p.remove();return;}
-      if(!p){p=document.createElement('div');p.id='c2i-auto-pill';p.style.cssText='position:fixed;left:12px;bottom:12px;z-index:2147483645;background:rgba(255,255,255,.96);border:1px solid #ddd;border-radius:999px;padding:4px 6px 4px 9px;font:12px/1.4 -apple-system,BlinkMacSystemFont,sans-serif;color:#333;box-shadow:0 2px 10px rgba(0,0,0,.12);display:flex;gap:6px;align-items:center;white-space:nowrap';
-        p.innerHTML='<span data-d style="width:8px;height:8px;border-radius:50%;flex:none;background:#639922"></span><span data-t></span><button data-re type="button" title="같은 장면 다시 그리기" style="flex:none;border:1px solid #b9c8e6;background:#f2f6ff;border-radius:999px;padding:0 7px;font:inherit;cursor:pointer">🔄</button>';
-        p.querySelector('[data-re]').addEventListener('click',()=>autoRedo());document.body.appendChild(p);autoApplyPos(p,'pill');autoDraggable(p,'pill');}
-      if(t!==undefined){const [c,w]=autoShort(t);p.querySelector('[data-d]').style.background=c;p.querySelector('[data-t]').textContent=w;p.title='📸 자동 그리기 · '+t;p.style.paddingRight=AUTO.last?'6px':'10px';}
-      p.querySelector('[data-re]').style.display=AUTO.last?'':'none';
+    // 자동 그리기 현황은 🎨 버튼 테두리로만 보여준다(따로 뜨는 알약 없음). 귀퉁이 ✕ = 이번 자동 그림 취소
+    function placeFabX(){const x=$('fabX');if(!x||x.classList.contains('hidden'))return;const r=els.fab.getBoundingClientRect();x.style.left=Math.max(0,Math.min(innerWidth-20,r.right-9))+'px';x.style.top=Math.max(0,r.top-9)+'px';}
+    function fabState(st,num){
+      els.fab.dataset.st=st;els.fab.textContent=st==='count'?String(num):st==='done'?'✓':'🎨';
+      const live=st==='count'||st==='draw';
+      // 아이콘 서랍에 담겨 있어도 그리기 전·그리는 중·방금 끝남일 때는 잠깐 꺼내 보이게(서랍 스크립트가 data-icd-show를 보고 숨기지 않음)
+      try{if(st&&st!=='idle'){els.fab.setAttribute('data-icd-show','');if(els.fab.style.getPropertyValue('visibility')==='hidden'){els.fab.style.removeProperty('visibility');els.fab.style.removeProperty('pointer-events');}}else els.fab.removeAttribute('data-icd-show');}catch(_){}
+      try{$('fabX').classList.toggle('hidden',!live);placeFabX();}catch(_){}
+      try{$('autoCancel').classList.toggle('hidden',!live);$('autoRedoBtn').classList.toggle('hidden',live||!AUTO.last);}catch(_){}
     }
+    function autoPill(t){
+      try{document.getElementById('c2i-auto-pill')?.remove();}catch(_){}
+      const room=roomIdNow(),on=!!(room&&autoRooms()[room]);
+      if(!on){fabState('idle');return;}
+      if(AUTO.counting)return;
+      if(t===undefined){fabState(els.fab.dataset.st||'idle');return;}
+      const w=autoShort(t)[1];clearTimeout(AUTO.doneT);
+      if(w==='그리는 중'&&!AUTO.cancel&&(AUTO.busy||state.loading))fabState('draw');
+      else if(w==='실패'){fabState('fail');AUTO.doneT=setTimeout(()=>{if(els.fab.dataset.st==='fail')fabState('idle');},8000);}
+      else if(/완료/.test(t)){fabState('done');AUTO.doneT=setTimeout(()=>{if(els.fab.dataset.st==='done')fabState('idle');},4000);}
+      else fabState('idle');
+      els.fab.title='📸 자동 그리기 · '+t;
+    }
+    function autoCancelNow(){
+      if(AUTO.askFin){AUTO.askFin(false);return;}
+      if(AUTO.busy||state.loading){AUTO.cancel=true;autoNote('취소했어요 · 그리던 그림은 버려요');}
+    }
+    function autoDiscard(info){
+      try{autoTrash(info);}catch(_){}
+      try{if(state.result&&state.result.imageUrl===info.imageUrl){els.resultContent.classList.add('hidden');els.resultEmpty.classList.remove('hidden');}}catch(_){}
+    }
+    try{$('fabX').addEventListener('pointerdown',e=>{e.stopPropagation();});$('fabX').addEventListener('click',e=>{e.stopPropagation();e.preventDefault();autoCancelNow();});$('autoCancel').addEventListener('click',()=>autoCancelNow());$('autoRedoBtn').addEventListener('click',()=>autoRedo());addEventListener('resize',()=>{try{placeFabX();}catch(_){}});}catch(_){}
     function autoNote(t){try{els.autoStatus.textContent=t;}catch(_){}autoPill(t);console.log('[Chat2Img-Codex] 자동 그리기:',t);}
     function frameAsk(type,extra,resType,timeout=3500){
       const f=[...document.querySelectorAll('iframe')].find(x=>/frame\.pingpong\.ai/.test(x.src||''));if(!f)return Promise.resolve(null);
@@ -6169,18 +6198,14 @@ ${scene}`].filter(Boolean).join('\n\n');}
       });
       document.body.appendChild(d);autoApplyPos(d,'toast');autoDraggable(d,'toast');
     }
-    // 그리기 전 확인창: 몇 초 기다렸다가 아무것도 안 누르면 그대로 그림. [안 그리기]를 누르면 이번 답장은 건너뜀
-    function autoAsk(sec=6){
+    // 그리기 전 대기: 🎨 버튼에 남은 초가 뜨고, 그동안 귀퉁이 ✕를 누르면 이번 답장은 건너뜀. 아무것도 안 누르면 그대로 그림
+    function autoAsk(sec=3){
       return new Promise(res=>{
         try{document.getElementById('c2i-auto-toast')?.remove();}catch(_){}
-        const d=document.createElement('div');d.id='c2i-auto-toast';
-        d.style.cssText='position:fixed;right:14px;bottom:90px;z-index:2147483646;background:#fff;border:1px solid #ddd;border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.18);padding:9px 10px;display:flex;flex-direction:column;gap:7px;font:13px/1.35 -apple-system,BlinkMacSystemFont,sans-serif;color:#222;max-width:300px';
-        d.innerHTML='<b data-c></b><div style="display:flex;gap:6px"><button data-a="yes" style="border:1px solid #9cc79c;background:#eef8ee;border-radius:7px;padding:3px 10px;cursor:pointer">✓ 지금 그리기</button><button data-a="no" style="border:1px solid #e2b4b4;background:#fff3f3;border-radius:7px;padding:3px 10px;cursor:pointer">✕ 이번엔 안 그리기</button></div>';
-        let left=sec,done=false;const c=d.querySelector('[data-c]');const paint=()=>{c.textContent=`📸 ${left}초 뒤 이 장면을 그려요`;};paint();
-        const fin=v=>{if(done)return;done=true;clearInterval(iv);d.remove();res(v);};
-        const iv=setInterval(()=>{left--;if(left<=0)fin(true);else paint();},1000);
-        d.addEventListener('click',e=>{const a=e.target?.dataset?.a;if(a==='yes')fin(true);if(a==='no')fin(false);});
-        document.body.appendChild(d);autoApplyPos(d,'toast');autoDraggable(d,'toast');
+        let left=sec,done=false;AUTO.counting=true;
+        const fin=v=>{if(done)return;done=true;clearInterval(iv);AUTO.counting=false;AUTO.askFin=null;fabState('idle');res(v);};
+        AUTO.askFin=fin;fabState('count',left);
+        const iv=setInterval(()=>{left--;if(left<=0)fin(true);else fabState('count',left);},1000);
       });
     }
     async function autoTrash(info){
@@ -6190,13 +6215,13 @@ ${scene}`].filter(Boolean).join('\n\n');}
     // 🔄 다시 그리기: 방금 자동 그림은 휴지통으로 보내고 같은 장면(같은 턴 범위)으로 다시 그림
     async function autoRedo(){
       const L=AUTO.last;if(!L||AUTO.busy||state.loading){autoNote(AUTO.busy||state.loading?'지금 그리는 중이라 끝나고 다시 눌러주세요':'다시 그릴 그림이 없어요');return;}
-      AUTO.busy=true;autoNote('🔄 같은 장면 다시 그리는 중…');
+      AUTO.busy=true;AUTO.cancel=false;autoNote('🔄 같은 장면 다시 그리는 중…');
       try{
         if(L.info)autoTrash(L.info);
-        els.scene.value=L.text;saveConfig();
-        const ok=await generate({auto:true,onDone:info=>{AUTO.last={...L,info};autoToast(info,L.anchor);}});
-        autoNote(ok?'다시 그리기 완료 · 다음 답장 기다리는 중':'다시 그리기 실패 · '+String(state.lastErr||'이유 모름').slice(0,200));
-      }finally{AUTO.busy=false;}
+        els.scene.value=L.text;saveConfig();let cut=false;
+        const ok=await generate({auto:true,onDone:info=>{if(AUTO.cancel){cut=true;AUTO.last={...L,info:null};autoDiscard(info);return;}AUTO.last={...L,info};autoToast(info,L.anchor);}});
+        AUTO.busy=false;autoNote(cut||AUTO.cancel?'취소한 그림은 버렸어요 · 다음 답장 기다리는 중':ok?'다시 그리기 완료 · 다음 답장 기다리는 중':'다시 그리기 실패 · '+String(state.lastErr||'이유 모름').slice(0,200));
+      }finally{AUTO.busy=false;AUTO.cancel=false;}
     }
     async function autoJump(anchor){
       const key=String(anchor||'').replace(/\s+/g,' ').trim().slice(0,40);if(!key)return;
@@ -6232,14 +6257,16 @@ ${scene}`].filter(Boolean).join('\n\n');}
       const pick=turns.slice(-c.turns),recs=[];for(const t of pick){recs.push(t.user,...t.responses);}
       const text=recs.map(renderRecord).filter(Boolean).join('\n\n').replace(/📸/g,'').trim();if(!text)return;
       const anchor=recText(pick[0].user)||recText(recs[0]);
-      AUTO.busy=true;AUTO.lastTurn=turns.length;AUTO.lastKey=recordKey(last.user);AUTO.pc=0;
+      AUTO.busy=true;AUTO.cancel=false;AUTO.lastTurn=turns.length;AUTO.lastKey=recordKey(last.user);AUTO.pc=0;autoNote('새 답장 → 그리는 중…');let cut=false;
       try{
         const sceneText=text+'\n\n(위 대화 중 맨 마지막 답장에 나온 장면을 그린다.)';
         els.scene.value=sceneText;saveConfig();AUTO.last={text:sceneText,anchor,info:null};
         console.log('[Chat2Img-Codex] 자동 그리기 시작',photo?'(📸)':'(점수 '+score+')');
-        const ok=await generate({auto:true,onDone:info=>{AUTO.last={text:sceneText,anchor,info};autoToast(info,anchor);try{const m=JSON.parse(localStorage.getItem(AUTO_ANCHOR_KEY)||'{}');m[info.historyId]=anchor.slice(0,80);localStorage.setItem(AUTO_ANCHOR_KEY,JSON.stringify(m));}catch(_){}}});
-        if(ok){const d=autoDay();d.n++;localStorage.setItem(AUTO_DAY_KEY,JSON.stringify(d));autoNote('그림 완료 · 다음 답장 기다리는 중');}else autoNote('그리기 실패 · '+String(state.lastErr||'이유 모름').slice(0,200));
-      }finally{AUTO.busy=false;}
+        const ok=await generate({auto:true,onDone:info=>{if(AUTO.cancel){cut=true;autoDiscard(info);return;}AUTO.last={text:sceneText,anchor,info};autoToast(info,anchor);try{const m=JSON.parse(localStorage.getItem(AUTO_ANCHOR_KEY)||'{}');m[info.historyId]=anchor.slice(0,80);localStorage.setItem(AUTO_ANCHOR_KEY,JSON.stringify(m));}catch(_){}}});
+        AUTO.busy=false;
+        if(cut||AUTO.cancel)autoNote('취소한 그림은 버렸어요 · 다음 답장 기다리는 중');
+        else if(ok){const d=autoDay();d.n++;localStorage.setItem(AUTO_DAY_KEY,JSON.stringify(d));autoNote('그림 완료 · 다음 답장 기다리는 중');}else autoNote('그리기 실패 · '+String(state.lastErr||'이유 모름').slice(0,200));
+      }finally{AUTO.busy=false;AUTO.cancel=false;}
     }
     setInterval(()=>{autoTick().catch(e=>console.warn('[Chat2Img-Codex] 자동 그리기 확인 실패',e));},2500);
     setInterval(()=>{if(AUTO.room!==roomIdNow())autoSyncUI();},1500);
@@ -6248,7 +6275,7 @@ ${scene}`].filter(Boolean).join('\n\n');}
     const historyRoomWatch=setInterval(()=>{if(syncHistoryRoom()&&state.activeTab==='history'){renderHistory();fetchServerHistory(false);}},700);
 
     function applyFabPosition(pos){
-      if(!pos||!Number.isFinite(pos.x)||!Number.isFinite(pos.y))return;const size=30,pad=4;const x=Math.max(pad,Math.min(innerWidth-size-pad,pos.x)),y=Math.max(pad,Math.min(innerHeight-size-pad,pos.y));els.fab.style.left=x+'px';els.fab.style.top=y+'px';els.fab.style.right='auto';els.fab.style.bottom='auto';
+      if(!pos||!Number.isFinite(pos.x)||!Number.isFinite(pos.y))return;const size=30,pad=4;const x=Math.max(pad,Math.min(innerWidth-size-pad,pos.x)),y=Math.max(pad,Math.min(innerHeight-size-pad,pos.y));els.fab.style.left=x+'px';els.fab.style.top=y+'px';els.fab.style.right='auto';els.fab.style.bottom='auto';try{placeFabX();}catch(_){}
     }
     // 창(패널) 위치: 윗부분(제목줄)을 끌어서 옮김, 제목줄 더블클릭/더블탭하면 원래 자리(오른쪽 아래)로
     const PANEL_STORE='chat2img_codex_panel_pos_v1';

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 아이콘 서랍
 // @namespace    vivianchoiey-zeta-icon-drawer
-// @version      1.1.1
+// @version      1.1.2
 // @description  화면에 둥둥 떠 있는 유저스크립트 아이콘들을 옆쪽 작은 서랍에 한 번에 담고, 하나씩 꺼내거나 다시 담기
 // @match        https://zeta-ai.io/*
 // @match        https://frame.pingpong.ai/*
@@ -76,7 +76,7 @@
       if (e.parentElement !== D.body && e.parentElement !== D.documentElement && !e.id) return;
       if (inApp(e)) return;
       if (e.shadowRoot) {
-        var inner = [].filter.call(e.shadowRoot.querySelectorAll("*"), function (x) { return x.tagName !== "STYLE" && smallFixed(x); });
+        var inner = [].filter.call(e.shadowRoot.querySelectorAll("*"), function (x) { return x.tagName !== "STYLE" && !x.hasAttribute("data-icd-skip") && smallFixed(x); });
         if (inner.length) { inner.forEach(function (x) { add(x, keyOf(e) + ">" + (x.id || String(x.className).split(/\s+/)[0] || x.tagName), e); }); return; }
       }
       if (!smallFixed(e)) return;
@@ -88,6 +88,8 @@
   function setIn(el, on) {
     if (on) {
       if (el.__icdPeek) return;
+      /* 스크립트가 "지금은 보여야 한다"고 표시한 아이콘(예: 코냅샷이 그리는 중)은 서랍에 담겨 있어도 잠깐 꺼내 둠 */
+      if (el.hasAttribute("data-icd-show")) { if (el.style.getPropertyValue("visibility") === "hidden") { el.style.removeProperty("visibility"); el.style.removeProperty("pointer-events"); } return; }
       if (!el.hasAttribute("data-icd-in")) el.setAttribute("data-icd-in", "");
       if (el.style.getPropertyValue("visibility") !== "hidden") { el.style.setProperty("visibility", "hidden", "important"); el.style.setProperty("pointer-events", "none", "important"); }
     } else if (el.hasAttribute("data-icd-in")) {

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.65.77
+// @version      1.65.78
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -1587,7 +1587,7 @@ const JU72={
     sleep:{cold:['낡은 크림색 면 긴소매 내의에 색 바랜 꽃무늬 면 잠옷 바지','헐렁한 흰 면 긴소매 잠옷 셔츠에 남색 면 바지, 어깨에 남색 누빔 솜 조끼'],mild:['낡은 흰 면 긴소매 잠옷 셔츠에 색 바랜 꽃무늬 면 잠옷 바지','헐렁한 크림색 면 긴소매 내의에 남색 면 바지'],hot:['흰 면 민소매 속적삼에 얇은 꽃무늬 면 바지','헐렁한 흰 반소매 면 셔츠에 얇은 남색 면 바지']},
   },
 };
-const JU72_WORLD='\n\n[주익헌 방 시대 규칙 — 1972년 서울 청계천 판자촌]\n배경은 1972년 대한민국 서울이다. 옷·소품·간판·탈것은 모두 1972년 한국에 있던 것으로만 그린다. 스마트폰·휴대전화·노트북·이어폰·스마트워치·플라스틱 생수병·편의점·LED 간판·현대식 자동차·고층 아파트 단지·패딩 점퍼·후드티·지퍼 달린 현대식 점퍼·브랜드 로고·로고 있는 운동화는 그리지 않는다. 배경이 판자촌이면 판자와 양철 지붕을 덧댄 낮은 집, 좁은 흙길, 빨랫줄, 연탄, 양동이, 나무 전봇대, 손글씨 한글 간판 같은 것으로 표현하고, 야학 교실이면 판자를 덧댄 허름한 교실에 낡은 칠판·긴 나무 책걸상·백열전구 하나로 표현한다. 구체적인 장소·날씨·인물 배치는 대화를 따른다. 이 방 여주(유저)는 가난한 신발 공장 여공이다 — 명품 가방·현대 옷·자가용은 이 방에 없다.';
+const JU72_WORLD='\n\n[주익헌 방 시대 규칙 — 1972년 서울 청계천 판자촌]\n배경은 1972년 대한민국 서울이다. 옷·소품·간판·탈것은 모두 1972년 한국에 있던 것으로만 그린다. 스마트폰·휴대전화·노트북·이어폰·스마트워치·플라스틱 생수병·편의점·LED 간판·현대식 자동차·고층 아파트 단지·패딩 점퍼·후드티·지퍼 달린 현대식 점퍼·브랜드 로고·로고 있는 운동화는 그리지 않는다. 배경이 판자촌이면 판자와 양철 지붕을 덧댄 낮은 집, 좁은 흙길, 빨랫줄, 연탄, 양동이, 나무 전봇대, 손글씨 한글 간판 같은 것으로 표현하고, 야학 교실이면 판자를 덧댄 허름한 교실에 낡은 칠판·긴 나무 책걸상·백열전구 하나로 표현한다. 구체적인 장소·날씨·인물 배치는 대화를 따른다. 한국 집이므로 방 안·마루·이불 위에서는 누구도 신발을 신지 않는다 — 신발은 벗어 문간에 두고 양말이나 맨발로 그리며, 아래 옷에 신발이 적혀 있어도 방 안 장면이면 벗은 것으로 그린다(야학 교실·공장·가게·길에서는 신발을 신는다). 이 방 여주(유저)는 가난한 신발 공장 여공이다 — 명품 가방·현대 옷·자가용은 이 방에 없다.';
 const JU72_NOTE=' 의상 (1972년 옷 — 대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): ';
 const JU72_MAN_RULE='. 1972년 부잣집 장손 대학생의 옷이다. 양복점에서 맞춘 듯 몸에 잘 맞고 원단이 좋으며 구김 없이 깨끗하다 — 판자촌 사람들의 낡은 옷과 뚜렷하게 대비된다. 바지는 다리에 붙지 않는 넉넉한 일자 통에 앞주름이 잡혀 있다. 셔츠는 목까지 다 잠그지 않는다(넥타이를 맨 경우만 예외). 귀걸이·피어싱·목걸이·팔찌는 없다. 적힌 옷 그대로 입히고 현대 옷으로 바꾸지 않는다.';
 const JU72_GIRL_RULE='. 1972년 가난한 신발 공장 여공의 옷이다. 여러 번 빨아 색이 살짝 바래고 작게 기운 자국이 한두 군데 있지만, 깨끗하게 빨아 반듯하게 입어 단정하고 맵시 있다. 색 조합은 차분하고 예쁘게 맞춘다. 찢어진 누더기·때 묻은 거지꼴로 그리지 않는다. 화장·귀걸이·목걸이·손목시계·핸드백은 없고, 프릴·레이스·큰 리본도 없다. 머리에 수건·두건·머릿수건을 두르지 않는다. 머리 모양은 참고 사진 그대로. 못 먹어서 체구가 작고 마른 성인 여자다 — 어린아이처럼 그리지 않는다. 적힌 옷 그대로 입히고 현대 옷으로 바꾸지 않는다.';
@@ -1595,11 +1595,15 @@ function ju72Ctx(scene){
   const sc=stripRuleLines(scene||'').replace(/^Scene description:\s*/i,'').replace(/\[지금 계절[^\]]*\]/g,'');
   const outRe=/골목|길가|길을|길에서|거리|개천|청계천|천변|다리 위|시장|공터|마당|밖으로|밖에서|바깥|정류장|버스|전차|역 앞|언덕|공장 앞|교실 밖|문 앞|대문/;
   const inRe=/교실|야학|칠판|수업|방 안|방안|집 안|집안|부엌|아랫목|이불|다방|식당 안|실내|공장 안|작업장|하숙|마루|책상/;
-  const indoors=inRe.test(sc)&&!outRe.test(sc);
+  let indoors=inRe.test(sc)&&!outRe.test(sc);
   const football=/축구|공을 차|공을 몰|공놀이|공을 쫓|골대/.test(sc);
   const cls=/교실|야학|칠판|수업|가르치|가르쳐|산학|공책|받아쓰기|글자를|글을 읽|셈을/.test(sc);
   const work=/공장 안|공장에서|작업장|미싱|재봉틀|작업대|컨베이어|작업 중|작업을 하|일하는 중|밑창|접착|본드|신발을 꿰|야근 중|잔업/.test(sc)&&!/퇴근|공장을 나|공장 앞|공장 밖|일을 마치|끝나고|끝났|돌아오|돌아가|돌아온|나오는|나온|나와|골목|길에서|천변|청계천/.test(sc);
-  const room=indoors&&/방 안|방안|집 안|집안|아랫목|이불|마루|하숙방/.test(sc)&&!/교실|야학|공장|다방|식당/.test(sc);
+  // 집·방 안(신발 벗는 곳): 문 앞·마당 같은 말이 같이 있어도 방 안이면 방 안으로 봄. 집을 나서는 장면·교실·공장·가게는 제외
+  const homeIn=/방 안|방안|방에서|방에 (?:앉|누|들어|있)|방으로 들어|집 안|집안|집에서|집에 (?:도착|돌아|들어|있|와|온|왔)|집으로 들어|우리 집|(?:지호|익헌|카야|선생님)(?:의|네)? ?집|판잣집 안|단칸방|안방|건넌방|아랫목|윗목|이불|요 위|베개|마루|툇마루|하숙방|하숙집|밥상|문지방|장판|온돌|방바닥/.test(sc);
+  const homeOut=/집(?:에서|을) (?:나와|나서|나갔|나가|나온)|집 앞|집 밖|대문 앞|대문 밖|(?:마당|골목)에서 (?!들어|돌아)(?:기다|서성|마주|놀|뛰)|집으로 (?:가는|걸어|향)|집에 (?:가는|가자|가야|데려다)/.test(sc);
+  const room=homeIn&&!homeOut&&!/교실|야학|공장 안|작업장|작업대|다방|식당|가게|시장/.test(sc);
+  if(room)indoors=true;
   return {indoors,football,cls,work,room};
 }
 function ju72Climate(season){return season==='겨울'?'cold':season==='여름'?'hot':'mild';}
@@ -1612,13 +1616,13 @@ function makeJu72Man(scene,season,kind){
   }
   const parts=[rnd(m.top[c]),rnd(m.bottom[c])];
   if(c==='cold'){
-    if(!x.indoors||Math.random()<0.3){parts.push(rnd(m.outer.cold));if(Math.random()<0.55)parts.push(rnd(m.scarf));if(!x.indoors&&Math.random()<0.2)parts.push('검정 가죽 장갑');}
+    if(!x.room&&(!x.indoors||Math.random()<0.3)){parts.push(rnd(m.outer.cold));if(Math.random()<0.55)parts.push(rnd(m.scarf));if(!x.indoors&&Math.random()<0.2)parts.push('검정 가죽 장갑');}
   }else if(c==='mild'){
-    const o=rnd(m.outer.mild);if(o!=='없음'&&!(x.indoors&&/코트/.test(o))&&!(/조끼|스웨터/.test(parts[0])&&/재킷|블레이저/.test(o)&&Math.random()<0.5))parts.push(o);
+    const o=rnd(m.outer.mild);if(o!=='없음'&&!x.room&&!(x.indoors&&/코트/.test(o))&&!(/조끼|스웨터/.test(parts[0])&&/재킷|블레이저/.test(o)&&Math.random()<0.5))parts.push(o);
   }
   parts.push(x.room?'방 안이라 구두는 벗고 '+rnd(['검정','차콜','회색'])+' 양말만 신음':rnd(m.shoes));
   if(x.cls&&Math.random()<0.5)parts.push(rnd(['한 손에 분필을 듦','한 손에 낡은 산학책을 펴 듦','소매에 분필 가루가 살짝 묻음']));
-  else{const a=rnd(m.acc);if(a!=='없음')parts.push(a);}
+  else{const a=rnd(m.acc);if(a!=='없음'&&!(x.room&&/책가방|옆구리/.test(a)))parts.push(a);}
   return parts.join(', ');
 }
 function makeJu72Girl(scene,season,kind){
@@ -1636,9 +1640,9 @@ function makeJu72Girl(scene,season,kind){
   }
   const layered=/카디건|조끼/.test(parts.join(' '));
   if(c==='cold'){
-    if(x.indoors){if(Math.random()<0.3)parts.push(rnd(g.coat));else if(!layered&&Math.random()<0.6){const col=(parts[0].match(/^(\S+색)/)||[])[1];const wp=g.warm.filter(w=>!col||!w.startsWith(col));parts.push(rnd(wp.length?wp:g.warm));}}
+    if(x.indoors){if(!x.room&&Math.random()<0.3)parts.push(rnd(g.coat));else if(!layered&&Math.random()<0.6){const col=(parts[0].match(/^(\S+색)/)||[])[1];const wp=g.warm.filter(w=>!col||!w.startsWith(col));parts.push(rnd(wp.length?wp:g.warm));}}
     else parts.push(rnd(g.coat));
-    if(!x.indoors?Math.random()<0.7:Math.random()<0.25)parts.push(rnd(g.scarf));
+    if(!x.room&&(!x.indoors?Math.random()<0.7:Math.random()<0.25))parts.push(rnd(g.scarf));
     if(!x.indoors&&Math.random()<0.3)parts.push(rnd(['빨간 털실 벙어리장갑','크림색 털실 벙어리장갑']));
   }else if(c==='mild'&&!layered){const o=rnd(g.light);if(o!=='없음')parts.push(o);}
   let sh=rnd(g.shoes[c]);
@@ -1646,7 +1650,7 @@ function makeJu72Girl(scene,season,kind){
   if(/샌들|맨발/.test(sh)&&/바지/.test(parts.join(' '))&&Math.random()<0.5)sh=g.shoes[c][0];
   parts.push(x.room?'방 안이라 신발은 벗고 '+(c==='hot'?'맨발':c==='cold'?'두꺼운 흰 털양말만 신음':'흰 면양말만 신음'):sh);
   if(x.cls&&Math.random()<0.55)parts.push(rnd(['산학책과 공책을 가슴에 안음','몽당연필과 공책을 손에 쥠']));
-  else{const a=rnd(g.acc);if(a!=='없음')parts.push(a);}
+  else{const a=rnd(g.acc);if(a!=='없음'&&!(x.room&&/도시락|가방/.test(a)))parts.push(a);}
   return parts.join(', ');
 }
 function pickJu72(role,scene,season,kind){

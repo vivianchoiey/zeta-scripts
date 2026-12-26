@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.65.82
+// @version      1.65.83
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -6139,7 +6139,7 @@ ${scene}`].filter(Boolean).join('\n\n');}
       const live=st==='count'||st==='draw';
       // 아이콘 서랍에 담겨 있어도, 이 방 자동 그리기가 켜져 있으면 🎨 버튼을 항상 꺼내 보이게(예전 알약 자리 대신). 자동이 꺼진 방에서는 그리는 동안만 보임(서랍 스크립트가 data-icd-show를 보고 숨기지 않음)
       let autoOn=false;try{const rm=roomIdNow();autoOn=!!(rm&&autoRooms()[rm]);}catch(_){}
-      try{if((st&&st!=='idle')||autoOn){els.fab.setAttribute('data-icd-show','');if(els.fab.style.getPropertyValue('visibility')==='hidden'){els.fab.style.removeProperty('visibility');els.fab.style.removeProperty('pointer-events');}}else els.fab.removeAttribute('data-icd-show');}catch(_){}
+      try{if((st&&st!=='idle')||autoOn){els.fab.setAttribute('data-icd-show','');let tucked=false;try{tucked=!!JSON.parse(localStorage.getItem('icd-force')||'{}')['p|#chat2img-codex-root>fab'];}catch(_){}if(!tucked&&els.fab.style.getPropertyValue('visibility')==='hidden'){els.fab.style.removeProperty('visibility');els.fab.style.removeProperty('pointer-events');}}else els.fab.removeAttribute('data-icd-show');}catch(_){}
       try{$('fabX').classList.toggle('hidden',!live);placeFabX();}catch(_){}
       try{$('autoCancel').classList.toggle('hidden',!live);$('autoRedoBtn').classList.toggle('hidden',live||!AUTO.last);}catch(_){}
     }
@@ -6234,7 +6234,7 @@ ${scene}`].filter(Boolean).join('\n\n');}
     }
     async function autoTick(){
       const room=roomIdNow();
-      if(!room||!autoRooms()[room]||AUTO.busy||state.loading){if(room!==AUTO.room){AUTO.room=room;AUTO.done='';AUTO.sig='';}return;}
+      if(!room||!autoRooms()[room]||AUTO.busy||state.loading){if(room!==AUTO.room){AUTO.room=room;AUTO.done='';AUTO.sig='';if(!AUTO.busy&&!state.loading)autoPill();}return;}
       let turns;try{turns=autoTurns(await autoRecords());}catch(e){autoNote('대화를 못 읽었어요: '+(e?.message||e));return;}
       if(!turns.length){autoNote('대화를 못 읽었어요 (말풍선을 못 찾음 · 프로필 다리 스크립트가 켜져 있는지 확인)');return;}
       const last=turns[turns.length-1],resp=last.responses.map(recText).join('\n');

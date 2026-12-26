@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.65.81
+// @version      1.65.82
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -6137,8 +6137,9 @@ ${scene}`].filter(Boolean).join('\n\n');}
     function fabState(st,num){
       els.fab.dataset.st=st;els.fab.textContent=st==='count'?String(num):st==='done'?'✓':'🎨';
       const live=st==='count'||st==='draw';
-      // 아이콘 서랍에 담겨 있어도 그리기 전·그리는 중·방금 끝남일 때는 잠깐 꺼내 보이게(서랍 스크립트가 data-icd-show를 보고 숨기지 않음)
-      try{if(st&&st!=='idle'){els.fab.setAttribute('data-icd-show','');if(els.fab.style.getPropertyValue('visibility')==='hidden'){els.fab.style.removeProperty('visibility');els.fab.style.removeProperty('pointer-events');}}else els.fab.removeAttribute('data-icd-show');}catch(_){}
+      // 아이콘 서랍에 담겨 있어도, 이 방 자동 그리기가 켜져 있으면 🎨 버튼을 항상 꺼내 보이게(예전 알약 자리 대신). 자동이 꺼진 방에서는 그리는 동안만 보임(서랍 스크립트가 data-icd-show를 보고 숨기지 않음)
+      let autoOn=false;try{const rm=roomIdNow();autoOn=!!(rm&&autoRooms()[rm]);}catch(_){}
+      try{if((st&&st!=='idle')||autoOn){els.fab.setAttribute('data-icd-show','');if(els.fab.style.getPropertyValue('visibility')==='hidden'){els.fab.style.removeProperty('visibility');els.fab.style.removeProperty('pointer-events');}}else els.fab.removeAttribute('data-icd-show');}catch(_){}
       try{$('fabX').classList.toggle('hidden',!live);placeFabX();}catch(_){}
       try{$('autoCancel').classList.toggle('hidden',!live);$('autoRedoBtn').classList.toggle('hidden',live||!AUTO.last);}catch(_){}
     }

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.65.83
+// @version      1.65.84
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -4409,6 +4409,7 @@ const C2I_ANATOMY_RULE='\n\n'+C2I_ANATOMY_MARKER+'\n'+[
 const C2I_PHOTO_RE=/실사|실제 사진|real(?:istic)? photo|photo-?real/i;
 const C2I_PHOTO_NEG=/(?:반|비|극|준)실사|실사\s*(?:금지|X|x|아님|아니|말고|느낌\s*빼)/g;
 const C2I_PHOTO_RULE='\n\n[이번 요청 화풍 — 최우선]\n이번 이미지는 실사 사진으로 만든다. 위 고정 프롬프트나 화풍 설정에 있는 만화·웹툰·애니·일러스트 화풍 지시는 이번 요청에서만 무시한다. 콜라주·여러 장 구성이면 모든 칸을 예외 없이 같은 실사 사진 질감으로 만들고, 일러스트나 만화풍 칸을 한 장도 섞지 않는다. 인물 얼굴은 참고 사진대로 하되 실제 사람 사진처럼 표현한다.';
+const C2I_FAB_SVG='<svg viewBox="0 0 16 16" width="26" height="26" shape-rendering="crispEdges" aria-hidden="true"><path fill="#1B1B1B" d="M1 1h13v1h-13zM1 2h1v1h-1zM3 2h1v1h-1zM8 2h2v1h-2zM11 2h1v1h-1zM14 2h1v1h-1zM1 3h1v1h-1zM3 3h1v1h-1zM8 3h2v1h-2zM11 3h1v1h-1zM14 3h1v1h-1zM1 4h1v1h-1zM3 4h1v1h-1zM8 4h2v1h-2zM11 4h1v1h-1zM14 4h1v1h-1zM1 5h1v1h-1zM3 5h9v1h-9zM14 5h1v1h-1zM1 6h1v1h-1zM14 6h1v1h-1zM1 7h1v1h-1zM3 7h10v1h-10zM14 7h1v1h-1zM1 8h1v1h-1zM3 8h1v1h-1zM12 8h1v1h-1zM14 8h1v1h-1zM1 9h1v1h-1zM3 9h1v1h-1zM12 9h1v1h-1zM14 9h1v1h-1zM1 10h1v1h-1zM3 10h1v1h-1zM12 10h1v1h-1zM14 10h1v1h-1zM1 11h1v1h-1zM3 11h1v1h-1zM12 11h1v1h-1zM14 11h1v1h-1zM1 12h1v1h-1zM3 12h1v1h-1zM12 12h1v1h-1zM14 12h1v1h-1zM1 13h1v1h-1zM3 13h1v1h-1zM12 13h1v1h-1zM14 13h1v1h-1zM1 14h14v1h-14z"/><path fill="#D1D1D1" d="M4 2h4v1h-4zM10 2h1v1h-1zM4 3h4v1h-4zM10 3h1v1h-1zM4 4h4v1h-4zM10 4h1v1h-1z"/><path fill="#2F6FD0" d="M2 2h1v1h-1zM12 2h2v1h-2zM2 3h1v1h-1zM12 3h2v1h-2zM2 4h1v1h-1zM12 4h2v1h-2zM2 5h1v1h-1zM12 5h2v1h-2zM2 6h12v1h-12zM2 7h1v1h-1zM13 7h1v1h-1zM2 8h1v1h-1zM13 8h1v1h-1zM2 9h1v1h-1zM13 9h1v1h-1zM2 10h1v1h-1zM13 10h1v1h-1zM2 11h1v1h-1zM13 11h1v1h-1zM2 12h1v1h-1zM13 12h1v1h-1zM2 13h1v1h-1zM13 13h1v1h-1z"/><g class="lb"><path fill="#8FD0F5" d="M4 8h6v1h-6zM4 9h6v1h-6zM4 10h3v1h-3zM8 10h4v1h-4zM4 11h2v1h-2zM9 11h1v1h-1z"/><path fill="#F2C230" d="M10 8h2v1h-2zM10 9h2v1h-2z"/><path fill="#5AA83A" d="M7 10h1v1h-1zM6 11h3v1h-3zM10 11h2v1h-2zM4 12h8v1h-8zM4 13h8v1h-8z"/></g><rect class="lbb" x="4" y="8" width="8" height="6" fill="#378ADD" opacity="0"/></svg>';
 const C2I_PHOTO_FACE_SH=' 참고 사진이 만화·일러스트 그림이므로 머리 모양·눈매·분위기만 따르고, 그림 특유의 길고 뾰족한 턱, 긴 얼굴, 긴 코와 긴 인중은 옮기지 않는다 — 실제 한국인 성인의 자연스러운 얼굴 비율로, 얼굴을 세로로 길게 늘이지 않고 중안부와 턱을 짧게, 턱선은 부드럽게 한다. 셀카·클로즈업은 광각 왜곡으로 얼굴이 길어 보이지 않게 찍는다.';
 const C2I_HOME_SHOES='\n\n[집 안 신발] 배경이 집 안(거실·침실·부엌·방·현관 안쪽 등 사람이 사는 집)이면 모든 인물은 실외 신발을 신지 않는다 — 구두·부츠·운동화·로퍼·힐은 벗고 양말이나 맨발, 또는 실내 슬리퍼로 그린다. 위 의상에 신발이 적혀 있어도 집 안에서는 그 신발을 그리지 않는다(현관에 벗어 둔 신발은 괜찮다). 집 밖·가게·회사·학교에서는 적힌 신발을 그대로 신긴다.';
 const C2I_KAYA_NO_LONGPAD='\n\n[최카야 패딩] 최카야에게 롱패딩(엉덩이 아래로 내려오는 긴 패딩·롱 다운·벤치코트)은 입히지 않는다. 패딩을 입힐 때는 허리 길이의 숏 패딩만 입힌다. 위에 적힌 최카야 겉옷이 코트·재킷이면 그것을 패딩으로 바꾸지 않는다.';
@@ -5322,7 +5323,8 @@ const coreBoot=(async()=>{
       button,input,textarea,select{font:inherit}
       .hidden{display:none!important}
       .fab{position:fixed;right:16px;bottom:16px;z-index:2147483646;width:30px;height:30px;padding:0;border:1px solid #d8d8d8;border-radius:50%;background:#fff;color:#111;box-shadow:none;opacity:.8;display:flex;align-items:center;justify-content:center;font:17px/1 system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}.fab:active{cursor:grabbing;opacity:1}
-      .fab[data-st=count]{border:2px solid #BA7517;opacity:1;font-size:14px;font-weight:600;color:#854F0B}.fab[data-st=draw]{border:2px solid #d5dbe5;opacity:1}.fab[data-st=draw]::before{content:'';position:absolute;inset:-2px;border-radius:50%;border:2px solid transparent;border-top-color:#378ADD;border-right-color:#378ADD;animation:c2ispin 1.1s linear infinite;pointer-events:none}.fab[data-st=done]{border:2px solid #639922;opacity:1;color:#3B6D11;font-size:15px}.fab[data-st=fail]{border:2px solid #E24B4A;opacity:1}@keyframes c2ispin{to{transform:rotate(360deg)}}
+      .fab{background:transparent;border:0;border-radius:6px;opacity:.6;overflow:visible}.fab:active{opacity:1}.fab svg{display:block;pointer-events:none;filter:drop-shadow(0 0 .6px #fff) drop-shadow(0 0 .6px #fff)}.fab .lbb{opacity:0}
+      .fab[data-st=count]{opacity:1;font:700 16px/1 system-ui,-apple-system,sans-serif;color:#854F0B;text-shadow:0 0 2px #fff,0 0 2px #fff,0 0 3px #fff}.fab[data-st=draw]{opacity:1}.fab[data-st=draw] .lbb{animation:c2iblink 1s steps(1) infinite}.fab[data-st=done]{opacity:1;filter:drop-shadow(0 0 2px #3B9B1F) drop-shadow(0 0 1px #3B9B1F)}.fab[data-st=fail]{opacity:1;filter:drop-shadow(0 0 2px #E24B4A) drop-shadow(0 0 1px #E24B4A)}.fab[data-auto]{opacity:.85}@keyframes c2iblink{0%{opacity:.8}50%{opacity:0}}
       .fabx{position:fixed;z-index:2147483647;width:20px;height:20px;padding:0;border:1px solid #e2a3a3;border-radius:50%;background:#fff3f3;color:#b3261e;font:12px/1 system-ui,-apple-system,sans-serif;display:flex;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation}
       .panel{position:fixed;right:14px;bottom:64px;z-index:2147483646;width:min(94vw,440px);max-height:min(84vh,760px);display:flex;flex-direction:column;background:#fff;color:#161616;border:1px solid #dedede;border-radius:15px;overflow:hidden;font:13px/1.45 system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}
       .head{display:flex;align-items:center;justify-content:space-between;padding:12px 14px 10px;border-bottom:1px solid #ececec;background:#fff}
@@ -6135,11 +6137,11 @@ ${scene}`].filter(Boolean).join('\n\n');}
     // 자동 그리기 현황은 🎨 버튼 테두리로만 보여준다(따로 뜨는 알약 없음). 귀퉁이 ✕ = 이번 자동 그림 취소
     function placeFabX(){const x=$('fabX');if(!x||x.classList.contains('hidden'))return;const r=els.fab.getBoundingClientRect();x.style.left=Math.max(0,Math.min(innerWidth-20,r.right-9))+'px';x.style.top=Math.max(0,r.top-9)+'px';}
     function fabState(st,num){
-      els.fab.dataset.st=st;els.fab.textContent=st==='count'?String(num):st==='done'?'✓':'🎨';
+      els.fab.dataset.st=st;if(st==='count')els.fab.textContent=String(num);else if(!els.fab.querySelector('svg'))els.fab.innerHTML=C2I_FAB_SVG;
       const live=st==='count'||st==='draw';
       // 아이콘 서랍에 담겨 있어도, 이 방 자동 그리기가 켜져 있으면 🎨 버튼을 항상 꺼내 보이게(예전 알약 자리 대신). 자동이 꺼진 방에서는 그리는 동안만 보임(서랍 스크립트가 data-icd-show를 보고 숨기지 않음)
       let autoOn=false;try{const rm=roomIdNow();autoOn=!!(rm&&autoRooms()[rm]);}catch(_){}
-      try{if((st&&st!=='idle')||autoOn){els.fab.setAttribute('data-icd-show','');let tucked=false;try{tucked=!!JSON.parse(localStorage.getItem('icd-force')||'{}')['p|#chat2img-codex-root>fab'];}catch(_){}if(!tucked&&els.fab.style.getPropertyValue('visibility')==='hidden'){els.fab.style.removeProperty('visibility');els.fab.style.removeProperty('pointer-events');}}else els.fab.removeAttribute('data-icd-show');}catch(_){}
+      try{if((st&&st!=='idle')||autoOn){els.fab.setAttribute('data-icd-show','');let tucked=false;try{tucked=!!JSON.parse(localStorage.getItem('icd-force')||'{}')['p|#chat2img-codex-root>fab'];}catch(_){}if(!tucked&&els.fab.style.getPropertyValue('visibility')==='hidden'){els.fab.style.removeProperty('visibility');els.fab.style.removeProperty('pointer-events');}}else els.fab.removeAttribute('data-icd-show');if(autoOn)els.fab.setAttribute('data-auto','');else els.fab.removeAttribute('data-auto');}catch(_){}
       try{$('fabX').classList.toggle('hidden',!live);placeFabX();}catch(_){}
       try{$('autoCancel').classList.toggle('hidden',!live);$('autoRedoBtn').classList.toggle('hidden',live||!AUTO.last);}catch(_){}
     }
@@ -6165,6 +6167,16 @@ ${scene}`].filter(Boolean).join('\n\n');}
       try{if(state.result&&state.result.imageUrl===info.imageUrl){els.resultContent.classList.add('hidden');els.resultEmpty.classList.remove('hidden');}}catch(_){}
     }
     try{$('fabX').addEventListener('pointerdown',e=>{e.stopPropagation();});$('fabX').addEventListener('click',e=>{e.stopPropagation();e.preventDefault();autoCancelNow();});$('autoCancel').addEventListener('click',()=>autoCancelNow());$('autoRedoBtn').addEventListener('click',()=>autoRedo());addEventListener('resize',()=>{try{placeFabX();}catch(_){}});}catch(_){}
+    // 버튼을 직접 옮긴 적이 없을 때만: 다른 떠 있는 아이콘과 자리가 겹치면 위로 한 칸씩 비킨다
+    function fabAvoid(){
+      try{if(readStore(FAB_STORE,null))return;const hostEl=document.getElementById(ROOT_ID);const others=[];const scan=el=>{if(!el||el===hostEl||el.nodeType!==1)return;const cs=getComputedStyle(el);if(cs.position==='fixed'&&cs.display!=='none'&&cs.visibility!=='hidden'&&+cs.opacity>0.05){const r=el.getBoundingClientRect();if(r.width>=14&&r.height>=14&&r.width<=120&&r.height<=90)others.push(r);}};
+        for(const el of document.body.children){scan(el);if(el.shadowRoot&&el!==hostEl)for(const x of el.shadowRoot.querySelectorAll('*'))scan(x);}
+        const hit=r=>others.some(o=>!(o.right<=r.left-4||o.left>=r.right+4||o.bottom<=r.top-4||o.top>=r.bottom+4));
+        let r=els.fab.getBoundingClientRect(),y=r.top,n=0;while(hit({left:r.left,right:r.right,top:y,bottom:y+r.height})&&n<10&&y>50){y-=r.height+8;n++;}
+        if(n){els.fab.style.left=r.left+'px';els.fab.style.top=y+'px';els.fab.style.right='auto';els.fab.style.bottom='auto';placeFabX();}
+      }catch(_){}
+    }
+    try{fabState('idle');setTimeout(fabAvoid,2500);setTimeout(fabAvoid,8000);}catch(_){}
     function autoNote(t){try{els.autoStatus.textContent=t;}catch(_){}autoPill(t);console.log('[Chat2Img-Codex] 자동 그리기:',t);}
     function frameAsk(type,extra,resType,timeout=3500){
       const f=[...document.querySelectorAll('iframe')].find(x=>/frame\.pingpong\.ai/.test(x.src||''));if(!f)return Promise.resolve(null);

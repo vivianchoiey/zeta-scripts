@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 휴대폰 몰래보기
 // @namespace    vivianchoiey-phone-peek
-// @version      1.2.0
+// @version      1.2.1
 // @description  피스 없이 캐릭터의 휴대폰을 몰래 보기. 방 전체 대화를 읽어 메시지·통화·메모·사진첩·검색 기록을 만들고, 본 내용을 입력창에 넣어 줌 (전송은 직접)
 // @match        https://zeta-ai.io/*
 // @match        https://www.zeta-ai.io/*
@@ -12,7 +12,7 @@
 (() => {
   'use strict';
   if (window.__PHONE_PEEK__) return;
-  window.__PHONE_PEEK__ = '1.2.0';
+  window.__PHONE_PEEK__ = '1.2.1';
   const D = document, ZETA = /^https:\/\/(www\.)?zeta-ai\.io$/, FRAME = 'https://frame.pingpong.ai';
 
   /* ---------- 입력창에 넣기 (전송은 안 함) ---------- */
@@ -116,21 +116,35 @@
   const SBU = 'https://jipedgzecalohcojanvr.supabase.co/storage/v1/object/c2d/', SBH = { apikey: 'sb_publishable_qbBFHHcybnNPVKMNTWU_eA_XuY5-ZDx' };
   async function cloudGet(room) { const r = await fetch(SBU + room + '/phone-mem.json?t=' + Date.now(), { headers: SBH, cache: 'no-store' }); if (r.status === 400 || r.status === 404) return null; if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }
   async function cloudPut(room, m) { const r = await fetch(SBU + room + '/phone-mem.json', { method: 'POST', headers: { ...SBH, 'x-upsert': 'true', 'content-type': 'application/json', 'cache-control': 'no-cache' }, body: JSON.stringify(m) }); if (!r.ok) throw new Error('HTTP ' + r.status); }
-  async function claude(system, text, signal, mod) {
+  async function claude(system, text, signal, mod, think) {
     let r;
     try {
       r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', signal, cache: 'no-store', headers: { 'content-type': 'application/json', 'x-api-key': ckey(), 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
-        body: JSON.stringify({ model: mod || model(), ...(/haiku/.test(mod || model()) ? { thinking: { type: 'disabled' } } : { output_config: { effort: 'low' } }) /* 안 끄면 생각만 하다 분량을 다 씀 */, max_tokens: 20000, system, messages: [{ role: 'user', content: text }] }) });
+        body: JSON.stringify({ model: mod || model(), ...(think ? { output_config: { effort: 'medium' } } : { thinking: { type: 'disabled' } }), stream: true, max_tokens: think ? 64000 : 20000, system, messages: [{ role: 'user', content: text }] }) });
     } catch (e) { if (e.name === 'AbortError') throw e; throw new Error('클로드에 연결이 안 돼요. 인터넷을 확인하고 다시 눌러주세요.'); }
-    const j = await r.json().catch(() => ({}));
     if (!r.ok) {
+      const j = await r.json().catch(() => ({}));
       const m = String((j.error || {}).message || '');
       throw new Error(r.status === 401 ? 'API 키가 맞지 않아요. 설정에서 키를 다시 넣어주세요.'
         : /credit balance/i.test(m) ? 'API 크레딧이 없어요. 클로드 콘솔의 Billing에서 잔액을 확인해주세요.'
         : r.status === 429 || r.status >= 500 ? '클로드가 지금 바빠요. 조금 뒤에 다시 눌러주세요.' : '클로드가 답을 못 줬어요. (' + r.status + ' ' + m.slice(0, 120) + ')');
     }
-    if (j.stop_reason === 'refusal') throw new Error('클로드가 이 장면으로는 안 쓰겠다고 했어요. 대화가 좀 지나간 뒤에 다시 해주세요.');
-    return { text: (j.content || []).filter(c => c.type === 'text').map(c => c.text).join(''), use: j.usage || {} };
+    /* 오래 걸려도 안 끊기게 조금씩 받음 */
+    const rd = r.body.getReader(), dec = new TextDecoder(); let buf = '', out = '', stop = '', use = {};
+    try {
+      for (;;) {
+        const { done, value } = await rd.read(); if (done) break;
+        buf += dec.decode(value, { stream: true }); const l = buf.split('\n'); buf = l.pop();
+        for (const x of l) {
+          if (!x.startsWith('data:')) continue; const e = JSON.parse(x.slice(5));
+          if (e.type === 'message_start') use = { ...e.message.usage }; else if (e.type === 'content_block_delta' && e.delta.type === 'text_delta') out += e.delta.text;
+          else if (e.type === 'message_delta') { stop = e.delta.stop_reason; Object.assign(use, e.usage); } else if (e.type === 'error') throw new Error('클로드가 지금 바빠요. 조금 뒤에 다시 눌러주세요.');
+        }
+      }
+    } catch (e) { if (e.name === 'AbortError' || /클로드/.test(e.message)) throw e; throw new Error('받다가 연결이 끊겼어요. 다시 눌러주세요.'); }
+    if (!stop) throw new Error('받다가 연결이 끊겼어요. 다시 눌러주세요.');
+    if (stop === 'refusal') throw new Error('클로드가 이 장면으로는 안 쓰겠다고 했어요. 대화가 좀 지나간 뒤에 다시 해주세요.');
+    return { text: out, use };
   }
   /* ---------- 실사 사진 뽑기 (코냅샷이 쓰는 맥 서버. API 돈 안 듦) ---------- */
   const ua = navigator.userAgent || '';
@@ -192,6 +206,7 @@
 - [정리한 자료]의 [사실]과 [틀리기 쉬운 것]에 어긋나면 안 돼. [엮을 거리]를 되도록 다 쓰고, 모자라면 로어북과 대화에서 더 찾아. 로어북의 글쓰기 규칙("제3자 차단" 같은 것)은 폰 내용과 상관없으니 무시해.
 - 누구 폰에나 있을 말("밥 먹었어?", "사랑해", "조심히 와")로 채우지 마. 항목마다 이 사람 이야기에서만 나올 수 있는 물건, 장소, 이름, 숫자, 버릇이 하나는 들어가야 해.
 - 같은 소재를 두 앱 넘게 되풀이하지 마. 대화에 나온 대사를 그대로 옮기지 말고, 그 장면 바깥에서 혼자 한 행동을 써.
+- 다 쓴 다음 항목마다 다시 따져봐: 이 사람이 정말 이걸 검색하고, 사고, 적을까? 앞뒤가 안 맞거나 왜 있는지 모를 항목은 바꿔. 두 사람이 같은 집, 같은 방에 있는 시각에는 서로 문자하지 않아. 상대와의 메시지는 떨어져 있던 날들의 것으로, 날짜가 며칠에 걸치게 써.
 - 메시지는 서로 받아치게 써. 가족과 친구는 저마다 말투와 볼일이 다르고, 그 사람과 있었던 일을 알고 말해.
 - 최근 대화에서 실제로 있었던 일이 여러 앱에 흔적으로 남아 있어야 해. 대화에 없던 큰 사건(바람, 사고, 병, 임신, 과거사)은 지어내지 마. 빈 곳은 소소한 일상으로 채워.
 - 캐릭터가 겉으로 말하지 않은 속마음이 드러나야 재미있어. 설명하지 말고 검색어, 지운 문장, 저장한 이름, 결제 내역 같은 물건으로 보여줘.
@@ -217,13 +232,13 @@ JSON 하나만 답해. 코드블록이나 설명은 쓰지 마. 형식:
 "search":[{"q":"","time":"","del":false,"read":"눌러서 읽은 글 제목","body":"그 글 내용 4~5문장"}],
 "fav":[{"name":"즐겨찾기 사이트 이름(지어내기)","note":"거기서 마지막으로 본 것","more":""}],
 "cal":[{"day":"12월 30일","title":"","note":"","more":""}],
-"pay":[{"name":"","won":"12,000원","time":"","note":"","more":""}],
+"pay":[{"name":"","won":"12,000원","time":"","note":"","more":"달걀 1판 8,000원\\n우유 4,000원"}],
 "video":[{"title":"","ch":"","time":"","more":""}],
 "mail":[{"from":"","title":"","time":"","body":"4~6문장","unread":true}],"mailCount":12,
 "talk":[{"name":"단톡방 이름","unread":3,"lines":[{"who":"이름","t":"","time":""}]}],
 "ai":[{"title":"","time":"","lines":[{"me":true,"t":""}]}],
 "music":[{"title":"","by":"","note":"37번 들음","more":""}],
-"food":[{"shop":"","menu":"","won":"","time":"","note":"배달 요청이나 배달지","more":""}],
+"food":[{"shop":"","menu":"","won":"","time":"","note":"배달 요청이나 배달지","more":"냉면 11,000원\\n만두 5,000원\\n리뷰: 면이 불어서 왔는데 그냥 먹음"}],
 "map":[{"place":"","time":"","note":"","more":""}],
 "alarm":[{"time":"오전 6:30","label":"","on":true}],
 "weather":{"city":"","temp":"-6°","sky":"눈","hi":"-1°","lo":"-9°","note":"한 문장"},
@@ -344,7 +359,7 @@ me는 폰 주인이 보낸 말이면 true. hide는 가려진 앨범에 넣은 �
       if (S.busy !== ac) return;
       const text = st.src + (prev ? `\n\n[지난번에 본 폰]\n${JSON.stringify(brief(prev.d)).slice(0, 14000)}` : '')
         + (prev && arr(prev.d.tam).length ? `\n\n[상대가 몰래 건드린 것]\n${prev.d.tam.map(x => '- ' + x.what).join('\n').slice(0, 1500)}` : '') + `\n\n${c.name}의 폰 속을 JSON으로 써.`;
-      const r = await claude(SYS, text, ac.signal), d = merge(prev && prev.d, parse(r.text)), m = MODELS.find(x => x[0] === model());
+      const r = await claude(SYS, text, ac.signal, model(), true), d = merge(prev && prev.d, parse(r.text)), m = MODELS.find(x => x[0] === model());
       const cost = ((r.use.input_tokens || 0) * m[2] + (r.use.output_tokens || 0) * m[3]) / 1e6 + st.cost;
       const all = saved(room), mine = all.filter(x => x.who === c.name).slice(0, 4).map(({ plan, ...x }) => x);
       const ok = keep(room, [{ t: Date.now(), who: c.name, d, cost, plan: st.plan }, ...mine, ...all.filter(x => x.who !== c.name)].slice(0, 15));
@@ -362,7 +377,7 @@ me는 폰 주인이 보낸 말이면 true. hide는 가려진 앨범에 넣은 �
     S.filling = true; S.msg = ''; draw();
     try {
       let plan = y.plan, add = 0; if (!plan) { const g = await study(room, c, new AbortController()); plan = g.plan; add = g.cost; }
-      const r = await claude(`롤플레이 캐릭터의 휴대폰 속을 만드는 작가야. [정리한 자료]의 사실과 말투를 지켜서, 아래 폰에서 [채울 항목]의 안쪽 내용만 써. 누구 폰에나 있을 뻔한 말은 쓰지 말고 이 사람 이야기에서만 나올 물건, 이름, 숫자, 버릇을 넣어. 없던 큰 사건은 지어내지 마. 성적인 내용은 쓰지 마.\n${MORE}\nJSON 하나만 답해. 형식: {"call.0":"안쪽 내용","sp0.1":"안쪽 내용"}`, `[폰 주인]\n${c.name}\n\n[상대]\n${S.info.me.name}\n\n[정리한 자료]\n${plan}\n\n[폰]\n${JSON.stringify(brief(y.d)).slice(0, 16000)}\n\n[채울 항목]\n${h.map(x => x[0] + ' ' + JSON.stringify(bare(x[1]))).join('\n')}`, new AbortController().signal);
+      const r = await claude(`롤플레이 캐릭터의 휴대폰 속을 만드는 작가야. [정리한 자료]의 사실과 말투를 지켜서, 아래 폰에서 [채울 항목]의 안쪽 내용만 써. 누구 폰에나 있을 뻔한 말은 쓰지 말고 이 사람 이야기에서만 나올 물건, 이름, 숫자, 버릇을 넣어. 없던 큰 사건은 지어내지 마. 성적인 내용은 쓰지 마.\n${MORE}\nJSON 하나만 답해. 형식: {"call.0":"안쪽 내용","sp0.1":"안쪽 내용"}`, `[폰 주인]\n${c.name}\n\n[상대]\n${S.info.me.name}\n\n[정리한 자료]\n${plan}\n\n[폰]\n${JSON.stringify(brief(y.d)).slice(0, 16000)}\n\n[채울 항목]\n${h.map(x => x[0] + ' ' + JSON.stringify(bare(x[1]))).join('\n')}`, new AbortController().signal, model(), true);
       let o; try { o = JSON.parse(r.text.slice(r.text.indexOf('{'), r.text.lastIndexOf('}') + 1)); } catch (_) { throw new Error('내용이 만들어지다 말았어요. 다시 눌러주세요.'); }
       const st = saved(room), z = st.find(z => z.t === y.t && z.who === y.who); if (!z) throw new Error('폰이 바뀌었어요. 다시 눌러주세요.');
       for (const [k] of h) { const [a, i] = k.split('.'), t = typeof o[k] === 'string' && o[k].trim(); if (!t) continue; if (a === 'hea') { z.d.health.more = { ...(z.d.health.more || {}), [i]: t }; continue; } const x = (/^sp/.test(a) ? arr(arr(z.d.special)[+a[2]].items) : arr(z.d[a]))[+i]; if (x) x.more = t; }

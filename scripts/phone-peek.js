@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 휴대폰 몰래보기
 // @namespace    vivianchoiey-phone-peek
-// @version      1.4.0
+// @version      1.4.1
 // @description  피스 없이 캐릭터의 휴대폰을 몰래 보기. 방 전체 대화를 읽어 메시지·통화·메모·사진첩·검색 기록을 만들고, 본 내용을 입력창에 넣어 줌 (전송은 직접)
 // @match        https://zeta-ai.io/*
 // @match        https://www.zeta-ai.io/*
@@ -12,7 +12,7 @@
 (() => {
   'use strict';
   if (window.__PHONE_PEEK__) return;
-  window.__PHONE_PEEK__ = '1.4.0';
+  window.__PHONE_PEEK__ = '1.4.1';
   const D = document, ZETA = /^https:\/\/(www\.)?zeta-ai\.io$/, FRAME = 'https://frame.pingpong.ai';
 
   /* ---------- 입력창에 넣기 (전송은 안 함) ---------- */
@@ -127,6 +127,7 @@
       const j = await r.json().catch(() => ({}));
       const m = String((j.error || {}).message || '');
       throw new Error(r.status === 401 ? 'API 키가 맞지 않아요. 설정에서 키를 다시 넣어주세요.'
+        : /usage limits/i.test(m) ? '클로드 콘솔에 정해둔 이번 달 사용 한도를 다 썼어요. 콘솔에서 한도를 올리거나 다음 달까지 기다려야 해요.'
         : /credit balance/i.test(m) ? 'API 크레딧이 없어요. 클로드 콘솔의 Billing에서 잔액을 확인해주세요.'
         : r.status === 429 || r.status >= 500 ? '클로드가 지금 바빠요. 조금 뒤에 다시 눌러주세요.' : '클로드가 답을 못 줬어요. (' + r.status + ' ' + m.slice(0, 120) + ')');
     }

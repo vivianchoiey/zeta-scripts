@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 휴대폰 몰래보기
 // @namespace    vivianchoiey-phone-peek
-// @version      1.2.1
+// @version      1.2.2
 // @description  피스 없이 캐릭터의 휴대폰을 몰래 보기. 방 전체 대화를 읽어 메시지·통화·메모·사진첩·검색 기록을 만들고, 본 내용을 입력창에 넣어 줌 (전송은 직접)
 // @match        https://zeta-ai.io/*
 // @match        https://www.zeta-ai.io/*
@@ -12,7 +12,7 @@
 (() => {
   'use strict';
   if (window.__PHONE_PEEK__) return;
-  window.__PHONE_PEEK__ = '1.2.1';
+  window.__PHONE_PEEK__ = '1.2.2';
   const D = document, ZETA = /^https:\/\/(www\.)?zeta-ai\.io$/, FRAME = 'https://frame.pingpong.ai';
 
   /* ---------- 입력창에 넣기 (전송은 안 함) ---------- */
@@ -284,7 +284,7 @@ me는 폰 주인이 보낸 말이면 true. hide는 가려진 앨범에 넣은 �
   const PLAN = `너는 롤플레이 캐릭터의 휴대폰 속을 만들기 전에 자료를 정리하는 사람이야. 설정, 로어북, 대화를 처음부터 끝까지 읽고 아래 다섯 칸을 한국어 짧은 줄로 써. 자료에 적힌 것만 쓰고, 짐작이나 해석은 쓰지 마.
 로어북에는 이야기 설정과 글쓰기 규칙("~하지 마", "제3자 차단", "출력 범위")이 섞여 있어. 글쓰기 규칙은 버리고 이야기 설정만 써. 폰에는 가족, 친구, 직장 사람이 나와도 돼.
 [사실] 폰 주인과 상대의 나이, 일, 사는 곳, 몸 상태와 그래서 할 수 있는 일과 없는 일, 습관, 좋아하고 싫어하는 것, 둘의 지난 일을 날짜 순으로. 주변 인물은 한 명씩 이름, 관계, 있었던 일. 40~60줄
-[지금] 대화 맨 끝의 날짜와 시각, 있는 곳, 두 사람이 하던 일, 기분, 아직 안 풀린 일. 5줄
+[지금] 첫 줄은 폰 화면에 뜰 지금 날짜와 시각을 "12월 25일 수요일 오전 10:20" 모양으로 딱 하나만. 그다음 대화 맨 끝의 날짜와 시각, 있는 곳, 두 사람이 하던 일, 기분, 아직 안 풀린 일. 5줄
 [말투] 폰 주인이 실제로 한 대사를 그대로 8개, 상대를 부르는 말 전부, 가족과 친구에게 쓰는 말투
 [엮을 거리] 자료에 나온 구체적인 일 하나와, 그 일이 폰에 남을 모양 하나를 짝지어 35줄. 예: "떡볶이집에서 다시 만난 날 -> 그날 결제 11,000원, 영수증 사진을 가려진 앨범에". 오래된 일과 최근 일을 고르게. 앱도 고르게(메시지, 통화, 메모, 사진, 검색, 일정, 결제, 영상, 메일, 단톡, AI 상담, 음악, 배달, 지도, 알람, 건강, 직업 앱)
 [틀리기 쉬운 것] 폰 주인의 몸 상태, 직업, 관계, 시간 순서 때문에 폰에 있으면 안 되는 것. 8줄`;
@@ -325,7 +325,9 @@ me는 폰 주인이 보낸 말이면 true. hide는 가려진 앨범에 넣은 �
     n.len = r.len; LS.set('mem:' + room, n);
     try { await cloudPut(room, n); } catch (_) { throw new Error('이 기기에는 기억시켰는데 다른 기기에는 못 보냈어요. 인터넷을 확인하고 한 번 더 바꿔주세요.'); }
   });
-  const parse = t => { const a = t.indexOf('{'), b = t.lastIndexOf('}'); let o; try { o = JSON.parse(t.slice(a, b + 1)); } catch (_) {} if (!o || !Array.isArray(o.msg)) throw new Error('폰 내용이 만들어지다 말았어요. 다시 눌러주세요.'); return o; };
+  /* 한 번에 다 쓰면 오래 걸려서 셋으로 나눠 동시에 씀 */
+  const PARTS = ['lock, msg, talk, call, ai', 'memo, photo, search, fav, cal, video, mail, mailCount, music', 'pay, food, map, alarm, weather, health, screen, conf, special, home, widgets'];
+  const parse = (t, need) => { const a = t.indexOf('{'), b = t.lastIndexOf('}'); let o; try { o = JSON.parse(t.slice(a, b + 1)); } catch (_) {} if (!o || !Array.isArray(o[need])) throw new Error('폰 내용이 만들어지다 말았어요. 다시 눌러주세요.'); return o; };
 
   /* 볼 때마다 새것을 예전 것 위에 쌓음. 같은 메시지방은 말을 이어 붙임 */
   const KEY = { call: x => x.name + x.time, memo: x => x.title, photo: x => x.cap, search: x => x.q, cal: x => x.day + x.title, pay: x => x.name + x.won + x.time, video: x => x.title, mail: x => x.from + x.title, ai: x => x.title, music: x => x.title, food: x => x.shop + x.time, map: x => x.place + x.time };
@@ -359,13 +361,14 @@ me는 폰 주인이 보낸 말이면 true. hide는 가려진 앨범에 넣은 �
       if (S.busy !== ac) return;
       const text = st.src + (prev ? `\n\n[지난번에 본 폰]\n${JSON.stringify(brief(prev.d)).slice(0, 14000)}` : '')
         + (prev && arr(prev.d.tam).length ? `\n\n[상대가 몰래 건드린 것]\n${prev.d.tam.map(x => '- ' + x.what).join('\n').slice(0, 1500)}` : '') + `\n\n${c.name}의 폰 속을 JSON으로 써.`;
-      const r = await claude(SYS, text, ac.signal, model(), true), d = merge(prev && prev.d, parse(r.text)), m = MODELS.find(x => x[0] === model());
-      const cost = ((r.use.input_tokens || 0) * m[2] + (r.use.output_tokens || 0) * m[3]) / 1e6 + st.cost;
+      const rs = await Promise.all(PARTS.map(p => claude(SYS, text.replace(/의 폰 속을 JSON으로 써\.$/, `의 폰 속을 JSON으로 써. 셋이 나눠서 쓰는 중이라 너는 old, now, battery와 ${p} 칸만 써. 다른 칸은 쓰지 마. now는 [지금]의 첫 줄 그대로. [엮을 거리]에서는 네가 맡은 앱에 적힌 것만 가져가.`), ac.signal, model(), true)));
+      const o = rs.map((r, i) => parse(r.text, ['msg', 'memo', 'pay'][i])), d = merge(prev && prev.d, { ...o[2], ...o[1], ...o[0] }), m = MODELS.find(x => x[0] === model());
+      const cost = rs.reduce((n, r) => n + ((r.use.input_tokens || 0) * m[2] + (r.use.output_tokens || 0) * m[3]) / 1e6, st.cost);
       const all = saved(room), mine = all.filter(x => x.who === c.name).slice(0, 4).map(({ plan, ...x }) => x);
       const ok = keep(room, [{ t: Date.now(), who: c.name, d, cost, plan: st.plan }, ...mine, ...all.filter(x => x.who !== c.name)].slice(0, 15));
       if (!ok) throw new Error('이 기기 저장 공간이 꽉 차서 저장을 못 했어요.');
       if (S.room === room) { S.at = 0; S.lock = true; if (st.miss) S.ok = `로어북 ${st.miss}개는 제타가 안 보여줘서 못 읽었어요`; }
-    } catch (e) { if (S.busy === ac && e.name !== 'AbortError') S.err = e.message; }
+    } catch (e) { ac.abort(); if (S.busy === ac && e.name !== 'AbortError') S.err = e.message; }
     if (S.busy === ac) { S.busy = null; draw(); }
   }
 

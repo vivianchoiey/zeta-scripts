@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 휴대폰 몰래보기
 // @namespace    vivianchoiey-phone-peek
-// @version      1.3.0
+// @version      1.3.1
 // @description  피스 없이 캐릭터의 휴대폰을 몰래 보기. 방 전체 대화를 읽어 메시지·통화·메모·사진첩·검색 기록을 만들고, 본 내용을 입력창에 넣어 줌 (전송은 직접)
 // @match        https://zeta-ai.io/*
 // @match        https://www.zeta-ai.io/*
@@ -12,7 +12,7 @@
 (() => {
   'use strict';
   if (window.__PHONE_PEEK__) return;
-  window.__PHONE_PEEK__ = '1.3.0';
+  window.__PHONE_PEEK__ = '1.3.1';
   const D = document, ZETA = /^https:\/\/(www\.)?zeta-ai\.io$/, FRAME = 'https://frame.pingpong.ai';
 
   /* ---------- 입력창에 넣기 (전송은 안 함) ---------- */
@@ -87,7 +87,8 @@
   /* 방에 붙은 로어북 전부. 하나라도 못 읽으면 몇 개 빠졌는지 알려줌 */
   async function readLore(books) {
     const l = await Promise.all(books.map(async b => { let it = b.items; try { const j = await zeta('/v1/lorebooks/' + b.id); it = (j.lorebook || j).items || it; } catch (_) {} return { b, it: it || [] }; }));
-    return { miss: l.filter(x => !x.it.length).length, text: l.filter(x => x.it.length).map(({ b, it }) => `<<${b.title}>>\n` + it.map(i => `# ${i.name || (i.keywords || []).join(', ')}\n${i.content || ''}`).join('\n')).join('\n\n') };
+    const rule = i => /금지|차단|출력|내레이터|서술하지|생성하지/.test((i.name || '') + (i.content || ''));
+    return { miss: l.filter(x => !x.it.length).length, text: l.filter(x => x.it.length && x.it.filter(rule).length < x.it.length * .6) /* 글쓰기 규칙만 모은 로어북은 폰 내용과 상관없음 */.map(({ b, it }) => `<<${b.title}>>\n` + it.map(i => `# ${i.name || (i.keywords || []).join(', ')}\n${i.content || ''}`).join('\n')).join('\n\n') };
   }
   /* 방 첫 턴부터 끝까지 [{t, s}] */
   async function readTalk(room, me, signal) {
@@ -120,7 +121,7 @@
     let r;
     try {
       r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', signal, cache: 'no-store', headers: { 'content-type': 'application/json', 'x-api-key': ckey(), 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
-        body: JSON.stringify({ model: mod || model(), ...(think ? { output_config: { effort: 'medium' } } : { thinking: { type: 'disabled' } }), stream: true, max_tokens: think ? 64000 : 20000, system, messages: [{ role: 'user', content: text }] }) });
+        body: JSON.stringify({ model: mod || HK, ...(think ? { output_config: { effort: mod === SN ? 'low' : 'medium' } } : { thinking: { type: 'disabled' } }), stream: true, max_tokens: think ? 64000 : 20000, system, messages: [{ role: 'user', content: text }] }) });
     } catch (e) { if (e.name === 'AbortError') throw e; throw new Error('클로드에 연결이 안 돼요. 인터넷을 확인하고 다시 눌러주세요.'); }
     if (!r.ok) {
       const j = await r.json().catch(() => ({}));
@@ -176,8 +177,11 @@
   const raw = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (_) { return d; } };
   const LS = { get: (k, d) => raw('ppk:' + k, d), set(k, v) { try { localStorage.setItem('ppk:' + k, JSON.stringify(v)); return true; } catch (_) { return false; } } };
   const ckey = () => String(LS.get('ckey', '') || raw('nxt:ckey', '') || '').trim(); // "다음 턴"에 넣어둔 키를 그대로 씀
-  const MODELS = [['claude-haiku-5-5', '하이쿠 (제일 쌈)', .1, .5], ['claude-sonnet-5-6', '소넷 (더 섬세함, 약 20배)', 2, 10]];
-  const model = () => { const m = LS.get('model', ''); return MODELS.some(x => x[0] === m) ? m : MODELS[0][0]; };
+  const MODELS = [['claude-haiku-5-5', '하이쿠', .1, .5], ['claude-sonnet-5-6', '소넷', 2, 10]], HK = MODELS[0][0], SN = MODELS[1][0];
+  const MODES = [['mix', '대화는 소넷, 나머지는 하이쿠 (추천)'], [HK, '전부 하이쿠 (싸지만 말이 자주 엉킴)'], [SN, '전부 소넷 (제일 비쌈)']];
+  const mode = () => { const m = LS.get('mode', ''); return MODES.some(x => x[0] === m) ? m : 'mix'; };
+  const chatBy = () => (mode() === HK ? HK : SN), restBy = () => (mode() === SN ? SN : HK);
+  const price = (r, id) => { const m = MODELS.find(x => x[0] === id), u = r.use; return ((u.input_tokens || 0) * m[2] + (u.output_tokens || 0) * m[3]) / 1e6; };
   const saved = room => { const v = LS.get('r:' + room, null); return Array.isArray(v) ? v : []; };
   function keep(room, list) {
     try {
@@ -208,7 +212,7 @@
 - 같은 소재를 두 앱 넘게 되풀이하지 마. 대화에 나온 대사를 그대로 옮기지 말고, 그 장면 바깥에서 혼자 한 행동을 써.
 - 다 쓴 다음 항목마다 다시 따져봐: 이 사람이 정말 이걸 검색하고, 사고, 적을까? 앞뒤가 안 맞거나 왜 있는지 모를 항목은 바꿔. 두 사람이 같은 집, 같은 방에 있는 시각에는 서로 문자하지 않아. 상대와의 메시지는 떨어져 있던 날들의 것으로, 날짜가 며칠에 걸치게 써.
 - [최근 대화]는 거의 다 얼굴을 보고 한 말이야. 문자로 주고받았다고 적힌 것만 빼고 메시지방에 옮기지 마. 메시지방에는 상대가 출근이나 외출로 떨어져 있던 때 새로 주고받았을 문자를 지어 써.
-- 줄마다 누가 하는 말인지 [누가 한 말·한 일]에서 확인하고 써. 엄마가 만든 음식을 폰 주인이 만든 것처럼, 상대가 한 말을 형이 한 것처럼 바꾸면 안 돼. 한 사람의 별명이나 말버릇을 다른 사람 입에 넣지 마.
+- 줄마다 누가 하는 말인지 [누가 한 말·한 일]에서 확인하고 써. 엄마가 만든 음식을 폰 주인이 만든 것처럼, 상대가 한 말을 형이 한 것처럼 바꾸면 안 돼. 폰 주인만 쓰는 애칭을 가족이나 친구가 쓰면 안 돼. 가족은 이름으로 불러. 다 쓰고 나서 방마다 한 줄씩 다시 읽고, 실제 사람이 보낼 말이 아니거나 앞말과 안 이어지는 줄은 고쳐.
 - 메시지는 서로 받아치게 써. 답은 바로 앞의 말에 대한 답이어야 해. 가족과 친구는 저마다 말투와 볼일이 다르고, 그 사람과 있었던 일을 알고 말해.
 - 최근 대화에서 실제로 있었던 일이 여러 앱에 흔적으로 남아 있어야 해. 대화에 없던 큰 사건(바람, 사고, 병, 임신, 과거사)은 지어내지 마. 빈 곳은 소소한 일상으로 채워.
 - 캐릭터가 겉으로 말하지 않은 속마음이 드러나야 재미있어. 설명하지 말고 검색어, 지운 문장, 저장한 이름, 결제 내역 같은 물건으로 보여줘.
@@ -330,15 +334,6 @@ msg의 who는 폰 주인이 보낸 줄이면 폰 주인 이름, 아니면 상대
     n.len = r.len; LS.set('mem:' + room, n);
     try { await cloudPut(room, n); } catch (_) { throw new Error('이 기기에는 기억시켰는데 다른 기기에는 못 보냈어요. 인터넷을 확인하고 한 번 더 바꿔주세요.'); }
   });
-  /* 대화는 다 쓴 뒤 한 번 더 읽고, 말한 사람이 뒤바뀐 줄과 앞뒤가 안 맞는 줄을 고침 */
-  const CHECK = `너는 휴대폰 속 대화를 검사하는 편집자야. [정리한 자료]를 기준으로 [대화]의 메시지방, 단톡, 통화를 한 줄씩 읽고 고쳐서, 같은 모양의 JSON 전체를 다시 답해. JSON만 답해.
-한 줄마다 따질 것:
-1. who가 정말 이 말을 할 사람인가? 만든 사람, 준 사람, 받은 사람, 간 사람, 아픈 사람이 [누가 한 말·한 일]과 맞는가? 예: 엄마가 "동그랑땡 얼려놨다"고 했는데 아들이 "고기 듬뿍 넣었어요"라고 답하면 틀림. "잘 먹을게요"가 맞음.
-2. 바로 앞 말에 대한 답이 되는가? 물었으면 답했는가?
-3. 말하는 사람이 모르는 일을 말하지 않는가? 폰 주인이 숨기는 일을 남에게 술술 말하지 않는가?
-4. 부르는 말과 존댓말이 관계에 맞는가? 자기 이야기를 남 이야기처럼 하지 않는가?
-5. 무슨 말인지 한 번에 알아듣겠는가? 뜻이 흐린 줄은 실제 사람이 보낼 법한 짧고 쉬운 말로 바꿔.
-틀린 줄은 고치고, 안 맞으면 그 주고받음을 통째로 새로 써. 맞는 줄은 그대로 둬. 방 개수와 줄 수, time, more는 줄이지 마.`;
   /* 한 번에 다 쓰면 오래 걸려서 셋으로 나눠 동시에 씀 */
   const PARTS = ['lock, msg, talk, call', 'memo, photo, search, fav, cal, video, music, ai', 'mail, mailCount, pay, food, map, alarm, weather, health, screen, conf, special, home, widgets'];
   const parse = (t, need) => { const a = t.indexOf('{'), b = t.lastIndexOf('}'); let o; try { o = JSON.parse(t.slice(a, b + 1)); } catch (_) {} if (!o || !Array.isArray(o[need])) throw new Error('폰 내용이 만들어지다 말았어요. 다시 눌러주세요.'); return o; };
@@ -375,15 +370,12 @@ msg의 who는 폰 주인이 보낸 줄이면 폰 주인 이름, 아니면 상대
       if (S.busy !== ac) return;
       const text = st.src + (prev ? `\n\n[지난번에 본 폰]\n${JSON.stringify(brief(prev.d)).slice(0, 14000)}` : '')
         + (prev && arr(prev.d.tam).length ? `\n\n[상대가 몰래 건드린 것]\n${prev.d.tam.map(x => '- ' + x.what).join('\n').slice(0, 1500)}` : '') + `\n\n${c.name}의 폰 속을 JSON으로 써.`;
-      const rs = await Promise.all(PARTS.map(p => claude(SYS, text.replace(/의 폰 속을 JSON으로 써\.$/, `의 폰 속을 JSON으로 써. 셋이 나눠서 쓰는 중이라 너는 old, now, battery와 ${p} 칸만 써. 맡은 칸은 정해진 개수대로 하나도 비우지 말고, more가 있는 항목은 more도 전부 채워. 다른 칸은 쓰지 마. now는 [지금]의 첫 줄 그대로. [엮을 거리]에서는 네가 맡은 앱에 적힌 것만 가져가.`), ac.signal, model(), true)));
-      S.step = '누가 한 말인지 다시 확인하는 중'; draw();
-      const o = rs.map((r, i) => parse(r.text, ['msg', 'memo', 'pay'][i])); const { msg, talk: tk, call } = o[0];
-      const ck = await claude(CHECK, `[폰 주인]\n${c.name}\n\n[상대]\n${S.info.me.name}\n\n[정리한 자료]\n${st.plan}\n\n[대화]\n${JSON.stringify({ msg, talk: tk, call })}`, ac.signal, model(), true); rs.push(ck);
-      try { const f = parse(ck.text, 'msg'); for (const k of ['msg', 'talk', 'call']) if (arr(f[k]).length >= arr(o[0][k]).length) o[0][k] = f[k]; } catch (_) {}
+      const rs = await Promise.all(PARTS.map((p, i) => claude(SYS, text.replace(/의 폰 속을 JSON으로 써\.$/, `의 폰 속을 JSON으로 써. 셋이 나눠서 쓰는 중이라 너는 old, now, battery와 ${p} 칸만 써. 맡은 칸은 정해진 개수대로 하나도 비우지 말고, more가 있는 항목은 more도 전부 채워. 다른 칸은 쓰지 마. now는 [지금]의 첫 줄 그대로. [엮을 거리]에서는 네가 맡은 앱에 적힌 것만 가져가.`), ac.signal, i ? restBy() : chatBy(), true)));
+      const o = rs.map((r, i) => parse(r.text, ['msg', 'memo', 'pay'][i]));
       const nm = x => String(x || '').replace(/\s/g, ''), own = nm(c.name);
       for (const r of arr(o[0].msg)) for (const l of arr(r.lines)) if (l.who) { const w = nm(l.who); l.me = w === own || w === '나' || (w.length > 1 && own.endsWith(w)); delete l.who; }
-      const d = merge(prev && prev.d, { ...o[2], ...o[1], ...o[0] }), m = MODELS.find(x => x[0] === model());
-      const cost = rs.reduce((n, r) => n + ((r.use.input_tokens || 0) * m[2] + (r.use.output_tokens || 0) * m[3]) / 1e6, st.cost);
+      const d = merge(prev && prev.d, { ...o[2], ...o[1], ...o[0] });
+      const cost = rs.reduce((n, r, i) => n + price(r, i ? restBy() : chatBy()), st.cost);
       const all = saved(room), mine = all.filter(x => x.who === c.name).slice(0, 4).map(({ plan, ...x }) => x);
       const ok = keep(room, [{ t: Date.now(), who: c.name, d, cost, plan: st.plan }, ...mine, ...all.filter(x => x.who !== c.name)].slice(0, 15));
       if (!ok) throw new Error('이 기기 저장 공간이 꽉 차서 저장을 못 했어요.');
@@ -400,11 +392,11 @@ msg의 who는 폰 주인이 보낸 줄이면 폰 주인 이름, 아니면 상대
     S.filling = true; S.msg = ''; draw();
     try {
       let plan = y.plan, add = 0; if (!plan) { const g = await study(room, c, new AbortController()); plan = g.plan; add = g.cost; }
-      const r = await claude(`롤플레이 캐릭터의 휴대폰 속을 만드는 작가야. [정리한 자료]의 사실과 말투를 지켜서, 아래 폰에서 [채울 항목]의 안쪽 내용만 써. 누구 폰에나 있을 뻔한 말은 쓰지 말고 이 사람 이야기에서만 나올 물건, 이름, 숫자, 버릇을 넣어. 없던 큰 사건은 지어내지 마. 성적인 내용은 쓰지 마.\n${MORE}\nJSON 하나만 답해. 형식: {"call.0":"안쪽 내용","sp0.1":"안쪽 내용"}`, `[폰 주인]\n${c.name}\n\n[상대]\n${S.info.me.name}\n\n[정리한 자료]\n${plan}\n\n[폰]\n${JSON.stringify(brief(y.d)).slice(0, 16000)}\n\n[채울 항목]\n${h.map(x => x[0] + ' ' + JSON.stringify(bare(x[1]))).join('\n')}`, new AbortController().signal, model(), true);
+      const r = await claude(`롤플레이 캐릭터의 휴대폰 속을 만드는 작가야. [정리한 자료]의 사실과 말투를 지켜서, 아래 폰에서 [채울 항목]의 안쪽 내용만 써. 누구 폰에나 있을 뻔한 말은 쓰지 말고 이 사람 이야기에서만 나올 물건, 이름, 숫자, 버릇을 넣어. 없던 큰 사건은 지어내지 마. 성적인 내용은 쓰지 마.\n${MORE}\nJSON 하나만 답해. 형식: {"call.0":"안쪽 내용","sp0.1":"안쪽 내용"}`, `[폰 주인]\n${c.name}\n\n[상대]\n${S.info.me.name}\n\n[정리한 자료]\n${plan}\n\n[폰]\n${JSON.stringify(brief(y.d)).slice(0, 16000)}\n\n[채울 항목]\n${h.map(x => x[0] + ' ' + JSON.stringify(bare(x[1]))).join('\n')}`, new AbortController().signal, restBy(), true);
       let o; try { o = JSON.parse(r.text.slice(r.text.indexOf('{'), r.text.lastIndexOf('}') + 1)); } catch (_) { throw new Error('내용이 만들어지다 말았어요. 다시 눌러주세요.'); }
       const st = saved(room), z = st.find(z => z.t === y.t && z.who === y.who); if (!z) throw new Error('폰이 바뀌었어요. 다시 눌러주세요.');
       for (const [k] of h) { const [a, i] = k.split('.'), t = typeof o[k] === 'string' && o[k].trim(); if (!t) continue; if (a === 'hea') { z.d.health.more = { ...(z.d.health.more || {}), [i]: t }; continue; } const x = (/^sp/.test(a) ? arr(arr(z.d.special)[+a[2]].items) : arr(z.d[a]))[+i]; if (x) x.more = t; }
-      const m = MODELS.find(x => x[0] === model()); z.plan = plan; z.cost = (z.cost || 0) + add + ((r.use.input_tokens || 0) * m[2] + (r.use.output_tokens || 0) * m[3]) / 1e6;
+      z.plan = plan; z.cost = (z.cost || 0) + add + price(r, restBy());
       if (!keep(room, st)) throw new Error('이 기기 저장 공간이 꽉 차서 저장을 못 했어요.');
     } catch (e) { if (S.room === room) S.msg = e.message; }
     S.filling = false; draw();
@@ -718,7 +710,7 @@ msg의 who는 폰 주인이 보낸 줄이면 폰 주인 이름, 아니면 상대
     set(d) {
       if (S.sub === 'wall') { const w = S.wall || { z: 100, x: 50, y: 30, d: 12 }, sl = (k, t, a, b) => `<div class="sl"><label for="w${k}">${t}</label><input id="w${k}" data-w="${k}" type="range" min="${a}" max="${b}" value="${w[k]}"></div>`; return scr(nav('설정', '배경화면') + `<div style="position:relative;width:150px;height:${Math.round(150 * ph.clientHeight / (ph.clientWidth || 1))}px;margin:6px auto 16px;border-radius:24px;overflow:hidden;box-shadow:0 0 0 4px #1c1e22">${wallHtml()}</div>${S.msg ? `<div class="er">${esc(S.msg)}</div>` : ''}<button class="big" data-a="wpick">사진 고르기</button>${S.wall && S.wall.blob ? `<div class="cd" style="margin-top:14px">${sl('z', '크기', 100, 260)}${sl('x', '좌우', 0, 100)}${sl('y', '위아래', 0, 100)}${sl('d', '어둡게', 0, 60)}</div><button class="big g" data-a="wtam">배경 바꿔둔 걸 대화에 쓰기</button><button class="big g" data-a="wdel">원래 사진으로</button>` : ''}`, 'gb'); }
       if (S.sub === 'hist') return scr(nav('설정', '지난번에 본 폰') + card(list().map((r, i) => `<button class="ro x" data-a="at" data-v="${i}"><div><b>${ago(r.t)}${i === S.at ? ' (지금 보는 것)' : ''}</b><span>${esc(r.d.now)}</span></div><em>${r.cost ? '약 ' + Math.max(1, Math.round(r.cost * 1450)) + '원' : ''}</em></button>`)), 'gb');
-      if (S.sub === 'key') return scr(nav('설정', '몰래보기 설정') + `<div class="gs">클로드 API 키</div><div class="cd"><input id="key" type="password" autocomplete="off" aria-label="클로드 API 키" placeholder="${ckey() ? '저장돼 있어요. 바꿀 때만 넣기' : 'sk-ant-...'}"></div><div class="gs">이 기기에만 저장되고 클로드에만 보내요. "다음 턴"에 넣어둔 키가 있으면 안 넣어도 돼요.</div><div class="gs" style="padding-top:12px">누가 만들지</div><div class="cd">${MODELS.map(m => `<button class="ro x" data-a="model" data-v="${m[0]}"><div><b style="font-weight:400">${m[1]}</b></div><em style="color:#0a7aff">${m[0] === model() ? '✓' : ''}</em></button>`).join('')}</div><button class="big" data-a="save">저장</button>`, 'gb');
+      if (S.sub === 'key') return scr(nav('설정', '몰래보기 설정') + `<div class="gs">클로드 API 키</div><div class="cd"><input id="key" type="password" autocomplete="off" aria-label="클로드 API 키" placeholder="${ckey() ? '저장돼 있어요. 바꿀 때만 넣기' : 'sk-ant-...'}"></div><div class="gs">이 기기에만 저장되고 클로드에만 보내요. "다음 턴"에 넣어둔 키가 있으면 안 넣어도 돼요.</div><div class="gs" style="padding-top:12px">누가 만들지</div><div class="cd">${MODES.map(m => `<button class="ro x" data-a="model" data-v="${m[0]}"><div><b style="font-weight:400">${m[1]}</b></div><em style="color:#0a7aff">${m[0] === mode() ? '✓' : ''}</em></button>`).join('')}</div><button class="big" data-a="save">저장</button>`, 'gb');
       const c = (d && d.conf && typeof d.conf === 'object' ? d.conf : {}), ls = v => (Array.isArray(v) ? v : []), me = who().name, sc = arr(d && d.screen), fo = c.focus || {}, st = c.store || {}, v = S.sub;
       const PT = { air: 'M12 3c1.200 0 1.500 1.500 1.500 3v4l7 4v2l-7-2v4l2 1.500V21L12 20l-3.500 1v-1.500l2-1.500v-4l-7 2v-2l7-4V6c0-1.500.3-3 1.500-3z', wifi: 'M3 9a13 13 0 0 1 18 0M6 12.500a8.500 8.500 0 0 1 12 0M9 16a4.300 4.300 0 0 1 6 0M12 19.500h.01', bt: 'M7 7l10 10-5 4V3l5 4L7 17', cell: 'M5 19v-3M10 19v-7M15 19V8M20 19V4', noti: 'M6 16V11a6 6 0 0 1 12 0v5l1.500 2h-15zM10 21h4', focus: 'M19 14A8 8 0 1 1 10 5a6.500 6.500 0 0 0 9 9z', hour: 'M6 3h12M6 21h12M7 3c0 5 5 6 5 9s-5 4-5 9M17 3c0 5-5 6-5 9s5 4 5 9', gen: 'M12 8.500a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7zM12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2.200 2.200M16.200 16.200l2.200 2.200M18.400 5.600l-2.200 2.200M7.800 16.200l-2.200 2.200', wall: 'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4', batt: 'M3 8h15v8H3zM21 11v2M6 11v2M9 11v2', loc: 'M12 21c-5-6-7-8-7-11a7 7 0 0 1 14 0c0 3-2 5-7 11zM12 8a2 2 0 1 0 0 4 2 2 0 0 0 0-4z', key: 'M8 11a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM11 12l8-8M16 7l3 3', eye: 'M3 12c5-7 13-7 18 0-5 7-13 7-18 0zM12 9.500a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5z', mem: 'M12 5v14M8 5a3 3 0 0 0-3 4 3.500 3.500 0 0 0 0 6 3 3 0 0 0 4 4M16 5a3 3 0 0 1 3 4 3.500 3.500 0 0 1 0 6 3 3 0 0 1-4 4' };
       const go = (k, bg, t, r, right) => `<${right ? 'div' : 'button'} class="sr"${right ? '' : ` data-a="sub" data-v="${k}"`}><span class="si" style="background:${bg}">${SV(PT[k] || PT.gen)}</span><span class="sx"><span>${t}</span>${right || `<em>${esc(r || '')}<i>›</i></em>`}</span></${right ? 'div' : 'button'}>`, gr = (...x) => `<div class="cd" style="border-radius:16px">${x.join('')}</div>`, pg = (t, h) => scr(nav('설정', t) + '<div style="height:8px"></div>' + h, 'gb st'), cap = t => `<div class="gs">${t}</div>`;
@@ -830,7 +822,7 @@ msg의 who는 폰 주인이 보낸 줄이면 폰 주인 이름, 아니면 상대
     if (a === 'unfold' && e.target.closest('.gr')) return;
     if (a === 'stop') { S.busy.abort(); S.busy = null; }
     else if (a === 'home') { if (S.busy) return; if (S.lock && !S.app) S.lock = !S.d; home(); }
-    else if (a === 'model') LS.set('model', v);
+    else if (a === 'model') LS.set('mode', v);
     else if (a === 'save') { const k = root.getElementById('key').value.trim(); if (k) LS.set('ckey', k); S.err = ''; S.sub = null; }
     else if (a === 'app') { home(); S.app = v; }
     else if (a === 'nt') { const t = b.textContent, f = (b.querySelector('div').lastChild.textContent.match(/^([^:：]{2,24})[:：]/) || [])[1], i = /^(msg|talk|mail)$/.test(v) ? arr(S.d[v]).findIndex(x => [x.name, x.title, x.from].some(n => n && (t.includes(n) || (f && String(n).includes(f.trim()))))) : -1; home(); S.lock = false; S.app = v; S.sub = i < 0 ? null : i; }

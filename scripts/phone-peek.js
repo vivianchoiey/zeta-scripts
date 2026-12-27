@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 휴대폰 몰래보기
 // @namespace    vivianchoiey-phone-peek
-// @version      1.2.3
+// @version      1.2.4
 // @description  피스 없이 캐릭터의 휴대폰을 몰래 보기. 방 전체 대화를 읽어 메시지·통화·메모·사진첩·검색 기록을 만들고, 본 내용을 입력창에 넣어 줌 (전송은 직접)
 // @match        https://zeta-ai.io/*
 // @match        https://www.zeta-ai.io/*
@@ -12,7 +12,7 @@
 (() => {
   'use strict';
   if (window.__PHONE_PEEK__) return;
-  window.__PHONE_PEEK__ = '1.2.3';
+  window.__PHONE_PEEK__ = '1.2.4';
   const D = document, ZETA = /^https:\/\/(www\.)?zeta-ai\.io$/, FRAME = 'https://frame.pingpong.ai';
 
   /* ---------- 입력창에 넣기 (전송은 안 함) ---------- */
@@ -207,6 +207,7 @@
 - 누구 폰에나 있을 말("밥 먹었어?", "사랑해", "조심히 와")로 채우지 마. 항목마다 이 사람 이야기에서만 나올 수 있는 물건, 장소, 이름, 숫자, 버릇이 하나는 들어가야 해.
 - 같은 소재를 두 앱 넘게 되풀이하지 마. 대화에 나온 대사를 그대로 옮기지 말고, 그 장면 바깥에서 혼자 한 행동을 써.
 - 다 쓴 다음 항목마다 다시 따져봐: 이 사람이 정말 이걸 검색하고, 사고, 적을까? 앞뒤가 안 맞거나 왜 있는지 모를 항목은 바꿔. 두 사람이 같은 집, 같은 방에 있는 시각에는 서로 문자하지 않아. 상대와의 메시지는 떨어져 있던 날들의 것으로, 날짜가 며칠에 걸치게 써.
+- [최근 대화]는 거의 다 얼굴을 보고 한 말이야. 문자로 주고받았다고 적힌 것만 빼고 메시지방에 옮기지 마. 메시지방에는 상대가 출근이나 외출로 떨어져 있던 때 새로 주고받았을 문자를 지어 써.
 - 메시지는 서로 받아치게 써. 가족과 친구는 저마다 말투와 볼일이 다르고, 그 사람과 있었던 일을 알고 말해.
 - 최근 대화에서 실제로 있었던 일이 여러 앱에 흔적으로 남아 있어야 해. 대화에 없던 큰 사건(바람, 사고, 병, 임신, 과거사)은 지어내지 마. 빈 곳은 소소한 일상으로 채워.
 - 캐릭터가 겉으로 말하지 않은 속마음이 드러나야 재미있어. 설명하지 말고 검색어, 지운 문장, 저장한 이름, 결제 내역 같은 물건으로 보여줘.
@@ -361,7 +362,7 @@ me는 폰 주인이 보낸 말이면 true. hide는 가려진 앨범에 넣은 �
       if (S.busy !== ac) return;
       const text = st.src + (prev ? `\n\n[지난번에 본 폰]\n${JSON.stringify(brief(prev.d)).slice(0, 14000)}` : '')
         + (prev && arr(prev.d.tam).length ? `\n\n[상대가 몰래 건드린 것]\n${prev.d.tam.map(x => '- ' + x.what).join('\n').slice(0, 1500)}` : '') + `\n\n${c.name}의 폰 속을 JSON으로 써.`;
-      const rs = await Promise.all(PARTS.map(p => claude(SYS, text.replace(/의 폰 속을 JSON으로 써\.$/, `의 폰 속을 JSON으로 써. 셋이 나눠서 쓰는 중이라 너는 old, now, battery와 ${p} 칸만 써. 맡은 칸은 정해진 개수대로 하나도 비우지 말고, 다른 칸은 쓰지 마. now는 [지금]의 첫 줄 그대로. [엮을 거리]에서는 네가 맡은 앱에 적힌 것만 가져가.`), ac.signal, model(), true)));
+      const rs = await Promise.all(PARTS.map(p => claude(SYS, text.replace(/의 폰 속을 JSON으로 써\.$/, `의 폰 속을 JSON으로 써. 셋이 나눠서 쓰는 중이라 너는 old, now, battery와 ${p} 칸만 써. 맡은 칸은 정해진 개수대로 하나도 비우지 말고, more가 있는 항목은 more도 전부 채워. 다른 칸은 쓰지 마. now는 [지금]의 첫 줄 그대로. [엮을 거리]에서는 네가 맡은 앱에 적힌 것만 가져가.`), ac.signal, model(), true)));
       const o = rs.map((r, i) => parse(r.text, ['msg', 'memo', 'pay'][i])), d = merge(prev && prev.d, { ...o[2], ...o[1], ...o[0] }), m = MODELS.find(x => x[0] === model());
       const cost = rs.reduce((n, r) => n + ((r.use.input_tokens || 0) * m[2] + (r.use.output_tokens || 0) * m[3]) / 1e6, st.cost);
       const all = saved(room), mine = all.filter(x => x.who === c.name).slice(0, 4).map(({ plan, ...x }) => x);
@@ -568,7 +569,7 @@ me는 폰 주인이 보낸 말이면 true. hide는 가려진 앨범에 넣은 �
   const lines = t => String(t || '').split(/\n+/).map(x => x.trim()).filter(Boolean);
   const inn = (say, t) => `${josa(say, '과', '와')} 그 안에 적힌 ${q(t)}라는 내용`;
   /* 안쪽 내용: 줄마다 따로 고를 수 있음 */
-  const more = (t, say, f) => { const l = lines(t); if (l.length) return l.map(x => (f || ((x, s) => `<button class="pad${on(s)}" style="padding-top:5px;padding-bottom:5px" ${pk(s)}>${esc(x)}</button>`))(x, inn(say, x))).join(''); return S.filling ? '<div class="gs" style="text-align:center;padding:18px 0">내용 여는 중<div class="ld" style="color:#8a8a8e"><i></i><i></i><i></i></div></div>' : `${S.msg ? `<div class="er">${esc(S.msg)}</div>` : ''}<button class="big" style="margin-top:14px" data-a="fill">안쪽 내용 보기</button><div class="gs" style="text-align:center">예전에 만든 폰이라 비어 있어요. 한 번 누르면 이 폰 전체가 채워져요.</div>`; };
+  const more = (t, say, f) => { const l = lines(t); if (l.length) return l.map(x => (f || ((x, s) => `<button class="pad${on(s)}" style="padding-top:5px;padding-bottom:5px" ${pk(s)}>${esc(x)}</button>`))(x, inn(say, x))).join(''); return S.filling ? '<div class="gs" style="text-align:center;padding:18px 0">내용 여는 중<div class="ld" style="color:#8a8a8e"><i></i><i></i><i></i></div></div>' : `${S.msg ? `<div class="er">${esc(S.msg)}</div>` : ''}<button class="big" style="margin-top:14px" data-a="fill">안쪽 내용 보기</button><div class="gs" style="text-align:center">아직 비어 있어요. 한 번 누르면 이 폰에서 비어 있는 곳이 전부 채워져요.</div>`; };
   const rcp = (x, s) => { const m = x.match(/^(.*?)\s+(-?[\d,]+\s*\S{0,3})$/); return `<button class="ro x${on(s)}" ${pk(s)}><div>${esc(m ? m[1] : x)}</div>${m ? `<em class="wn">${esc(m[2])}</em>` : ''}</button>`; };
   const none = '<div class="gs" style="padding-top:20px;text-align:center">비어 있어요</div>';
   const card = l => l.length ? `<div class="cd">${l.join('')}</div>` : none;

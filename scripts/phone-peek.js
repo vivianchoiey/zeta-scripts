@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 휴대폰 몰래보기
 // @namespace    vivianchoiey-phone-peek
-// @version      1.0.1
+// @version      1.1.0
 // @description  피스 없이 캐릭터의 휴대폰을 몰래 보기. 방 전체 대화를 읽어 메시지·통화·메모·사진첩·검색 기록을 만들고, 본 내용을 입력창에 넣어 줌 (전송은 직접)
 // @match        https://zeta-ai.io/*
 // @match        https://www.zeta-ai.io/*
@@ -12,7 +12,7 @@
 (() => {
   'use strict';
   if (window.__PHONE_PEEK__) return;
-  window.__PHONE_PEEK__ = '1.0.1';
+  window.__PHONE_PEEK__ = '1.1.0';
   const D = document, ZETA = /^https:\/\/(www\.)?zeta-ai\.io$/, FRAME = 'https://frame.pingpong.ai';
 
   /* ---------- 입력창에 넣기 (전송은 안 함) ---------- */
@@ -170,6 +170,17 @@
   const arr = v => (Array.isArray(v) ? v.filter(x => x && typeof x === 'object') : []);
 
   /* ---------- 폰 속 내용 만들기 ---------- */
+  const MORE = `more는 그 항목을 눌러 들어가면 보이는 안쪽 내용이야. 빠짐없이 쓰고, 목록에 이미 보이는 말을 되풀이하지 마. 줄은 \\n으로 나눠.
+- call: 통화 녹음을 글로 옮긴 4~6줄. 줄마다 "이름: 말" 형식. 부재중이면 상대가 남긴 음성 메시지 1~2줄. old면 만나서 나눈 말
+- cal: 시각, 장소, 준비할 것, 혼자 적어 둔 메모 3~4줄
+- pay: 영수증 품목 2~4줄. 줄마다 "품목 금액" 형식이고 다 더하면 won과 같게
+- video: 영상에서 하는 이야기 3문장, 마지막 줄은 "댓글: 폰 주인이 쓴 댓글"이나 "지운 댓글: 쓰다 지운 말"
+- music: 언제 어디서 왜 들었는지 2~3줄. 가사는 쓰지 마
+- food: 주문한 것 하나씩 1~3줄, 마지막 줄은 "리뷰: 폰 주인이 남긴 리뷰"
+- map: 도착한 시각과 머문 시간, 그곳에 저장해 둔 메모 2~3줄
+- fav: 그 페이지에 실제로 적혀 있는 글 4~5문장
+- special의 items: 그 기록을 열었을 때 나오는 내용 전체 4~7줄. 일지면 일지 글, 도면이나 그림이면 옆에 적은 말, 게임이면 기록과 채팅처럼 그 앱에 맞게
+- health: 하루 흐름과 그때 무엇을 하고 있었는지 2~3줄`;
   const SYS = `너는 롤플레이 캐릭터의 휴대폰 속을 만드는 작가야. 주어진 설정과 최근 대화를 읽고, 그 캐릭터가 실제로 쓰는 폰을 몰래 열어본 것처럼 써.
 
 - 최근 대화에서 실제로 있었던 일이 여러 앱에 흔적으로 남아 있어야 해. 대화에 없던 큰 사건(바람, 사고, 병, 임신, 과거사)은 지어내지 마. 빈 곳은 소소한 일상으로 채워.
@@ -190,31 +201,32 @@ JSON 하나만 답해. 코드블록이나 설명은 쓰지 마. 형식:
 {"old":false,"now":"12월 25일 수요일 오전 10:20","battery":63,
 "lock":[{"app":"메시지","text":"알림 한 줄","time":"12월 25일 오전 10:18"}],
 "msg":[{"name":"저장한 이름","unread":0,"lines":[{"me":true,"t":"말","time":"12월 24일 오후 9:10"}],"draft":""}],
-"call":[{"name":"","dir":"in|out|miss","time":"","len":"3분"}],
+"call":[{"name":"","dir":"in|out|miss","time":"","len":"3분","more":""}],
 "memo":[{"title":"","time":"","body":"","cut":"줄 그어 지운 문장"}],
 "photo":[{"cap":"사진에 찍힌 것을 눈에 보이게 한두 문장","place":"","time":"","hide":false,"who":"me|you|both|none","c":["#","#","#"]}],
-"search":[{"q":"","time":"","del":false,"read":"눌러서 읽은 글 제목","body":"그 글 내용 2문장"}],
-"fav":[{"name":"즐겨찾기 사이트 이름(지어내기)","note":"거기서 마지막으로 본 것"}],
-"cal":[{"day":"12월 30일","title":"","note":""}],
-"pay":[{"name":"","won":"12,000원","time":"","note":""}],
-"video":[{"title":"","ch":"","time":""}],
-"mail":[{"from":"","title":"","time":"","body":"2~4문장","unread":true}],"mailCount":12,
+"search":[{"q":"","time":"","del":false,"read":"눌러서 읽은 글 제목","body":"그 글 내용 4~5문장"}],
+"fav":[{"name":"즐겨찾기 사이트 이름(지어내기)","note":"거기서 마지막으로 본 것","more":""}],
+"cal":[{"day":"12월 30일","title":"","note":"","more":""}],
+"pay":[{"name":"","won":"12,000원","time":"","note":"","more":""}],
+"video":[{"title":"","ch":"","time":"","more":""}],
+"mail":[{"from":"","title":"","time":"","body":"4~6문장","unread":true}],"mailCount":12,
 "talk":[{"name":"단톡방 이름","unread":3,"lines":[{"who":"이름","t":"","time":""}]}],
 "ai":[{"title":"","time":"","lines":[{"me":true,"t":""}]}],
-"music":[{"title":"","by":"","note":"37번 들음"}],
-"food":[{"shop":"","menu":"","won":"","time":"","note":"배달 요청이나 배달지"}],
-"map":[{"place":"","time":"","note":""}],
+"music":[{"title":"","by":"","note":"37번 들음","more":""}],
+"food":[{"shop":"","menu":"","won":"","time":"","note":"배달 요청이나 배달지","more":""}],
+"map":[{"place":"","time":"","note":"","more":""}],
 "alarm":[{"time":"오전 6:30","label":"","on":true}],
 "weather":{"city":"","temp":"-6°","sky":"눈","hi":"-1°","lo":"-9°","note":"한 문장"},
-"health":{"steps":"8,214걸음","sleep":"4시간 10분","heart":"언제 어디서 몇 회였는지"},
+"health":{"steps":"8,214걸음","sleep":"4시간 10분","heart":"언제 어디서 몇 회였는지","more":{"steps":"","sleep":"","heart":""}},
 "screen":[{"app":"메시지","min":"2시간 14분"}],
 "conf":{"carrier":"통신사(지어내기)","wifi":["지금 연결된 와이파이 이름","전에 연결했던 이름"],"bt":[{"name":"기기 이름","note":"연결됨"}],"focus":{"on":false,"name":"방해금지","allow":["전화가 울리게 허용한 사람"],"note":"언제 켜지는지"},"noti":[{"app":"앱이나 사람","note":"알림 끔"}],"loc":[{"app":"","note":"항상 허용"}],"pass":[{"site":"","hint":"비밀번호를 무엇으로 지었는지 힌트만"}],"store":{"used":"214GB","total":"256GB","top":[{"app":"사진","size":"121GB"}]}},
-"special":[{"name":"앱 이름 6자 이내","icon":"work|draw|book|gym|game|car|plane|shop|med|art|pet|star|lock 중 하나","badge":0,"items":[{"title":"","sub":"","right":""}]}],
+"special":[{"name":"앱 이름 6자 이내","icon":"work|draw|book|gym|game|car|plane|shop|med|art|pet|star|lock 중 하나","badge":0,"items":[{"title":"","sub":"","right":"","more":""}]}],
 "home":["많이 쓰는 앱부터"],"widgets":["memo","wea"]}
 special은 이 사람의 직업, 취미, 성격에서 나온 이 사람만의 앱 3개(각각 items 4~5). 진짜 회사나 앱 이름은 쓰지 말고 지어내.
 home은 photo, memo, cal, pay, mail, music, food, map, ai, video, alarm, hea, wea, cam 을 이 사람이 자주 쓰는 순서로. widgets는 memo, cal, wea, music, hea 중 이 사람다운 2개. mailCount는 안 읽은 메일 수로, 꼼꼼하면 0, 쌓아두는 성격이면 수백.
 ai는 남에게 못 하는 말을 AI 상담 앱에 털어놓은 대화. 아닌 척 돌려 묻고, 정곡을 찔리면 발끈하는 식으로. talk의 who가 폰 주인이면 이름 그대로 써.
 photo의 who는 사진에 얼굴이나 몸이 보이는 사람(me 폰 주인, you 상대, both 둘 다, none 없음). 유리나 거울에 비친 것도 들어감. 절반쯤은 none으로. cap에는 '본인' 대신 이름을 써. photo의 c는 그 사진의 주된 색 3개를 ["#8a6f55","#d9c7ae","#2c211c"]처럼.
+${MORE}
 old가 true면 mail부터 screen까지는 비우고 special도 그 시대 물건으로.
 me는 폰 주인이 보낸 말이면 true. hide는 가려진 앨범에 넣은 사진, del은 지운 검색 기록.
 개수: lock 3, msg 4개 방(첫 방 6~9줄, 나머지 3~5줄), call 5, memo 4, photo 6(hide 1~2), search 8(del 2), cal 4, pay 5, video 4, mail 4, talk 2개 방(각 5줄), ai 2(각 4~6줄), music 4, food 3, map 4, alarm 3, screen 5, fav 8, conf는 wifi 4, bt 3, allow 1~3, noti 4, loc 3, pass 3, top 4.`;
@@ -283,7 +295,8 @@ me는 폰 주인이 보낸 말이면 true. hide는 가려진 앨범에 넣은 �
     for (const k of ['weather', 'health', 'conf']) if (!b[k] || !Object.keys(b[k]).length) b[k] = a[k];
     return b;
   }
-  const brief = d => ({ now: d.now, home: d.home, widgets: d.widgets, special: arr(d.special).map(x => ({ name: x.name, icon: x.icon, items: arr(x.items).slice(0, 5) })), talk: arr(d.talk).map(m => ({ name: m.name, lines: arr(m.lines).slice(-3) })), msg: arr(d.msg).map(m => ({ name: m.name, lines: arr(m.lines).slice(-4), draft: m.draft })), ...Object.fromEntries(Object.keys(KEY).map(k => [k, arr(d[k]).slice(0, 8).map(x => (k === 'photo' ? { cap: x.cap, time: x.time } : x))])) });
+  const bare = ({ more, ...x }) => x;
+  const brief = d => ({ now: d.now, home: d.home, widgets: d.widgets, special: arr(d.special).map(x => ({ name: x.name, icon: x.icon, items: arr(x.items).slice(0, 5).map(bare) })), talk: arr(d.talk).map(m => ({ name: m.name, lines: arr(m.lines).slice(-3) })), msg: arr(d.msg).map(m => ({ name: m.name, lines: arr(m.lines).slice(-4), draft: m.draft })), ...Object.fromEntries(Object.keys(KEY).map(k => [k, arr(d[k]).slice(0, 8).map(x => (k === 'photo' ? { cap: x.cap, time: x.time } : bare(x)))])) });
 
   const S = { open: false, room: '', info: null, who: 0, at: 0, app: '', sub: null, from: null, pick: null, busy: null, err: '', msg: '', fold: false, lock: true, d: null, today: '', wall: null, wurl: '', tam: '', ed: false, sheet: null, saving: false };
   const list = () => saved(S.room).filter(x => !S.info || x.who === who().name);
@@ -310,6 +323,23 @@ me는 폰 주인이 보낸 말이면 true. hide는 가려진 앨범에 넣은 �
       if (S.room === room) { S.at = 0; S.lock = true; }
     } catch (e) { if (S.busy === ac && e.name !== 'AbortError') S.err = e.message; }
     if (S.busy === ac) { S.busy = null; draw(); }
+  }
+
+  /* 안쪽 내용이 없는 예전 폰은 한 번에 채움 */
+  const holes = d => [...['call', 'cal', 'pay', 'video', 'music', 'food', 'map', 'fav'].flatMap(k => arr(d[k]).map((x, i) => [k + '.' + i, x])), ...arr(d.special).flatMap((a, n) => arr(a.items).map((x, i) => [`sp${n}.${i}`, { app: a.name, ...x }])), ...['steps', 'sleep', 'heart'].filter(k => (d.health || {})[k]).map(k => ['hea.' + k, { [k]: d.health[k], more: (d.health.more || {})[k] }])].filter(x => !x[1].more);
+  async function fill() {
+    if (S.filling || !S.d) return; if (!ckey()) { S.app = 'set'; S.sub = 'key'; return draw(); }
+    const room = S.room, y = cur(), c = who(), here = (S.app === 'search' ? 'fav' : S.app) + '.' + String(S.sub).replace('f', ''), h = holes(y.d).sort((a, b) => (b[0] === here) - (a[0] === here)).slice(0, 60);
+    S.filling = true; S.msg = ''; draw();
+    try {
+      const r = await claude(`롤플레이 캐릭터의 휴대폰 속을 만드는 작가야. 아래 폰에서 [채울 항목]의 안쪽 내용만 써. 폰에 있는 사실과 말투에 맞추고 없던 큰 사건은 지어내지 마. 성적인 내용은 쓰지 마.\n${MORE}\nJSON 하나만 답해. 형식: {"call.0":"안쪽 내용","sp0.1":"안쪽 내용"}`, `[폰 주인]\n${c.name}\n${c.desc.slice(0, 3000)}\n\n[상대]\n${S.info.me.name}\n\n[폰]\n${JSON.stringify(brief(y.d)).slice(0, 16000)}\n\n[채울 항목]\n${h.map(x => x[0] + ' ' + JSON.stringify(bare(x[1]))).join('\n')}`, new AbortController().signal);
+      let o; try { o = JSON.parse(r.text.slice(r.text.indexOf('{'), r.text.lastIndexOf('}') + 1)); } catch (_) { throw new Error('내용이 만들어지다 말았어요. 다시 눌러주세요.'); }
+      const st = saved(room), z = st.find(z => z.t === y.t && z.who === y.who); if (!z) throw new Error('폰이 바뀌었어요. 다시 눌러주세요.');
+      for (const [k] of h) { const [a, i] = k.split('.'), t = typeof o[k] === 'string' && o[k].trim(); if (!t) continue; if (a === 'hea') { z.d.health.more = { ...(z.d.health.more || {}), [i]: t }; continue; } const x = (/^sp/.test(a) ? arr(arr(z.d.special)[+a[2]].items) : arr(z.d[a]))[+i]; if (x) x.more = t; }
+      const m = MODELS.find(x => x[0] === model()); z.cost = (z.cost || 0) + ((r.use.input_tokens || 0) * m[2] + (r.use.output_tokens || 0) * m[3]) / 1e6;
+      if (!keep(room, st)) throw new Error('이 기기 저장 공간이 꽉 차서 저장을 못 했어요.');
+    } catch (e) { if (S.room === room) S.msg = e.message; }
+    S.filling = false; draw();
   }
 
   /* ---------- 화면 ---------- */
@@ -379,7 +409,7 @@ me는 폰 주인이 보낸 말이면 true. hide는 가려진 앨범에 넣은 �
   .isl:before{content:"";position:absolute;inset:-12px -8px}
   .w{color:#fff}.w .sb,.w .ap span{text-shadow:0 1px 3px #0008}
   .hb{position:absolute;bottom:0;left:50%;width:170px;height:26px;margin-left:-85px;z-index:9}.hb:after{content:"";position:absolute;left:25px;right:25px;bottom:8px;height:5px;border-radius:3px;background:currentColor}
-  .sc{position:absolute;inset:var(--st) 0 0;overflow-y:auto;overscroll-behavior:contain;padding-bottom:34px;scrollbar-width:none}.sc::-webkit-scrollbar{display:none}.sc.tbd{bottom:74px;padding-bottom:12px}
+  .sc{position:absolute;inset:var(--st) 0 0;overflow-y:auto;overscroll-behavior:contain;padding-bottom:34px;scrollbar-width:none}.sc::-webkit-scrollbar{display:none}.sc:has(~.bar){padding-bottom:170px!important}.sc.tbd{bottom:74px;padding-bottom:12px}
   .gr{display:grid;grid-template-columns:repeat(4,1fr);gap:15px 0;padding:14px 14px 8px}.ap{display:block;text-align:center;font-size:12px;position:relative}.ap>svg,.fo{display:block;width:58px;height:58px;margin:0 auto 4px;border-radius:14px;box-shadow:0 1px 3px #0003;overflow:hidden}.ap span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .ap u{position:absolute;left:calc(50% + 14px);top:-6px;min-width:22px;height:22px;border-radius:11px;padding:0 6px;background:#ff3b30;color:#fff;font-size:14px;line-height:22px;text-decoration:none;white-space:nowrap}
   .fo{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;padding:8px;align-content:start;background:#ffffff66;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}.fo svg{width:100%;display:block;border-radius:3.500px}
@@ -486,6 +516,12 @@ me는 폰 주인이 보낸 말이면 true. hide는 가려진 앨범에 넣은 �
   const tabs = (l, k) => `<div class="tb">${l.map(([t, d], i) => `<span class="${i === k ? 'k' : ''}"><svg viewBox="0 0 24 24"><path d="${d}"/></svg>${t}</span>`).join('')}</div>`;
   const scr = (h, c = '', x = '') => `<div class="sc ${c}">${h}</div>${x}`;
   const row = (say, t, p, r, big) => `<button class="ro x${on(say)}" ${pk(say)}><div><b>${t}</b>${p ? `<span>${p}</span>` : ''}</div>${r ? `<em${big ? ' class="wn"' : ''}>${r}</em>` : ''}</button>`;
+  const go2 = (i, t, p, r, big) => `<button class="ro x" data-a="sub" data-v="${i}"><div><b>${t}</b>${p ? `<span>${p}</span>` : ''}</div><em${big ? ' class="wn"' : ''}>${r || ''} ›</em></button>`;
+  const lines = t => String(t || '').split(/\n+/).map(x => x.trim()).filter(Boolean);
+  const inn = (say, t) => `${josa(say, '과', '와')} 그 안에 적힌 ${q(t)}라는 내용`;
+  /* 안쪽 내용: 줄마다 따로 고를 수 있음 */
+  const more = (t, say, f) => { const l = lines(t); if (l.length) return l.map(x => (f || ((x, s) => `<button class="pad${on(s)}" style="padding-top:5px;padding-bottom:5px" ${pk(s)}>${esc(x)}</button>`))(x, inn(say, x))).join(''); return S.filling ? '<div class="gs" style="text-align:center;padding:18px 0">내용 여는 중<div class="ld" style="color:#8a8a8e"><i></i><i></i><i></i></div></div>' : `${S.msg ? `<div class="er">${esc(S.msg)}</div>` : ''}<button class="big" style="margin-top:14px" data-a="fill">안쪽 내용 보기</button><div class="gs" style="text-align:center">예전에 만든 폰이라 비어 있어요. 한 번 누르면 이 폰 전체가 채워져요.</div>`; };
+  const rcp = (x, s) => { const m = x.match(/^(.*?)\s+(-?[\d,]+\s*\S{0,3})$/); return `<button class="ro x${on(s)}" ${pk(s)}><div>${esc(m ? m[1] : x)}</div>${m ? `<em class="wn">${esc(m[2])}</em>` : ''}</button>`; };
   const none = '<div class="gs" style="padding-top:20px;text-align:center">비어 있어요</div>';
   const card = l => l.length ? `<div class="cd">${l.join('')}</div>` : none;
   const split = (a, t, f) => { const n = a.filter(x => isToday(x.time)), o = a.filter(x => !isToday(x.time)); return a.length ? (n.length ? `<div class="gh">오늘</div>${card(n.map(f))}` : '') + (o.length ? `<div class="gh">${t}</div>${card(o.map(f))}` : '') : none; };
@@ -520,7 +556,13 @@ me는 폰 주인이 보낸 말이면 true. hide는 가려진 앨범에 넣은 �
       return scr(nav('', esc(m.title)) + arr(m.lines).map(l => { const s = `AI 상담 앱에서 ${l.me ? '{C}가 AI에게 털어놓은' : 'AI가 {C}에게 답한'} ${q(l.t)}라는 말`; return `<button class="bu${l.me ? ' m' : ''}${on(s)}" style="margin-top:9px${l.me ? '' : ';background:none;max-width:92%'}" ${pk(s)}>${esc(l.t)}</button>`; }).join(''));
     },
     call(d) {
-      return scr(nav('', '') + `<div class="lt">${d.old ? label('call') : '최근 통화'}</div>` + (arr(d.call).map(x => { const n = { in: '받은 전화', out: '건 전화', miss: '부재중 전화' }[x.dir] || '통화', s = d.old ? `${q(x.name)}을(를) 만난 기록` : `${q(x.name)}(이)라고 저장된 사람과의 ${x.time || ''} ${n} 기록`; return `<button class="li${on(s)}" ${pk(s)}><div class="av">${face(x.name)}</div><div><b class="${x.dir === 'miss' ? 'red' : ''}">${esc(x.name)}</b><small>${esc(d.old ? x.len : n + (x.len && x.dir !== 'miss' ? ' · ' + x.len : ''))}</small></div><em>${esc(tm(x.time))}</em></button>`; }).join('') || none), d.old ? '' : 'tbd', d.old ? '' : tabs([['즐겨찾기', 'm12 4 2.4 5 5.6.8-4 3.9.9 5.5-4.9-2.600-4.900 2.600.9-5.500-4-3.900 5.600-.8z'], ['최근 통화', P1], ['연락처', 'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM5 20a7 6 0 0 1 14 0'], ['키패드', 'M6 6h.01M12 6h.01M18 6h.01M6 12h.01M12 12h.01M18 12h.01M6 18h.01M12 18h.01M18 18h.01']], 1));
+      const a = arr(d.call), x = a[S.sub], kind = x => ({ in: '받은 전화', out: '건 전화', miss: '부재중 전화' }[x.dir] || '통화');
+      if (x) {
+        const s = d.old ? `${q(x.name)}을(를) 만난 기록` : `${q(x.name)}(이)라고 저장된 사람과의 ${x.time || ''} ${kind(x)} 기록`, me = who().name, miss = x.dir === 'miss' && !d.old, rest = a.filter(o => o !== x && o.name === x.name);
+        const say = (l, s) => { const m = l.match(/^([^:：]{1,24})[:：]\s*(.+)$/), mine = m && (m[1].trim() === me || me.endsWith(m[1].trim()) || m[1].trim() === '나'); return `<button class="bu${mine ? ' m' : ''}${on(s)}" style="margin-top:7px" ${pk(s)}>${esc(m ? m[2] : l)}</button>`; };
+        return scr(nav(d.old ? '뒤로' : '최근 통화', '') + `<div style="text-align:center;padding:4px 18px 16px"><div class="av" style="width:88px;height:88px;line-height:88px;font-size:36px;margin:0 auto 10px">${face(x.name)}</div><b style="font-size:25px">${esc(x.name)}</b></div>` + card([row(s, `<span style="font-size:16px;color:${miss ? '#ff3b30' : '#000'}">${d.old ? '만난 날' : kind(x)}</span>`, esc(x.time), miss ? '' : esc(x.len))]) + `<div style="background:#fff;margin:14px 16px 18px;border-radius:16px;padding:12px 0 16px"><div class="gs" style="padding:0 15px 4px">${d.old ? '나눈 말' : miss ? '음성 메시지' : '통화 녹음 · 글로 보기'}</div>${more(x.more, s, say)}</div>` + (rest.length ? `<div class="gh">${d.old ? '다른 날' : '다른 통화'}</div>` + card(rest.map(o => go2(a.indexOf(o), d.old ? esc(o.len) : kind(o), '', esc(tm(o.time))))) : ''), 'gb');
+      }
+      return scr(nav('', '') + `<div class="lt">${d.old ? label('call') : '최근 통화'}</div>` + (a.map(x => { const n = { in: '받은 전화', out: '건 전화', miss: '부재중 전화' }[x.dir] || '통화'; return `<button class="li" data-a="sub" data-v="${a.indexOf(x)}"><div class="av">${face(x.name)}</div><div><b class="${x.dir === 'miss' ? 'red' : ''}">${esc(x.name)}</b><small>${esc(d.old ? x.len : n + (x.len && x.dir !== 'miss' ? ' · ' + x.len : ''))}</small></div><em>${esc(tm(x.time))} ›</em></button>`; }).join('') || none), d.old ? '' : 'tbd', d.old ? '' : tabs([['즐겨찾기', 'm12 4 2.4 5 5.6.8-4 3.9.9 5.5-4.9-2.600-4.900 2.600.9-5.500-4-3.900 5.600-.8z'], ['최근 통화', P1], ['연락처', 'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM5 20a7 6 0 0 1 14 0'], ['키패드', 'M6 6h.01M12 6h.01M18 6h.01M6 12h.01M12 12h.01M18 12h.01M6 18h.01M12 18h.01M18 18h.01']], 1));
     },
     memo(d) {
       const a = arr(d.memo), x = a[S.sub];
@@ -549,36 +591,62 @@ me는 폰 주인이 보낸 말이면 true. hide는 가려진 앨범에 넣은 �
       if (v === 'tabs') { const l = a.filter(x => x.del); return scr(nav('인터넷', '탭') + `<div class="gh">최근에 닫은 탭</div>${card(l.map(f))}<div class="gh">열어 둔 탭</div>${card(a.filter(x => !x.del).slice(0, 3).map(f))}`, 'gb'); }
       const m = v.match(/^([pf])(\d+)$/), x = m && (m[1] === 'p' ? a : fav)[+m[2]];
       if (x && m[1] === 'p') { const s = `${x.del ? '닫아서 지웠지만 아직 남아 있던' : '검색 기록에 있는'} ${q(x.q)}라는 검색어`, s2 = x.read && `인터넷에서 ${q(x.q)}을(를) 검색해 읽은 ${q(x.read)}라는 글`; return scr(`<div style="padding:16px 18px 0"><button class="se${on(s)}" style="width:100%;margin:0 0 6px;text-align:left" ${pk(s)}>${esc(x.q)}</button><div style="display:flex;gap:18px;font-size:14px;color:#6c6c73;border-bottom:1px solid #e2e2e5;padding:6px 2px 9px"><b style="color:#0a7aff">전체</b><span>글</span><span>이미지</span><span>질문</span></div></div>${x.read ? `<button class="pad${on(s2)}" style="padding-top:16px;white-space:normal" ${pk(s2)}><span style="font-size:13px;color:#6c6c73;display:block">읽은 글 · ${esc(tm(x.time))}</span><b style="font-size:20px;line-height:1.300;color:#1a56b8;display:block;margin:3px 0 7px">${esc(x.read)}</b>${esc(x.body)}</button>` : none}${a.filter(o => o !== x && !o.del).slice(0, 3).length ? `<div class="gh" style="font-size:16px;padding-top:12px;border-top:8px solid #f2f2f7">다른 검색어</div>${a.filter(o => o !== x && !o.del).slice(0, 3).map(o => `<button class="li" data-a="sub" data-v="p${a.indexOf(o)}"><div>${esc(o.q)}</div><em>›</em></button>`).join('')}` : ''}${sp}`, '', bar(esc(x.q), 1)); }
-      if (x) { const s = `인터넷 즐겨찾기 ${q(x.name)}에서 마지막으로 본 ${q(x.note)}라는 내용`; return scr(`<div style="padding:26px 18px 16px;background:${HUE[+m[2] % 8]};color:#fff;font-size:24px;font-weight:700">${esc(x.name)}</div><button class="pad${on(s)}" style="padding-top:18px" ${pk(s)}><span style="font-size:13px;color:#6c6c73;display:block">마지막으로 본 것</span>${esc(x.note)}</button>${sp}`, '', bar(esc(x.name), 1)); }
+      if (x) { const s = `인터넷 즐겨찾기 ${q(x.name)}에서 마지막으로 본 ${q(x.note)}라는 내용`; return scr(`<div style="padding:26px 18px 16px;background:${HUE[+m[2] % 8]};color:#fff;font-size:24px;font-weight:700">${esc(x.name)}</div><button class="pad${on(s)}" style="padding-top:18px" ${pk(s)}><span style="font-size:13px;color:#6c6c73;display:block">마지막으로 본 것</span><b>${esc(x.note)}</b></button>${more(x.more, s)}${sp}`, '', bar(esc(x.name), 1)); }
       return scr(`<div style="height:14px"></div>${fav.length ? `<div class="gh">즐겨찾기</div><div class="fv">${fav.slice(0, 8).map((x, i) => `<button data-a="sub" data-v="f${i}"><i style="background:${HUE[i % 8]}">${face(x.name)}</i>${esc(x.name)}</button>`).join('')}</div>` : ''}<div class="gh">최근 검색</div>${card(a.filter(x => !x.del).slice(0, 5).map(f))}${sp}`, 'gb', bar('검색 또는 주소 입력'));
     },
     cal(d) {
+      const y = arr(d.cal)[S.sub], sy = y && `${label('cal')}에 적힌 ${y.day || ''} ${q(y.title)} 일정`;
+      if (y) return scr(nav(label('cal'), '') + `<button class="pad${on(sy)}" ${pk(sy)}><b style="font-size:25px;display:block">${esc(y.title)}</b><span style="color:#6c6c73">${esc(y.day)}</span>${y.note ? `<br>${esc(y.note)}` : ''}</button><div class="gh" style="padding-top:10px;border-top:.5px solid #e2e2e5">메모</div>${more(y.more, sy)}`);
       const a = arr(d.cal), m = String(d.now || '').match(/(\d+)월 (\d+)일\s*([일월화수목금토])?/), day = m && m[3] ? '일월화수목금토'.indexOf(m[3]) : -1; let g = '';
       if (m && day >= 0) { const M = +m[1], n = +m[2], f = ((day - (n - 1)) % 7 + 7) % 7, len = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][M - 1] || 31, hit = new Set(a.map(x => String(x.day || '').match(/(\d+)월 (\d+)일/)).filter(x => x && +x[1] === M).map(x => +x[2])); g = `<div style="display:grid;grid-template-columns:repeat(7,1fr);text-align:center;padding:0 8px;font-size:18px;line-height:37px">${[...'일월화수목금토'].map(x => `<span style="font-size:12px;line-height:22px;color:#6c6c73">${x}</span>`).join('')}${'<span></span>'.repeat(f)}${Array.from({ length: len }, (_, i) => i + 1).map(k => `<span style="height:47px;border-top:.5px solid #e2e2e5;position:relative;${[0, 6].includes((f + k - 1) % 7) ? 'color:#8a8a8e' : ''}">${k === n ? `<b style="display:inline-block;width:35px;height:35px;line-height:35px;margin-top:1px;border-radius:50%;background:#f0392f;color:#fff">${k}</b>` : k}${hit.has(k) ? '<i style="position:absolute;left:50%;bottom:4px;width:5px;height:5px;margin-left:-2px;border-radius:50%;background:#a5a5aa"></i>' : ''}</span>`).join('')}</div>`; }
-      return scr(nav('', '') + `<div class="lt">${m ? m[1] + '월' : label('cal')}</div>${g}<div style="border-top:.5px solid #c6c6c8;margin-top:4px;padding-top:6px">${a.map((x, i) => { const s = `${label('cal')}에 적힌 ${x.day || ''} ${q(x.title)} 일정`; return `<button class="li${on(s)}" ${pk(s)}><span style="flex:none;width:4px;align-self:stretch;border-radius:2px;background:${['#ff9f0a', '#0a7aff', '#34c759', '#af52de'][i % 4]}"></span><div><b>${esc(x.title)}</b><small>${esc(x.note)}</small></div><em>${esc(x.day)}</em></button>`; }).join('') || none}</div>`);
+      return scr(nav('', '') + `<div class="lt">${m ? m[1] + '월' : label('cal')}</div>${g}<div style="border-top:.5px solid #c6c6c8;margin-top:4px;padding-top:6px">${a.map((x, i) => { return `<button class="li" data-a="sub" data-v="${i}"><span style="flex:none;width:4px;align-self:stretch;border-radius:2px;background:${['#ff9f0a', '#0a7aff', '#34c759', '#af52de'][i % 4]}"></span><div><b>${esc(x.title)}</b><small>${esc(x.note)}</small></div><em>${esc(x.day)} ›</em></button>`; }).join('') || none}</div>`);
     },
     pay(d) {
-      return scr(nav('', '') + (d.old ? `<div class="lt">장부</div>` : `<div style="margin:0 18px 20px;height:196px;border-radius:16px;background:linear-gradient(135deg,#2b3442,#5d6d83);color:#fff;padding:18px;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 5px 14px #0003"><b>생활비 카드</b><span>${esc(who().name)}</span></div>`) + `<div class="gh">${d.old ? '나간 돈' : '최근 거래'}</div>` + card(arr(d.pay).map(x => row(`${label('pay')}에 남은 ${q(x.name)} ${x.won || ''} 기록`, esc(x.name), esc([tm(x.time), x.note].filter(Boolean).join(' · ')), esc(x.won), 1))), 'gb');
+      const a = arr(d.pay), x = a[S.sub], s = x && `${label('pay')}에 남은 ${q(x.name)} ${x.won || ''} 기록`;
+      if (x) return scr(nav(label('pay'), '') + `<button class="${on(s)}" style="display:block;width:calc(100% - 32px);margin:0 16px;border-radius:14px;text-align:center;padding:12px 0 18px" ${pk(s)}><div class="av" style="width:62px;height:62px;line-height:62px;font-size:26px;margin:0 auto 8px">${face(x.name)}</div><b style="font-size:36px">${esc(x.won)}</b><br><span style="font-size:17px">${esc(x.name)}</span><br><span style="color:#6c6c73">${esc(x.time)}</span></button>` + (lines(x.more).length ? `<div class="gh">${d.old ? '적어 둔 것' : '영수증'}</div><div class="cd">${more(x.more, s, rcp)}<div class="ro x"><b>합계</b><b>${esc(x.won)}</b></div></div>` : more('', s)) + (x.note ? `<div class="gh">메모</div>` + card([row(`${label('pay')}의 ${q(x.name)} 결제에 붙은 ${q(x.note)}라는 메모`, esc(x.note))]) : ''), 'gb');
+      return scr(nav('', '') + (d.old ? `<div class="lt">장부</div>` : `<div style="margin:0 18px 20px;height:196px;border-radius:16px;background:linear-gradient(135deg,#2b3442,#5d6d83);color:#fff;padding:18px;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 5px 14px #0003"><b>생활비 카드</b><span>${esc(who().name)}</span></div>`) + `<div class="gh">${d.old ? '나간 돈' : '최근 거래'}</div>` + card(a.map((x, i) => go2(i, esc(x.name), esc([tm(x.time), x.note].filter(Boolean).join(' · ')), esc(x.won), 1))), 'gb');
     },
-    video(d) { return scr(nav('', '') + `<div class="lt">${d.old ? label('video') : '시청 기록'}</div>` + (arr(d.video).map((x, i) => { const s = `${d.old ? '읽고 본 것 목록에 있는' : '영상 시청 기록에 있는'} ${q(x.title)}라는 제목`; return `<button class="li${on(s)}" style="align-items:flex-start" ${pk(s)}><div style="flex:none;width:132px;height:76px;border-radius:10px;position:relative;overflow:hidden">${pic(x, i + 1)}</div><div><b style="font-size:15px">${esc(x.title)}</b><small>${esc([x.ch, tm(x.time)].filter(Boolean).join(' · '))}</small></div></button>`; }).join('') || none)); },
+    video(d) {
+      const v = arr(d.video)[S.sub], sv = v && `${d.old ? '읽고 본 것 목록에 있는' : '영상 시청 기록에 있는'} ${q(v.title)}라는 제목`, com = (l, s) => { const m = l.match(/^((?:지운 )?댓글|감상)\s*[:：]\s*(.+)$/); return m ? `<div class="gh" style="border-top:8px solid #f2f2f7;padding-top:12px;margin-top:10px">${m[1] === '댓글' ? '내 댓글' : m[1]}</div><button class="li${on(s)}" ${pk(s)}><div class="av">${face(who().name)}</div><div>${m[1][0] === '지' ? `<s>${esc(m[2])}</s>` : esc(m[2])}</div></button>` : `<button class="pad${on(s)}" style="padding-top:5px;padding-bottom:5px" ${pk(s)}>${esc(l)}</button>`; };
+      if (v) return scr(nav(d.old ? '뒤로' : '시청 기록', '') + `<div style="position:relative;width:100%;aspect-ratio:16/9;overflow:hidden">${pic(v, S.sub + 1)}<svg viewBox="0 0 60 60" style="position:absolute;left:50%;top:50%;width:62px;margin:-31px"><circle cx="30" cy="30" r="29" fill="#0008"/><path d="M24 19v22l18-11z" fill="#fff"/></svg></div><button class="pad${on(sv)}" style="padding-top:13px" ${pk(sv)}><b style="font-size:20px;line-height:1.300;display:block">${esc(v.title)}</b><span style="color:#6c6c73;font-size:14px">${esc([v.ch, v.time].filter(Boolean).join(' · '))}</span></button>${more(v.more, sv, com)}`);
+      return scr(nav('', '') + `<div class="lt">${d.old ? label('video') : '시청 기록'}</div>` + (arr(d.video).map((x, i) => { return `<button class="li" style="align-items:flex-start" data-a="sub" data-v="${i}"><div style="flex:none;width:132px;height:76px;border-radius:10px;position:relative;overflow:hidden">${pic(x, i + 1)}</div><div><b style="font-size:15px">${esc(x.title)}</b><small>${esc([x.ch, tm(x.time)].filter(Boolean).join(' · '))}</small></div></button>`; }).join('') || none));
+    },
     mail(d) {
       const a = arr(d.mail), x = a[S.sub];
       if (x) { const s = `메일함에 있는 ${q(x.from)}에게서 온 ${q(x.title)}라는 메일`; return scr(nav('받은 메일', '') + `<button class="pad${on(s)}" ${pk(s)}><b style="font-size:22px;display:block">${esc(x.title)}</b><span style="color:#6c6c73;font-size:14px;display:block;margin:4px 0 14px">${esc(x.from)} · ${esc(x.time)}</span>${esc(x.body)}</button>`); }
       return scr(nav('', '') + `<div class="lt">받은 메일함</div>${sf('검색')}` + (a.map((x, i) => `<button class="li" data-a="sub" data-v="${i}">${x.unread ? '<span class="dot" style="margin-left:-13px">●</span>' : ''}<div><b>${esc(x.from)}</b><small style="color:#000">${esc(x.title)}</small><small class="one">${esc(x.body)}</small></div><em>${esc(tm(x.time))} ›</em></button>`).join('') || none) + '<div style="height:50px"></div>', '', `<div class="bt"><div class="tl" style="justify-content:center;text-align:center"><small>방금 업데이트됨${num(d.mailCount) ? `<br><span style="color:#6c6c73">읽지 않은 메일 ${num(d.mailCount)}통</span>` : ''}</small></div></div>`);
     },
-    music(d) { const a = arr(d.music), n = a[0]; return scr(nav('', '') + '<div class="lt">최근 들은 곡</div>' + (n ? `<div style="margin:0 18px 14px;height:210px;border-radius:14px;position:relative;overflow:hidden;box-shadow:0 5px 16px #0003">${pic(n, 3)}<div style="position:absolute;left:16px;bottom:14px;color:#fff;text-shadow:0 1px 4px #0008"><b style="font-size:20px">${esc(n.title)}</b><br>${esc(n.by)}</div></div>` : '') + (a.map((x, i) => { const s = `음악 앱에서 들은 ${q(x.title)}라는 곡${x.note ? `(${String(x.note).slice(0, 40)})` : ''} 기록`; return `<button class="li${on(s)}" ${pk(s)}><div style="flex:none;width:46px;height:46px;border-radius:7px;position:relative;overflow:hidden">${pic(x, i + 3)}</div><div><b>${esc(x.title)}</b><small>${esc([x.by, x.note].filter(Boolean).join(' · '))}</small></div></button>`; }).join('') || none)); },
-    food(d) { return scr(nav('', '') + '<div class="lt">주문 내역</div>' + (arr(d.food).map(x => `<div class="cd">${row(`배달 앱에 남은 ${q(x.shop)}에서 ${q(x.menu)} 시킨 주문 기록${x.note ? `(${String(x.note).slice(0, 50)})` : ''}`, esc(x.shop), esc([x.menu, x.note].filter(Boolean).join('\n')).replace(/\n/g, '<br>'), esc(x.won), 1)}<div class="gs" style="padding:0 15px 10px">${esc(x.time)}</div></div>`).join('') || none), 'gb'); },
+    music(d) {
+      const a = arr(d.music), n = a[0], x = a[S.sub], sm = x && `음악 앱에서 들은 ${q(x.title)}라는 곡${x.note ? `(${String(x.note).slice(0, 40)})` : ''} 기록`, T = 'fill="currentColor"';
+      if (x) return scr(nav('최근 들은 곡', '') + `<div style="position:relative;width:250px;height:250px;margin:4px auto 20px;border-radius:14px;overflow:hidden;box-shadow:0 8px 24px #0004">${pic(x, S.sub + 3)}</div><button class="pad${on(sm)}" ${pk(sm)}><b style="font-size:22px;display:block">${esc(x.title)}</b><span style="color:#f22b52">${esc(x.by)}</span></button><div style="margin:4px 18px 0;height:5px;border-radius:3px;background:#e2e2e6"><i style="display:block;width:${28 + (S.sub * 17) % 50}%;height:100%;border-radius:3px;background:#8a8a8e"></i></div><div style="display:flex;justify-content:center;gap:44px;padding:16px 0 12px"><svg width="34" viewBox="0 0 24 24"><path d="M12 6v12L3 12zM21 6v12l-9-6z" ${T}/></svg><svg width="34" viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" ${T}/></svg><svg width="34" viewBox="0 0 24 24"><path d="M12 6v12l9-6zM3 6v12l9-6z" ${T}/></svg></div><div class="gh" style="border-top:.5px solid #e2e2e5;padding-top:12px">재생 기록${x.note ? ` · ${esc(x.note)}` : ''}</div>${more(x.more, sm)}`);
+      return scr(nav('', '') + '<div class="lt">최근 들은 곡</div>' + (n ? `<div style="margin:0 18px 14px;height:210px;border-radius:14px;position:relative;overflow:hidden;box-shadow:0 5px 16px #0003">${pic(n, 3)}<div style="position:absolute;left:16px;bottom:14px;color:#fff;text-shadow:0 1px 4px #0008"><b style="font-size:20px">${esc(n.title)}</b><br>${esc(n.by)}</div></div>` : '') + (a.map((x, i) => { return `<button class="li" data-a="sub" data-v="${i}"><div style="flex:none;width:46px;height:46px;border-radius:7px;position:relative;overflow:hidden">${pic(x, i + 3)}</div><div><b>${esc(x.title)}</b><small>${esc([x.by, x.note].filter(Boolean).join(' · '))}</small></div></button>`; }).join('') || none));
+    },
+    food(d) {
+      const a = arr(d.food), x = a[S.sub], s = x && `배달 앱에 남은 ${q(x.shop)}에서 ${q(x.menu)} 시킨 주문 기록`, li = l => l.filter(t => !/^리뷰/.test(t)).join('\n'), rv = x && lines(x.more).find(t => /^리뷰/.test(t));
+      if (x) { const sr = rv && `배달 앱에서 ${q(x.shop)}에 남긴 ${q(rv.replace(/^리뷰\s*[:：]?\s*/, ''))}라는 리뷰`; return scr(nav('주문 내역', '') + `<div class="gs" style="font-size:14px">배달 완료 · ${esc(x.time)}</div>` + card([row(s, `<span style="font-size:22px;color:#000">${esc(x.shop)}</span>`, esc(x.menu), esc(x.won), 1)]) + (x.more ? `<div class="gh">주문한 것</div><div class="cd">${more(li(lines(x.more)) || x.menu, s, rcp)}</div>` : more('', s)) + (x.note ? `<div class="gh">배달지·요청 사항</div>` + card([row(`배달 앱 ${q(x.shop)} 주문에 적힌 ${q(x.note)}라는 메모`, `<span style="font-weight:400;font-size:16px;color:#000">${esc(x.note)}</span>`)]) : '') + (rv ? `<div class="gh">내가 쓴 리뷰</div>` + card([row(sr, `<span style="font-weight:400;font-size:16px;color:#000">${esc(rv.replace(/^리뷰\s*[:：]?\s*/, ''))}</span>`)]) : ''), 'gb'); }
+      return scr(nav('', '') + '<div class="lt">주문 내역</div>' + (a.map((x, i) => `<div class="cd">${go2(i, esc(x.shop), esc([x.menu, x.note].filter(Boolean).join('\n')).replace(/\n/g, '<br>'), esc(x.won), 1)}<div class="gs" style="padding:0 15px 10px">${esc(x.time)}</div></div>`).join('') || none), 'gb');
+    },
     map(d) {
-      const a = arr(d.map);
-      return scr(nav('', '') + `<svg viewBox="0 0 352 210" style="display:block;width:100%"><rect width="352" height="210" fill="#e9efe2"/><path d="M0 150Q120 90 352 128V160Q130 130 0 188z" fill="#a9d3ee"/><g stroke="#fff" stroke-width="10" fill="none"><path d="M0 60 352 24M80 0l44 210M236 0l-22 210M0 118l352-44"/></g><path d="M170 0l-14 210" stroke="#ffd974" stroke-width="13"/>${a.slice(0, 4).map((x, i) => `<g transform="translate(${[190, 92, 268, 46][i]} ${[74, 54, 100, 122][i]})"><path d="M0 0c-9-11-12-15-12-21a12 12 0 0 1 24 0c0 6-3 10-12 21z" fill="#f0483e"/><text y="-17" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">${i + 1}</text></g>`).join('')}</svg><div class="gh" style="padding-top:14px">최근 간 곳·찾은 곳</div>` + card(a.map((x, i) => row(`지도 앱 최근 기록에 있는 ${q(x.place)}${x.note ? `(${String(x.note).slice(0, 50)})` : ''} 기록`, `${i + 1}. ${esc(x.place)}`, esc(x.note), esc(tm(x.time))))), 'gb');
+      const a = arr(d.map), x = a[S.sub], s = x && `지도 앱 최근 기록에 있는 ${q(x.place)}${x.note ? `(${String(x.note).slice(0, 50)})` : ''} 기록`, plan = (l, k) => `<svg viewBox="0 0 352 210" style="display:block;width:100%"><rect width="352" height="210" fill="#e9efe2"/><path d="M0 150Q120 90 352 128V160Q130 130 0 188z" fill="#a9d3ee"/><g stroke="#fff" stroke-width="10" fill="none"><path d="M0 60 352 24M80 0l44 210M236 0l-22 210M0 118l352-44"/></g><path d="M170 0l-14 210" stroke="#ffd974" stroke-width="13"/>${l.map((x, i) => `<g transform="translate(${[190, 92, 268, 46][i + k]} ${[74, 54, 100, 122][i + k]})"><path d="M0 0c-9-11-12-15-12-21a12 12 0 0 1 24 0c0 6-3 10-12 21z" fill="#f0483e"/><text y="-17" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">${i + k + 1}</text></g>`).join('')}</svg>`;
+      if (x) return scr(nav('최근 기록', '') + plan([x], S.sub % 4) + `<button class="pad${on(s)}" style="padding-top:16px" ${pk(s)}><b style="font-size:24px;display:block">${esc(x.place)}</b><span style="color:#6c6c73">${esc(x.time)}</span>${x.note ? `<br>${esc(x.note)}` : ''}</button><div class="gh" style="border-top:.5px solid #e2e2e5;padding-top:12px">방문 기록·메모</div>${more(x.more, s)}`);
+      return scr(nav('', '') + `${plan(a.slice(0, 4), 0)}<div class="gh" style="padding-top:14px">최근 간 곳·찾은 곳</div>` + card(a.map((x, i) => go2(i, `${i + 1}. ${esc(x.place)}`, esc(x.note), esc(tm(x.time))))), 'gb');
     },
     alarm(d) {
       return scr(`<div class="nv r0"><button class="tx" data-a="ed" style="color:#ff9500">${S.ed ? '완료' : '편집'}</button><b></b><i></i></div><div class="lt">알람</div>` + (arr(d.alarm).map((x, i) => { const s = `시계 앱에 맞춰 둔 ${x.time || ''} ${q(x.label)} 알람`, off = x.on === false, m = String(x.time || '').match(/^(오전|오후)?\s*(.*)$/); return `<div class="li"><button ${S.ed ? `data-a="sheet" data-v="alarm${i}"` : pk(s)} class="${on(s)}" style="flex:1;border-radius:10px;opacity:${off ? .4 : 1}">${S.ed ? '<span style="color:#ff9500;font-size:14px">이름 바꾸기 ›</span><br>' : ''}<span style="font-size:19px">${m[1] || ''}</span> <span style="font-size:52px;font-weight:300;line-height:1.050;letter-spacing:-1px">${esc(m[2])}</span><small>${esc(x.label)}</small></button>${tgl('alarm' + i, !off)}</div>`; }).join('') || none), 'tbd', tabs([['세계 시계', 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM4 12h16M12 4c-5 5-5 11 0 16M12 4c5 5 5 11 0 16'], ['알람', 'M12 6a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM12 9v4l3 2M4 7l3-3M20 7l-3-3'], ['스톱워치', 'M12 7a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM12 10v4M10 3h4'], ['타이머', 'M12 5a8 8 0 1 0 8 8M12 5v4M12 13 8 9']], 1));
     },
-    hea(d) { const h = d.health || {}, it = (t, v, c, say) => `<div class="cd"><button class="ro${on(say)}" ${pk(say)}><span style="color:${c};font-weight:600">${t}</span><b style="font-size:29px">${esc(v)}</b></button></div>`; return scr(nav('', '') + '<div class="lt">건강</div>' + (h.steps ? it('오늘 걸음', h.steps, '#ff6b2c', `건강 앱에 찍힌 오늘 걸음 수 ${q(h.steps)} 기록`) : '') + (h.sleep ? it('어젯밤 잠', h.sleep, '#4a90d9', `건강 앱에 찍힌 어젯밤 잠 ${q(h.sleep)} 기록`) : '') + (h.heart ? it('심장이 빨리 뛴 때', h.heart, '#ff3d63', `건강 앱에 찍힌 심박수가 올라간 ${q(h.heart)} 기록`) : '') + (h.steps || h.sleep || h.heart ? '' : none), 'gb'); },
+    hea(d) {
+      const h = d.health || {}, HT = { steps: ['오늘 걸음', '#ff6b2c', '건강 앱에 찍힌 오늘 걸음 수'], sleep: ['어젯밤 잠', '#4a90d9', '건강 앱에 찍힌 어젯밤 잠'], heart: ['심장이 빨리 뛴 때', '#ff3d63', '건강 앱에 찍힌 심박수가 올라간'] }, y = Object.prototype.hasOwnProperty.call(HT, S.sub || '') && HT[S.sub], sy = y && `${y[2]} ${q(h[S.sub])} 기록`;
+      if (y) return scr(nav('건강', y[0]) + `<div style="height:8px"></div><div class="cd"><button class="ro${on(sy)}" ${pk(sy)}><span style="color:${y[1]};font-weight:600">${y[0]}</span><b style="font-size:27px">${esc(h[S.sub])}</b></button></div><div class="gh">하루 기록</div><div class="cd" style="padding:8px 0">${more((h.more || {})[S.sub], sy)}</div>`, 'gb');
+      const it = (t, v, c, say, k) => `<div class="cd"><button class="ro" data-a="sub" data-v="${k}"><span style="color:${c};font-weight:600">${t}</span><b style="font-size:29px">${esc(v)}</b></button></div>`; 
+      return scr(nav('', '') + '<div class="lt">건강</div>' + (h.steps ? it('오늘 걸음', h.steps, '#ff6b2c', 0, 'steps') : '') + (h.sleep ? it('어젯밤 잠', h.sleep, '#4a90d9', 0, 'sleep') : '') + (h.heart ? it('심장이 빨리 뛴 때', h.heart, '#ff3d63', 0, 'heart') : '') + (h.steps || h.sleep || h.heart ? '' : none), 'gb');
+    },
     wea(d) { const w = d.weather || {}; return `<div style="position:absolute;inset:0;background:linear-gradient(#4a6fa5,#a9bfd9)"></div>` + scr(`<div class="nv" style="background:none;color:#fff"><button data-a="back" aria-label="뒤로">‹</button><b></b><i></i></div><div style="text-align:center;color:#fff"><div style="font-size:31px">${esc(w.city)}</div><div style="font-size:92px;font-weight:200;line-height:1.100">${esc(w.temp)}</div><div style="font-size:19px">${esc(w.sky)}<br>최고 ${esc(w.hi)} 최저 ${esc(w.lo)}</div></div>${w.note ? `<div style="margin:34px 18px;padding:14px 16px;border-radius:16px;background:#ffffff38;color:#fff">${esc(w.note)}</div>` : ''}`); },
     cam(d) { const x = arr(d.photo).find(x => !x.hide); return `<div style="position:absolute;inset:0;background:#000"></div>` + scr(`<div class="nv" style="background:none;color:#fff"><button data-a="back" aria-label="뒤로">‹</button><b></b><i></i></div><div style="position:relative;height:62%;min-height:320px">${pic({ c: ['#23262d', '#474d59', '#15171b'] }, 2)}</div><div style="display:flex;align-items:center;justify-content:space-between;padding:26px 30px"><button data-a="last" aria-label="마지막으로 찍은 사진" style="position:relative;width:50px;height:50px;border-radius:9px;overflow:hidden;border:1px solid #fff6">${x ? pic(x, 0) : ''}</button><span style="width:70px;height:70px;border-radius:50%;background:#fff;box-shadow:0 0 0 4px #000,0 0 0 7px #fff"></span><span style="width:50px"></span></div><div style="text-align:center;color:#fffa;font-size:13px">왼쪽을 누르면 마지막으로 찍은 사진이 나와요</div>`); },
-    sp(d) { const x = spec(S.app); return scr(nav('', '') + `<div class="lt">${esc(x.name)}</div>` + card(arr(x.items).map(i => row(`${q(x.name)} 앱에 있는 ${q([i.title, i.sub].filter(Boolean).join(' - '))}라는 기록`, esc(i.title), esc(i.sub), esc(i.right)))), 'gb'); },
+    sp(d) {
+      const x = spec(S.app), y = arr(x.items)[S.sub], s = y && `${q(x.name)} 앱에 있는 ${q([y.title, y.sub].filter(Boolean).join(' - '))}라는 기록`;
+      if (y) return scr(nav(esc(x.name), '') + `<button class="pad${on(s)}" ${pk(s)}><b style="font-size:25px;display:block">${esc(y.title)}</b><span style="color:#6c6c73">${esc([y.sub, y.right].filter(Boolean).join(' · '))}</span></button><div style="border-top:.5px solid #e2e2e5;margin:4px 18px 8px"></div>${more(y.more, s)}`);
+      return scr(nav('', '') + `<div class="lt">${esc(x.name)}</div>` + card(arr(x.items).map((i, n) => go2(n, esc(i.title), esc(i.sub), esc(i.right)))), 'gb');
+    },
     set(d) {
       if (S.sub === 'wall') { const w = S.wall || { z: 100, x: 50, y: 30, d: 12 }, sl = (k, t, a, b) => `<div class="sl"><label for="w${k}">${t}</label><input id="w${k}" data-w="${k}" type="range" min="${a}" max="${b}" value="${w[k]}"></div>`; return scr(nav('설정', '배경화면') + `<div style="position:relative;width:150px;height:${Math.round(150 * ph.clientHeight / (ph.clientWidth || 1))}px;margin:6px auto 16px;border-radius:24px;overflow:hidden;box-shadow:0 0 0 4px #1c1e22">${wallHtml()}</div>${S.msg ? `<div class="er">${esc(S.msg)}</div>` : ''}<button class="big" data-a="wpick">사진 고르기</button>${S.wall && S.wall.blob ? `<div class="cd" style="margin-top:14px">${sl('z', '크기', 100, 260)}${sl('x', '좌우', 0, 100)}${sl('y', '위아래', 0, 100)}${sl('d', '어둡게', 0, 60)}</div><button class="big g" data-a="wtam">배경 바꿔둔 걸 대화에 쓰기</button><button class="big g" data-a="wdel">원래 사진으로</button>` : ''}`, 'gb'); }
       if (S.sub === 'hist') return scr(nav('설정', '지난번에 본 폰') + card(list().map((r, i) => `<button class="ro x" data-a="at" data-v="${i}"><div><b>${ago(r.t)}${i === S.at ? ' (지금 보는 것)' : ''}</b><span>${esc(r.d.now)}</span></div><em>${r.cost ? '약 ' + Math.max(1, Math.round(r.cost * 1450)) + '원' : ''}</em></button>`)), 'gb');
@@ -640,7 +708,7 @@ me는 폰 주인이 보낸 말이면 true. hide는 가려진 앨범에 넣은 �
     if (S.busy) h = lock(`<b>${esc(c.name)}의 폰을 몰래 여는 중</b>${S.step ? `<div style="font-size:14px;margin-top:5px">${S.step}</div>` : ''}<div class="ld"><i></i><i></i><i></i></div><button class="big g" data-a="stop">그만두기</button>`);
     else if (S.app === 'set') { h = V.set(d); w = false; }
     else if (!d) h = lock(`${err}<button class="big g" data-a="peek"${S.info && c.name ? '' : ' disabled'}>${S.info ? esc(c.name) + '의 폰 몰래보기' : S.err ? '방을 못 읽었어요' : '방을 읽는 중'}</button><button style="padding:12px;font-size:14px" data-a="app" data-v="set">설정·배경화면</button>`);
-    else if (S.lock) h = `<div data-a="unlock" class="un" style="position:absolute;inset:0;touch-action:none;cursor:pointer">${lock(arr(d.lock).slice(0, 4).map(k => { const a = LK(k.app); return `<div class="ntf">${IC[a]()}<div><b>${esc(k.app)}<em>${esc(tm(k.time))}</em></b>${esc(k.text)}</div></div>`; }).join('') + '<button data-a="unlock" style="font-size:14px;font-weight:600;padding:20px 0 10px;text-shadow:0 0 5px #000a">위로 밀거나 눌러서 열기</button>')}</div>`;
+    else if (S.lock) h = `<div data-a="unlock" class="un" style="position:absolute;inset:0;touch-action:none;cursor:pointer">${lock(arr(d.lock).slice(0, 4).map(k => { const a = LK(k.app); return `<div class="ntf" data-a="nt" data-v="${a}" style="cursor:pointer">${IC[a]()}<div><b>${esc(k.app)}<em>${esc(tm(k.time))}</em></b>${esc(k.text)}</div></div>`; }).join('') + '<button data-a="unlock" style="font-size:14px;font-weight:600;padding:20px 0 10px;text-shadow:0 0 5px #000a">위로 밀거나 눌러서 열기</button>')}</div>`;
     else if (!S.app) h = wallHtml() + homeHtml(d);
     else { w = S.app === 'wea' || S.app === 'cam'; h = (spec(S.app) ? V.sp : V[S.app])(d); }
     if (S.sheet) { const y = S.sheet; h += `<div class="sh"><div><b>${esc(y.t)}</b><textarea id="shv" rows="${y.rows}" aria-label="${esc(y.t)}">${esc(y.v)}</textarea><p><button data-a="shx">취소</button><button data-a="shok">확인</button></p></div></div>`; }
@@ -705,6 +773,8 @@ me는 폰 주인이 보낸 말이면 true. hide는 가려진 앨범에 넣은 �
     else if (a === 'model') LS.set('model', v);
     else if (a === 'save') { const k = root.getElementById('key').value.trim(); if (k) LS.set('ckey', k); S.err = ''; S.sub = null; }
     else if (a === 'app') { home(); S.app = v; }
+    else if (a === 'nt') { const t = b.textContent, f = (b.querySelector('div').lastChild.textContent.match(/^([^:：]{2,24})[:：]/) || [])[1], i = /^(msg|talk|mail)$/.test(v) ? arr(S.d[v]).findIndex(x => [x.name, x.title, x.from].some(n => n && (t.includes(n) || (f && String(n).includes(f.trim()))))) : -1; home(); S.lock = false; S.app = v; S.sub = i < 0 ? null : i; }
+    else if (a === 'fill') return fill();
     else if (a === 'ed') { S.ed = !S.ed; S.pick = null; }
     else if (a === 'sheet') { const d = S.d, m = arr(d.msg)[S.sub], al = v.startsWith('alarm') && arr(d.alarm)[+v.slice(5)]; S.sheet = v === 'ren' ? { k: v, t: '저장된 이름 바꾸기', v: m.name, rows: 1 } : v === 'memo' ? { k: v, t: '메모 남기기', v: '', rows: 4 } : { k: 'alarm', i: +v.slice(5), t: '알람 이름 바꾸기', v: al.label, rows: 1 }; draw(); const f = root.getElementById('shv'); if (f) f.focus(); return; }
     else if (a === 'shx') S.sheet = null;

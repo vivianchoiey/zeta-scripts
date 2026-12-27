@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 휴대폰 몰래보기
 // @namespace    vivianchoiey-phone-peek
-// @version      1.2.2
+// @version      1.2.3
 // @description  피스 없이 캐릭터의 휴대폰을 몰래 보기. 방 전체 대화를 읽어 메시지·통화·메모·사진첩·검색 기록을 만들고, 본 내용을 입력창에 넣어 줌 (전송은 직접)
 // @match        https://zeta-ai.io/*
 // @match        https://www.zeta-ai.io/*
@@ -12,7 +12,7 @@
 (() => {
   'use strict';
   if (window.__PHONE_PEEK__) return;
-  window.__PHONE_PEEK__ = '1.2.2';
+  window.__PHONE_PEEK__ = '1.2.3';
   const D = document, ZETA = /^https:\/\/(www\.)?zeta-ai\.io$/, FRAME = 'https://frame.pingpong.ai';
 
   /* ---------- 입력창에 넣기 (전송은 안 함) ---------- */
@@ -296,11 +296,11 @@ me는 폰 주인이 보낸 말이면 true. hide는 가려진 앨범에 넣은 �
     const st = await story(room, me.name || '나', ac), src = `[폰 주인]\n${c.name}\n${c.desc}\n\n[상대 = 사용자 캐릭터]\n${me.name}\n${me.desc}`
       + i.chars.filter(x => x.name !== c.name).map(x => `\n\n[같이 나오는 인물]\n${x.name}\n${x.desc}`).join('')
       + (i.story ? `\n\n[이야기 배경]\n${i.story}` : '') + (lore.text ? `\n\n[로어북]\n${lore.text.slice(0, 80000)}` : '')
-      + (st.notes ? `\n\n[처음부터 지금까지 있었던 일]\n${st.notes}` : '') + `\n\n[최근 대화 — 아래로 갈수록 최근]\n${st.talk}`;
+      + (st.notes ? `\n\n[처음부터 지금까지 있었던 일]\n${st.notes}` : ''), talk = n => `\n\n[최근 대화 — 아래로 갈수록 최근]\n${st.talk.slice(-n)}`;
     say('읽은 걸 정리하는 중');
-    const r = await claude(PLAN, src, ac.signal, MODELS[0][0]), m = MODELS[0];
+    const r = await claude(PLAN, src + talk(1e6), ac.signal, MODELS[0][0]), m = MODELS[0];
     say('폰 속 채우는 중');
-    return { src: src + `\n\n[정리한 자료]\n${r.text.trim()}`, plan: r.text.trim(), miss: lore.miss, cost: st.cost + ((r.use.input_tokens || 0) * m[2] + (r.use.output_tokens || 0) * m[3]) / 1e6 };
+    return { src: src + talk(30000) + `\n\n[정리한 자료]\n${r.text.trim()}`, plan: r.text.trim(), miss: lore.miss, cost: st.cost + ((r.use.input_tokens || 0) * m[2] + (r.use.output_tokens || 0) * m[3]) / 1e6 };
   }
   const MB = /\n*━━ 폰 ━━\n[\s\S]*?(?=\n\n━━ 메모 ━━|$)/;
   function putBlock(desc, block) {
@@ -361,7 +361,7 @@ me는 폰 주인이 보낸 말이면 true. hide는 가려진 앨범에 넣은 �
       if (S.busy !== ac) return;
       const text = st.src + (prev ? `\n\n[지난번에 본 폰]\n${JSON.stringify(brief(prev.d)).slice(0, 14000)}` : '')
         + (prev && arr(prev.d.tam).length ? `\n\n[상대가 몰래 건드린 것]\n${prev.d.tam.map(x => '- ' + x.what).join('\n').slice(0, 1500)}` : '') + `\n\n${c.name}의 폰 속을 JSON으로 써.`;
-      const rs = await Promise.all(PARTS.map(p => claude(SYS, text.replace(/의 폰 속을 JSON으로 써\.$/, `의 폰 속을 JSON으로 써. 셋이 나눠서 쓰는 중이라 너는 old, now, battery와 ${p} 칸만 써. 다른 칸은 쓰지 마. now는 [지금]의 첫 줄 그대로. [엮을 거리]에서는 네가 맡은 앱에 적힌 것만 가져가.`), ac.signal, model(), true)));
+      const rs = await Promise.all(PARTS.map(p => claude(SYS, text.replace(/의 폰 속을 JSON으로 써\.$/, `의 폰 속을 JSON으로 써. 셋이 나눠서 쓰는 중이라 너는 old, now, battery와 ${p} 칸만 써. 맡은 칸은 정해진 개수대로 하나도 비우지 말고, 다른 칸은 쓰지 마. now는 [지금]의 첫 줄 그대로. [엮을 거리]에서는 네가 맡은 앱에 적힌 것만 가져가.`), ac.signal, model(), true)));
       const o = rs.map((r, i) => parse(r.text, ['msg', 'memo', 'pay'][i])), d = merge(prev && prev.d, { ...o[2], ...o[1], ...o[0] }), m = MODELS.find(x => x[0] === model());
       const cost = rs.reduce((n, r) => n + ((r.use.input_tokens || 0) * m[2] + (r.use.output_tokens || 0) * m[3]) / 1e6, st.cost);
       const all = saved(room), mine = all.filter(x => x.who === c.name).slice(0, 4).map(({ plan, ...x }) => x);

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 휴대폰 몰래보기
 // @namespace    vivianchoiey-phone-peek
-// @version      1.3.1
+// @version      1.4.0
 // @description  피스 없이 캐릭터의 휴대폰을 몰래 보기. 방 전체 대화를 읽어 메시지·통화·메모·사진첩·검색 기록을 만들고, 본 내용을 입력창에 넣어 줌 (전송은 직접)
 // @match        https://zeta-ai.io/*
 // @match        https://www.zeta-ai.io/*
@@ -12,7 +12,7 @@
 (() => {
   'use strict';
   if (window.__PHONE_PEEK__) return;
-  window.__PHONE_PEEK__ = '1.3.1';
+  window.__PHONE_PEEK__ = '1.4.0';
   const D = document, ZETA = /^https:\/\/(www\.)?zeta-ai\.io$/, FRAME = 'https://frame.pingpong.ai';
 
   /* ---------- 입력창에 넣기 (전송은 안 함) ---------- */
@@ -121,7 +121,7 @@
     let r;
     try {
       r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', signal, cache: 'no-store', headers: { 'content-type': 'application/json', 'x-api-key': ckey(), 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
-        body: JSON.stringify({ model: mod || HK, ...(think ? { output_config: { effort: mod === SN ? 'low' : 'medium' } } : { thinking: { type: 'disabled' } }), stream: true, max_tokens: think ? 64000 : 20000, system, messages: [{ role: 'user', content: text }] }) });
+        body: JSON.stringify({ model: mod || HK, ...(think ? { output_config: { effort: mod === HK ? 'medium' : 'low' } } : { thinking: { type: 'disabled' } }), stream: true, max_tokens: think ? 64000 : 20000, system, messages: [{ role: 'user', content: text }] }) });
     } catch (e) { if (e.name === 'AbortError') throw e; throw new Error('클로드에 연결이 안 돼요. 인터넷을 확인하고 다시 눌러주세요.'); }
     if (!r.ok) {
       const j = await r.json().catch(() => ({}));
@@ -177,10 +177,10 @@
   const raw = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (_) { return d; } };
   const LS = { get: (k, d) => raw('ppk:' + k, d), set(k, v) { try { localStorage.setItem('ppk:' + k, JSON.stringify(v)); return true; } catch (_) { return false; } } };
   const ckey = () => String(LS.get('ckey', '') || raw('nxt:ckey', '') || '').trim(); // "다음 턴"에 넣어둔 키를 그대로 씀
-  const MODELS = [['claude-haiku-5-5', '하이쿠', .1, .5], ['claude-sonnet-5-6', '소넷', 2, 10]], HK = MODELS[0][0], SN = MODELS[1][0];
-  const MODES = [['mix', '대화는 소넷, 나머지는 하이쿠 (추천)'], [HK, '전부 하이쿠 (싸지만 말이 자주 엉킴)'], [SN, '전부 소넷 (제일 비쌈)']];
-  const mode = () => { const m = LS.get('mode', ''); return MODES.some(x => x[0] === m) ? m : 'mix'; };
-  const chatBy = () => (mode() === HK ? HK : SN), restBy = () => (mode() === SN ? SN : HK);
+  const MODELS = [['claude-haiku-5-5', '하이쿠', .1, .5], ['claude-sonnet-5-6', '소넷', 2, 10], ['claude-opus-5-6', '오푸스', 4, 20]], HK = MODELS[0][0], SN = MODELS[1][0], OP = MODELS[2][0];
+  const MODES = [['opus', '대화는 오푸스, 나머지는 하이쿠'], ['mix', '대화는 소넷, 나머지는 하이쿠'], [HK, '전부 하이쿠 (싸지만 말이 자주 엉킴)'], [SN, '전부 소넷 (제일 비쌈)']];
+  const mode = () => { const m = LS.get('mode', ''); return MODES.some(x => x[0] === m) ? m : 'opus'; };
+  const chatBy = () => (mode() === HK ? HK : mode() === 'opus' ? OP : SN), restBy = () => (mode() === SN ? SN : HK);
   const price = (r, id) => { const m = MODELS.find(x => x[0] === id), u = r.use; return ((u.input_tokens || 0) * m[2] + (u.output_tokens || 0) * m[3]) / 1e6; };
   const saved = room => { const v = LS.get('r:' + room, null); return Array.isArray(v) ? v : []; };
   function keep(room, list) {

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 휴대폰 몰래보기
 // @namespace    vivianchoiey-phone-peek
-// @version      1.0.0
+// @version      1.0.1
 // @description  피스 없이 캐릭터의 휴대폰을 몰래 보기. 방 전체 대화를 읽어 메시지·통화·메모·사진첩·검색 기록을 만들고, 본 내용을 입력창에 넣어 줌 (전송은 직접)
 // @match        https://zeta-ai.io/*
 // @match        https://www.zeta-ai.io/*
@@ -12,7 +12,7 @@
 (() => {
   'use strict';
   if (window.__PHONE_PEEK__) return;
-  window.__PHONE_PEEK__ = '1.0.0';
+  window.__PHONE_PEEK__ = '1.0.1';
   const D = document, ZETA = /^https:\/\/(www\.)?zeta-ai\.io$/, FRAME = 'https://frame.pingpong.ai';
 
   /* ---------- 입력창에 넣기 (전송은 안 함) ---------- */
@@ -114,7 +114,7 @@
     let r;
     try {
       r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', signal, cache: 'no-store', headers: { 'content-type': 'application/json', 'x-api-key': ckey(), 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
-        body: JSON.stringify({ model: mod || model(), max_tokens: 20000, system, messages: [{ role: 'user', content: text }] }) });
+        body: JSON.stringify({ model: mod || model(), ...(/haiku/.test(mod || model()) ? { thinking: { type: 'disabled' } } : { output_config: { effort: 'low' } }) /* 안 끄면 생각만 하다 분량을 다 씀 */, max_tokens: 20000, system, messages: [{ role: 'user', content: text }] }) });
     } catch (e) { if (e.name === 'AbortError') throw e; throw new Error('클로드에 연결이 안 돼요. 인터넷을 확인하고 다시 눌러주세요.'); }
     const j = await r.json().catch(() => ({}));
     if (!r.ok) {
@@ -369,7 +369,7 @@ me는 폰 주인이 보낸 말이면 true. hide는 가려진 앨범에 넣은 �
   host.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;z-index:2147483005;';
   const root = host.attachShadow({ mode: 'open' });
   root.innerHTML = `<style>
-  :host{all:initial}*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+  :host{all:initial}*{-webkit-text-fill-color:currentcolor;box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
   .ph{position:fixed;right:34px;top:50%;transform:translateY(-50%);width:352px;height:min(752px,calc(100vh - 40px));display:none;background:#fff;border-radius:56px;overflow:hidden;box-shadow:0 0 0 3px #0b0c0e,0 0 0 10px #1c1e22,0 0 0 11.500px #7c8087,0 18px 40px #0005;color:#000;font:15px/1.42 -apple-system,BlinkMacSystemFont,Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:anywhere;--st:52px;--sb:0px}
   .ph.on{display:block}
   button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:inherit}button:focus-visible{outline:2px solid #0a7aff;outline-offset:2px}
@@ -617,13 +617,13 @@ me는 폰 주인이 보낸 말이면 true. hide는 가려진 앨범에 넣은 �
   function homeHtml(d) {
     let ks, dock;
     if (d.old) { ks = [...OLD.slice(1), ...arr(d.special).slice(0, 3).map((_, i) => 'sp' + i), 'set']; dock = ''; ks.unshift('msg'); }
-    else { const sp = arr(d.special).slice(0, 3).map((_, i) => 'sp' + i), pre = (Array.isArray(d.home) ? d.home : []).filter(k => BASE.includes(k)); ks = [...new Set([...sp, ...pre, ...BASE])]; dock = `<div class="dk">${['call', 'msg', 'search', 'talk'].map(k => appBtn(k, d, 0)).join('')}</div>`; }
+    else { const sp = arr(d.special).slice(0, 3).map((_, i) => 'sp' + i), pre = (Array.isArray(d.home) ? d.home : []).map(k => ({ health: 'hea', weather: 'wea' }[k] || k)).filter(k => BASE.includes(k)); ks = [...new Set([...sp, ...pre, ...BASE])]; dock = `<div class="dk">${['call', 'msg', 'search', 'talk'].map(k => appBtn(k, d, 0)).join('')}</div>`; }
     const show = d.old ? ks : [...ks.slice(0, 14), 'set'], rest = d.old ? [] : ks.slice(14);
     const wg = d.old ? [] : [...new Set([...(Array.isArray(d.widgets) ? d.widgets : []), 'memo', 'wea', 'cal'])].map(k => Object.prototype.hasOwnProperty.call(WG, k) && WG[k](d)).filter(Boolean).slice(0, 2);
     return `<div class="sc hm">${wg.length === 2 ? `<div class="wr">${wg.join('')}</div>` : ''}<div class="gr">${show.map(k => appBtn(k, d)).join('')}${rest.length ? `<button class="ap" data-a="fold"><div class="fo">${rest.map(icon).join('')}</div><span>기타</span></button>` : ''}</div>${S.err ? `<div class="er">${esc(S.err)}</div>` : ''}</div><div class="pl"${d.old ? ' style="bottom:40px"' : ''}><button data-a="peek">새로 훔쳐보기</button>${S.info.chars.length > 1 ? '<button data-a="other">다른 사람 폰</button>' : ''}</div>${dock}`
       + (S.fold && rest.length ? `<div class="ov" data-a="unfold"><h4>기타</h4><div class="gr">${rest.map(k => appBtn(k, d)).join('')}</div></div>` : '');
   }
-  const LK = k => Object.keys(NM).find(x => NM[x][0] === k || NM[x][1] === k) || 'msg';
+  const LK = k => { k = String(k || ''); return Object.keys(NM).find(x => NM[x].includes(k)) || ([[/배달|주문/, 'food'], [/날씨|기상|기온/, 'wea'], [/메일/, 'mail'], [/전화|통화/, 'call'], [/캘린더|일정|알림장/, 'cal'], [/알람|시계/, 'alarm'], [/은행|카드|결제|페이/, 'pay'], [/음악/, 'music'], [/건강|걸음/, 'hea'], [/단톡|톡/, 'talk'], [/메모/, 'memo'], [/사진/, 'photo'], [/지도/, 'map']].find(x => x[0].test(k)) || [0, 'msg'])[1]; };
 
   function draw() {
     if (!S.open) return;

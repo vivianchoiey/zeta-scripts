@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 휴대폰 몰래보기
 // @namespace    vivianchoiey-phone-peek
-// @version      1.2.5
+// @version      1.3.0
 // @description  피스 없이 캐릭터의 휴대폰을 몰래 보기. 방 전체 대화를 읽어 메시지·통화·메모·사진첩·검색 기록을 만들고, 본 내용을 입력창에 넣어 줌 (전송은 직접)
 // @match        https://zeta-ai.io/*
 // @match        https://www.zeta-ai.io/*
@@ -12,7 +12,7 @@
 (() => {
   'use strict';
   if (window.__PHONE_PEEK__) return;
-  window.__PHONE_PEEK__ = '1.2.5';
+  window.__PHONE_PEEK__ = '1.3.0';
   const D = document, ZETA = /^https:\/\/(www\.)?zeta-ai\.io$/, FRAME = 'https://frame.pingpong.ai';
 
   /* ---------- 입력창에 넣기 (전송은 안 함) ---------- */
@@ -98,7 +98,7 @@
       all = page.concat(all); if (!page.length || !j.nextCursor || j.nextCursor === cur) break; cur = j.nextCursor;
     }
     const seen = new Set();
-    return all.filter(m => !seen.has(m.id) && seen.add(m.id)).map(m => ({ t: Date.parse(m.messageTime) || 0, s: (m.contents || []).filter(c => c.type === 'TEXT' && c.text).map(c => (c.position === 'NARRATOR' ? '지문' : m.sender && m.sender.type === 'USER' ? me : c.speakerName || '상대') + ': ' + c.text).join('\n') })).filter(m => m.s).sort((a, b) => a.t - b.t);
+    return all.filter(m => !seen.has(m.id) && seen.add(m.id)).map(m => ({ t: Date.parse(m.messageTime) || 0, s: (m.contents || []).filter(c => c.type === 'TEXT' && c.text).map(c => (c.position === 'NARRATOR' ? '지문' : c.speakerName || (m.sender && m.sender.type === 'USER' ? me : '상대')) /* 내가 엄마·아빠 대사를 대신 써준 것도 그 사람 말로 */ + ': ' + c.text).join('\n') })).filter(m => m.s).sort((a, b) => a.t - b.t);
   }
   /* ---------- 기억시키기: 이 방 휄소(대화 프로필) 설명 맨 아래에 "━━ 폰 ━━" 칸으로 넣음. 원래 글과 휄소 메모 칸은 그대로 둠 ---------- */
   async function patchPersona(room, make) {
@@ -208,7 +208,8 @@
 - 같은 소재를 두 앱 넘게 되풀이하지 마. 대화에 나온 대사를 그대로 옮기지 말고, 그 장면 바깥에서 혼자 한 행동을 써.
 - 다 쓴 다음 항목마다 다시 따져봐: 이 사람이 정말 이걸 검색하고, 사고, 적을까? 앞뒤가 안 맞거나 왜 있는지 모를 항목은 바꿔. 두 사람이 같은 집, 같은 방에 있는 시각에는 서로 문자하지 않아. 상대와의 메시지는 떨어져 있던 날들의 것으로, 날짜가 며칠에 걸치게 써.
 - [최근 대화]는 거의 다 얼굴을 보고 한 말이야. 문자로 주고받았다고 적힌 것만 빼고 메시지방에 옮기지 마. 메시지방에는 상대가 출근이나 외출로 떨어져 있던 때 새로 주고받았을 문자를 지어 써.
-- 메시지는 서로 받아치게 써. 가족과 친구는 저마다 말투와 볼일이 다르고, 그 사람과 있었던 일을 알고 말해.
+- 줄마다 누가 하는 말인지 [누가 한 말·한 일]에서 확인하고 써. 엄마가 만든 음식을 폰 주인이 만든 것처럼, 상대가 한 말을 형이 한 것처럼 바꾸면 안 돼. 한 사람의 별명이나 말버릇을 다른 사람 입에 넣지 마.
+- 메시지는 서로 받아치게 써. 답은 바로 앞의 말에 대한 답이어야 해. 가족과 친구는 저마다 말투와 볼일이 다르고, 그 사람과 있었던 일을 알고 말해.
 - 최근 대화에서 실제로 있었던 일이 여러 앱에 흔적으로 남아 있어야 해. 대화에 없던 큰 사건(바람, 사고, 병, 임신, 과거사)은 지어내지 마. 빈 곳은 소소한 일상으로 채워.
 - 캐릭터가 겉으로 말하지 않은 속마음이 드러나야 재미있어. 설명하지 말고 검색어, 지운 문장, 저장한 이름, 결제 내역 같은 물건으로 보여줘.
 - 말투와 맞춤법은 그 캐릭터답게. 무뚝뚝하면 짧게, 나이와 직업에 맞게. 진짜 사람 폰처럼 심심한 것도 섞어.
@@ -226,7 +227,7 @@
 JSON 하나만 답해. 코드블록이나 설명은 쓰지 마. 형식:
 {"old":false,"now":"12월 25일 수요일 오전 10:20","battery":63,
 "lock":[{"app":"메시지","text":"알림 한 줄","time":"12월 25일 오전 10:18"}],
-"msg":[{"name":"저장한 이름","unread":0,"lines":[{"me":true,"t":"말","time":"12월 24일 오후 9:10"}],"draft":""}],
+"msg":[{"name":"저장한 이름","unread":0,"lines":[{"who":"그 말을 보낸 사람 이름","t":"말","time":"12월 24일 오후 9:10"}],"draft":""}],
 "call":[{"name":"","dir":"in|out|miss","time":"","len":"3분","more":""}],
 "memo":[{"title":"","time":"","body":"","cut":"줄 그어 지운 문장"}],
 "photo":[{"cap":"사진에 찍힌 것을 눈에 보이게 한두 문장","place":"","time":"","hide":false,"who":"me|you|both|none","c":["#","#","#"]}],
@@ -254,7 +255,7 @@ ai는 남에게 못 하는 말을 AI 상담 앱에 털어놓은 대화. 아닌 �
 photo의 who는 사진에 얼굴이나 몸이 보이는 사람(me 폰 주인, you 상대, both 둘 다, none 없음). 유리나 거울에 비친 것도 들어감. 절반쯤은 none으로. cap에는 '본인' 대신 이름을 써. photo의 c는 그 사진의 주된 색 3개를 ["#8a6f55","#d9c7ae","#2c211c"]처럼.
 ${MORE}
 old가 true면 mail부터 screen까지는 비우고 special도 그 시대 물건으로.
-me는 폰 주인이 보낸 말이면 true. hide는 가려진 앨범에 넣은 사진, del은 지운 검색 기록.
+msg의 who는 폰 주인이 보낸 줄이면 폰 주인 이름, 아니면 상대 이름. ai의 me는 폰 주인이 쓴 말이면 true. hide는 가려진 앨범에 넣은 사진, del은 지운 검색 기록.
 개수: lock 3, msg 4개 방(첫 방 6~9줄, 나머지 3~5줄), call 5, memo 4, photo 6(hide 1~2), search 8(del 2), cal 4, pay 5, video 4, mail 4, talk 2개 방(각 5줄), ai 2(각 4~6줄), music 4, food 3, map 4, alarm 3, screen 5, fav 8, conf는 wifi 4, bt 3, allow 1~3, noti 4, loc 3, pass 3, top 4.`;
   /* 긴 방: 지난 이야기는 하이쿠가 한 번만 정리해서 저장해 두고, 다음부터는 새로 생긴 턴만 읽음 */
   const MEMO = `롤플레이 대화의 지난 부분을 읽고, 나중에 이 캐릭터의 휴대폰 속(문자, 메모, 사진, 일정, 결제)을 만들 때 쓸 기록을 한국어로 남겨. 일어난 순서대로 짧은 줄로 쓰고 모두 합쳐 5000자 안으로.
@@ -282,11 +283,14 @@ me는 폰 주인이 보낸 말이면 true. hide는 가려진 앨범에 넣은 �
     S.step = '';
     return { notes: m.notes.join('\n\n'), talk: fresh.map(x => x.s).join('\n'), cost };
   }
-  const PLAN = `너는 롤플레이 캐릭터의 휴대폰 속을 만들기 전에 자료를 정리하는 사람이야. 설정, 로어북, 대화를 처음부터 끝까지 읽고 아래 다섯 칸을 한국어 짧은 줄로 써. 자료에 적힌 것만 쓰고, 짐작이나 해석은 쓰지 마.
+  const PLAN = `너는 롤플레이 캐릭터의 휴대폰 속을 만들기 전에 자료를 정리하는 사람이야. 설정, 로어북, 대화를 처음부터 끝까지 읽고 아래 여섯 칸을 한국어 짧은 줄로 써. 자료에 적힌 것만 쓰고, 짐작이나 해석은 쓰지 마.
 로어북에는 이야기 설정과 글쓰기 규칙("~하지 마", "제3자 차단", "출력 범위")이 섞여 있어. 글쓰기 규칙은 버리고 이야기 설정만 써. 폰에는 가족, 친구, 직장 사람이 나와도 돼.
 [사실] 폰 주인과 상대의 나이, 일, 사는 곳, 몸 상태와 그래서 할 수 있는 일과 없는 일, 습관, 좋아하고 싫어하는 것, 둘의 지난 일을 날짜 순으로. 주변 인물은 한 명씩 이름, 관계, 있었던 일. 40~60줄
 [지금] 첫 줄은 폰 화면에 뜰 지금 날짜와 시각을 "12월 25일 수요일 오전 10:20" 모양으로 딱 하나만. 그다음 대화 맨 끝의 날짜와 시각, 있는 곳, 두 사람이 하던 일, 기분, 아직 안 풀린 일. 5줄
 [말투] 폰 주인이 실제로 한 대사를 그대로 8개, 상대를 부르는 말 전부, 가족과 친구에게 쓰는 말투
+[누가 한 말·한 일] 인물마다 따로 묶어. 대사는 줄 맨 앞 이름을 보고, 행동은 지문의 주어를 보고 주인을 정해. 헷갈리면 빼.
+- 카야의 엄마: 말 "밥은 먹었니"(수현에게) / 동그랑땡을 부쳐서 싸 줌 / 갈비찜 조리법 쪽지를 써 줌
+이런 모양으로 폰 주인, 상대, 가족, 친구, 직장 사람마다 5~12개. 준 사람과 받은 사람, 만든 사람과 먹은 사람, 약속한 사람을 꼭 적어. 가족이면 누구의 부모이고 형제인지도
 [엮을 거리] 자료에 나온 구체적인 일 하나와, 그 일이 폰에 남을 모양 하나를 짝지어 35줄. 예: "떡볶이집에서 다시 만난 날 -> 그날 결제 11,000원, 영수증 사진을 가려진 앨범에". 오래된 일과 최근 일을 고르게. 앱도 고르게(메시지, 통화, 메모, 사진, 검색, 일정, 결제, 영상, 메일, 단톡, AI 상담, 음악, 배달, 지도, 알람, 건강, 직업 앱)
 [틀리기 쉬운 것] 폰 주인의 몸 상태, 직업, 관계, 시간 순서 때문에 폰에 있으면 안 되는 것. 8줄`;
   /* 설정·로어북·대화를 다 읽고 사실부터 정리함. 폰 만들 때와 안쪽 내용 채울 때 같이 씀 */
@@ -297,7 +301,7 @@ me는 폰 주인이 보낸 말이면 true. hide는 가려진 앨범에 넣은 �
     const st = await story(room, me.name || '나', ac), src = `[폰 주인]\n${c.name}\n${c.desc}\n\n[상대 = 사용자 캐릭터]\n${me.name}\n${me.desc}`
       + i.chars.filter(x => x.name !== c.name).map(x => `\n\n[같이 나오는 인물]\n${x.name}\n${x.desc}`).join('')
       + (i.story ? `\n\n[이야기 배경]\n${i.story}` : '') + (lore.text ? `\n\n[로어북]\n${lore.text.slice(0, 80000)}` : '')
-      + (st.notes ? `\n\n[처음부터 지금까지 있었던 일]\n${st.notes}` : ''), talk = n => `\n\n[최근 대화 — 아래로 갈수록 최근]\n${st.talk.slice(-n)}`;
+      + (st.notes ? `\n\n[처음부터 지금까지 있었던 일]\n${st.notes}` : ''), talk = n => `\n\n[최근 대화 — 아래로 갈수록 최근. 줄 맨 앞 이름이 그 말을 한 사람이고, '지문'은 행동 설명이라 문장 속 주어가 그 행동을 한 사람]\n${st.talk.slice(-n)}`;
     say('읽은 걸 정리하는 중');
     const r = await claude(PLAN, src + talk(1e6), ac.signal, MODELS[0][0]), m = MODELS[0];
     say('폰 속 채우는 중');
@@ -326,8 +330,17 @@ me는 폰 주인이 보낸 말이면 true. hide는 가려진 앨범에 넣은 �
     n.len = r.len; LS.set('mem:' + room, n);
     try { await cloudPut(room, n); } catch (_) { throw new Error('이 기기에는 기억시켰는데 다른 기기에는 못 보냈어요. 인터넷을 확인하고 한 번 더 바꿔주세요.'); }
   });
+  /* 대화는 다 쓴 뒤 한 번 더 읽고, 말한 사람이 뒤바뀐 줄과 앞뒤가 안 맞는 줄을 고침 */
+  const CHECK = `너는 휴대폰 속 대화를 검사하는 편집자야. [정리한 자료]를 기준으로 [대화]의 메시지방, 단톡, 통화를 한 줄씩 읽고 고쳐서, 같은 모양의 JSON 전체를 다시 답해. JSON만 답해.
+한 줄마다 따질 것:
+1. who가 정말 이 말을 할 사람인가? 만든 사람, 준 사람, 받은 사람, 간 사람, 아픈 사람이 [누가 한 말·한 일]과 맞는가? 예: 엄마가 "동그랑땡 얼려놨다"고 했는데 아들이 "고기 듬뿍 넣었어요"라고 답하면 틀림. "잘 먹을게요"가 맞음.
+2. 바로 앞 말에 대한 답이 되는가? 물었으면 답했는가?
+3. 말하는 사람이 모르는 일을 말하지 않는가? 폰 주인이 숨기는 일을 남에게 술술 말하지 않는가?
+4. 부르는 말과 존댓말이 관계에 맞는가? 자기 이야기를 남 이야기처럼 하지 않는가?
+5. 무슨 말인지 한 번에 알아듣겠는가? 뜻이 흐린 줄은 실제 사람이 보낼 법한 짧고 쉬운 말로 바꿔.
+틀린 줄은 고치고, 안 맞으면 그 주고받음을 통째로 새로 써. 맞는 줄은 그대로 둬. 방 개수와 줄 수, time, more는 줄이지 마.`;
   /* 한 번에 다 쓰면 오래 걸려서 셋으로 나눠 동시에 씀 */
-  const PARTS = ['lock, msg, talk, call, ai', 'memo, photo, search, fav, cal, video, mail, mailCount, music', 'pay, food, map, alarm, weather, health, screen, conf, special, home, widgets'];
+  const PARTS = ['lock, msg, talk, call', 'memo, photo, search, fav, cal, video, music, ai', 'mail, mailCount, pay, food, map, alarm, weather, health, screen, conf, special, home, widgets'];
   const parse = (t, need) => { const a = t.indexOf('{'), b = t.lastIndexOf('}'); let o; try { o = JSON.parse(t.slice(a, b + 1)); } catch (_) {} if (!o || !Array.isArray(o[need])) throw new Error('폰 내용이 만들어지다 말았어요. 다시 눌러주세요.'); return o; };
 
   /* 볼 때마다 새것을 예전 것 위에 쌓음. 같은 메시지방은 말을 이어 붙임 */
@@ -363,7 +376,13 @@ me는 폰 주인이 보낸 말이면 true. hide는 가려진 앨범에 넣은 �
       const text = st.src + (prev ? `\n\n[지난번에 본 폰]\n${JSON.stringify(brief(prev.d)).slice(0, 14000)}` : '')
         + (prev && arr(prev.d.tam).length ? `\n\n[상대가 몰래 건드린 것]\n${prev.d.tam.map(x => '- ' + x.what).join('\n').slice(0, 1500)}` : '') + `\n\n${c.name}의 폰 속을 JSON으로 써.`;
       const rs = await Promise.all(PARTS.map(p => claude(SYS, text.replace(/의 폰 속을 JSON으로 써\.$/, `의 폰 속을 JSON으로 써. 셋이 나눠서 쓰는 중이라 너는 old, now, battery와 ${p} 칸만 써. 맡은 칸은 정해진 개수대로 하나도 비우지 말고, more가 있는 항목은 more도 전부 채워. 다른 칸은 쓰지 마. now는 [지금]의 첫 줄 그대로. [엮을 거리]에서는 네가 맡은 앱에 적힌 것만 가져가.`), ac.signal, model(), true)));
-      const o = rs.map((r, i) => parse(r.text, ['msg', 'memo', 'pay'][i])), d = merge(prev && prev.d, { ...o[2], ...o[1], ...o[0] }), m = MODELS.find(x => x[0] === model());
+      S.step = '누가 한 말인지 다시 확인하는 중'; draw();
+      const o = rs.map((r, i) => parse(r.text, ['msg', 'memo', 'pay'][i])); const { msg, talk: tk, call } = o[0];
+      const ck = await claude(CHECK, `[폰 주인]\n${c.name}\n\n[상대]\n${S.info.me.name}\n\n[정리한 자료]\n${st.plan}\n\n[대화]\n${JSON.stringify({ msg, talk: tk, call })}`, ac.signal, model(), true); rs.push(ck);
+      try { const f = parse(ck.text, 'msg'); for (const k of ['msg', 'talk', 'call']) if (arr(f[k]).length >= arr(o[0][k]).length) o[0][k] = f[k]; } catch (_) {}
+      const nm = x => String(x || '').replace(/\s/g, ''), own = nm(c.name);
+      for (const r of arr(o[0].msg)) for (const l of arr(r.lines)) if (l.who) { const w = nm(l.who); l.me = w === own || w === '나' || (w.length > 1 && own.endsWith(w)); delete l.who; }
+      const d = merge(prev && prev.d, { ...o[2], ...o[1], ...o[0] }), m = MODELS.find(x => x[0] === model());
       const cost = rs.reduce((n, r) => n + ((r.use.input_tokens || 0) * m[2] + (r.use.output_tokens || 0) * m[3]) / 1e6, st.cost);
       const all = saved(room), mine = all.filter(x => x.who === c.name).slice(0, 4).map(({ plan, ...x }) => x);
       const ok = keep(room, [{ t: Date.now(), who: c.name, d, cost, plan: st.plan }, ...mine, ...all.filter(x => x.who !== c.name)].slice(0, 15));

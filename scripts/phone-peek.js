@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 휴대폰 몰래보기
 // @namespace    vivianchoiey-phone-peek
-// @version      1.2.4
+// @version      1.2.5
 // @description  피스 없이 캐릭터의 휴대폰을 몰래 보기. 방 전체 대화를 읽어 메시지·통화·메모·사진첩·검색 기록을 만들고, 본 내용을 입력창에 넣어 줌 (전송은 직접)
 // @match        https://zeta-ai.io/*
 // @match        https://www.zeta-ai.io/*
@@ -12,7 +12,7 @@
 (() => {
   'use strict';
   if (window.__PHONE_PEEK__) return;
-  window.__PHONE_PEEK__ = '1.2.4';
+  window.__PHONE_PEEK__ = '1.2.5';
   const D = document, ZETA = /^https:\/\/(www\.)?zeta-ai\.io$/, FRAME = 'https://frame.pingpong.ai';
 
   /* ---------- 입력창에 넣기 (전송은 안 함) ---------- */
@@ -458,7 +458,7 @@ me는 폰 주인이 보낸 말이면 true. hide는 가려진 앨범에 넣은 �
   .isl:before{content:"";position:absolute;inset:-12px -8px}
   .w{color:#fff}.w .sb,.w .ap span{text-shadow:0 1px 3px #0008}
   .hb{position:absolute;bottom:0;left:50%;width:170px;height:26px;margin-left:-85px;z-index:9}.hb:after{content:"";position:absolute;left:25px;right:25px;bottom:8px;height:5px;border-radius:3px;background:currentColor}
-  .sc{position:absolute;inset:var(--st) 0 0;overflow-y:auto;overscroll-behavior:contain;padding-bottom:34px;scrollbar-width:none}.sc::-webkit-scrollbar{display:none}.sc:has(~.bar){padding-bottom:170px!important}.sc.tbd{bottom:74px;padding-bottom:12px}
+  .sc{position:absolute;inset:var(--st) 0 0;overflow-y:auto;overscroll-behavior:contain;padding-bottom:34px;scrollbar-width:none}.sc::-webkit-scrollbar{display:none}.sc:has(~.bar){padding-bottom:170px!important}.sc:has(~.one){padding-bottom:90px!important}.sc.tbd{bottom:74px;padding-bottom:12px}
   .gr{display:grid;grid-template-columns:repeat(4,1fr);gap:15px 0;padding:14px 14px 8px}.ap{display:block;text-align:center;font-size:12px;position:relative}.ap>svg,.fo{display:block;width:58px;height:58px;margin:0 auto 4px;border-radius:14px;box-shadow:0 1px 3px #0003;overflow:hidden}.ap span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .ap u{position:absolute;left:calc(50% + 14px);top:-6px;min-width:22px;height:22px;border-radius:11px;padding:0 6px;background:#ff3b30;color:#fff;font-size:14px;line-height:22px;text-decoration:none;white-space:nowrap}
   .fo{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;padding:8px;align-content:start;background:#ffffff66;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}.fo svg{width:100%;display:block;border-radius:3.500px}
@@ -498,7 +498,7 @@ me는 폰 주인이 보낸 말이면 true. hide는 가려진 앨범에 넣은 �
   input[type=password]{width:100%;font:16px/1.400 inherit;padding:11px 14px;border:0;background:#fff;color:#000}.sl{display:flex;align-items:center;gap:12px;padding:8px 15px;font-size:15px}.sl input{flex:1;accent-color:#0a7aff}.sl label{width:52px}
   .ld{display:flex;gap:9px;justify-content:center;margin:20px 0}.ld i{width:9px;height:9px;border-radius:50%;background:currentColor;animation:b 1.100s infinite}.ld i:nth-child(2){animation-delay:.18s}.ld i:nth-child(3){animation-delay:.36s}@keyframes b{0%,60%,100%{opacity:.2}30%{opacity:1}}
   @media(max-width:560px){.ph{inset:0;transform:none;width:100%;height:100%;border-radius:0;box-shadow:none;--st:calc(52px + env(safe-area-inset-top))}.sb{top:env(safe-area-inset-top)}.isl{top:calc(12px + env(safe-area-inset-top))}}
-  </style><div class="ph" role="dialog" aria-label="휴대폰 몰래보기"></div><input type="file" accept="image/*" hidden>`;
+  .bar.one{left:50%;right:auto;transform:translateX(-50%);width:max-content;max-width:88%;background:none;box-shadow:none;border:0;padding:0;text-align:center;backdrop-filter:none;-webkit-backdrop-filter:none}.bar.one p{background:#fff;color:#000;border-radius:12px;padding:8px 12px;margin:0 0 8px;box-shadow:0 2px 10px #0003}.bar.one button{background:#0a7aff;color:#fff;border-radius:18px;padding:8px 18px;font-size:14px;font-weight:600;box-shadow:0 2px 10px #0003;width:auto;display:inline-block}</style><div class="ph" role="dialog" aria-label="휴대폰 몰래보기"></div><input type="file" accept="image/*" hidden>`;
   const ph = root.querySelector('.ph'), file = root.querySelector('input[type=file]');
   ['keydown', 'keyup', 'keypress', 'paste', 'copy', 'cut'].forEach(ev => host.addEventListener(ev, e => { if (ev === 'keydown' && e.key === 'Escape') toggle(false); e.stopPropagation(); }));
 
@@ -762,7 +762,7 @@ me는 폰 주인이 보낸 말이면 true. hide는 가려진 앨범에 넣은 �
     else { w = S.app === 'wea' || S.app === 'cam'; h = (spec(S.app) ? V.sp : V[S.app])(d); }
     if (S.sheet) { const y = S.sheet; h += `<div class="sh"><div><b>${esc(y.t)}</b><textarea id="shv" rows="${y.rows}" aria-label="${esc(y.t)}">${esc(y.v)}</textarea><p><button data-a="shx">취소</button><button data-a="shok">확인</button></p></div></div>`; }
     else if (S.tam && d) h += `<div class="bar"><p>${S.msg ? esc(S.msg) : '몰래 바꿔 뒀어요. 대화에도 넣을까요?'}</p><div><button data-a="tput">입력창에 넣기</button><button data-a="tno">폰에만 두기</button></div></div>`;
-    else if (S.pick && S.app && !S.busy) h += `<div class="bar"><p>${S.msg ? esc(S.msg) : '고른 걸 대화에 쓰기'}</p><div><button data-a="put" data-v="0">몰래 본 걸로</button><button data-a="put" data-v="1">보여주며 묻기</button><button data-a="memo+" ${S.saving ? 'disabled' : ''}>${S.saving ? '넣는 중' : '기억시키기'}</button></div></div>`;
+    else if (S.pick && S.app && !S.busy) h += `<div class="bar one">${S.msg ? `<p>${esc(S.msg)}</p>` : ''}<button data-a="memo+" ${S.saving ? 'disabled' : ''}>${S.saving ? '넣는 중' : '기억시키기'}</button></div>`;
     const bat = `<svg viewBox="0 0 66 12" fill="currentColor" aria-label="배터리 ${bt}%"><rect y="7.500" width="3" height="4.500" rx="1"/><rect x="4.700" y="5" width="3" height="7" rx="1"/><rect x="9.400" y="2.500" width="3" height="9.500" rx="1"/><rect x="14.100" width="3" height="12" rx="1"/><path d="M22 4a10 10 0 0 1 14 0l-1.700 1.800a7.600 7.600 0 0 0-10.600 0zM25 7.200a5.700 5.700 0 0 1 8 0l-4 4.300z"/><rect x="40.500" y=".5" width="22" height="11" rx="3.300" fill="none" stroke="currentColor" opacity=".45"/><rect x="42" y="2" width="${19 * bt / 100}" height="8" rx="2"${bt < 21 ? ' fill="#ff3b30"' : ''}/><path d="M64 4v4c1.500-.5 1.500-3.500 0-4z" opacity=".5"/></svg>`;
     ph.className = 'ph on' + (w ? ' w' : ''); ph.style.background = /class="sc[^"]*\bgb\b/.test(h) ? '#f2f2f7' : /class="sc[^"]*\btk\b/.test(h) ? '#b9cbd9' : '#fff';
     ph.innerHTML = h + `<div class="sb"><span>${esc(hm)}</span>${bat}</div><button class="isl" data-a="x" title="닫기" aria-label="닫기">✕</button><button class="hb" data-a="home" title="홈으로" aria-label="홈으로"></button>`;
@@ -781,13 +781,6 @@ me는 폰 주인이 보낸 말이면 true. hide는 가려진 앨범에 넣은 �
     if (r.ok) { S.tam = ''; S.msg = ''; toggle(false); } else { S.msg = '입력창을 못 찾았어요. 채팅창이 보이는 상태에서 다시 눌러주세요.'; draw(); }
   }
   async function remember(fn) { S.saving = true; S.msg = ''; draw(); try { await editMem(S.room, fn); S.pick = null; S.msg = ''; S.ok = '저장했어요. 다음 답변부터 반영돼요'; } catch (e) { S.msg = e.message; } S.saving = false; draw(); }
-  async function put(show) {
-    const me = S.info.me.name || '나', c = who().name, dev = cur().d.old ? '물건' : '휴대폰';
-    const s = say(S.pick);
-    const t = `*${josa(me, '은', '는')} ${c}의 ${dev}을 몰래 보다가 ${josa(s, '을', '를')} 봤다. ` + (show ? `${josa(me, '은', '는')} 그 부분을 ${c}에게 들어 보였다. 이게 무엇인지 설명해달라는 뜻이었다.*` : `${josa(c, '은', '는')} ${josa(me, '이', '가')} ${dev}을 봤다는 사실을 아직 모른다.*`);
-    const r = await toComposer(t);
-    if (r.ok) { S.pick = null; S.msg = ''; toggle(false); } else { S.msg = '입력창을 못 찾았어요. 채팅창이 보이는 상태에서 다시 눌러주세요.'; draw(); }
-  }
   const home = () => Object.assign(S, { tam: '', ed: false, sheet: null, app: '', sub: null, from: null, pick: null, msg: '', fold: false });
   async function enter(room) {
     if (S.busy) S.busy.abort();
@@ -813,7 +806,6 @@ me는 폰 주인이 보낸 말이면 true. hide는 가려진 앨범에 넣은 �
     if (b.dataset.p) { const s = picks[+b.dataset.p]; S.pick = S.pick === s ? null : s; S.msg = ''; return draw(); }
     if (a === 'x') return toggle(false);
     if (a === 'peek') return peek();
-    if (a === 'put') return put(v === '1');
     if (a === 'unlock') return unlock();
     if (a === 'wpick') return file.click();
     if (a === 'unfold' && e.target.closest('.gr')) return;

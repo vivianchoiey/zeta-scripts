@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 답변 추천
 // @namespace    vivianchoiey-reply-pick
-// @version      1.0.1
+// @version      1.1.0
 // @description  방 설정·로어북·대화를 처음부터 끝까지 읽고 두 사람 말투와 지금 상황을 파악해서, 마지막 캐릭터 답변을 고친 것 3개와 내가 보낼 답 3개를 추천. 고르면 캐릭터 답변을 바로 고치거나 입력창에 넣어 줌 (전송은 직접)
 // @match        https://zeta-ai.io/*
 // @match        https://www.zeta-ai.io/*
@@ -12,7 +12,7 @@
 (() => {
   'use strict';
   if (window.__REPLY_PICK__) return;
-  window.__REPLY_PICK__ = '1.0.1';
+  window.__REPLY_PICK__ = '1.1.0';
   const D = document, ZETA = /^https:\/\/(www\.)?zeta-ai\.io$/, FRAME = 'https://frame.pingpong.ai';
   const setVal = (ta, v) => { Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(ta, v); ta.dispatchEvent(new Event('input', { bubbles: true })); };
   const squash = t => String(t || '').replace(/\s+/g, ''), loose = t => squash(String(t || '').replace(/^[ \t]*@[^:\n]{0,40}:/gm, ''));
@@ -307,6 +307,9 @@
   async function put(text, how) { S.err = ''; const r = await toFrame({ type: 'rpk-put', text, how }, 2500); if (r.ok) { S.ok = '입력창에 넣었어요. 전송은 직접 눌러주세요.'; } else S.err = '입력창을 못 찾았어요.'; draw(); }
   async function copy(text) { try { await navigator.clipboard.writeText(text); S.ok = '복사했어요.'; S.err = ''; } catch (_) { S.err = '복사를 못 했어요.'; } draw(); }
 
+  /* 도트 수정구슬 (12×12). 배경 없이 그림만 */
+  const BALL = ['....KKKK....', '..KKBBBBKK..', '.KBBWBBBBBK.', '.KBWWBBBBBK.', 'KBBWBBBBBBBK', 'KBBBBBBBWBBK', 'KBBBBBBBBBBK', '.KBBBBBBBBK.', '.KBBBBBBBBK.', '..KKBBBBKK..', '..KOOOOOOK..', '.KKKKKKKKKK.'], BALLC = { K: '#1b1b1b', B: '#8f6fe0', W: '#fff', O: '#a8703a' };
+  const ball = n => `<svg viewBox="0 0 12 12" width="${n}" height="${n}" shape-rendering="crispEdges" style="display:block;pointer-events:none">${BALL.map((r, y) => [...r].map((c, x) => c === '.' ? '' : `<rect x="${x}" y="${y}" width="1" height="1" fill="${BALLC[c]}"/>`).join('')).join('')}</svg>`;
   /* ---------- 화면 (윈도우 98 결, 밝게) ---------- */
   const h = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const host = D.createElement('div'); host.id = 'rpk-host'; host.style.cssText = 'all:initial;';
@@ -314,8 +317,9 @@
   root.innerHTML = `<style>
   @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css');
   *{box-sizing:border-box;font-family:'Pretendard',-apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;letter-spacing:0;-webkit-text-fill-color:currentColor;scrollbar-width:thin;scrollbar-color:#808080 #dfdfdf}
-  .w{position:fixed;right:16px;bottom:76px;width:420px;height:min(660px,calc(100vh - 96px));min-width:300px;min-height:260px;max-width:calc(100vw - 12px);max-height:calc(100vh - 12px);display:none;flex-direction:column;background:#c0c0c0;border:2px solid;border-color:#fff #404040 #404040 #fff;box-shadow:1px 1px 0 #000,0 8px 24px #0004;color:#000;font-size:13px;line-height:1.5;z-index:2147483000;resize:both;overflow:hidden}
+  .w{position:fixed;right:16px;bottom:76px;width:420px;height:min(660px,calc(100vh - 96px));min-width:240px;min-height:200px;max-width:calc(100vw - 12px);max-height:calc(100vh - 12px);display:none;flex-direction:column;background:#c0c0c0;border:2px solid;border-color:#fff #404040 #404040 #fff;box-shadow:1px 1px 0 #000,0 8px 24px #0004;color:#000;font-size:13px;line-height:1.5;z-index:2147483000;overflow:hidden}
   .w.on{display:flex}
+  .rz{position:absolute;right:0;bottom:0;width:22px;height:22px;cursor:nwse-resize;touch-action:none;z-index:5;background:linear-gradient(135deg,transparent 0 50%,#808080 50% 58%,transparent 58% 66%,#808080 66% 74%,transparent 74% 82%,#808080 82% 90%,transparent 90%)}
   .tt{flex:none;display:flex;align-items:center;gap:6px;height:24px;padding:0 3px 0 6px;background:linear-gradient(90deg,#000080,#1084d0);color:#fff;font-weight:700;font-size:12.5px;cursor:move;user-select:none;-webkit-user-select:none;touch-action:none}
   .tt span{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
   button{font:inherit;color:#000;background:#c0c0c0;border:2px solid;border-color:#fff #404040 #404040 #fff;padding:2px 8px;min-height:24px;cursor:pointer;white-space:nowrap}
@@ -350,9 +354,10 @@
   .emp{padding:18px 8px;text-align:center;color:#444}
   .pv{white-space:pre-wrap;word-break:break-word;color:#555;font-size:12px}
   label{display:flex;align-items:center;gap:3px;cursor:pointer;white-space:nowrap}
-  @media (max-width:560px){.w{right:6px;left:6px;bottom:64px;width:auto;height:min(560px,calc(100vh - 80px));resize:none}}
+  @media (max-width:560px){.w{right:6px;left:6px;bottom:64px;width:auto;height:min(560px,calc(100vh - 80px))}}
   </style><div class="w" id="w"></div>`;
-  const win = root.getElementById('w');
+  const win = root.getElementById('w'), RZ = '<div class="rz" id="rz" title="끌어서 크기 바꾸기"></div>';
+  function fit() { const g = LS.get('win', null); if (g && g.w) box(g.l, g.t, g.w, g.h); }
   /* 읽기 편하게: 나레이션은 회색 칸, 인물은 이름 아래에 지문(회색)과 대사(검정)를 줄마다 따로. 별표는 화면에서만 숨김 */
   const body = t => String(t || '').split('\n').map(x => x.trim()).filter(Boolean).map(line => {
     const m = line.match(/^@([^:\n]{0,40}):\s*(.*)$/), name = m ? m[1].trim() : '', rest = m ? m[2] : line;
@@ -362,12 +367,12 @@
   function live() { const p = root.getElementById('pv'); if (p) { p.textContent = S.live.slice(-600); const b = root.querySelector('.bd'); b.scrollTop = b.scrollHeight; } }
   function draw() {
     if (!S.open) { win.className = 'w'; return; }
-    win.className = 'w on';
+    win.className = 'w on'; fit();
     const l = sets(S.room), s = l[S.at] || null, keepAsk = (root.getElementById('ask') || {}).value, ask = keepAsk != null ? keepAsk : LS.get('ask:' + S.room, '');
-    let o = `<div class="tt" id="tt"><span>💡 답변 추천</span><button data-a="set" title="설정">⚙</button><button data-a="x" title="닫기">✕</button></div>`;
+    let o = `<div class="tt" id="tt">${ball(12)}<span>답변 추천</span><button data-a="set" title="설정">⚙</button><button data-a="x" title="닫기">✕</button></div>`;
     if (S.set) {
       o += `<div class="bd" style="margin-top:4px"><div class="sm" style="margin-bottom:4px">클로드 API 키 ${ckey() ? '(넣어져 있음. 바꿀 때만 다시 넣기)' : '(휴대폰 몰래보기·다음 턴에 넣은 키가 있으면 그대로 써요)'}</div><input type="password" id="key" placeholder="sk-ant-..." autocomplete="off"><div class="sm" style="margin:8px 0 4px">글 쓰는 모델</div><select id="mod">${MODELS.map(m => `<option value="${m[0]}" ${m[0] === model() ? 'selected' : ''}>${m[1]}</option>`).join('')}</select><div class="sm" style="margin-top:8px">키는 이 기기에만 저장되고 클로드(api.anthropic.com)로만 보내요.</div>${S.err ? `<div class="msg e" style="margin-top:6px">${h(S.err)}</div>` : ''}</div><div class="ft"><div class="row"><button data-a="save">저장</button><button data-a="set">돌아가기</button></div></div>`;
-      win.innerHTML = o; return;
+      win.innerHTML = o + RZ; return;
     }
     o += `<div class="tabs"><button data-a="tab" data-v="ch" class="${S.tab === 'ch' ? 'on' : ''}">캐릭터 답변 고치기</button><button data-a="tab" data-v="me" class="${S.tab === 'me' ? 'on' : ''}">내가 보낼 답</button></div><div class="bd">`;
     if (S.err) o += `<div class="msg e">${h(S.err)}</div>`;
@@ -389,7 +394,7 @@
     }
     o += `</div><div class="ft"><textarea id="ask" rows="2" placeholder="부탁 (안 써도 됨) 예: 수현이 좀 더 틱틱대게 / 나는 화 안 풀린 걸로">${h(ask)}</textarea><div class="row">${S.busy ? `<button data-a="stop">그만</button>` : `<button data-a="run"><b>${s ? '다시 추천받기' : '읽고 추천받기'}</b></button>`}<span class="seg" title="글 쓰는 모델">${MODELS.slice(0, 2).map(m => `<button data-a="mod" data-v="${m[0]}" class="${model() === m[0] ? 'on' : ''}" ${S.busy ? 'disabled' : ''}>${short(m[0])}</button>`).join('')}</span><label><input type="checkbox" id="long" ${S.long ? 'checked' : ''}>장출</label><span style="flex:1"></span>${l.length > 1 ? `<button data-a="prev" ${S.at >= l.length - 1 || S.busy ? 'disabled' : ''} title="이전에 받은 묶음">◀</button><span class="sm">${l.length - S.at}/${l.length}</span><button data-a="next" ${S.at <= 0 || S.busy ? 'disabled' : ''} title="다음 묶음">▶</button>` : ''}</div></div>`;
     const sc = (root.querySelector('.bd') || {}).scrollTop || 0;
-    win.innerHTML = o; const b = root.querySelector('.bd'); if (b) b.scrollTop = sc; if (S.busy) live();
+    win.innerHTML = o + RZ; const b = root.querySelector('.bd'); if (b) b.scrollTop = sc; if (S.busy) live();
   }
   function toggle(v) {
     S.open = v == null ? !S.open : v;
@@ -417,17 +422,22 @@
     else if (a === 'copy') return copy(s[b.dataset.k][+v].text);
     draw();
   });
-  /* 제목줄을 끌어서 옮기기 */
+  /* 제목줄을 끌면 옮기고, 오른쪽 아래 모서리를 끌면 크기가 바뀜 (손가락으로도 됨). 자리와 크기는 이 기기에 기억 */
   let mv = null;
-  root.addEventListener('pointerdown', e => { const t = e.target.closest('#tt'); if (!t || e.target.closest('button')) return; const r = win.getBoundingClientRect(); mv = { x: e.clientX - r.left, y: e.clientY - r.top }; try { t.setPointerCapture(e.pointerId); } catch (_) {} });
-  root.addEventListener('pointermove', e => { if (!mv) return; const r = win.getBoundingClientRect(); win.style.left = Math.max(0, Math.min(innerWidth - 60, e.clientX - mv.x)) + 'px'; win.style.top = Math.max(0, Math.min(innerHeight - 30, e.clientY - mv.y)) + 'px'; win.style.right = 'auto'; win.style.bottom = 'auto'; win.style.width = r.width + 'px'; win.style.height = r.height + 'px'; });
-  const drop = () => { mv = null; }; root.addEventListener('pointerup', drop); root.addEventListener('pointercancel', drop);
+  const box = (l, t, w, h) => { w = Math.max(240, Math.min(innerWidth - 4, w)); h = Math.max(200, Math.min(innerHeight - 4, h)); l = Math.max(0, Math.min(innerWidth - w, l)); t = Math.max(0, Math.min(innerHeight - h, t)); Object.assign(win.style, { left: l + 'px', top: t + 'px', width: w + 'px', height: h + 'px', right: 'auto', bottom: 'auto' }); return { l, t, w, h }; };
+  root.addEventListener('pointerdown', e => {
+    const rz = e.target.closest('#rz'), t = rz || e.target.closest('#tt'); if (!t || (!rz && e.target.closest('button'))) return;
+    const r = win.getBoundingClientRect(); mv = { rz: !!rz, x: e.clientX, y: e.clientY, l: r.left, t: r.top, w: r.width, h: r.height, g: null }; e.preventDefault(); try { t.setPointerCapture(e.pointerId); } catch (_) {}
+  });
+  root.addEventListener('pointermove', e => { if (!mv) return; const dx = e.clientX - mv.x, dy = e.clientY - mv.y; mv.g = mv.rz ? box(mv.l, mv.t, mv.w + dx, mv.h + dy) : box(mv.l + dx, mv.t + dy, mv.w, mv.h); });
+  const drop = () => { if (mv && mv.g) LS.set('win', mv.g); mv = null; }; root.addEventListener('pointerup', drop); root.addEventListener('pointercancel', drop);
+  addEventListener('resize', () => { if (S.open) fit(); });
 
-  /* ---------- 💡 버튼 ---------- */
+  /* ---------- 수정구슬 버튼 (끌어서 옮길 수 있음) ---------- */
   const fab = D.createElement('button');
-  fab.id = 'rpk-fab'; fab.type = 'button'; fab.title = '답변 추천'; fab.setAttribute('aria-label', '답변 추천'); fab.textContent = '💡';
-  fab.style.cssText = 'all:initial;position:fixed;z-index:2147483001;width:30px;height:30px;display:none;align-items:center;justify-content:center;box-sizing:border-box;background:#fff;border:1px solid #e2c15a;border-radius:50%;box-shadow:0 1px 4px rgba(25,35,50,.14);font-size:14px;opacity:.72;line-height:1;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;';
-  const place = () => { const p = LS.get('pos', null), x = p ? p.x * innerWidth : innerWidth - 40, y = p ? p.y * innerHeight : innerHeight - 340; fab.style.left = Math.max(4, Math.min(innerWidth - 34, x)) + 'px'; fab.style.top = Math.max(4, Math.min(innerHeight - 34, y)) + 'px'; };
+  fab.id = 'rpk-fab'; fab.type = 'button'; fab.title = '답변 추천'; fab.setAttribute('aria-label', '답변 추천'); fab.innerHTML = ball(24);
+  fab.style.cssText = 'all:initial;position:fixed;z-index:2147483001;width:32px;height:32px;display:none;align-items:center;justify-content:center;box-sizing:border-box;background:none;border:0;line-height:1;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;';
+  const place = () => { const p = LS.get('pos', null), x = p ? p.x * innerWidth : innerWidth - 40, y = p ? p.y * innerHeight : innerHeight - 340; fab.style.left = Math.max(2, Math.min(innerWidth - 34, x)) + 'px'; fab.style.top = Math.max(2, Math.min(innerHeight - 34, y)) + 'px'; };
   let drag = null, moved = 0;
   fab.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, l: fab.offsetLeft, t: fab.offsetTop, mv: false }; try { fab.setPointerCapture(e.pointerId); } catch (_) {} });
   fab.addEventListener('pointermove', e => { if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (!drag.mv && Math.hypot(dx, dy) < 7) return; drag.mv = true; fab.style.left = drag.l + dx + 'px'; fab.style.top = drag.t + dy + 'px'; });
@@ -438,7 +448,7 @@
     if (!D.body) return;
     if (!host.isConnected) D.body.appendChild(host);
     if (!fab.isConnected) D.body.appendChild(fab);
-    const room = roomNow(), show = room && !S.open ? 'flex' : 'none'; /* 창이 열려 있는 동안은 💡가 글을 안 가리게 숨김 (✕로 닫으면 다시 나옴) */
+    const room = roomNow(), show = room && !S.open ? 'flex' : 'none'; /* 창이 열려 있는 동안은 버튼이 글을 안 가리게 숨김 (✕로 닫으면 다시 나옴) */
     if (fab.style.display !== show) { fab.style.display = show; place(); }
     if (S.open && room !== S.room) { if (S.busy) { S.busy.abort(); S.busy = null; } toggle(false); }
   }

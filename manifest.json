@@ -244,7 +244,7 @@
     },
     {
       "id": "reply-pick",
-      "name": "답변 추천 (대화 다 읽고 캐릭터 답변 고친 것 3개·내 답 3개 · 💡 버튼)",
+      "name": "답변 추천 (대화 다 읽고 캐릭터 답변 고친 것 3개·내 답 3개 · 수정구슬 버튼)",
       "file": "scripts/reply-pick.js",
       "runAt": "idle",
       "group": "",

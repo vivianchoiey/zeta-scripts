@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 휴대폰 몰래보기
 // @namespace    vivianchoiey-phone-peek
-// @version      1.7.0
+// @version      1.8.0
 // @description  피스 없이 캐릭터의 휴대폰을 몰래 보기. 방 전체 대화를 읽어 메시지·통화·메모·사진첩·검색 기록을 만들고, 본 내용을 입력창에 넣어 줌 (전송은 직접)
 // @match        https://zeta-ai.io/*
 // @match        https://www.zeta-ai.io/*
@@ -12,7 +12,7 @@
 (() => {
   'use strict';
   if (window.__PHONE_PEEK__) return;
-  window.__PHONE_PEEK__ = '1.7.0';
+  window.__PHONE_PEEK__ = '1.8.0';
   const D = document, ZETA = /^https:\/\/(www\.)?zeta-ai\.io$/, FRAME = 'https://frame.pingpong.ai';
 
   /* ---------- 입력창에 넣기 (전송은 안 함) ---------- */
@@ -233,14 +233,14 @@
 - 성적인 내용은 쓰지 마.
 - now에는 지금 이야기 속 날짜와 시각을 써. 대화에 날짜가 없으면 계절과 흐름을 보고 정해. 모든 time은 이야기 속 날짜로 "12월 24일 오후 5:30"처럼 날짜와 시각을 다 써. now보다 뒤일 수 없어. 숫자는 아라비아 숫자로.
 - 대화에서 나온 흔적이 절반, 직업과 생활에서 나올 법한 것(업무 메모, 택배와 배달 문자, 장보기, 가게 예약)이 절반이 되게 섞어.
-- [지난번에 본 폰]이 있으면 그 뒤에 새로 생긴 것만 써. 이미 있는 것은 다시 쓰지 마. 화면에는 새것이 예전 것 위에 쌓여. 같은 메시지방에 말이 늘었으면 name을 똑같이 쓰고 늘어난 말만 써.
+- [지난번에 본 폰]이 있으면 그 뒤에 새로 생긴 것만 써. 이미 있는 것은 다시 쓰지 마. 화면에는 새것이 예전 것 위에 쌓여. 한 사람과의 메시지방은 하나뿐이야. 이미 방이 있는 사람이면 저장 이름을 바꾸거나 방을 새로 만들지 말고, name과 p를 똑같이 쓰고 늘어난 말만 써.
 - 시대나 세계관에 휴대폰이 없으면 old를 true로 하고, 그 시대 물건으로 바꿔 써: msg는 주고받은 편지, call은 만난 사람, memo는 수첩, photo는 간직한 그림이나 물건, search는 남몰래 알아본 것, cal은 약속, pay는 장부, video는 요즘 읽은 책이나 본 공연. 말투와 돈 단위도 그 시대에 맞게.
 
 JSON 하나만 답해. 코드블록이나 설명은 쓰지 마. 형식:
 {"old":false,"now":"12월 25일 수요일 오전 10:20","battery":63,
 "lock":[{"app":"메시지","text":"알림 한 줄","time":"12월 25일 오전 10:18"}],
-"msg":[{"name":"저장한 이름","unread":0,"lines":[{"who":"그 말을 보낸 사람 이름","t":"말","time":"12월 24일 오후 9:10"}],"draft":""}],
-"call":[{"name":"","dir":"in|out|miss","time":"","len":"3분","more":""}],
+"msg":[{"name":"저장한 이름","p":"그 사람 본명이나 관계. 예: 최지오, 최카야의 엄마","unread":0,"lines":[{"who":"그 말을 보낸 사람 이름","t":"말","time":"12월 24일 오후 9:10"}],"draft":""}],
+"call":[{"name":"","p":"","dir":"in|out|miss","time":"","len":"3분","more":""}],
 "memo":[{"title":"","time":"","body":"","cut":"줄 그어 지운 문장"}],
 "photo":[{"cap":"사진에 찍힌 것을 눈에 보이게 한두 문장","place":"","time":"","hide":false,"who":"me|you|both|none","c":["#","#","#"]}],
 "search":[{"q":"","time":"","del":false,"read":"눌러서 읽은 글 제목","body":"그 글 내용 4~5문장"}],
@@ -348,20 +348,38 @@ msg의 who는 폰 주인이 보낸 줄이면 폰 주인 이름, 아니면 상대
 
   /* 볼 때마다 새것을 예전 것 위에 쌓음. 같은 메시지방은 말을 이어 붙임 */
   const KEY = { call: x => x.name + x.time, memo: x => x.title, photo: x => x.cap, search: x => x.q, cal: x => x.day + x.title, pay: x => x.name + x.won + x.time, video: x => x.title, mail: x => x.from + x.title, ai: x => x.title, music: x => x.title, food: x => x.shop + x.time, map: x => x.place + x.time };
+  /* 같은 사람 찾기. 저장 이름이 조금 달라도("내 공주 🛬" = "우리 공주 ✈️", "지오 형" = "지오 형 (바나나우유)") 한 사람으로 봄 */
+  const pkOf = n => { const t = String(n || ''), k = t.replace(/[(（\[].*?[)）\]]/g, '').replace(/[^\p{L}\p{N}]/gu, '').toLowerCase().replace(/^(내|우리|나의|울)(?=.{2})/, ''); return k || t.trim(); };
+  const sameMan = (x, y) => (!!x.p && !!y.p && pkOf(x.p) === pkOf(y.p)) || pkOf(x.name) === pkOf(y.name);
+  const near = (x, y) => { const [s, l] = [pkOf(x.name), pkOf(y.name)].sort((a, b) => a.length - b.length); return s.length > 1 && l !== s && (l.startsWith(s) || l.endsWith(s)) && !/^(선생|사장|원장|팀장|기사|대리|감독|과장|부장|실장|교수|간호사|매니저|코치|대표)님?$/.test(s); };
+  function manIn(l, x, own) { const hit = l.find(y => sameMan(x, y)); if (hit) return hit; if (x.p && l.some(y => y.p)) return null; const c = l.filter(y => near(x, y) && !own.some(z => z !== x && sameMan(z, y))); return c.length === 1 && own.filter(z => near(z, c[0])).length === 1 ? c[0] : null; }
+  const stampOf = t => { const d = String(t || '').match(/(\d+)월\s*(\d+)일/), h = String(t || '').match(/(오전|오후)?\s*(\d{1,2}):(\d{2})/); return d ? +d[1] * 44640 + d[2] * 1440 + (h ? (h[2] % 12 + (h[1] === '오후' || (!h[1] && +h[2] > 11) ? 12 : 0)) * 60 + +h[3] : 0) : null; };
+  function lined(ls, now) { const n = stampOf(now); let v = -1e9; return ls.map(l => { let s = stampOf(l.time); if (s != null) { if (n != null && s > n + 1440) s -= 12 * 44640; v = s; } return [v, l]; }).sort((a, b) => a[0] - b[0]); }
+  function threads(n, was, now) {
+    const id = l => (l.who || '') + '|' + !!l.me + '|' + l.t, out = [], rest = [...was];
+    const add = (o, m) => { const had = new Set(arr(o.lines).map(id)); return [...arr(o.lines), ...arr(m.lines).filter(l => !had.has(id(l)))]; };
+    for (const m of n) { const o = manIn(rest, m, n); if (o) rest.splice(rest.indexOf(o), 1); out.push(o ? { ...m, name: o.name, p: m.p || o.p, lines: add(o, m) } : m); }
+    out.push(...rest.map(x => ({ ...x, unread: 0 })));
+    const uniq = []; for (const m of out) { const o = uniq.find(y => sameMan(y, m)); if (o) { o.lines = add(m, o); o.p = o.p || m.p; if (!o.draft) o.draft = m.draft; } else uniq.push({ ...m }); }
+    return uniq.map(m => { const l = lined(arr(m.lines), now); return [l.length ? l[l.length - 1][0] : -1e9, { ...m, lines: l.map(x => x[1]).slice(-150) }]; }).sort((a, b) => b[0] - a[0]).map(x => x[1]).slice(0, 30);
+  }
+  /* 갈라진 방을 합치고, 통화 목록의 이름도 메시지방 이름과 같게. 바뀐 게 있으면 true */
+  function tidy(d) {
+    const f = JSON.stringify([d.msg, d.talk, d.call]); for (const k of ['msg', 'talk']) if (Array.isArray(d[k])) d[k] = threads(arr(d[k]), [], d.now);
+    for (const x of arr(d.call)) { const m = arr(d.msg).find(m => sameMan(m, x)); if (m) x.name = m.name; }
+    return JSON.stringify([d.msg, d.talk, d.call]) !== f;
+  }
   function merge(a, b) {
     if (!a || !!a.old !== !!b.old) return b;
     for (const k in KEY) { const n = arr(b[k]), had = new Set(n.map(KEY[k])); b[k] = [...n, ...arr(a[k]).filter(x => !had.has(KEY[k](x)))].slice(0, 120); }
-    for (const k of ['msg', 'talk']) {
-      const n = arr(b[k]), was = arr(a[k]), id = l => (l.who || '') + !!l.me + l.t;
-      b[k] = [...n.map(m => { const o = was.find(x => x.name === m.name); if (!o) return m; const had = new Set(arr(o.lines).map(id)); return { ...m, lines: [...arr(o.lines), ...arr(m.lines).filter(l => !had.has(id(l)))].slice(-150) }; }), ...was.filter(x => !n.some(m => m.name === x.name)).map(x => ({ ...x, unread: 0 }))].slice(0, 15);
-    }
-    b.special = [...arr(a.special).map(o => { const m = arr(b.special).find(x => x.name === o.name); if (!m) return o; const had = new Set(arr(m.items).map(x => x.title)); return { ...m, items: [...arr(m.items), ...arr(o.items).filter(x => !had.has(x.title))].slice(0, 60) }; }), ...arr(b.special).filter(x => !arr(a.special).some(o => o.name === x.name))].slice(0, 3);
+    for (const k of ['msg', 'talk']) b[k] = threads(arr(b[k]), arr(a[k]), b.now);
+    b.special = [...arr(a.special).map(o => { const m = arr(b.special).find(x => x.name === o.name); if (!m) return o; const had = new Set(arr(m.items).map(x => x.title)); return { ...m, items: [...arr(m.items), ...arr(o.items).filter(x => !had.has(x.title))].slice(0, 60) }; }), ...arr(b.special).filter(x => !arr(a.special).some(o => o.name === x.name))].slice(0, 6);
     for (const k of ['alarm', 'screen', 'home', 'widgets', 'fav']) if (!Array.isArray(b[k]) || !b[k].length) b[k] = a[k];
     for (const k of ['weather', 'health', 'conf']) if (!b[k] || !Object.keys(b[k]).length) b[k] = a[k];
-    return b;
+    tidy(b); return b;
   }
   const bare = ({ more, ...x }) => x;
-  const brief = d => ({ now: d.now, home: d.home, widgets: d.widgets, special: arr(d.special).map(x => ({ name: x.name, icon: x.icon, items: arr(x.items).slice(0, 15).map(bare) })), talk: arr(d.talk).map(m => ({ name: m.name, lines: arr(m.lines).slice(-6) })), msg: arr(d.msg).map(m => ({ name: m.name, lines: arr(m.lines).slice(-10), draft: m.draft })), ...Object.fromEntries(Object.keys(KEY).map(k => [k, arr(d[k]).slice(0, 30).map(x => (k === 'photo' ? { cap: x.cap, time: x.time } : bare(x)))])) });
+  const brief = d => ({ now: d.now, home: d.home, widgets: d.widgets, special: arr(d.special).map(x => ({ name: x.name, icon: x.icon, items: arr(x.items).slice(0, 15).map(bare) })), talk: arr(d.talk).map(m => ({ name: m.name, lines: arr(m.lines).slice(-6) })), msg: arr(d.msg).map(m => ({ name: m.name, p: m.p, lines: arr(m.lines).slice(-10), draft: m.draft })), ...Object.fromEntries(Object.keys(KEY).map(k => [k, arr(d[k]).slice(0, 30).map(x => (k === 'photo' ? { cap: x.cap, time: x.time } : bare(x)))])) });
 
   const S = { open: false, room: '', info: null, who: 0, at: 0, app: '', sub: null, from: null, pick: null, busy: null, err: '', msg: '', fold: false, lock: true, d: null, today: '', wall: null, wurl: '', tam: '', ed: false, sheet: null, saving: false };
   const list = () => saved(S.room).filter(x => !S.info || x.who === who().name);
@@ -383,7 +401,12 @@ msg의 who는 폰 주인이 보낸 줄이면 폰 주인 이름, 아니면 상대
   async function commit(room, up) {
     const r = (await fget(room + '/phone.json')) || {}, theirs = arr(r.list); let mine = saved(room), chL = false, chR = !!up; const out = [];
     for (const w of new Set([...mine, ...theirs].map(x => x.who))) {
-      const a = topOf(mine, w), b = topOf(theirs, w), m = join(a, b); out.push(m);
+      const a = topOf(mine, w), b = topOf(theirs, w); let m = join(a, b);
+      /* 예전에 갈라진 문자방 합치기, 합칠 때 밀려난 전용 앱 되살리기 */
+      const c = JSON.parse(JSON.stringify(m)); let fix = tidy(c.d);
+      for (const h of mine) if (h.who === w && arr2(m.from).includes(h.t)) for (const x of arr(h.d.special)) if (arr(c.d.special).length < 6 && !arr(c.d.special).some(y => y.name === x.name)) { c.d.special = [...arr(c.d.special), x]; fix = true; }
+      if (fix) m = { ...c, u: Date.now() };
+      out.push(m);
       if (!same(m, a)) { const i = mine.findIndex(x => x.t === m.t && x.who === w); if (i >= 0) mine[i] = m; else mine = [m, ...mine]; chL = true; }
       if (!same(m, b)) chR = true;
     }
@@ -432,6 +455,7 @@ msg의 who는 폰 주인이 보낸 줄이면 폰 주인 이름, 아니면 상대
       const o = rs.map((r, i) => parse(r.text, ['msg', 'memo', 'pay'][i]));
       const nm = x => String(x || '').replace(/\s/g, ''), own = nm(c.name);
       for (const r of arr(o[0].msg)) for (const l of arr(r.lines)) if (l.who) { const w = nm(l.who); l.me = w === own || w === '나' || (w.length > 1 && own.endsWith(w)); delete l.who; }
+      const m0 = arr(o[0].msg)[0]; if (!prev && m0 && !m0.p) m0.p = S.info.me.name;
       const d = merge(prev && prev.d, { ...o[2], ...o[1], ...o[0] });
       const cost = rs.reduce((n, r, i) => n + price(r, i ? restBy() : chatBy()), st.cost);
       const all = saved(room), mine = all.filter(x => x.who === c.name).slice(0, 4).map(({ plan, ...x }) => x);
@@ -804,8 +828,8 @@ msg의 who는 폰 주인이 보낸 줄이면 폰 주인 이름, 아니면 상대
   const BASE = ['photo', 'memo', 'cal', 'pay', 'mail', 'music', 'food', 'map', 'ai', 'video', 'alarm', 'hea', 'wea', 'cam'];
   function homeHtml(d) {
     let ks, dock;
-    if (d.old) { ks = [...OLD.slice(1), ...arr(d.special).slice(0, 3).map((_, i) => 'sp' + i), 'set']; dock = ''; ks.unshift('msg'); }
-    else { const sp = arr(d.special).slice(0, 3).map((_, i) => 'sp' + i), pre = (Array.isArray(d.home) ? d.home : []).map(k => ({ health: 'hea', weather: 'wea' }[k] || k)).filter(k => BASE.includes(k)); ks = [...new Set([...sp, ...pre, ...BASE])]; dock = `<div class="dk">${['call', 'msg', 'search', 'talk'].map(k => appBtn(k, d, 0)).join('')}</div>`; }
+    if (d.old) { ks = [...OLD.slice(1), ...arr(d.special).slice(0, 6).map((_, i) => 'sp' + i), 'set']; dock = ''; ks.unshift('msg'); }
+    else { const sp = arr(d.special).slice(0, 3).map((_, i) => 'sp' + i), pre = (Array.isArray(d.home) ? d.home : []).map(k => ({ health: 'hea', weather: 'wea' }[k] || k)).filter(k => BASE.includes(k)); ks = [...new Set([...sp, ...pre, ...BASE, ...arr(d.special).slice(3, 6).map((_, i) => 'sp' + (i + 3))])]; dock = `<div class="dk">${['call', 'msg', 'search', 'talk'].map(k => appBtn(k, d, 0)).join('')}</div>`; }
     const show = d.old ? ks : [...ks.slice(0, 14), 'set'], rest = d.old ? [] : ks.slice(14);
     const wg = d.old ? [] : [...new Set([...(Array.isArray(d.widgets) ? d.widgets : []), 'memo', 'wea', 'cal'])].map(k => Object.prototype.hasOwnProperty.call(WG, k) && WG[k](d)).filter(Boolean).slice(0, 2);
     return `<div class="sc hm">${wg.length === 2 ? `<div class="wr">${wg.join('')}</div>` : ''}<div class="gr">${show.map(k => appBtn(k, d)).join('')}${rest.length ? `<button class="ap" data-a="fold"><div class="fo">${rest.map(icon).join('')}</div><span>기타</span></button>` : ''}</div>${S.err ? `<div class="er">${esc(S.err)}</div>` : ''}</div><div class="pl"${d.old ? ' style="bottom:40px"' : ''}><button data-a="peek">새로 훔쳐보기</button>${S.info.chars.length > 1 ? '<button data-a="other">다른 사람 폰</button>' : ''}</div>${dock}`

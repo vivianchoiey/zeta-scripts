@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 답변 추천
 // @namespace    vivianchoiey-reply-pick
-// @version      1.0.0
+// @version      1.0.1
 // @description  방 설정·로어북·대화를 처음부터 끝까지 읽고 두 사람 말투와 지금 상황을 파악해서, 마지막 캐릭터 답변을 고친 것 3개와 내가 보낼 답 3개를 추천. 고르면 캐릭터 답변을 바로 고치거나 입력창에 넣어 줌 (전송은 직접)
 // @match        https://zeta-ai.io/*
 // @match        https://www.zeta-ai.io/*
@@ -12,7 +12,7 @@
 (() => {
   'use strict';
   if (window.__REPLY_PICK__) return;
-  window.__REPLY_PICK__ = '1.0.0';
+  window.__REPLY_PICK__ = '1.0.1';
   const D = document, ZETA = /^https:\/\/(www\.)?zeta-ai\.io$/, FRAME = 'https://frame.pingpong.ai';
   const setVal = (ta, v) => { Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(ta, v); ta.dispatchEvent(new Event('input', { bubbles: true })); };
   const squash = t => String(t || '').replace(/\s+/g, ''), loose = t => squash(String(t || '').replace(/^[ \t]*@[^:\n]{0,40}:/gm, ''));
@@ -426,8 +426,8 @@
   /* ---------- 💡 버튼 ---------- */
   const fab = D.createElement('button');
   fab.id = 'rpk-fab'; fab.type = 'button'; fab.title = '답변 추천'; fab.setAttribute('aria-label', '답변 추천'); fab.textContent = '💡';
-  fab.style.cssText = 'all:initial;position:fixed;z-index:2147483001;width:44px;height:44px;display:none;align-items:center;justify-content:center;box-sizing:border-box;background:#fff;border:1.5px solid #e2c15a;border-radius:50%;box-shadow:0 3px 10px rgba(25,35,50,.18);font-size:20px;line-height:1;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;';
-  const place = () => { const p = LS.get('pos', null), x = p ? p.x * innerWidth : innerWidth - 58, y = p ? p.y * innerHeight : innerHeight - 354; fab.style.left = Math.max(6, Math.min(innerWidth - 50, x)) + 'px'; fab.style.top = Math.max(6, Math.min(innerHeight - 50, y)) + 'px'; };
+  fab.style.cssText = 'all:initial;position:fixed;z-index:2147483001;width:30px;height:30px;display:none;align-items:center;justify-content:center;box-sizing:border-box;background:#fff;border:1px solid #e2c15a;border-radius:50%;box-shadow:0 1px 4px rgba(25,35,50,.14);font-size:14px;opacity:.72;line-height:1;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;';
+  const place = () => { const p = LS.get('pos', null), x = p ? p.x * innerWidth : innerWidth - 40, y = p ? p.y * innerHeight : innerHeight - 340; fab.style.left = Math.max(4, Math.min(innerWidth - 34, x)) + 'px'; fab.style.top = Math.max(4, Math.min(innerHeight - 34, y)) + 'px'; };
   let drag = null, moved = 0;
   fab.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, l: fab.offsetLeft, t: fab.offsetTop, mv: false }; try { fab.setPointerCapture(e.pointerId); } catch (_) {} });
   fab.addEventListener('pointermove', e => { if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (!drag.mv && Math.hypot(dx, dy) < 7) return; drag.mv = true; fab.style.left = drag.l + dx + 'px'; fab.style.top = drag.t + dy + 'px'; });

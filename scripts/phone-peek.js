@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 휴대폰 몰래보기
 // @namespace    vivianchoiey-phone-peek
-// @version      1.9.2
+// @version      1.9.3
 // @description  피스 없이 캐릭터의 휴대폰을 몰래 보기. 방 전체 대화를 읽어 메시지·통화·메모·사진첩·검색 기록을 만들고, 본 내용을 입력창에 넣어 줌 (전송은 직접)
 // @match        https://zeta-ai.io/*
 // @match        https://www.zeta-ai.io/*
@@ -78,7 +78,7 @@
     const per = await zeta('/v1/plots/' + plot.id + '/rooms/' + room + '/user-personas/selected').catch(() => null);
     const prof = (plot.chatProfiles || [])[0] || {};
     return {
-      me: { name: (per && per.name) || prof.name || '', desc: (per && per.description) || prof.description || '' },
+      me: { name: (per && per.name) || prof.name || '', desc: (per && per.description) || prof.description || '', img: /^https:\/\//.test(prof.imageUrl || '') ? prof.imageUrl : '' },
       chars: (plot.characters || []).map(c => ({ name: c.name || '', desc: c.description || '', img: [c.imageUrl, c.profileImageUrl, plot.imageUrl].find(u => /^https:\/\//.test(u || '')) || '' })).filter(c => c.name),
       story: [plot.shortDescription, plot.longDescription, ...(plot.intros || []).map(x => [x.name, x.description].filter(Boolean).join(': '))].filter(x => x && x.length > 1).join('\n\n'),
       books: (plot.lorebooks || []).map(l => ({ id: l.id, title: l.title || '', items: l.items || [] })),
@@ -156,16 +156,16 @@
   const isMac = /Mac/.test(navigator.platform || ua) && !/iPhone|iPad|iPod/.test(ua) && navigator.maxTouchPoints < 2;
   const pserver = () => { let v = ''; try { v = JSON.parse(localStorage.getItem('naisnap:server') || '""') || ''; } catch (_) {} return String(v).trim().replace(/\/+$/, '') || (isMac ? 'http://127.0.0.1:5198' : 'https://node.tail6a1536.ts.net/chat2img-codex'); };
   /* 코냅샷에 방마다 넣어둔 참고 사진 (Chat2Img 참조사진 동기화와 같은 곳에서 읽기만) */
-  async function refOf(room, slot) {
+  async function refOf(room, slot, file) {
     const k = 'sb_publishable_qbBFHHcybnNPVKMNTWU_eA_XuY5-ZDx';
-    const f = await fetch('https://jipedgzecalohcojanvr.supabase.co/storage/v1/object/c2d/' + room + '/' + slot + '.jpg', { headers: { apikey: k } }).catch(() => null);
+    const f = await fetch('https://jipedgzecalohcojanvr.supabase.co/storage/v1/object/c2d/' + room + '/' + (file || slot) + '.jpg?t=' + Date.now(), { headers: { apikey: k } }).catch(() => null);
     if (!f || !f.ok) return null;
     const b = await f.blob(); if (!/^image\//.test(b.type)) return null;
     return new Promise(res => { const fr = new FileReader(); fr.onload = () => res({ slot, dataUrl: fr.result }); fr.onerror = () => res(null); fr.readAsDataURL(b); });
   }
+  /* 직접 넣은 사진 → 코냅샷이 쓰는 프로필 사진(auto-) → 제타 프로필 주소 */
   async function shoot(room, prompt, slots, img, signal) {
-    let refs = (await Promise.all(slots.map(s => refOf(room, s)))).filter(Boolean);
-    if (slots.includes('char') && !refs.some(x => x.slot === 'char') && img) refs = [{ slot: 'char', url: img }, ...refs];
+    const refs = (await Promise.all(slots.map(async s => (s === 'char' && img.other ? null : await refOf(room, s) || await refOf(room, s, 'auto-' + s)) || (img[s] ? { slot: s, url: img[s] } : null)))).filter(Boolean);
     const base = pserver(); let j, r;
     try {
       r = await fetch(base + '/generate', { method: 'POST', signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ c2iFix: true /* 코냅샷의 옷·인물 규칙이 끼어들지 않게 */, prompt, roomId: 'ffffffff' + room.slice(8), characterName: '', personaName: '', mode: 'scene', soloTarget: 'char', sizeHint: 'square', qualityHint: 'medium', refs }) });
@@ -234,7 +234,7 @@
 - 한 사람이 다 알고 있는 것처럼 쓰지 마. 캐릭터가 모르는 사실은 폰에도 없어.
 - [상대가 몰래 건드린 것]이 있으면, 폰 주인이 그걸 알아챘거나 이상하게 여긴 흔적을 새 메모나 검색, 단톡에 1~2개 남겨.
 - 성적인 내용은 쓰지 마.
-- now에는 지금 이야기 속 날짜와 시각을 써. 대화에 날짜가 없으면 계절과 흐름을 보고 정해. 모든 time은 이야기 속 날짜로 "12월 24일 오후 5:30"처럼 날짜와 시각을 다 써. now보다 뒤일 수 없어. 숫자는 아라비아 숫자로.
+- now에는 지금 이야기 속 날짜와 시각을 써. 대화에 날짜가 없으면 계절과 흐름을 보고 정해. 모든 time은 이야기 속 날짜로 "12월 24일 오후 5:30"처럼 날짜와 시각을 다 써. now보다 뒤일 수 없어. 여러 개를 똑같은 시각에 몰지 말고, 실제로 그 일이 있었을 시각으로 서로 다르게 써. 숫자는 아라비아 숫자로.
 - 대화에서 나온 흔적이 절반, 직업과 생활에서 나올 법한 것(업무 메모, 택배와 배달 문자, 장보기, 가게 예약)이 절반이 되게 섞어.
 - [지난번에 본 폰]이 있으면 그 뒤에 새로 생긴 것만 써(사진첩에 빠진 사진만 지난 날짜로 채워도 됨). 이미 있는 것은 다시 쓰지 마. 화면에는 새것이 예전 것 위에 쌓여. 한 사람과의 메시지방은 하나뿐이고, 같은 사람들이 모인 단톡방도 하나뿐이야. 이미 방이 있는 사람이면 저장 이름을 바꾸거나 방을 새로 만들지 말고, name과 p를 똑같이 쓰고 늘어난 말만 써.
 - 시대나 세계관에 휴대폰이 없으면 old를 true로 하고, 그 시대 물건으로 바꿔 써: msg는 주고받은 편지, call은 만난 사람, memo는 수첩, photo는 간직한 그림이나 물건, search는 남몰래 알아본 것, cal은 약속, pay는 장부, video는 요즘 읽은 책이나 본 공연. 말투와 돈 단위도 그 시대에 맞게.
@@ -365,8 +365,32 @@ msg의 who는 폰 주인이 보낸 줄이면 폰 주인 이름, 아니면 상대
     const like = (a, b) => { const [s, g] = [crew(a, skip), crew(b, skip)].sort((p, q) => p.length - q.length); return s.length > 1 && s.every(w => g.some(v => v === w || v.startsWith(w) || w.startsWith(v))); };
     const c = l.filter(y => like(x, y) && !own.some(z => z !== x && sameMan(z, y))); return c.length === 1 && own.filter(z => like(z, c[0])).length === 1 ? c[0] : null;
   }
-  const stampOf = t => { const d = String(t || '').match(/(\d+)월\s*(\d+)일/), h = String(t || '').match(/(오전|오후)?\s*(\d{1,2}):(\d{2})/); return d ? +d[1] * 44640 + d[2] * 1440 + (h ? (h[2] % 12 + (h[1] === '오후' || (!h[1] && +h[2] > 11) ? 12 : 0)) * 60 + +h[3] : 0) : null; };
-  function lined(ls, now) { const n = stampOf(now); let v = -1e9; return ls.map(l => { let s = stampOf(l.time); if (s != null) { if (n != null && s > n + 1440) s -= 12 * 44640; v = s; } return [v, l]; }).sort((a, b) => a[0] - b[0]); }
+  /* 날짜 글을 견줄 수 있는 숫자로(분). 모르면 null */
+  const YR = 12 * 44640;
+  function stampOf(t) {
+    t = String(t || ''); const d = t.match(/(\d+)월\s*(\d+)일/) || (/설날|설 연휴/.test(t) ? [0, 2, 17] : /추석/.test(t) ? [0, 9, 25] : /크리스마스|성탄절/.test(t) ? [0, 12, 25] : null); if (!d) return null;
+    const h = t.match(/(오전|오후)?\s*(\d{1,2}):(\d{2})/), w = [[/새벽/, 4], [/아침/, 8], [/낮|점심/, 12], [/저녁/, 19], [/밤/, 22]].find(x => x[0].test(t)), y = (t.match(/(\d+)년 전/) || [])[1];
+    return +d[1] * 44640 + d[2] * 1440 + (h ? (h[2] % 12 + (h[1] === '오후' || (!h[1] && +h[2] > 11) ? 12 : 0)) * 60 + +h[3] : w ? w[1] * 60 : 0) + (y ? -y : /재작년/.test(t) ? -2 : /작년|지난해/.test(t) ? -1 : /내년/.test(t) ? 1 : 0) * YR;
+  }
+  /* 지난 기록의 시각: 지금보다 뒤 날짜면 지난해 것 */
+  function past(t, now) {
+    const n = stampOf(now), s = stampOf(t); t = String(t || '');
+    if (s != null) return n != null && s > n + 1440 && !/내년/.test(t) ? s - YR : s;
+    if (n == null) return null; const g = (t.match(/(\d+)\s*(분|시간|일|주|달|개월|년) 전/) || []), day = n - n % 1440, h = t.match(/(오전|오후)?\s*(\d{1,2}):(\d{2})/), m = h ? (h[2] % 12 + (h[1] === '오후' || (!h[1] && +h[2] > 11) ? 12 : 0)) * 60 + +h[3] : 0;
+    if (g[1]) return n - g[1] * { 분: 1, 시간: 60, 일: 1440, 주: 10080, 달: 44640, 개월: 44640, 년: YR }[g[2]];
+    return /방금|지금|고정/.test(t) ? n + 1 : /그저께|그제/.test(t) ? day - 2880 + m : /어제/.test(t) ? day - 1440 + m : /오늘/.test(t) || h ? day + m : null;
+  }
+  function lined(ls, now) { let v = -1e9; return ls.map(l => { const s = past(l.time, now); if (s != null) v = s; return [v, l]; }).sort((a, b) => a[0] - b[0]); }
+  /* 목록은 최근 것부터, 캘린더는 날짜 빠른 것부터, 알람은 시각 순. 날짜 없는 것은 맨 뒤 */
+  const byKey = (l, f, up) => l.map((x, i) => [f(x), i, x]).sort((a, b) => (a[0] == null) - (b[0] == null) || (a[0] == null ? 0 : up ? a[0] - b[0] : b[0] - a[0]) || a[1] - b[1]).map(x => x[2]);
+  const calAt = (x, now) => { const n = stampOf(now), t = `${x.day || ''} ${x.time || ''}`; let s = stampOf(t); if (s != null && n != null && !/년/.test(t)) { if (s < n - YR / 2) s += YR; else if (s > n + YR / 2) s -= YR; } return s; };
+  const itemAt = (x, now) => { for (const t of [x.right, x.sub, x.title]) if (stampOf(t) != null) return past(t, now); return null; };
+  function order(d) {
+    for (const k of ['lock', 'call', 'memo', 'photo', 'search', 'pay', 'video', 'mail', 'ai', 'food', 'map']) if (Array.isArray(d[k])) d[k] = byKey(d[k], x => past(x.time, d.now));
+    if (Array.isArray(d.cal)) d.cal = byKey(d.cal, x => calAt(x, d.now), true);
+    if (Array.isArray(d.alarm)) d.alarm = byKey(d.alarm, x => past(x.time, '1월 1일'), true);
+    for (const m of arr(d.special)) { const l = arr(m.items); if (l.filter(x => itemAt(x, d.now) != null).length * 2 >= l.length && l.length > 1) m.items = byKey(l, x => itemAt(x, d.now)); }
+  }
   function threads(n, was, now) {
     const id = l => (l.who || '') + '|' + !!l.me + '|' + l.t, out = [], rest = [...was];
     const add = (o, m) => { const had = new Set(arr(o.lines).map(id)); return [...arr(o.lines), ...arr(m.lines).filter(l => !had.has(id(l)))]; };
@@ -377,13 +401,14 @@ msg의 who는 폰 주인이 보낸 줄이면 폰 주인 이름, 아니면 상대
   }
   /* 갈라진 방을 합치고, 통화 목록의 이름도 메시지방 이름과 같게. 바뀐 게 있으면 true */
   function tidy(d) {
-    const f = JSON.stringify([d.msg, d.talk, d.call]); for (const k of ['msg', 'talk']) if (Array.isArray(d[k])) d[k] = threads(arr(d[k]), [], d.now);
+    const f = JSON.stringify(d); order(d); for (const k of ['msg', 'talk']) if (Array.isArray(d[k])) d[k] = threads(arr(d[k]), [], d.now);
     for (const x of arr(d.call)) { const m = arr(d.msg).find(m => sameMan(m, x)); if (m) x.name = m.name; }
-    return JSON.stringify([d.msg, d.talk, d.call]) !== f;
+    return JSON.stringify(d) !== f;
   }
   function merge(a, b) {
     if (!a || !!a.old !== !!b.old) return b;
-    for (const k in KEY) { const n = arr(b[k]), had = new Set(n.map(KEY[k])); b[k] = [...n, ...arr(a[k]).filter(x => !had.has(KEY[k](x)))].slice(0, 120); }
+    for (const k in KEY) { const n = arr(b[k]), had = new Set(n.map(KEY[k])); b[k] = [...n, ...arr(a[k]).filter(x => !had.has(KEY[k](x)))]; }
+    order(b); for (const k in KEY) b[k] = b[k].slice(k === 'cal' ? -120 : 0, k === 'cal' ? undefined : 120);
     for (const k of ['msg', 'talk']) b[k] = threads(arr(b[k]), arr(a[k]), b.now);
     b.special = [...arr(a.special).map(o => { const m = arr(b.special).find(x => x.name === o.name); if (!m) return o; const had = new Set(arr(m.items).map(x => x.title)); return { ...m, items: [...arr(m.items), ...arr(o.items).filter(x => !had.has(x.title))].slice(0, 60) }; }), ...arr(b.special).filter(x => !arr(a.special).some(o => o.name === x.name))].slice(0, 6);
     for (const k of ['alarm', 'screen', 'home', 'widgets', 'fav']) if (!Array.isArray(b[k]) || !b[k].length) b[k] = a[k];
@@ -635,15 +660,22 @@ msg의 who는 폰 주인이 보낸 줄이면 폰 주인 이름, 아니면 상대
   }
   function ask(xs) {
     perr = ''; const names = [who().name, S.info.me.name || '상대'];
-    for (const x of xs) { const k = pkey(x.cap); if (pics.has(k) || PQ.some(j => j.k === k) || (shooting && shooting.k === k)) continue; PQ.push({ k, x, room: S.room, img: who().img, old: !!S.d.old, names }); }
+    for (const x of xs) { const k = pkey(x.cap); if (pics.has(k) || PQ.some(j => j.k === k) || (shooting && shooting.k === k)) continue; PQ.push({ k, x, room: S.room, img: { char: who().img, persona: S.info.me.img || '', other: S.who > 0 }, old: !!S.d.old, names }); }
     run(); draw();
+  }
+  /* 코냅샷 고정 프롬프트에서 그 사람 생김새 줄만 (옷·화풍 줄은 뺌) */
+  function lookOf(fix, n) {
+    const sec = fix.split(/\n(?=\[)/).find(x => { const h = (x.match(/^\[([^\]]+)\]/) || [])[1] || ''; return h && n && (h.includes(n) || n.includes(h)); }) || '';
+    const t = sec.split('\n').slice(1).filter(x => x.trim() && !/의상|화풍|일러스트|참고 사진대로/.test(x)).map(x => x.replace(/^\s*-\s*/, '')).join(' ').slice(0, 700);
+    return (t ? ' ' + t : '') + (n === '이수현' ? ' 가슴 아래가 마비라 서거나 걷지 못함. 밖이나 식탁에서는 등받이 낮은 경량 수동휠체어에 앉아 있고, 침대·소파에서만 휠체어 없이. 몸이 나오면 긴 바지 차림에 다리는 가늘게. 턱선 한쪽을 덮는 큰 네모난 살색 폼 드레싱.' : '');
   }
   async function run() {
     if (shooting || !PQ.length) return;
     const j = shooting = PQ.shift(), ac = j.ac = new AbortController(), w = j.x.who;
     const slots = w === 'me' ? ['char'] : w === 'you' ? ['persona'] : w === 'both' ? ['char', 'persona'] : [];
-    const ppl = slots.length ? `\n\n[인물]\n${slots.map(s => `${s === 'char' ? j.names[0] : j.names[1]}: ${s === 'char' ? '캐릭터' : '유저'} 참고 사진대로`).join('\n')}\n참고 사진이 그림이면 머리 모양·눈매·분위기만 따르고 실제 한국인 얼굴로. 얼굴을 세로로 길게 늘이지 않기.` : '\n\n장면에 적힌 것만 찍기. 적혀 있지 않으면 사람을 넣지 않기.';
-    const prompt = `[화풍]\n실사 사진. ${j.old ? '그 시대에 찍은 낡은 인화 사진처럼. ' : '휴대폰으로 무심코 찍은 일상 사진처럼. 자연광이나 실내등 그대로. '}일러스트, 만화, 3D 렌더 아님. 글자, 테두리, 휴대폰 화면 UI 넣지 않기.\n\n[장면]\n${j.x.cap}${j.x.place ? ' 장소는 ' + j.x.place + '.' : ''}\n찍은 사람은 이 휴대폰 주인 ${j.names[0]}.\n\n[구도]\n정사각형. 한두 걸음 물러나서 찍은 사진. 장면의 주인공인 물건이나 사람 머리는 맨 위부터 맨 아래까지 통째로 화면 안에 들어오고, 사방에 여백이 남기. 화면 끝에서 잘리지 않기. 초점은 또렷하게. 피부나 상처를 기록한 사진이면 그 부위와 드레싱만 가까이, 나머지 몸은 옷이나 담요로 가려서.${ppl}`;
+    const fix = slots.length ? String((await fget(j.room + '/settings.json').catch(() => null) || {}).extraPrompt || '') : '';
+    const ppl = slots.length ? `\n\n[인물]\n참고 사진 속 사람이 실제로 있다면 찍혔을 사진. 누가 봐도 참고 사진과 같은 사람이어야 하고, 다른 얼굴로 바꾸지 않기. 얼굴형, 눈매와 눈꼬리, 눈썹, 콧대, 입술 모양, 가르마와 앞머리가 있는지 없는지, 머리 길이와 색을 참고 사진 그대로. 그림체의 긴 턱만 실제 사람 비율로 줄이고, 얼굴을 세로로 길게 늘이지 않기. 참고 사진의 옷과 자세는 따라 하지 않기.\n${slots.map(s => { const n = j.names[s === 'char' ? 0 : 1]; return `${n}: 얼굴은 ${s === 'char' ? '캐릭터' : '유저'} 참고 사진대로.${lookOf(fix, n)}`; }).join('\n')}` : '\n\n장면에 적힌 것만 찍기. 적혀 있지 않으면 사람을 넣지 않기.';
+    const prompt = `[화풍]\n실사 사진. ${j.old ? '그 시대에 찍은 낡은 인화 사진처럼. ' : '휴대폰으로 무심코 찍은 일상 사진처럼. 자연광이나 실내등 그대로. '}일러스트, 만화, 3D 렌더 아님. 글자, 테두리, 휴대폰 화면 UI 넣지 않기.\n\n[장면]\n${j.x.cap}${j.x.place ? ' 장소는 ' + j.x.place + '.' : ''}${j.x.time ? ' 때는 ' + j.x.time + '. 옷은 그 계절에 맞게.' : ''}\n찍은 사람은 이 휴대폰 주인 ${j.names[0]}.\n\n[구도]\n정사각형. 한두 걸음 물러나서 찍은 사진. 장면의 주인공인 물건이나 사람 머리는 맨 위부터 맨 아래까지 통째로 화면 안에 들어오고, 사방에 여백이 남기. 화면 끝에서 잘리지 않기. 초점은 또렷하게. 피부나 상처를 기록한 사진이면 그 부위와 드레싱만 가까이, 나머지 몸은 옷이나 담요로 가려서.${ppl}`;
     try { const b = await shrink(await shoot(j.room, prompt, slots, j.img, ac.signal), 1100); pics.set(j.k, { b, u: URL.createObjectURL(b) }); idb('readwrite', s => s.put(b, j.k)).then(() => { LS.set('pt:' + j.room, { ...LS.get('pt:' + j.room, {}), [hid(j.k)]: Date.now() }); soon(j.room); }).catch(() => {}); }
     catch (e) { if (e.name !== 'AbortError') { perr = e.message; PQ.length = 0; } }
     shooting = null; draw(); run();
@@ -838,7 +870,7 @@ msg의 who는 폰 주인이 보낸 줄이면 폰 주인 이름, 아니면 상대
 
   const WG = {
     memo(d) { const x = arr(d.memo)[0]; return x && `<button class="wg" data-a="app" data-v="memo" style="background:#fff"><span class="hd" style="display:block">메모</span><span class="in" style="padding-bottom:0"><b>${esc(x.title)}</b><span style="display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-line">${esc(x.body)}</span></span></button>`; },
-    cal(d) { const x = arr(d.cal)[0], m = String(d.now || '').match(/(\d+)일\s*(\S+요일)?/); return x && m && `<button class="wg" data-a="app" data-v="cal" style="background:#fff"><span class="in"><span style="color:#f0392f;font-weight:600">${esc(m[2])}</span><br><span style="font-size:33px;line-height:1">${m[1]}</span><span style="display:block;border-left:3px solid #ff9f0a;padding-left:8px;margin-top:10px"><b>${esc(x.title)}</b><br>${esc(x.day)}</span></span></button>`; },
+    cal(d) { const n = stampOf(d.now), x = arr(d.cal).find(x => n != null && calAt(x, d.now) >= n - n % 1440) || arr(d.cal)[0], m = String(d.now || '').match(/(\d+)일\s*(\S+요일)?/); return x && m && `<button class="wg" data-a="app" data-v="cal" style="background:#fff"><span class="in"><span style="color:#f0392f;font-weight:600">${esc(m[2])}</span><br><span style="font-size:33px;line-height:1">${m[1]}</span><span style="display:block;border-left:3px solid #ff9f0a;padding-left:8px;margin-top:10px"><b>${esc(x.title)}</b><br>${esc(x.day)}</span></span></button>`; },
     wea(d) { const w = d.weather; return w && w.temp && `<button class="wg" data-a="app" data-v="wea" style="background:linear-gradient(#3a5684,#7d97be);color:#fff"><span class="in"><b>${esc(w.city)}</b><br><span style="font-size:39px;font-weight:300;line-height:1.200">${esc(w.temp)}</span><span style="display:block;margin-top:10px"><b>${esc(w.sky)}</b><br>최고 ${esc(w.hi)} 최저 ${esc(w.lo)}</span></span></button>`; },
     music(d) { const x = arr(d.music)[0]; return x && `<button class="wg" data-a="app" data-v="music" style="position:relative;color:#fff">${pic(x, 3)}<span class="in" style="position:absolute;bottom:0;text-shadow:0 1px 4px #0008"><b>${esc(x.title)}</b><br>${esc(x.by)}</span></button>`; },
     hea(d) { const h = d.health; return h && h.steps && `<button class="wg" data-a="app" data-v="hea" style="background:#fff"><span class="in"><span style="color:#ff6b2c;font-weight:600">걸음</span><br><span style="font-size:29px">${esc(h.steps)}</span><span style="display:block;color:#4a90d9;font-weight:600;margin-top:10px">잠</span><b>${esc(h.sleep)}</b></span></button>`; },

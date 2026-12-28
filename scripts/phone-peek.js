@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 휴대폰 몰래보기
 // @namespace    vivianchoiey-phone-peek
-// @version      1.5.0
+// @version      1.5.1
 // @description  피스 없이 캐릭터의 휴대폰을 몰래 보기. 방 전체 대화를 읽어 메시지·통화·메모·사진첩·검색 기록을 만들고, 본 내용을 입력창에 넣어 줌 (전송은 직접)
 // @match        https://zeta-ai.io/*
 // @match        https://www.zeta-ai.io/*
@@ -12,7 +12,7 @@
 (() => {
   'use strict';
   if (window.__PHONE_PEEK__) return;
-  window.__PHONE_PEEK__ = '1.5.0';
+  window.__PHONE_PEEK__ = '1.5.1';
   const D = document, ZETA = /^https:\/\/(www\.)?zeta-ai\.io$/, FRAME = 'https://frame.pingpong.ai';
 
   /* ---------- 입력창에 넣기 (전송은 안 함) ---------- */
@@ -373,7 +373,7 @@ msg의 who는 폰 주인이 보낸 줄이면 폰 주인 이름, 아니면 상대
         + (prev && arr(prev.d.tam).length ? `\n\n[상대가 몰래 건드린 것]\n${prev.d.tam.map(x => '- ' + x.what).join('\n').slice(0, 1500)}` : '');
       const ask = (i, began) => claude(SYS, [text, `\n\n${c.name}의 폰 속을 JSON으로 써. 셋이 나눠서 쓰는 중이라 너는 old, now, battery와 ${PARTS[i]} 칸만 써. 맡은 칸은 정해진 개수대로 하나도 비우지 말고, more가 있는 항목은 more도 전부 채워. 다른 칸은 쓰지 마. now는 [지금]의 첫 줄 그대로. [엮을 거리]에서는 네가 맡은 앱에 적힌 것만 가져가.`], ac.signal, i ? restBy() : chatBy(), true, began);
       /* 첫 번째가 답을 시작한 뒤에 나머지를 보내야 같은 자료를 싸게 다시 읽음 */
-      let first; const go = new Promise(f => { first = ask(0, f); first.catch(f); });
+      let first; const go = new Promise(f => { first = ask(0, f); first.then(f, f); });
       const rs = await Promise.all([first, ...[1, 2].map(i => go.then(() => ask(i)))]);
       const o = rs.map((r, i) => parse(r.text, ['msg', 'memo', 'pay'][i]));
       const nm = x => String(x || '').replace(/\s/g, ''), own = nm(c.name);

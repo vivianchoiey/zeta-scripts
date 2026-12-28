@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 휴대폰 몰래보기
 // @namespace    vivianchoiey-phone-peek
-// @version      1.9.9
+// @version      1.9.10
 // @description  피스 없이 캐릭터의 휴대폰을 몰래 보기. 방 전체 대화를 읽어 메시지·통화·메모·사진첩·검색 기록을 만들고, 본 내용을 입력창에 넣어 줌 (전송은 직접)
 // @match        https://zeta-ai.io/*
 // @match        https://www.zeta-ai.io/*
@@ -633,7 +633,7 @@ msg의 who는 폰 주인이 보낸 줄이면 폰 주인 이름, 아니면 상대
   @media not all and (pointer:coarse) and (max-width:560px){.sb{pointer-events:auto;cursor:grab}.sb,.isl{touch-action:none;user-select:none;-webkit-user-select:none}.mv .sb{cursor:grabbing}}
   @media (pointer:coarse) and (max-width:560px){.ph{inset:0 !important;transform:none;width:100%;height:100%;border-radius:0;box-shadow:none;--st:calc(52px + env(safe-area-inset-top))}.sb{top:env(safe-area-inset-top)}.isl{top:calc(12px + env(safe-area-inset-top))}}
   .bar.one{left:50%;right:auto;transform:translateX(-50%);width:max-content;max-width:88%;background:none;box-shadow:none;border:0;padding:0;text-align:center;backdrop-filter:none;-webkit-backdrop-filter:none}.bar.one p{background:#fff;color:#000;border-radius:12px;padding:8px 12px;margin:0 0 8px;box-shadow:0 2px 10px #0003}.bar.one button{background:#0a7aff;color:#fff;border-radius:18px;padding:8px 18px;font-size:14px;font-weight:600;box-shadow:0 2px 10px #0003;width:auto;display:inline-block}</style><div class="ph" role="dialog" aria-label="휴대폰 몰래보기"></div><input type="file" accept="image/*" hidden>`;
-  const gp = D.createElement('div'); gp.className = 'gp'; gp.title = '끌어서 폰 크기 바꾸기 (두 번 누르면 원래 크기)'; gp.setAttribute('aria-label', '폰 크기 바꾸기');
+  const gp = D.createElement('div'); gp.className = 'gp'; gp.setAttribute('data-icd-skip', ''); /* 아이콘 서랍이 담지 않게 */ gp.title = '끌어서 폰 크기 바꾸기 (두 번 누르면 원래 크기)'; gp.setAttribute('aria-label', '폰 크기 바꾸기');
   gp.innerHTML = '<svg viewBox="0 0 26 26" fill="none" stroke="#3b4452" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 18L18 8M13 8h5v5M8 13v5h5"/></svg>'; root.appendChild(gp);
   const ph = root.querySelector('.ph'), file = root.querySelector('input[type=file]');
   ['keydown', 'keyup', 'keypress', 'paste', 'copy', 'cut'].forEach(ev => host.addEventListener(ev, e => { if (ev === 'keydown' && e.key === 'Escape') toggle(false); e.stopPropagation(); }));

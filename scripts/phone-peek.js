@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 휴대폰 몰래보기
 // @namespace    vivianchoiey-phone-peek
-// @version      1.9.7
+// @version      1.9.8
 // @description  피스 없이 캐릭터의 휴대폰을 몰래 보기. 방 전체 대화를 읽어 메시지·통화·메모·사진첩·검색 기록을 만들고, 본 내용을 입력창에 넣어 줌 (전송은 직접)
 // @match        https://zeta-ai.io/*
 // @match        https://www.zeta-ai.io/*
@@ -630,7 +630,8 @@ msg의 who는 폰 주인이 보낸 줄이면 폰 주인 이름, 아니면 상대
   .pad{padding:4px 18px 18px;font-size:16px;white-space:pre-wrap;display:block;width:100%}.pad s{color:#a0474a}
   input[type=password]{width:100%;font:16px/1.400 inherit;padding:11px 14px;border:0;background:#fff;color:#000}.sl{display:flex;align-items:center;gap:12px;padding:8px 15px;font-size:15px}.sl input{flex:1;accent-color:#0a7aff}.sl label{width:52px}
   .ld{display:flex;gap:9px;justify-content:center;margin:20px 0}.ld i{width:9px;height:9px;border-radius:50%;background:currentColor;animation:b 1.100s infinite}.ld i:nth-child(2){animation-delay:.18s}.ld i:nth-child(3){animation-delay:.36s}@keyframes b{0%,60%,100%{opacity:.2}30%{opacity:1}}
-  @media(max-width:560px){.ph{inset:0;transform:none;width:100%;height:100%;border-radius:0;box-shadow:none;--st:calc(52px + env(safe-area-inset-top))}.sb{top:env(safe-area-inset-top)}.isl{top:calc(12px + env(safe-area-inset-top))}}
+  @media(min-width:561px){.sb{pointer-events:auto;cursor:grab}.sb,.isl{touch-action:none;user-select:none;-webkit-user-select:none}.mv .sb{cursor:grabbing}}
+  @media(max-width:560px){.ph{inset:0 !important;transform:none;width:100%;height:100%;border-radius:0;box-shadow:none;--st:calc(52px + env(safe-area-inset-top))}.sb{top:env(safe-area-inset-top)}.isl{top:calc(12px + env(safe-area-inset-top))}}
   .bar.one{left:50%;right:auto;transform:translateX(-50%);width:max-content;max-width:88%;background:none;box-shadow:none;border:0;padding:0;text-align:center;backdrop-filter:none;-webkit-backdrop-filter:none}.bar.one p{background:#fff;color:#000;border-radius:12px;padding:8px 12px;margin:0 0 8px;box-shadow:0 2px 10px #0003}.bar.one button{background:#0a7aff;color:#fff;border-radius:18px;padding:8px 18px;font-size:14px;font-weight:600;box-shadow:0 2px 10px #0003;width:auto;display:inline-block}</style><div class="ph" role="dialog" aria-label="휴대폰 몰래보기"></div><input type="file" accept="image/*" hidden>`;
   const gp = D.createElement('div'); gp.className = 'gp'; gp.title = '끌어서 폰 크기 바꾸기 (두 번 누르면 원래 크기)'; gp.setAttribute('aria-label', '폰 크기 바꾸기');
   gp.innerHTML = '<svg viewBox="0 0 26 26" fill="none" stroke="#3b4452" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 18L18 8M13 8h5v5M8 13v5h5"/></svg>'; root.appendChild(gp);
@@ -715,9 +716,10 @@ msg의 who는 폰 주인이 보낸 줄이면 폰 주인 이름, 아니면 상대
     shooting = null; draw(); run();
   }
   /* 폰 크기: 왼쪽 아래 손잡이를 끌어서. 기기마다 따로 기억. 좁은 화면(휴대폰)은 늘 꽉 차게 */
-  let zv = +LS.get('size', 1) || 1, gd = null;
+  let zv = +LS.get('size', 1) || 1, gd = null, pp = LS.get('at', null), md = null;
   function size() {
     const on = ph.classList.contains('on') && innerWidth > 560; ph.style.setProperty('--z', innerWidth > 560 ? Math.max(.5, Math.min(1.4, (innerWidth - 60) / 374, zv)) : 1);
+    if (on) { const b = ph.getBoundingClientRect(), p = pp || { r: 34 / innerWidth, y: .5 }, m = 12, lim = (v, a, b) => (b < a ? (a + b) / 2 : Math.max(a, Math.min(b, v))); ph.style.right = lim(p.r * innerWidth, m, innerWidth - b.width - m) + 'px'; ph.style.top = lim(p.y * innerHeight, b.height / 2 + m, innerHeight - b.height / 2 - m) + 'px'; }
     gp.style.display = on ? 'flex' : 'none'; if (on) { const b = ph.getBoundingClientRect(); gp.style.left = b.left + 2 + 'px'; gp.style.top = b.bottom - 2 + 'px'; }
   }
   gp.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); const b = ph.getBoundingClientRect(), z = +ph.style.getPropertyValue('--z') || 1; gd = { x: b.right, y: b.top + b.height / 2, z, d: Math.hypot(b.right - e.clientX, e.clientY - b.top - b.height / 2) || 1 }; gp.classList.add('d'); try { gp.setPointerCapture(e.pointerId); } catch (_) {} });
@@ -725,6 +727,10 @@ msg의 who는 폰 주인이 보낸 줄이면 폰 주인 이름, 아니면 상대
   for (const t of ['pointerup', 'pointercancel']) gp.addEventListener(t, () => { if (!gd) return; gd = null; gp.classList.remove('d'); LS.set('size', zv); });
   gp.addEventListener('dblclick', () => { zv = 1; LS.set('size', 1); size(); });
   addEventListener('resize', size);
+  /* 폰 자리: 맨 위 시계 줄(검은 알약 포함)을 잡고 끌기. 기기마다 따로 기억 */
+  root.addEventListener('pointerdown', e => { const k = e.target.closest('.sb,.isl'); if (innerWidth <= 560 || e.button || !k) return; try { k.setPointerCapture(e.pointerId); } catch (_) {} const b = ph.getBoundingClientRect(); md = { x: e.clientX, y: e.clientY, r: innerWidth - b.right, t: b.top + b.height / 2, mv: false, id: e.pointerId }; });
+  root.addEventListener('pointermove', e => { if (!md || e.pointerId !== md.id) return; const dx = e.clientX - md.x, dy = e.clientY - md.y; if (!md.mv) { if (Math.hypot(dx, dy) < 6) return; md.mv = true; ph.classList.add('mv'); try { ph.setPointerCapture(e.pointerId); } catch (_) {} } pp = { r: (md.r - dx) / innerWidth, y: (md.t + dy) / innerHeight }; size(); });
+  for (const t of ['pointerup', 'pointercancel']) root.addEventListener(t, () => { if (!md) return; if (md.mv) { const b = ph.getBoundingClientRect(); pp = { r: (innerWidth - b.right) / innerWidth, y: (b.top + b.height / 2) / innerHeight }; LS.set('at', pp); swT = Date.now(); } md = null; ph.classList.remove('mv'); });
   const SKY = 'linear-gradient(170deg,#27395e,#6d7fa6 55%,#d9b7b4)';
   function wallCss() {
     const w = S.wall, img = S.wurl || who().img; let url = '';

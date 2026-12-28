@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         영어 도우미 (교포 영어방용 · EN 버튼)
 // @namespace    vivianchoiey-english-helper
-// @version      0.8.0
+// @version      0.8.1
 // @description  제타 영어방에서 캐릭터 대사 뜻·자연스러운 표현 보기, 내 문장 봐주기, 답장 후보, 듣기·말하기, 오늘의 문장 외우기·어록 서랍·내 명대사·진행 상황. 클로드 API 키는 "다음 턴"에 넣어둔 것을 그대로 씀. 기록은 이 기기에만 저장됨
 // @match        https://zeta-ai.io/*
 // @match        https://www.zeta-ai.io/*
@@ -12,7 +12,7 @@
 (() => {
   'use strict';
   if (window.__ENG_HELPER__) return;
-  window.__ENG_HELPER__ = '0.8.0';
+  window.__ENG_HELPER__ = '0.8.1';
   const D = document;
   const ZETA = /^https:\/\/(www\.)?zeta-ai\.io$/;
   const FRAME = 'https://frame.pingpong.ai';
@@ -194,15 +194,15 @@
   }
 
   /* ---------- 클로드 ---------- */
-  const MODEL = 'claude-haiku-5-5', PRO = 'claude-sonnet-5-6';
-  const pro = () => DB.brain === 'pro';
+  const MODEL = 'claude-haiku-5-5', PRO = 'claude-sonnet-5-6', MAX = 'claude-opus-5-6';
+  const BR = { max: 'Opus 5.6', pro: 'Sonnet 5.6', eco: 'Haiku 5.5' }, pro = () => DB.brain === 'pro' || DB.brain === 'max';
   const styleOf = () => DB.mode === 'us' ? '미국식 일상 구어' : '영국식 일상 구어(슬랭은 과하지 않게)';
   async function ask(sys, user, max, eco) {
     if (!ckey()) throw new Error('클로드 API 키가 없어요. 설정에서 키를 넣어주세요.');
     let r;
     try {
       r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', cache: 'no-store', headers: { 'content-type': 'application/json', 'x-api-key': ckey(), 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
-        body: JSON.stringify({ ...(pro() && !eco ? { model: PRO, output_config: { effort: 'low' } } : { model: MODEL }), max_tokens: max || 1500, system: sys + '\n\n반드시 JSON 하나만 출력해. 코드블록, 설명, 머리말은 쓰지 마.', messages: [{ role: 'user', content: user }] }) });
+        body: JSON.stringify({ ...(pro() && !eco ? { model: DB.brain === 'max' ? MAX : PRO, output_config: { effort: 'low' } } : { model: MODEL }), max_tokens: max || 1500, system: sys + '\n\n반드시 JSON 하나만 출력해. 코드블록, 설명, 머리말은 쓰지 마.', messages: [{ role: 'user', content: user }] }) });
     } catch (_) { throw new Error('클로드에 연결이 안 돼요. 인터넷을 확인하고 다시 눌러주세요.'); }
     if (!r.ok) {
       const e = ((await r.json().catch(() => ({}))).error || {}), m = String(e.message || '');
@@ -542,7 +542,7 @@
   function vSet() {
     return win('설정', `<div class="eh-sm">영어</div><div class="eh-row" style="justify-content:flex-start">${btn('mode', '영국식', 'data-m="uk"', 'background:' + (DB.mode === 'uk' ? '#FFF' : '#C0C0C0'))}${btn('mode', '미국식', 'data-m="us"', 'background:' + (DB.mode === 'us' ? '#FFF' : '#C0C0C0'))}</div>
 <div class="eh-sm">하루 새 문장</div><div class="eh-row" style="justify-content:flex-start">${[3, 5, 10].map(n => btn('daily', n + '개', `data-n="${n}"`, 'background:' + (perDay() === n ? '#FFF' : '#C0C0C0'))).join('')}</div>
-<div class="eh-sm">AI 모델</div><div class="eh-row" style="justify-content:flex-start">${btn('brain', 'Sonnet 5.6', 'data-b="pro"', 'background:' + (pro() ? '#FFF' : '#C0C0C0'))}${btn('brain', 'Haiku 5.5', 'data-b="eco"', 'background:' + (pro() ? '#C0C0C0' : '#FFF'))}</div><div class="eh-sm">대사 1회 분석 비용: Sonnet 약 15원, Haiku 약 2원</div>
+<div class="eh-sm">AI 모델</div><div class="eh-row" style="justify-content:flex-start">${Object.keys(BR).map(b => btn('brain', BR[b], `data-b="${b}"`, 'background:' + (DB.brain === b ? '#FFF' : '#C0C0C0'))).join('')}</div><div class="eh-sm">대사 1회 분석 비용: Opus 약 30원, Sonnet 약 15원, Haiku 약 2원</div>
 <div class="eh-sm">클로드 API 키 ${raw('nxt:ckey', '') && !DB.key ? '· "다음 턴"에 넣어둔 키를 쓰는 중이에요' : ''}</div><label class="eh-sm" for="eh-key" style="position:absolute;left:-9999px">클로드 API 키</label><input id="eh-key" class="eh-sk" type="password" data-f="key" placeholder="sk-ant-..." value="${h(DB.key)}">
 <div class="eh-sm">키는 이 기기에만 저장되고 클로드(api.anthropic.com)에만 보내요.</div>
 <div class="eh-sk eh-card" style="gap:6px"><div style="font-weight:800">기기끼리 맞추기 ${SY.pass ? '· 켜짐' : '· 꺼짐'}</div>
@@ -803,7 +803,7 @@ ${DB.mine.length ? DB.mine.map(x => `<div class="eh-sk eh-card"><div class="eh-e
     tab(d) { S.tab = d.t; S.set = false; S.td = freshTd(); S.msg = ''; draw(); },
     toggleSet() { S.set = !S.set; S.msg = ''; draw(); },
     mode(d) { DB.mode = d.m; DB.modeAt = Date.now(); save(); if (S.char) { S.char.a = null; S.sel = -1; } draw(); if (on()) analyze(); },
-    brain(d) { DB.brain = d.b === 'pro' ? 'pro' : 'eco'; S.char = null; S.check = null; S.win = ''; saveLocal(); say((pro() ? 'Sonnet 5.6' : 'Haiku 5.5') + ' 모델을 사용해요.'); refresh(false); },
+    brain(d) { DB.brain = BR[d.b] ? d.b : 'eco'; S.char = null; S.check = null; S.win = ''; saveLocal(); say(BR[DB.brain] + ' 모델을 사용해요.'); refresh(false); },
     export() { const o = Object.assign({}, DB, { key: '', ui: null, fab: null, fs: 1 }); const t = JSON.stringify(o); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => say('기록을 복사했어요. 다른 기기의 "기록 가져오기"에 붙여넣으세요.'), () => say('복사를 못 했어요. 다시 눌러주세요.', true)); },
     font(d) { let i = FS.findIndex(v => v >= (DB.fs || 1) - 0.001); if (i < 0) i = 1; DB.fs = FS[Math.max(0, Math.min(FS.length - 1, i + (+d.d)))]; saveLocal(); draw(); },
     showImp() { S.imp = !S.imp; draw(); },

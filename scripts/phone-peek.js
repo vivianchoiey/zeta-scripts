@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 휴대폰 몰래보기
 // @namespace    vivianchoiey-phone-peek
-// @version      1.6.0
+// @version      1.7.0
 // @description  피스 없이 캐릭터의 휴대폰을 몰래 보기. 방 전체 대화를 읽어 메시지·통화·메모·사진첩·검색 기록을 만들고, 본 내용을 입력창에 넣어 줌 (전송은 직접)
 // @match        https://zeta-ai.io/*
 // @match        https://www.zeta-ai.io/*
@@ -12,7 +12,7 @@
 (() => {
   'use strict';
   if (window.__PHONE_PEEK__) return;
-  window.__PHONE_PEEK__ = '1.6.0';
+  window.__PHONE_PEEK__ = '1.7.0';
   const D = document, ZETA = /^https:\/\/(www\.)?zeta-ai\.io$/, FRAME = 'https://frame.pingpong.ai';
 
   /* ---------- 입력창에 넣기 (전송은 안 함) ---------- */
@@ -117,6 +117,9 @@
   const SBU = 'https://jipedgzecalohcojanvr.supabase.co/storage/v1/object/c2d/', SBH = { apikey: 'sb_publishable_qbBFHHcybnNPVKMNTWU_eA_XuY5-ZDx' };
   async function cloudGet(room) { const r = await fetch(SBU + room + '/phone-mem.json?t=' + Date.now(), { headers: SBH, cache: 'no-store' }); if (r.status === 400 || r.status === 404) return null; if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }
   async function cloudPut(room, m) { const r = await fetch(SBU + room + '/phone-mem.json', { method: 'POST', headers: { ...SBH, 'x-upsert': 'true', 'content-type': 'application/json', 'cache-control': 'no-cache' }, body: JSON.stringify(m) }); if (!r.ok) throw new Error('HTTP ' + r.status); }
+  /* 폰 내용·배경·사진도 같은 곳에 둠 → 어느 기기에서 열어도 같은 폰 */
+  async function fget(path, blob) { const r = await fetch(SBU + path + '?t=' + Date.now(), { headers: SBH, cache: 'no-store' }); if (r.status === 400 || r.status === 404) return null; if (!r.ok) throw new Error('HTTP ' + r.status); return blob ? r.blob() : r.json(); }
+  async function fput(path, body, type) { const r = await fetch(SBU + path, { method: 'POST', headers: { ...SBH, 'x-upsert': 'true', 'content-type': type || 'application/json', 'cache-control': 'no-cache' }, body: type ? body : JSON.stringify(body) }); if (!r.ok) throw new Error('HTTP ' + r.status); }
   async function claude(system, text, signal, mod, think, began) { /* text가 [같은 부분, 다른 부분]이면 같은 부분은 한 번만 제값 내고 다시 읽음 */
     let r;
     try {
@@ -365,12 +368,59 @@ msg의 who는 폰 주인이 보낸 줄이면 폰 주인 이름, 아니면 상대
   const who = () => (S.info && S.info.chars[S.who]) || { name: '', desc: '', img: '' };
   const cur = () => list()[S.at];
 
+  /* ---------- 기기끼리 맞추기 ---------- */
+  const hid = s => { let a = 0xdeadbeef, b = 0x41c6ce57; for (const ch of s) { const c = ch.codePointAt(0); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); } a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909); b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909); return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36); };
+  const topOf = (l, w) => l.find(x => x.who === w), same = (a, b) => !!a && !!b && a.t === b.t && (a.u || 0) === (b.u || 0);
+  /* 이어서 뽑은 폰이면 최근 것, 두 기기에서 따로 뽑았으면 둘을 합침 (내용이 없어지지 않게) */
+  function join(a, b) {
+    if (!a || !b) return a || b; if (a.t === b.t) return (b.u || 0) > (a.u || 0) ? b : a;
+    const [o, n] = a.t < b.t ? [a, b] : [b, a]; if (arr2(n.from).includes(o.t)) return n;
+    const c = x => JSON.parse(JSON.stringify(x)); return { ...c(n), d: merge(c(o.d), c(n.d)), t: n.t + 1, u: 0, from: [...new Set([...arr2(o.from), ...arr2(n.from), o.t, n.t])].slice(-80) };
+  }
+  const arr2 = v => (Array.isArray(v) ? v : []);
+  const newer = (a, b) => { const o = { ...a }; for (const k in b) if (!o[k] || (b[k].t || b[k]) > (o[k].t || o[k])) o[k] = b[k]; return o; };
+  /* 목록 맞추기: 서버 것과 이 기기 것을 견줘 양쪽을 같게 */
+  async function commit(room, up) {
+    const r = (await fget(room + '/phone.json')) || {}, theirs = arr(r.list); let mine = saved(room), chL = false, chR = !!up; const out = [];
+    for (const w of new Set([...mine, ...theirs].map(x => x.who))) {
+      const a = topOf(mine, w), b = topOf(theirs, w), m = join(a, b); out.push(m);
+      if (!same(m, a)) { const i = mine.findIndex(x => x.t === m.t && x.who === w); if (i >= 0) mine[i] = m; else mine = [m, ...mine]; chL = true; }
+      if (!same(m, b)) chR = true;
+    }
+    if (chL) { mine = mine.sort((x, y) => y.t - x.t); const seen = {}; keep(room, mine.filter(x => (seen[x.who] = (seen[x.who] || 0) + 1) <= 5).slice(0, 15)); if (S.room === room && !S.busy) { if (S.app && S.app !== 'set') home(); if (!S.lock && S.at) S.at = 0; draw(); } }
+    const n = { v: 1, list: out, walls: newer(r.walls || {}, (up && up.walls) || {}), pics: newer(r.pics || {}, (up && up.pics) || {}) };
+    if (chR && out.length + Object.keys(n.walls).length) await fput(room + '/phone.json', n);
+    return n;
+  }
+  const phoneOf = async room => {
+    const n = await commit(room), up = { walls: {}, pics: {} }, get = k => idb('readonly', s => s.get(k)).catch(() => null), down = [];
+    const wk = await idb('readonly', s => s.getAllKeys(IDBKeyRange.bound(room + '|', room + '|\uffff'))).catch(() => []);
+    for (const w of new Set([...wk.map(k => k.slice(room.length + 1)), ...Object.keys(n.walls)])) {
+      const a = await get(room + '|' + w), b = n.walls[w], ta = a ? a.t || 1 : 0, tb = b ? b.t : 0;
+      if (ta > tb) { const f = a.blob ? 'w' + hid(w) + '-' + ta + '.jpg' : ''; if (f) await fput(room + '/phone/' + f, a.blob, 'image/jpeg'); const { blob, ...o } = a; up.walls[w] = { ...o, t: ta, f }; }
+      else if (tb > ta) { const { f, ...o } = b, blob = f ? await fget(room + '/phone/' + f, true) : null; if (f && !blob) continue; await idb('readwrite', s => s.put(blob ? { ...o, blob } : o, room + '|' + w)); if (S.room === room && who().name === w) loadWall(); }
+    }
+    const lt = LS.get('pt:' + room, {}), have = new Set(await idb('readonly', s => s.getAllKeys(IDBKeyRange.bound('p|' + room + '|', 'p|' + room + '|\uffff'))).catch(() => []));
+    for (const e of n.list) for (const x of arr(e.d.photo)) {
+      const k = 'p|' + room + '|' + e.who + '|' + x.cap, h = hid(k), tl = have.has(k) ? lt[h] || 1 : 0, tr = n.pics[h] || 0;
+      if (tl > tr) { const b = await get(k); if (b) { await fput(room + '/phone/p' + h + '.jpg', b, 'image/jpeg'); up.pics[h] = tl; } } else if (tr > tl) down.push([k, h, tr]);
+    }
+    if (Object.keys(up.walls).length + Object.keys(up.pics).length) await commit(room, up);
+    for (const [k, h, t] of down) { const b = await fget(room + '/phone/p' + h + '.jpg', true); if (!b) continue; await idb('readwrite', s => s.put(b, k)); LS.set('pt:' + room, { ...LS.get('pt:' + room, {}), [h]: t }); pics.set(k, { b, u: URL.createObjectURL(b) }); if (S.room === room && S.open && !S.ed) draw(); }
+  };
+  let syq = Promise.resolve(), soonT = 0;
+  const syncPhone = room => (syq = syq.catch(() => {}).then(() => phoneOf(room)));
+  const within = (p, ms) => Promise.race([p.catch(() => {}), new Promise(f => setTimeout(f, ms))]);
+  const soon = room => { clearTimeout(soonT); soonT = setTimeout(() => syncPhone(room).catch(() => {}), 1500); };
+
   async function peek() {
     if (S.busy) return;
     if (!ckey()) { S.app = 'set'; S.sub = 'key'; return draw(); }
-    const room = S.room, c = who(), prev = list()[0], ac = new AbortController();
-    home(); S.busy = ac; S.step = ''; S.err = ''; draw();
+    const room = S.room, c = who(), ac = new AbortController();
+    home(); S.busy = ac; S.step = '다른 기기에서 본 폰이 있나 보는 중'; S.err = ''; draw();
     try {
+      await within(commit(room), 10000); if (S.busy !== ac) return;
+      const prev = saved(room).find(x => x.who === c.name);
       const st = await study(room, c, ac);
       if (S.busy !== ac) return;
       const text = st.src + (prev ? `\n\n[지난번에 본 폰]\n${JSON.stringify(brief(prev.d)).slice(0, 60000)}` : '')
@@ -385,9 +435,10 @@ msg의 who는 폰 주인이 보낸 줄이면 폰 주인 이름, 아니면 상대
       const d = merge(prev && prev.d, { ...o[2], ...o[1], ...o[0] });
       const cost = rs.reduce((n, r, i) => n + price(r, i ? restBy() : chatBy()), st.cost);
       const all = saved(room), mine = all.filter(x => x.who === c.name).slice(0, 4).map(({ plan, ...x }) => x);
-      const ok = keep(room, [{ t: Date.now(), who: c.name, d, cost, plan: st.plan }, ...mine, ...all.filter(x => x.who !== c.name)].slice(0, 15));
+      const ok = keep(room, [{ t: Date.now(), who: c.name, d, cost, plan: st.plan, from: prev ? [...arr2(prev.from), prev.t].slice(-80) : [] }, ...mine, ...all.filter(x => x.who !== c.name)].slice(0, 15));
       if (!ok) throw new Error('이 기기 저장 공간이 꽉 차서 저장을 못 했어요.');
       if (S.room === room) { S.at = 0; S.lock = true; if (st.miss) S.ok = `로어북 ${st.miss}개는 제타가 안 보여줘서 못 읽었어요`; }
+      syncPhone(room).catch(() => { if (S.room === room) { S.ok = '다른 기기로는 아직 못 보냈어요. 다음에 폰을 열 때 다시 보내요'; draw(); } });
     } catch (e) { ac.abort(); if (S.busy === ac && e.name !== 'AbortError') S.err = e.message; }
     if (S.busy === ac) { S.busy = null; draw(); }
   }
@@ -404,8 +455,9 @@ msg의 who는 폰 주인이 보낸 줄이면 폰 주인 이름, 아니면 상대
       let o; try { o = JSON.parse(r.text.slice(r.text.indexOf('{'), r.text.lastIndexOf('}') + 1)); } catch (_) { throw new Error('내용이 만들어지다 말았어요. 다시 눌러주세요.'); }
       const st = saved(room), z = st.find(z => z.t === y.t && z.who === y.who); if (!z) throw new Error('폰이 바뀌었어요. 다시 눌러주세요.');
       for (const [k] of h) { const [a, i] = k.split('.'), t = typeof o[k] === 'string' && o[k].trim(); if (!t) continue; if (a === 'hea') { z.d.health.more = { ...(z.d.health.more || {}), [i]: t }; continue; } const x = (/^sp/.test(a) ? arr(arr(z.d.special)[+a[2]].items) : arr(z.d[a]))[+i]; if (x) x.more = t; }
-      z.plan = plan; z.cost = (z.cost || 0) + add + price(r, restBy());
+      z.u = Date.now(); z.plan = plan; z.cost = (z.cost || 0) + add + price(r, restBy());
       if (!keep(room, st)) throw new Error('이 기기 저장 공간이 꽉 차서 저장을 못 했어요.');
+      soon(room);
     } catch (e) { if (S.room === room) S.msg = e.message; }
     S.filling = false; draw();
   }
@@ -521,11 +573,11 @@ msg의 who는 폰 주인이 보낸 줄이면 폰 주인 이름, 아니면 상대
   const ph = root.querySelector('.ph'), file = root.querySelector('input[type=file]');
   ['keydown', 'keyup', 'keypress', 'paste', 'copy', 'cut'].forEach(ev => host.addEventListener(ev, e => { if (ev === 'keydown' && e.key === 'Escape') toggle(false); e.stopPropagation(); }));
 
-  /* ---------- 배경화면 (방·인물마다, 이 기기에만. 사진이 커서 IndexedDB에 둠) ---------- */
+  /* ---------- 배경화면 (방·인물마다. 사진이 커서 IndexedDB에 둠) ---------- */
   const idb = (mode, fn) => new Promise((res, rej) => { const o = indexedDB.open('ppk', 1); o.onupgradeneeded = () => o.result.createObjectStore('wall'); o.onerror = () => rej(o.error); o.onsuccess = () => { const t = o.result.transaction('wall', mode), r = fn(t.objectStore('wall')); t.oncomplete = () => { res(r.result); o.result.close(); }; t.onerror = t.onabort = () => { rej(t.error); o.result.close(); }; }; });
   const wkey = () => S.room + '|' + who().name;
-  async function loadWall() { const k = wkey(); let w = null; try { w = await idb('readonly', s => s.get(k)); } catch (_) {} if (k !== wkey()) return; S.wall = w || null; if (S.wurl) URL.revokeObjectURL(S.wurl); S.wurl = w && w.blob ? URL.createObjectURL(w.blob) : ''; draw(); loadPics(); }
-  const saveWall = () => idb('readwrite', s => S.wall ? s.put(S.wall, wkey()) : s.delete(wkey())).catch(() => { S.msg = '배경을 저장하지 못했어요. 이 기기 저장 공간을 확인해주세요.'; draw(); });
+  async function loadWall() { const k = wkey(); let w = null; try { w = await idb('readonly', s => s.get(k)); } catch (_) {} if (k !== wkey()) return; S.wall = w && w.blob ? w : null; if (S.wurl) URL.revokeObjectURL(S.wurl); S.wurl = w && w.blob ? URL.createObjectURL(w.blob) : ''; draw(); loadPics(); }
+  const saveWall = () => idb('readwrite', s => { const t = Date.now(); if (S.wall) S.wall.t = t; return s.put(S.wall || { t }, wkey()); }).then(() => soon(S.room)).catch(() => { S.msg = '배경을 저장하지 못했어요. 이 기기 저장 공간을 확인해주세요.'; draw(); });
   file.addEventListener('change', async () => {
     const f = file.files[0]; file.value = ''; if (!f) return;
     try {
@@ -556,7 +608,7 @@ msg의 who는 폰 주인이 보낸 줄이면 폰 주인 이름, 아니면 상대
     const slots = w === 'me' ? ['char'] : w === 'you' ? ['persona'] : w === 'both' ? ['char', 'persona'] : [];
     const ppl = slots.length ? `\n\n[인물]\n${slots.map(s => `${s === 'char' ? j.names[0] : j.names[1]}: ${s === 'char' ? '캐릭터' : '유저'} 참고 사진대로`).join('\n')}\n참고 사진이 그림이면 머리 모양·눈매·분위기만 따르고 실제 한국인 얼굴로. 얼굴을 세로로 길게 늘이지 않기.` : '\n\n장면에 적힌 것만 찍기. 적혀 있지 않으면 사람을 넣지 않기.';
     const prompt = `[화풍]\n실사 사진. ${j.old ? '그 시대에 찍은 낡은 인화 사진처럼. ' : '휴대폰으로 무심코 찍은 일상 사진처럼. 자연광이나 실내등 그대로, 구도는 조금 어설프게. '}일러스트, 만화, 3D 렌더 아님. 글자, 테두리, 휴대폰 화면 UI 넣지 않기.\n\n[장면]\n${j.x.cap}${j.x.place ? ' 장소는 ' + j.x.place + '.' : ''}\n찍은 사람은 이 휴대폰 주인 ${j.names[0]}.${ppl}`;
-    try { const b = await shrink(await shoot(j.room, prompt, slots, j.img, ac.signal), 1100); pics.set(j.k, { b, u: URL.createObjectURL(b) }); idb('readwrite', s => s.put(b, j.k)).catch(() => {}); }
+    try { const b = await shrink(await shoot(j.room, prompt, slots, j.img, ac.signal), 1100); pics.set(j.k, { b, u: URL.createObjectURL(b) }); idb('readwrite', s => s.put(b, j.k)).then(() => { LS.set('pt:' + j.room, { ...LS.get('pt:' + j.room, {}), [hid(j.k)]: Date.now() }); soon(j.room); }).catch(() => {}); }
     catch (e) { if (e.name !== 'AbortError') { perr = e.message; PQ.length = 0; } }
     shooting = null; draw(); run();
   }
@@ -775,6 +827,7 @@ msg의 who는 폰 주인이 보낸 줄이면 폰 주인 이름, 아니면 상대
     const err = S.err ? `<div class="er">${esc(S.err)}</div>` : ''; let h, w = true;
     if (S.busy) h = lock(`<b>${esc(c.name)}의 폰을 몰래 여는 중</b>${S.step ? `<div style="font-size:14px;margin-top:5px">${S.step}</div>` : ''}<div class="ld"><i></i><i></i><i></i></div><button class="big g" data-a="stop">그만두기</button>`);
     else if (S.app === 'set') { h = V.set(d); w = false; }
+    else if (!d && S.sy) h = lock('<b style="font-size:15px">다른 기기에서 본 폰이 있나 찾는 중</b><div class="ld"><i></i><i></i><i></i></div><div style="height:40px"></div>');
     else if (!d) h = lock(`${err}<button class="big g" data-a="peek"${S.info && c.name ? '' : ' disabled'}>${S.info ? esc(c.name) + '의 폰 몰래보기' : S.err ? '방을 못 읽었어요' : '방을 읽는 중'}</button><button style="padding:12px;font-size:14px" data-a="app" data-v="set">설정·배경화면</button>`);
     else if (S.lock) h = `<div data-a="unlock" class="un" style="position:absolute;inset:0;touch-action:none;cursor:pointer">${lock(arr(d.lock).slice(0, 4).map(k => { const a = LK(k.app); return `<div class="ntf" data-a="nt" data-v="${a}" style="cursor:pointer">${IC[a]()}<div><b>${esc(k.app)}<em>${esc(tm(k.time))}</em></b>${esc(k.text)}</div></div>`; }).join('') + '<button data-a="unlock" style="font-size:14px;font-weight:600;padding:20px 0 10px;text-shadow:0 0 5px #000a">위로 밀거나 눌러서 열기</button>')}</div>`;
     else if (!S.app) h = wallHtml() + homeHtml(d);
@@ -790,7 +843,7 @@ msg의 who는 폰 주인이 보낸 줄이면 폰 주인 이름, 아니면 상대
   }
 
   /* 누가 뭘 고쳤는지 폰에 남겨 둠 → 다음에 훔쳐볼 때 폰 주인이 알아챈 흔적이 생김 */
-  function touch(what, fn) { const y = list()[S.at]; fn(y.d); y.d.tam = [...arr(y.d.tam), { what: say(what) }].slice(-12); const st = saved(S.room), i = st.findIndex(z => z.t === y.t && z.who === y.who); if (i >= 0) { st[i] = y; keep(S.room, st); } S.pick = null; S.msg = ''; S.tam = what; draw(); }
+  function touch(what, fn) { const y = list()[S.at]; fn(y.d); y.d.tam = [...arr(y.d.tam), { what: say(what) }].slice(-12); const st = saved(S.room), i = st.findIndex(z => z.t === y.t && z.who === y.who); if (i >= 0) { y.u = Date.now(); st[i] = y; keep(S.room, st); soon(S.room); } S.pick = null; S.msg = ''; S.tam = what; draw(); }
   function say(t) {
     const c = who().name; let s = t.replace(/\{C\}가/g, josa(c, '이', '가')).replace(/\{C\}/g, c);
     return s.replace(/("([^"]*)")(이라는|라는|\(이\)라고|을\(를\)|이\(가\)|를 |로 해|\(으\)로)/g, (m, a, w, j) => { const e = (w.match(/[가-힣](?=[^가-힣]*$)/) || [''])[0], f = e && (e.charCodeAt(0) - 0xAC00) % 28; return a + (j === '(으)로' ? (f && f !== 8 ? '으로' : '로') : j === '를 ' ? (f ? '을 ' : '를 ') : j === '로 해' ? (f && f !== 8 ? '으로 해' : '로 해') : j.includes('라고') ? (f ? '이라고' : '라고') : j.includes('을') ? (f ? '을' : '를') : j.includes('(가)') ? (f ? '이' : '가') : f ? '이라는' : '라는'); });
@@ -804,13 +857,13 @@ msg의 who는 폰 주인이 보낸 줄이면 폰 주인 이름, 아니면 상대
   async function enter(room) {
     if (S.busy) S.busy.abort();
     home(); Object.assign(S, { room, info: null, who: 0, at: 0, busy: null, err: '', lock: true, wall: null, wurl: '' }); draw();
-    try { const i = await readInfo(room); if (S.room !== room) return; S.info = i; const l = saved(room)[0], n = l ? i.chars.findIndex(c => c.name === l.who) : 0; S.who = Math.max(0, n); loadWall(); } catch (e) { if (S.room === room) S.err = e.message; }
+    try { const i = await readInfo(room); if (S.room !== room) return; S.info = i; const l = saved(room)[0], n = l ? i.chars.findIndex(c => c.name === l.who) : 0; S.who = Math.max(0, n); loadWall(); S.sy = !l; const fin = () => { if (S.room !== room || !S.sy) return; S.sy = false; const q = saved(room)[0], z = q ? i.chars.findIndex(c => c.name === q.who) : -1; if (z >= 0 && z !== S.who) { S.who = z; loadWall(); } draw(); }; const sp = commit(room); within(sp, 8000).then(fin); syncPhone(room).catch(() => {}); } catch (e) { if (S.room === room) S.err = e.message; }
     if (S.room === room) draw();
   }
   function toggle(v) {
     S.open = v == null ? !S.open : v;
     if (!S.open) { ph.className = 'ph'; return; }
-    const r = roomNow(); if (r !== S.room || (!S.info && S.err)) enter(r); else { if (!S.busy) { home(); S.lock = true; } draw(); }
+    const r = roomNow(); if (r !== S.room || (!S.info && S.err)) enter(r); else { if (!S.busy) { home(); S.lock = true; } draw(); if (r && !S.busy) syncPhone(r).catch(() => {}); }
   }
   const unlock = () => { S.lock = false; draw(); };
   let sw = null, swT = 0;
@@ -895,6 +948,6 @@ msg의 who는 폰 주인이 보낸 줄이면 폰 주인 이름, 아니면 상대
     if (S.open && room !== S.room) toggle(false);
     if (room && room !== seenRoom) { seenRoom = room; syncMem(room).catch(() => {}); }
   }
-  D.addEventListener('visibilitychange', () => { const room = roomNow(); if (!D.hidden && room) syncMem(room).catch(() => {}); });
+  D.addEventListener('visibilitychange', () => { const room = roomNow(); if (!D.hidden && room) { syncMem(room).catch(() => {}); if (S.open && S.room === room && !S.busy) syncPhone(room).catch(() => {}); } });
   addEventListener('resize', place); tick(); setInterval(tick, 700);
 })();

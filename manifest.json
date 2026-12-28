@@ -236,7 +236,7 @@
     },
     {
       "id": "phone-peek",
-      "name": "휴대폰 몰래보기 (피스 없이 캐릭터 폰 보기 · 📱 버튼)",
+      "name": "휴대폰 몰래보기 (피스 없이 캐릭터 폰 보기 · 분홍 폴더폰 버튼)",
       "file": "scripts/phone-peek.js",
       "runAt": "idle",
       "group": "",

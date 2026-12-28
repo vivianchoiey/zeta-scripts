@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 휴대폰 몰래보기
 // @namespace    vivianchoiey-phone-peek
-// @version      1.9.5
+// @version      1.9.6
 // @description  피스 없이 캐릭터의 휴대폰을 몰래 보기. 방 전체 대화를 읽어 메시지·통화·메모·사진첩·검색 기록을 만들고, 본 내용을 입력창에 넣어 줌 (전송은 직접)
 // @match        https://zeta-ai.io/*
 // @match        https://www.zeta-ai.io/*
@@ -1036,9 +1036,9 @@ msg의 who는 폰 주인이 보낸 줄이면 폰 주인 이름, 아니면 상대
 
   /* ---------- 📱 버튼 ---------- */
   const fab = D.createElement('button');
-  fab.id = 'ppk-fab'; fab.type = 'button'; fab.title = '휴대폰 몰래보기'; fab.setAttribute('aria-label', '휴대폰 몰래보기'); fab.textContent = '📱';
-  fab.style.cssText = 'all:initial;position:fixed;z-index:2147483001;width:44px;height:44px;display:none;align-items:center;justify-content:center;box-sizing:border-box;background:#fff;border:1.5px solid #9db7d8;border-radius:50%;box-shadow:0 3px 10px rgba(25,35,50,.18);font-size:20px;line-height:1;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;';
-  const place = () => { const p = LS.get('pos', null), x = p ? p.x * innerWidth : innerWidth - 58, y = p ? p.y * innerHeight : innerHeight - 302; fab.style.left = Math.max(6, Math.min(innerWidth - 50, x)) + 'px'; fab.style.top = Math.max(6, Math.min(innerHeight - 50, y)) + 'px'; };
+  fab.id = 'ppk-fab'; fab.type = 'button'; fab.title = '휴대폰 몰래보기'; fab.setAttribute('aria-label', '휴대폰 몰래보기'); fab.innerHTML = '<svg viewBox="0 0 16 16" width="32" height="32" shape-rendering="crispEdges" aria-hidden="true" style="display:block;pointer-events:none"><path fill="#d9d3dc" d="M11 0h1v1h-1zM11 1h1v1h-1z"/><path fill="#3a2b3a" d="M12 0h1v1h-1zM4 1h7v1h-7zM12 1h1v1h-1zM3 2h1v1h-1zM11 2h2v1h-2zM3 3h1v1h-1zM11 3h2v1h-2zM3 4h1v1h-1zM11 4h1v1h-1zM3 5h1v1h-1zM11 5h1v1h-1zM3 6h1v1h-1zM11 6h1v1h-1zM4 8h7v1h-7zM3 9h1v1h-1zM11 9h1v1h-1zM3 10h1v1h-1zM11 10h1v1h-1zM3 11h1v1h-1zM11 11h1v1h-1zM3 12h1v1h-1zM11 12h1v1h-1zM3 13h1v1h-1zM11 13h1v1h-1zM3 14h1v1h-1zM11 14h1v1h-1zM4 15h7v1h-7z"/><path fill="#ffd3e2" d="M4 2h7v1h-7zM4 3h1v1h-1zM4 4h1v1h-1zM4 5h1v1h-1zM4 6h1v1h-1zM4 9h7v1h-7zM4 10h1v1h-1zM4 11h1v1h-1zM4 12h1v1h-1zM4 13h1v1h-1zM4 14h1v1h-1z"/><path fill="#e6f7ff" d="M5 3h1v1h-1zM7 3h1v1h-1zM9 3h1v1h-1z"/><path fill="#ff5c8a" d="M6 3h1v1h-1zM8 3h1v1h-1zM6 4h3v1h-3zM7 5h1v1h-1z"/><path fill="#e07fa3" d="M10 3h1v1h-1zM10 4h1v1h-1zM10 5h1v1h-1zM5 6h6v1h-6zM10 10h1v1h-1zM10 11h1v1h-1zM10 12h1v1h-1zM10 13h1v1h-1zM6 14h1v1h-1zM8 14h1v1h-1zM10 14h1v1h-1z"/><path fill="#bfe6ff" d="M5 4h1v1h-1zM9 4h1v1h-1zM5 5h2v1h-2zM8 5h2v1h-2z"/><path fill="#c9668b" d="M4 7h7v1h-7z"/><path fill="#fff" d="M5 10h1v1h-1zM7 10h1v1h-1zM9 10h1v1h-1zM5 12h1v1h-1zM7 12h1v1h-1zM9 12h1v1h-1zM5 14h1v1h-1zM7 14h1v1h-1zM9 14h1v1h-1z"/><path fill="#f7a8c4" d="M6 10h1v1h-1zM8 10h1v1h-1zM5 11h5v1h-5zM6 12h1v1h-1zM8 12h1v1h-1zM5 13h5v1h-5z"/></svg>';
+  fab.style.cssText = 'all:initial;position:fixed;z-index:2147483001;width:40px;height:40px;display:none;align-items:center;justify-content:center;box-sizing:border-box;background:none;border:0;filter:drop-shadow(0 1px 2px rgba(25,35,50,.25));line-height:1;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;';
+  const place = () => { const p = LS.get('pos', null), x = p ? p.x * innerWidth : innerWidth - 58, y = p ? p.y * innerHeight : innerHeight - 302; fab.style.left = Math.max(6, Math.min(innerWidth - 44, x)) + 'px'; fab.style.top = Math.max(6, Math.min(innerHeight - 44, y)) + 'px'; };
   let drag = null, moved = 0, seenRoom = '';
   fab.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, l: fab.offsetLeft, t: fab.offsetTop, mv: false }; try { fab.setPointerCapture(e.pointerId); } catch (_) {} });
   fab.addEventListener('pointermove', e => { if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (!drag.mv && Math.hypot(dx, dy) < 7) return; drag.mv = true; fab.style.left = drag.l + dx + 'px'; fab.style.top = drag.t + dy + 'px'; });

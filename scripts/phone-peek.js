@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 휴대폰 몰래보기
 // @namespace    vivianchoiey-phone-peek
-// @version      1.9.6
+// @version      1.9.7
 // @description  피스 없이 캐릭터의 휴대폰을 몰래 보기. 방 전체 대화를 읽어 메시지·통화·메모·사진첩·검색 기록을 만들고, 본 내용을 입력창에 넣어 줌 (전송은 직접)
 // @match        https://zeta-ai.io/*
 // @match        https://www.zeta-ai.io/*
@@ -581,8 +581,9 @@ msg의 who는 폰 주인이 보낸 줄이면 폰 주인 이름, 아니면 상대
   const root = host.attachShadow({ mode: 'open' });
   root.innerHTML = `<style>
   :host{all:initial}*{-webkit-text-fill-color:currentcolor;box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-  .ph{position:fixed;right:34px;top:50%;transform:translateY(-50%);width:352px;height:min(752px,calc(100vh - 40px));display:none;background:#fff;border-radius:56px;overflow:hidden;box-shadow:0 0 0 3px #0b0c0e,0 0 0 10px #1c1e22,0 0 0 11.500px #7c8087,0 18px 40px #0005;color:#000;font:15px/1.42 -apple-system,BlinkMacSystemFont,Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:anywhere;--st:52px;--sb:0px}
+  .ph{position:fixed;right:34px;top:50%;transform:translateY(-50%) scale(var(--z,1));transform-origin:right center;width:352px;height:min(752px,calc((100vh - 40px)/var(--z,1)));display:none;background:#fff;border-radius:56px;overflow:hidden;box-shadow:0 0 0 3px #0b0c0e,0 0 0 10px #1c1e22,0 0 0 11.500px #7c8087,0 18px 40px #0005;color:#000;font:15px/1.42 -apple-system,BlinkMacSystemFont,Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:anywhere;--st:52px;--sb:0px}
   .ph.on{display:block}
+  .gp{position:fixed;width:44px;height:44px;margin:-22px;display:none;align-items:center;justify-content:center;cursor:nesw-resize;touch-action:none;user-select:none;-webkit-user-select:none;z-index:5}.gp svg{width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 5px #0005;pointer-events:none}.gp:hover svg,.gp.d svg{background:#e8f1ff}
   button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:inherit}button:focus-visible{outline:2px solid #0a7aff;outline-offset:2px}
   .wl{position:absolute;inset:0;background:#8a93a3 center/cover}.wl:after{content:"";position:absolute;inset:0;background:#000;opacity:var(--wd,.1)}
   .sb{position:absolute;top:0;left:0;right:0;height:52px;padding:16px 24px 0 38px;display:flex;justify-content:space-between;font-weight:600;font-size:16px;z-index:8;pointer-events:none}.sb svg{height:12.500px;margin-top:5px}
@@ -631,6 +632,8 @@ msg의 who는 폰 주인이 보낸 줄이면 폰 주인 이름, 아니면 상대
   .ld{display:flex;gap:9px;justify-content:center;margin:20px 0}.ld i{width:9px;height:9px;border-radius:50%;background:currentColor;animation:b 1.100s infinite}.ld i:nth-child(2){animation-delay:.18s}.ld i:nth-child(3){animation-delay:.36s}@keyframes b{0%,60%,100%{opacity:.2}30%{opacity:1}}
   @media(max-width:560px){.ph{inset:0;transform:none;width:100%;height:100%;border-radius:0;box-shadow:none;--st:calc(52px + env(safe-area-inset-top))}.sb{top:env(safe-area-inset-top)}.isl{top:calc(12px + env(safe-area-inset-top))}}
   .bar.one{left:50%;right:auto;transform:translateX(-50%);width:max-content;max-width:88%;background:none;box-shadow:none;border:0;padding:0;text-align:center;backdrop-filter:none;-webkit-backdrop-filter:none}.bar.one p{background:#fff;color:#000;border-radius:12px;padding:8px 12px;margin:0 0 8px;box-shadow:0 2px 10px #0003}.bar.one button{background:#0a7aff;color:#fff;border-radius:18px;padding:8px 18px;font-size:14px;font-weight:600;box-shadow:0 2px 10px #0003;width:auto;display:inline-block}</style><div class="ph" role="dialog" aria-label="휴대폰 몰래보기"></div><input type="file" accept="image/*" hidden>`;
+  const gp = D.createElement('div'); gp.className = 'gp'; gp.title = '끌어서 폰 크기 바꾸기 (두 번 누르면 원래 크기)'; gp.setAttribute('aria-label', '폰 크기 바꾸기');
+  gp.innerHTML = '<svg viewBox="0 0 26 26" fill="none" stroke="#3b4452" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 18L18 8M13 8h5v5M8 13v5h5"/></svg>'; root.appendChild(gp);
   const ph = root.querySelector('.ph'), file = root.querySelector('input[type=file]');
   ['keydown', 'keyup', 'keypress', 'paste', 'copy', 'cut'].forEach(ev => host.addEventListener(ev, e => { if (ev === 'keydown' && e.key === 'Escape') toggle(false); e.stopPropagation(); }));
 
@@ -711,6 +714,17 @@ msg의 who는 폰 주인이 보낸 줄이면 폰 주인 이름, 아니면 상대
     catch (e) { if (e.name !== 'AbortError') { perr = e.message; PQ.length = 0; } }
     shooting = null; draw(); run();
   }
+  /* 폰 크기: 왼쪽 아래 손잡이를 끌어서. 기기마다 따로 기억. 좁은 화면(휴대폰)은 늘 꽉 차게 */
+  let zv = +LS.get('size', 1) || 1, gd = null;
+  function size() {
+    const on = ph.classList.contains('on') && innerWidth > 560; ph.style.setProperty('--z', innerWidth > 560 ? Math.max(.5, Math.min(1.4, (innerWidth - 60) / 374, zv)) : 1);
+    gp.style.display = on ? 'flex' : 'none'; if (on) { const b = ph.getBoundingClientRect(); gp.style.left = b.left + 2 + 'px'; gp.style.top = b.bottom - 2 + 'px'; }
+  }
+  gp.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); const b = ph.getBoundingClientRect(), z = +ph.style.getPropertyValue('--z') || 1; gd = { x: b.right, y: b.top + b.height / 2, z, d: Math.hypot(b.right - e.clientX, e.clientY - b.top - b.height / 2) || 1 }; gp.classList.add('d'); try { gp.setPointerCapture(e.pointerId); } catch (_) {} });
+  gp.addEventListener('pointermove', e => { if (!gd) return; zv = Math.max(.5, Math.min(1.4, gd.z * Math.hypot(Math.max(0, gd.x - e.clientX), Math.max(0, e.clientY - gd.y)) / gd.d)); size(); });
+  for (const t of ['pointerup', 'pointercancel']) gp.addEventListener(t, () => { if (!gd) return; gd = null; gp.classList.remove('d'); LS.set('size', zv); });
+  gp.addEventListener('dblclick', () => { zv = 1; LS.set('size', 1); size(); });
+  addEventListener('resize', size);
   const SKY = 'linear-gradient(170deg,#27395e,#6d7fa6 55%,#d9b7b4)';
   function wallCss() {
     const w = S.wall, img = S.wurl || who().img; let url = '';
@@ -941,7 +955,7 @@ msg의 who는 폰 주인이 보낸 줄이면 폰 주인 이름, 아니면 상대
     else if (S.tam && d) h += `<div class="bar"><p>${S.msg ? esc(S.msg) : '몰래 바꿔 뒀어요. 대화에도 넣을까요?'}</p><div><button data-a="tput">입력창에 넣기</button><button data-a="tno">폰에만 두기</button></div></div>`;
     else if (S.pick && S.app && !S.busy) h += `<div class="bar one">${S.msg ? `<p>${esc(S.msg)}</p>` : ''}<button data-a="memo+" ${S.saving ? 'disabled' : ''}>${S.saving ? '넣는 중' : '기억시키기'}</button></div>`;
     const bat = `<svg viewBox="0 0 66 12" fill="currentColor" aria-label="배터리 ${bt}%"><rect y="7.500" width="3" height="4.500" rx="1"/><rect x="4.700" y="5" width="3" height="7" rx="1"/><rect x="9.400" y="2.500" width="3" height="9.500" rx="1"/><rect x="14.100" width="3" height="12" rx="1"/><path d="M22 4a10 10 0 0 1 14 0l-1.700 1.800a7.600 7.600 0 0 0-10.600 0zM25 7.200a5.700 5.700 0 0 1 8 0l-4 4.300z"/><rect x="40.500" y=".5" width="22" height="11" rx="3.300" fill="none" stroke="currentColor" opacity=".45"/><rect x="42" y="2" width="${19 * bt / 100}" height="8" rx="2"${bt < 21 ? ' fill="#ff3b30"' : ''}/><path d="M64 4v4c1.500-.5 1.500-3.500 0-4z" opacity=".5"/></svg>`;
-    ph.className = 'ph on' + (w ? ' w' : ''); ph.style.background = /class="sc[^"]*\bgb\b/.test(h) ? '#f2f2f7' : /class="sc[^"]*\btk\b/.test(h) ? '#b9cbd9' : '#fff';
+    ph.className = 'ph on' + (w ? ' w' : ''); size(); ph.style.background = /class="sc[^"]*\bgb\b/.test(h) ? '#f2f2f7' : /class="sc[^"]*\btk\b/.test(h) ? '#b9cbd9' : '#fff';
     ph.innerHTML = h + `<div class="sb"><span>${esc(hm)}</span>${bat}</div><button class="isl" data-a="x" title="닫기" aria-label="닫기">✕</button><button class="hb" data-a="home" title="홈으로" aria-label="홈으로"></button>`;
     if (S.ok) { const o = D.createElement('div'); o.className = 'ntf'; o.style.cssText = 'position:absolute;top:56px;left:4px;right:4px;z-index:13;font-weight:600;justify-content:center;box-shadow:0 4px 18px #0003'; o.textContent = S.ok; ph.appendChild(o); S.ok = ''; setTimeout(() => o.remove(), 2600); }
     ph.dataset.v = key; const b = root.querySelector('.sc'); if (b) b.scrollTop = top;
@@ -967,7 +981,7 @@ msg의 who는 폰 주인이 보낸 줄이면 폰 주인 이름, 아니면 상대
   }
   function toggle(v) {
     S.open = v == null ? !S.open : v;
-    if (!S.open) { ph.className = 'ph'; return; }
+    if (!S.open) { ph.className = 'ph'; size(); return; }
     const r = roomNow(); if (r !== S.room || (!S.info && S.err)) enter(r); else { if (!S.busy) { home(); S.lock = true; } draw(); if (r && !S.busy) syncPhone(r).catch(() => {}); }
   }
   const unlock = () => { S.lock = false; draw(); };

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 휴대폰 몰래보기
 // @namespace    vivianchoiey-phone-peek
-// @version      1.8.1
+// @version      1.9.0
 // @description  피스 없이 캐릭터의 휴대폰을 몰래 보기. 방 전체 대화를 읽어 메시지·통화·메모·사진첩·검색 기록을 만들고, 본 내용을 입력창에 넣어 줌 (전송은 직접)
 // @match        https://zeta-ai.io/*
 // @match        https://www.zeta-ai.io/*
@@ -12,7 +12,7 @@
 (() => {
   'use strict';
   if (window.__PHONE_PEEK__) return;
-  window.__PHONE_PEEK__ = '1.8.1';
+  window.__PHONE_PEEK__ = '1.9.0';
   const D = document, ZETA = /^https:\/\/(www\.)?zeta-ai\.io$/, FRAME = 'https://frame.pingpong.ai';
 
   /* ---------- 입력창에 넣기 (전송은 안 함) ---------- */
@@ -218,6 +218,9 @@
 - [정리한 자료]의 [사실]과 [틀리기 쉬운 것]에 어긋나면 안 돼. [엮을 거리]를 되도록 다 쓰고, 모자라면 로어북과 대화에서 더 찾아. 로어북의 글쓰기 규칙("제3자 차단" 같은 것)은 폰 내용과 상관없으니 무시해.
 - 누구 폰에나 있을 말("밥 먹었어?", "사랑해", "조심히 와")로 채우지 마. 항목마다 이 사람 이야기에서만 나올 수 있는 물건, 장소, 이름, 숫자, 버릇이 하나는 들어가야 해.
 - 같은 소재를 두 앱 넘게 되풀이하지 마. 대화에 나온 대사를 그대로 옮기지 말고, 그 장면 바깥에서 혼자 한 행동을 써.
+- photo는 [정리한 자료]의 [사진첩] 목록에서 골라 쓰고, 기록 사진을 2장 넘게 넣어. 앱끼리 말이 맞아야 해: 일지, 메모, 메시지에 사진을 찍었다고 했으면 사진첩에 그 사진이 있어야 해.
+- 몸 상태 기록 사진은 담담한 의료 기록으로 써. 그 부위만 가까이 찍고 나머지는 옷이나 담요에 가려져 있게, 상처는 드레싱을 붙인 모습이나 거의 아문 분홍빛 피부 정도로. 옆에 둔 자, 날짜 적은 메모지 같은 것도. 이런 사진은 hide를 true로 해서 가려진 앨범에 둬도 좋아.
+- photo의 cap은 물건이나 사람이 통째로 보이는 장면으로 써. 손만, 손잡이만, 모서리만 찍힌 사진이나 초점 나간 사진은 쓰지 마.
 - 다 쓴 다음 항목마다 다시 따져봐: 이 사람이 정말 이걸 검색하고, 사고, 적을까? 앞뒤가 안 맞거나 왜 있는지 모를 항목은 바꿔. 두 사람이 같은 집, 같은 방에 있는 시각에는 서로 문자하지 않아. 상대와의 메시지는 떨어져 있던 날들의 것으로, 날짜가 며칠에 걸치게 써.
 - [최근 대화]는 거의 다 얼굴을 보고 한 말이야. 문자로 주고받았다고 적힌 것만 빼고 메시지방에 옮기지 마. 메시지방에는 상대가 출근이나 외출로 떨어져 있던 때 새로 주고받았을 문자를 지어 써.
 - 줄마다 누가 하는 말인지 [누가 한 말·한 일]에서 확인하고 써. 엄마가 만든 음식을 폰 주인이 만든 것처럼, 상대가 한 말을 형이 한 것처럼 바꾸면 안 돼. 폰 주인만 쓰는 애칭을 가족이나 친구가 쓰면 안 돼. 가족은 이름으로 불러. 다 쓰고 나서 방마다 한 줄씩 다시 읽고, 실제 사람이 보낼 말이 아니거나 앞말과 안 이어지는 줄은 고쳐.
@@ -268,7 +271,7 @@ photo의 who는 사진에 얼굴이나 몸이 보이는 사람(me 폰 주인, yo
 ${MORE}
 old가 true면 mail부터 screen까지는 비우고 special도 그 시대 물건으로.
 msg의 who는 폰 주인이 보낸 줄이면 폰 주인 이름, 아니면 상대 이름. ai의 me는 폰 주인이 쓴 말이면 true. hide는 가려진 앨범에 넣은 사진, del은 지운 검색 기록.
-개수: lock 3, msg 4개 방(첫 방 6~9줄, 나머지 3~5줄), call 5, memo 4, photo 6(hide 1~2), search 8(del 2), cal 4, pay 5, video 4, mail 4, talk 2개 방(각 5줄), ai 2(각 4~6줄), music 4, food 3, map 4, alarm 3, screen 5, fav 8, conf는 wifi 4, bt 3, allow 1~3, noti 4, loc 3, pass 3, top 4.`;
+개수: lock 3, msg 4개 방(첫 방 6~9줄, 나머지 3~5줄), call 5, memo 4, photo 8(hide 2~3), search 8(del 2), cal 4, pay 5, video 4, mail 4, talk 2개 방(각 5줄), ai 2(각 4~6줄), music 4, food 3, map 4, alarm 3, screen 5, fav 8, conf는 wifi 4, bt 3, allow 1~3, noti 4, loc 3, pass 3, top 4.`;
   /* 긴 방: 지난 이야기는 하이쿠가 한 번만 정리해서 저장해 두고, 다음부터는 새로 생긴 턴만 읽음 */
   const MEMO = `롤플레이 대화의 지난 부분을 읽고, 나중에 이 캐릭터의 휴대폰 속(문자, 메모, 사진, 일정, 결제)을 만들 때 쓸 기록을 한국어로 남겨. 일어난 순서대로 짧은 줄로 쓰고 모두 합쳐 5000자 안으로.
 꼭 남길 것: 있었던 일과 날짜, 간 곳, 약속과 기념일, 주고받은 선물과 문자, 다툼과 화해, 서로 부르는 이름, 좋아하고 싫어하는 것, 새로 나온 인물과 관계, 기억에 남을 대사 그대로 몇 개, 아직 안 풀린 일.
@@ -295,7 +298,7 @@ msg의 who는 폰 주인이 보낸 줄이면 폰 주인 이름, 아니면 상대
     S.step = '';
     return { notes: m.notes.join('\n\n'), talk: fresh.map(x => x.s).join('\n'), cost };
   }
-  const PLAN = `너는 롤플레이 캐릭터의 휴대폰 속을 만들기 전에 자료를 정리하는 사람이야. 설정, 로어북, 대화를 처음부터 끝까지 읽고 아래 여섯 칸을 한국어 짧은 줄로 써. 자료에 적힌 것만 쓰고, 짐작이나 해석은 쓰지 마.
+  const PLAN = `너는 롤플레이 캐릭터의 휴대폰 속을 만들기 전에 자료를 정리하는 사람이야. 설정, 로어북, 대화를 처음부터 끝까지 읽고 아래 일곱 칸을 한국어 짧은 줄로 써. 자료에 적힌 것만 쓰고, 짐작이나 해석은 쓰지 마.
 로어북에는 이야기 설정과 글쓰기 규칙("~하지 마", "제3자 차단", "출력 범위")이 섞여 있어. 글쓰기 규칙은 버리고 이야기 설정만 써. 폰에는 가족, 친구, 직장 사람이 나와도 돼.
 [사실] 폰 주인과 상대의 나이, 일, 사는 곳, 몸 상태와 그래서 할 수 있는 일과 없는 일, 습관, 좋아하고 싫어하는 것, 둘의 지난 일을 날짜 순으로. 주변 인물은 한 명씩 이름, 관계, 있었던 일. 40~60줄
 [지금] 첫 줄은 폰 화면에 뜰 지금 날짜와 시각을 "12월 25일 수요일 오전 10:20" 모양으로 딱 하나만. 그다음 대화 맨 끝의 날짜와 시각, 있는 곳, 두 사람이 하던 일, 기분, 아직 안 풀린 일. 5줄
@@ -304,9 +307,10 @@ msg의 who는 폰 주인이 보낸 줄이면 폰 주인 이름, 아니면 상대
 - 카야의 엄마: 말 "밥은 먹었니"(수현에게) / 동그랑땡을 부쳐서 싸 줌 / 갈비찜 조리법 쪽지를 써 줌
 이런 모양으로 폰 주인, 상대, 가족, 친구, 직장 사람마다 5~12개. 준 사람과 받은 사람, 만든 사람과 먹은 사람, 약속한 사람을 꼭 적어. 가족이면 누구의 부모이고 형제인지도
 [엮을 거리] 자료에 나온 구체적인 일 하나와, 그 일이 폰에 남을 모양 하나를 짝지어 35줄. 예: "떡볶이집에서 다시 만난 날 -> 그날 결제 11,000원, 영수증 사진을 가려진 앨범에". 오래된 일과 최근 일을 고르게. 앱도 고르게(메시지, 통화, 메모, 사진, 검색, 일정, 결제, 영상, 메일, 단톡, AI 상담, 음악, 배달, 지도, 알람, 건강, 직업 앱)
+[사진첩] 이 사람 사진첩에 꼭 있을 사진 10장을 한 줄씩. 언제, 무엇을, 왜 찍었는지. 연인 사진과 풍경만 적지 마. 이 사람의 몸 상태, 일, 습관 때문에 찍는 기록 사진을 3장 넘게 넣어. 상처나 피부를 살피는 사람이면 상태를 비교하거나 의료진에게 보내려고 날짜마다 찍은 사진, 약이나 처방전, 운동 자세, 작업 과정, 영수증, 치수, 주차 자리처럼. [지난번에 본 폰]이나 다른 앱에 사진을 찍었다고 적혀 있으면 그 사진도 넣어. 폰의 다른 앱에서 사진 이야기를 할 때는 이 목록에 있는 사진만 말해.
 [틀리기 쉬운 것] 폰 주인의 몸 상태, 직업, 관계, 시간 순서 때문에 폰에 있으면 안 되는 것. 8줄`;
   /* 설정·로어북·대화를 다 읽고 사실부터 정리함. 폰 만들 때와 안쪽 내용 채울 때 같이 씀 */
-  async function study(room, c, ac) {
+  async function study(room, c, ac, old) {
     const say = t => { S.step = t; if (S.busy === ac) draw(); }, i = S.info, me = i.me, bk = i.books || [];
     say(bk.length ? `설정이랑 로어북 ${bk.length}개 읽는 중` : '설정 읽는 중');
     const lore = await readLore(bk); say('대화 처음부터 읽는 중');
@@ -315,7 +319,7 @@ msg의 who는 폰 주인이 보낸 줄이면 폰 주인 이름, 아니면 상대
       + (i.story ? `\n\n[이야기 배경]\n${i.story}` : '') + (lore.text ? `\n\n[로어북]\n${lore.text.slice(0, 80000)}` : '')
       + (st.notes ? `\n\n[처음부터 지금까지 있었던 일]\n${st.notes}` : ''), talk = n => `\n\n[최근 대화 — 아래로 갈수록 최근. 줄 맨 앞 이름이 그 말을 한 사람이고, '지문'은 행동 설명이라 문장 속 주어가 그 행동을 한 사람]\n${st.talk.slice(-n)}`;
     say('읽은 걸 정리하는 중');
-    const r = await claude(PLAN, src + talk(1e6), ac.signal, planBy(), planBy() !== HK);
+    const r = await claude(PLAN, src + talk(1e6) + (old ? `\n\n[지난번에 본 폰]\n${JSON.stringify(brief(old.d)).slice(0, 60000)}` : ''), ac.signal, planBy(), planBy() !== HK);
     say('폰 속 채우는 중');
     return { src: src + talk(30000) + `\n\n[정리한 자료]\n${r.text.trim()}`, plan: r.text.trim(), miss: lore.miss, cost: st.cost + price(r, planBy()) };
   }
@@ -452,7 +456,7 @@ msg의 who는 폰 주인이 보낸 줄이면 폰 주인 이름, 아니면 상대
     try {
       await within(commit(room), 10000); if (S.busy !== ac) return;
       const prev = saved(room).find(x => x.who === c.name);
-      const st = await study(room, c, ac);
+      const st = await study(room, c, ac, prev);
       if (S.busy !== ac) return;
       const text = st.src + (prev ? `\n\n[지난번에 본 폰]\n${JSON.stringify(brief(prev.d)).slice(0, 60000)}` : '')
         + (prev && arr(prev.d.tam).length ? `\n\n[상대가 몰래 건드린 것]\n${prev.d.tam.map(x => '- ' + x.what).join('\n').slice(0, 1500)}` : '');
@@ -482,7 +486,7 @@ msg의 who는 폰 주인이 보낸 줄이면 폰 주인 이름, 아니면 상대
     const room = S.room, y = cur(), c = who(), here = (S.app === 'search' ? 'fav' : S.app) + '.' + String(S.sub).replace('f', ''), h = holes(y.d).sort((a, b) => (b[0] === here) - (a[0] === here)).slice(0, 60);
     S.filling = true; S.msg = ''; draw();
     try {
-      let plan = y.plan, add = 0; if (!plan) { const g = await study(room, c, new AbortController()); plan = g.plan; add = g.cost; }
+      let plan = y.plan, add = 0; if (!plan) { const g = await study(room, c, new AbortController(), y); plan = g.plan; add = g.cost; }
       const r = await claude(`롤플레이 캐릭터의 휴대폰 속을 만드는 작가야. [정리한 자료]의 사실과 말투를 지켜서, 아래 폰에서 [채울 항목]의 안쪽 내용만 써. 누구 폰에나 있을 뻔한 말은 쓰지 말고 이 사람 이야기에서만 나올 물건, 이름, 숫자, 버릇을 넣어. 없던 큰 사건은 지어내지 마. 성적인 내용은 쓰지 마.\n${MORE}\nJSON 하나만 답해. 형식: {"call.0":"안쪽 내용","sp0.1":"안쪽 내용"}`, `[폰 주인]\n${c.name}\n\n[상대]\n${S.info.me.name}\n\n[정리한 자료]\n${plan}\n\n[폰]\n${JSON.stringify(brief(y.d)).slice(0, 16000)}\n\n[채울 항목]\n${h.map(x => x[0] + ' ' + JSON.stringify(bare(x[1]))).join('\n')}`, new AbortController().signal, restBy(), true);
       let o; try { o = JSON.parse(r.text.slice(r.text.indexOf('{'), r.text.lastIndexOf('}') + 1)); } catch (_) { throw new Error('내용이 만들어지다 말았어요. 다시 눌러주세요.'); }
       const st = saved(room), z = st.find(z => z.t === y.t && z.who === y.who); if (!z) throw new Error('폰이 바뀌었어요. 다시 눌러주세요.');
@@ -639,7 +643,7 @@ msg의 who는 폰 주인이 보낸 줄이면 폰 주인 이름, 아니면 상대
     const j = shooting = PQ.shift(), ac = j.ac = new AbortController(), w = j.x.who;
     const slots = w === 'me' ? ['char'] : w === 'you' ? ['persona'] : w === 'both' ? ['char', 'persona'] : [];
     const ppl = slots.length ? `\n\n[인물]\n${slots.map(s => `${s === 'char' ? j.names[0] : j.names[1]}: ${s === 'char' ? '캐릭터' : '유저'} 참고 사진대로`).join('\n')}\n참고 사진이 그림이면 머리 모양·눈매·분위기만 따르고 실제 한국인 얼굴로. 얼굴을 세로로 길게 늘이지 않기.` : '\n\n장면에 적힌 것만 찍기. 적혀 있지 않으면 사람을 넣지 않기.';
-    const prompt = `[화풍]\n실사 사진. ${j.old ? '그 시대에 찍은 낡은 인화 사진처럼. ' : '휴대폰으로 무심코 찍은 일상 사진처럼. 자연광이나 실내등 그대로, 구도는 조금 어설프게. '}일러스트, 만화, 3D 렌더 아님. 글자, 테두리, 휴대폰 화면 UI 넣지 않기.\n\n[장면]\n${j.x.cap}${j.x.place ? ' 장소는 ' + j.x.place + '.' : ''}\n찍은 사람은 이 휴대폰 주인 ${j.names[0]}.${ppl}`;
+    const prompt = `[화풍]\n실사 사진. ${j.old ? '그 시대에 찍은 낡은 인화 사진처럼. ' : '휴대폰으로 무심코 찍은 일상 사진처럼. 자연광이나 실내등 그대로. '}일러스트, 만화, 3D 렌더 아님. 글자, 테두리, 휴대폰 화면 UI 넣지 않기.\n\n[장면]\n${j.x.cap}${j.x.place ? ' 장소는 ' + j.x.place + '.' : ''}\n찍은 사람은 이 휴대폰 주인 ${j.names[0]}.\n\n[구도]\n정사각형. 한두 걸음 물러나서 찍은 사진. 장면의 주인공인 물건이나 사람 머리는 맨 위부터 맨 아래까지 통째로 화면 안에 들어오고, 사방에 여백이 남기. 화면 끝에서 잘리지 않기. 초점은 또렷하게. 피부나 상처를 기록한 사진이면 그 부위와 드레싱만 가까이, 나머지 몸은 옷이나 담요로 가려서.${ppl}`;
     try { const b = await shrink(await shoot(j.room, prompt, slots, j.img, ac.signal), 1100); pics.set(j.k, { b, u: URL.createObjectURL(b) }); idb('readwrite', s => s.put(b, j.k)).then(() => { LS.set('pt:' + j.room, { ...LS.get('pt:' + j.room, {}), [hid(j.k)]: Date.now() }); soon(j.room); }).catch(() => {}); }
     catch (e) { if (e.name !== 'AbortError') { perr = e.message; PQ.length = 0; } }
     shooting = null; draw(); run();

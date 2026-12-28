@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 휴대폰 몰래보기
 // @namespace    vivianchoiey-phone-peek
-// @version      1.4.1
+// @version      1.5.0
 // @description  피스 없이 캐릭터의 휴대폰을 몰래 보기. 방 전체 대화를 읽어 메시지·통화·메모·사진첩·검색 기록을 만들고, 본 내용을 입력창에 넣어 줌 (전송은 직접)
 // @match        https://zeta-ai.io/*
 // @match        https://www.zeta-ai.io/*
@@ -12,7 +12,7 @@
 (() => {
   'use strict';
   if (window.__PHONE_PEEK__) return;
-  window.__PHONE_PEEK__ = '1.4.1';
+  window.__PHONE_PEEK__ = '1.5.0';
   const D = document, ZETA = /^https:\/\/(www\.)?zeta-ai\.io$/, FRAME = 'https://frame.pingpong.ai';
 
   /* ---------- 입력창에 넣기 (전송은 안 함) ---------- */
@@ -117,11 +117,11 @@
   const SBU = 'https://jipedgzecalohcojanvr.supabase.co/storage/v1/object/c2d/', SBH = { apikey: 'sb_publishable_qbBFHHcybnNPVKMNTWU_eA_XuY5-ZDx' };
   async function cloudGet(room) { const r = await fetch(SBU + room + '/phone-mem.json?t=' + Date.now(), { headers: SBH, cache: 'no-store' }); if (r.status === 400 || r.status === 404) return null; if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }
   async function cloudPut(room, m) { const r = await fetch(SBU + room + '/phone-mem.json', { method: 'POST', headers: { ...SBH, 'x-upsert': 'true', 'content-type': 'application/json', 'cache-control': 'no-cache' }, body: JSON.stringify(m) }); if (!r.ok) throw new Error('HTTP ' + r.status); }
-  async function claude(system, text, signal, mod, think) {
+  async function claude(system, text, signal, mod, think, began) { /* text가 [같은 부분, 다른 부분]이면 같은 부분은 한 번만 제값 내고 다시 읽음 */
     let r;
     try {
       r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', signal, cache: 'no-store', headers: { 'content-type': 'application/json', 'x-api-key': ckey(), 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
-        body: JSON.stringify({ model: mod || HK, ...(think ? { output_config: { effort: mod === HK ? 'medium' : 'low' } } : { thinking: { type: 'disabled' } }), stream: true, max_tokens: think ? 64000 : 20000, system, messages: [{ role: 'user', content: text }] }) });
+        body: JSON.stringify({ model: mod || HK, ...(think ? { output_config: { effort: mod === HK ? 'medium' : 'low' } } : { thinking: { type: 'disabled' } }), stream: true, max_tokens: think ? 64000 : 20000, system, messages: [{ role: 'user', content: Array.isArray(text) ? [{ type: 'text', text: text[0], cache_control: { type: 'ephemeral' } }, { type: 'text', text: text[1] }] : text }] }) });
     } catch (e) { if (e.name === 'AbortError') throw e; throw new Error('클로드에 연결이 안 돼요. 인터넷을 확인하고 다시 눌러주세요.'); }
     if (!r.ok) {
       const j = await r.json().catch(() => ({}));
@@ -139,7 +139,7 @@
         buf += dec.decode(value, { stream: true }); const l = buf.split('\n'); buf = l.pop();
         for (const x of l) {
           if (!x.startsWith('data:')) continue; const e = JSON.parse(x.slice(5));
-          if (e.type === 'message_start') use = { ...e.message.usage }; else if (e.type === 'content_block_delta' && e.delta.type === 'text_delta') out += e.delta.text;
+          if (e.type === 'message_start') { use = { ...e.message.usage }; if (began) began(); } else if (e.type === 'content_block_delta' && e.delta.type === 'text_delta') out += e.delta.text;
           else if (e.type === 'message_delta') { stop = e.delta.stop_reason; Object.assign(use, e.usage); } else if (e.type === 'error') throw new Error('클로드가 지금 바빠요. 조금 뒤에 다시 눌러주세요.');
         }
       }
@@ -179,10 +179,10 @@
   const LS = { get: (k, d) => raw('ppk:' + k, d), set(k, v) { try { localStorage.setItem('ppk:' + k, JSON.stringify(v)); return true; } catch (_) { return false; } } };
   const ckey = () => String(LS.get('ckey', '') || raw('nxt:ckey', '') || '').trim(); // "다음 턴"에 넣어둔 키를 그대로 씀
   const MODELS = [['claude-haiku-5-5', '하이쿠', .1, .5], ['claude-sonnet-5-6', '소넷', 2, 10], ['claude-opus-5-6', '오푸스', 4, 20]], HK = MODELS[0][0], SN = MODELS[1][0], OP = MODELS[2][0];
-  const MODES = [['opus', '대화는 오푸스, 나머지는 하이쿠'], ['mix', '대화는 소넷, 나머지는 하이쿠'], [HK, '전부 하이쿠 (싸지만 말이 자주 엉킴)'], [SN, '전부 소넷 (제일 비쌈)']];
-  const mode = () => { const m = LS.get('mode', ''); return MODES.some(x => x[0] === m) ? m : 'opus'; };
-  const chatBy = () => (mode() === HK ? HK : mode() === 'opus' ? OP : SN), restBy = () => (mode() === SN ? SN : HK);
-  const price = (r, id) => { const m = MODELS.find(x => x[0] === id), u = r.use; return ((u.input_tokens || 0) * m[2] + (u.output_tokens || 0) * m[3]) / 1e6; };
+  const MODES = [[OP, '전부 오푸스 (제일 똑똑함)'], ['opus', '대화는 오푸스, 나머지는 하이쿠'], ['mix', '대화는 소넷, 나머지는 하이쿠'], [HK, '전부 하이쿠 (싸지만 말이 자주 엉킴)'], [SN, '전부 소넷']];
+  const mode = () => { const m = LS.get('mode', ''); return MODES.some(x => x[0] === m) ? m : OP; };
+  const chatBy = () => (mode() === HK ? HK : mode() === OP || mode() === 'opus' ? OP : SN), restBy = () => (mode() === SN || mode() === OP ? mode() : HK), planBy = () => (mode() === OP ? OP : HK);
+  const price = (r, id) => { const m = MODELS.find(x => x[0] === id), u = r.use; return (((u.input_tokens || 0) + (u.cache_creation_input_tokens || 0) * 1.25 + (u.cache_read_input_tokens || 0) * .1) * m[2] + (u.output_tokens || 0) * m[3]) / 1e6; };
   const saved = room => { const v = LS.get('r:' + room, null); return Array.isArray(v) ? v : []; };
   function keep(room, list) {
     try {
@@ -308,9 +308,9 @@ msg의 who는 폰 주인이 보낸 줄이면 폰 주인 이름, 아니면 상대
       + (i.story ? `\n\n[이야기 배경]\n${i.story}` : '') + (lore.text ? `\n\n[로어북]\n${lore.text.slice(0, 80000)}` : '')
       + (st.notes ? `\n\n[처음부터 지금까지 있었던 일]\n${st.notes}` : ''), talk = n => `\n\n[최근 대화 — 아래로 갈수록 최근. 줄 맨 앞 이름이 그 말을 한 사람이고, '지문'은 행동 설명이라 문장 속 주어가 그 행동을 한 사람]\n${st.talk.slice(-n)}`;
     say('읽은 걸 정리하는 중');
-    const r = await claude(PLAN, src + talk(1e6), ac.signal, MODELS[0][0]), m = MODELS[0];
+    const r = await claude(PLAN, src + talk(1e6), ac.signal, planBy(), planBy() !== HK);
     say('폰 속 채우는 중');
-    return { src: src + talk(30000) + `\n\n[정리한 자료]\n${r.text.trim()}`, plan: r.text.trim(), miss: lore.miss, cost: st.cost + ((r.use.input_tokens || 0) * m[2] + (r.use.output_tokens || 0) * m[3]) / 1e6 };
+    return { src: src + talk(30000) + `\n\n[정리한 자료]\n${r.text.trim()}`, plan: r.text.trim(), miss: lore.miss, cost: st.cost + price(r, planBy()) };
   }
   const MB = /\n*━━ 폰 ━━\n[\s\S]*?(?=\n\n━━ 메모 ━━|$)/;
   function putBlock(desc, block) {
@@ -370,8 +370,11 @@ msg의 who는 폰 주인이 보낸 줄이면 폰 주인 이름, 아니면 상대
       const st = await study(room, c, ac);
       if (S.busy !== ac) return;
       const text = st.src + (prev ? `\n\n[지난번에 본 폰]\n${JSON.stringify(brief(prev.d)).slice(0, 14000)}` : '')
-        + (prev && arr(prev.d.tam).length ? `\n\n[상대가 몰래 건드린 것]\n${prev.d.tam.map(x => '- ' + x.what).join('\n').slice(0, 1500)}` : '') + `\n\n${c.name}의 폰 속을 JSON으로 써.`;
-      const rs = await Promise.all(PARTS.map((p, i) => claude(SYS, text.replace(/의 폰 속을 JSON으로 써\.$/, `의 폰 속을 JSON으로 써. 셋이 나눠서 쓰는 중이라 너는 old, now, battery와 ${p} 칸만 써. 맡은 칸은 정해진 개수대로 하나도 비우지 말고, more가 있는 항목은 more도 전부 채워. 다른 칸은 쓰지 마. now는 [지금]의 첫 줄 그대로. [엮을 거리]에서는 네가 맡은 앱에 적힌 것만 가져가.`), ac.signal, i ? restBy() : chatBy(), true)));
+        + (prev && arr(prev.d.tam).length ? `\n\n[상대가 몰래 건드린 것]\n${prev.d.tam.map(x => '- ' + x.what).join('\n').slice(0, 1500)}` : '');
+      const ask = (i, began) => claude(SYS, [text, `\n\n${c.name}의 폰 속을 JSON으로 써. 셋이 나눠서 쓰는 중이라 너는 old, now, battery와 ${PARTS[i]} 칸만 써. 맡은 칸은 정해진 개수대로 하나도 비우지 말고, more가 있는 항목은 more도 전부 채워. 다른 칸은 쓰지 마. now는 [지금]의 첫 줄 그대로. [엮을 거리]에서는 네가 맡은 앱에 적힌 것만 가져가.`], ac.signal, i ? restBy() : chatBy(), true, began);
+      /* 첫 번째가 답을 시작한 뒤에 나머지를 보내야 같은 자료를 싸게 다시 읽음 */
+      let first; const go = new Promise(f => { first = ask(0, f); first.catch(f); });
+      const rs = await Promise.all([first, ...[1, 2].map(i => go.then(() => ask(i)))]);
       const o = rs.map((r, i) => parse(r.text, ['msg', 'memo', 'pay'][i]));
       const nm = x => String(x || '').replace(/\s/g, ''), own = nm(c.name);
       for (const r of arr(o[0].msg)) for (const l of arr(r.lines)) if (l.who) { const w = nm(l.who); l.me = w === own || w === '나' || (w.length > 1 && own.endsWith(w)); delete l.who; }

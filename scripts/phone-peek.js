@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 휴대폰 몰래보기
 // @namespace    vivianchoiey-phone-peek
-// @version      1.10.0
+// @version      1.10.1
 // @description  피스 없이 캐릭터의 휴대폰을 몰래 보기. 방 전체 대화를 읽어 메시지·통화·메모·사진첩·검색 기록을 만들고, 본 내용을 입력창에 넣어 줌 (전송은 직접)
 // @match        https://zeta-ai.io/*
 // @match        https://www.zeta-ai.io/*
@@ -102,14 +102,23 @@
     return all.filter(m => !seen.has(m.id) && seen.add(m.id)).map(m => ({ t: Date.parse(m.messageTime) || 0, s: (m.contents || []).filter(c => c.type === 'TEXT' && c.text).map(c => (c.position === 'NARRATOR' ? '지문' : c.speakerName || (m.sender && m.sender.type === 'USER' ? me : '상대')) /* 내가 엄마·아빠 대사를 대신 써준 것도 그 사람 말로 */ + ': ' + c.text).join('\n') })).filter(m => m.s).sort((a, b) => a.t - b.t);
   }
   /* ---------- 기억시키기: 이 방 휄소(대화 프로필) 설명 맨 아래에 "━━ 폰 ━━" 칸으로 넣음. 원래 글과 휄소 메모 칸은 그대로 둠 ---------- */
-  async function patchPersona(room, make) {
+  /* 이 방에서 쓰는 휄소: 플롯에 딸린 이 방 전용 휄소면 그것, 아니면 내 휄소 목록(10개씩 끊겨 옴)에서 찾음 */
+  async function personaOf(room) {
+    const own = await zeta('/v1/rooms/' + room + '/user-plot-chat-profiles/me').catch(e => { if (/\((400|403|404)\)/.test(e.message)) return null; throw e; }); // 전용 휄소가 없는 방만 다음으로
+    if (own && own.selected) return { ...own, path: '/v1/rooms/' + room + '/user-plot-chat-profiles/me', body: { name: own.name, summary: own.summary || '' } };
     const plot = (await zeta('/v1/rooms/' + room)).plot || {}, sel = await zeta('/v1/plots/' + plot.id + '/rooms/' + room + '/user-personas/selected');
-    const same = ((await zeta('/v1/user-chat-profiles')).userChatProfiles || []).filter(p => p.name === sel.name), prof = same.find(p => (p.description || '') === (sel.description || '')) || (same.length === 1 ? same[0] : null);
+    const all = []; let c = ''; for (let i = 0; i < 20; i++) { const l = await zeta('/v1/user-chat-profiles' + (c ? '?cursor=' + encodeURIComponent(c) : '')), n = (l.userChatProfiles || []).filter(p => !all.some(q => q.id === p.id)); all.push(...n); if (!l.nextCursor || !n.length) break; c = l.nextCursor; }
+    const ch = ((plot.characters || [])[0] || {}).name || '', put = t => String(t || '').replace(/\{\{char\}\}/gi, ch).replace(/\{\{user\}\}/gi, sel.name).trim(), one = l => (l.length === 1 ? l[0] : null);
+    const same = all.filter(p => p.name === sel.name), prof = same.find(p => p.description === sel.description) || same.find(p => put(p.description) === put(sel.description)) || one(same.filter(p => p.profileImageUrl && p.profileImageUrl === sel.profileImageUrl)) || one(same);
+    return prof && { ...prof, path: '/v1/user-chat-profiles/' + prof.id, body: { name: prof.name } };
+  }
+  async function patchPersona(room, make) {
+    const prof = await personaOf(room);
     if (!prof) throw new Error('이 방에서 쓰는 휄소를 못 찾았어요.');
     const old = prof.description || '', next = make(old); if (next === old) return { id: prof.id, len: old.length };
     if (roomNow() !== room) throw new Error('방이 바뀌어서 그만뒀어요.'); // 늦게 끝난 앞 방 기억이 지금 방에 들어가지 않게
     if (next.length > 1000) throw new Error(`휄소가 1,000자를 ${next.length - 1000}자 넘어요. 기억시킨 것 중 몇 개를 빼주세요.`);
-    const r = await fetch(API + '/v1/user-chat-profiles/' + prof.id, { method: 'PATCH', headers: { authorization: goodAuth, accept: 'application/json', 'content-type': 'application/json' }, body: JSON.stringify({ name: prof.name, description: next }) });
+    const r = await fetch(API + prof.path, { method: 'PATCH', headers: { authorization: goodAuth, accept: 'application/json', 'content-type': 'application/json' }, body: JSON.stringify({ ...prof.body, description: next }) });
     if (!r.ok) throw new Error('휄소에 저장을 못 했어요. (' + r.status + ')');
     return { id: prof.id, len: next.length };
   }
@@ -860,7 +869,7 @@ msg의 who는 폰 주인이 보낸 줄이면 폰 주인 이름, 아니면 상대
       if (v === 'hist') { const l = a.filter(x => !x.del); return scr(nav('인터넷', '방문 기록') + sf('방문 기록 검색') + split(l, '이전', f), 'gb'); }
       if (v === 'tabs') { const l = a.filter(x => x.del); return scr(nav('인터넷', '탭') + `<div class="gh">최근에 닫은 탭</div>${card(l.map(f))}<div class="gh">열어 둔 탭</div>${card(a.filter(x => !x.del).slice(0, 3).map(f))}`, 'gb'); }
       const m = v.match(/^([pf])(\d+)$/), x = m && (m[1] === 'p' ? a : fav)[+m[2]];
-      if (x && m[1] === 'p') { const s = `${x.del ? '닫아서 지웠지만 아직 남아 있던' : '검색 기록에 있는'} ${q(x.q)}라는 검색어`, s2 = x.read && `인터넷에서 ${q(x.q)}을(를) 검색해 읽은 ${q(x.read)}라는 글`; return scr(`<div style="padding:16px 18px 0"><button class="se${on(s)}" style="width:100%;margin:0 0 6px;text-align:left" ${pk(s)}>${esc(x.q)}</button><div style="display:flex;gap:18px;font-size:14px;color:#6c6c73;border-bottom:1px solid #e2e2e5;padding:6px 2px 9px"><b style="color:#0a7aff">전체</b><span>글</span><span>이미지</span><span>질문</span></div></div>${x.read ? `<button class="pad${on(s2)}" style="padding-top:16px;white-space:normal" ${pk(s2)}><span style="font-size:13px;color:#6c6c73;display:block">읽은 글 · ${esc(tm(x.time))}</span><b style="font-size:20px;line-height:1.300;color:#1a56b8;display:block;margin:3px 0 7px">${esc(x.read)}</b>${esc(x.body)}</button>` : none}${a.filter(o => o !== x && !o.del).slice(0, 3).length ? `<div class="gh" style="font-size:16px;padding-top:12px;border-top:8px solid #f2f2f7">다른 검색어</div>${a.filter(o => o !== x && !o.del).slice(0, 3).map(o => `<button class="li" data-a="sub" data-v="p${a.indexOf(o)}"><div>${esc(o.q)}</div><em>›</em></button>`).join('')}` : ''}${sp}`, '', bar(esc(x.q), 1)); }
+      if (x && m[1] === 'p') { const s = `${x.del ? '닫아서 지웠지만 아직 남아 있던' : '검색 기록에 있는'} ${q(x.q)}라는 검색어`, s2 = x.read && `인터넷에서 ${q(x.q)}을(를) 검색해 읽은 ${q(x.read)}라는 글`; return scr(`<div style="padding:16px 18px 0"><button class="se${on(s)}" style="width:100%;margin:0 0 6px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" ${pk(s)}>${esc(x.q)}</button><div style="display:flex;gap:18px;font-size:14px;color:#6c6c73;border-bottom:1px solid #e2e2e5;padding:6px 2px 9px"><b style="color:#0a7aff">전체</b><span>글</span><span>이미지</span><span>질문</span></div></div>${x.read ? `<button class="pad${on(s2)}" style="padding-top:16px;white-space:normal" ${pk(s2)}><span style="font-size:13px;color:#6c6c73;display:block">읽은 글 · ${esc(tm(x.time))}</span><b style="font-size:20px;line-height:1.300;color:#1a56b8;display:block;margin:3px 0 7px">${esc(x.read)}</b>${esc(x.body)}</button>` : none}${a.filter(o => o !== x && !o.del).slice(0, 3).length ? `<div class="gh" style="font-size:16px;padding-top:12px;border-top:8px solid #f2f2f7">다른 검색어</div>${a.filter(o => o !== x && !o.del).slice(0, 3).map(o => `<button class="li" data-a="sub" data-v="p${a.indexOf(o)}"><div>${esc(o.q)}</div><em>›</em></button>`).join('')}` : ''}${sp}`, '', bar(esc(x.q), 1)); }
       if (x) { const s = `인터넷 즐겨찾기 ${q(x.name)}에서 마지막으로 본 ${q(x.note)}라는 내용`; return scr(`<div style="padding:26px 18px 16px;background:${HUE[+m[2] % 8]};color:#fff;font-size:24px;font-weight:700">${esc(x.name)}</div><button class="pad${on(s)}" style="padding-top:18px" ${pk(s)}><span style="font-size:13px;color:#6c6c73;display:block">마지막으로 본 것</span><b>${esc(x.note)}</b></button>${more(x.more, s)}${sp}`, '', bar(esc(x.name), 1)); }
       return scr(`<div style="height:14px"></div>${fav.length ? `<div class="gh">즐겨찾기</div><div class="fv">${fav.slice(0, 8).map((x, i) => `<button data-a="sub" data-v="f${i}"><i style="background:${HUE[i % 8]}">${face(x.name)}</i>${esc(x.name)}</button>`).join('')}</div>` : ''}<div class="gh">최근 검색</div>${card(a.filter(x => !x.del).slice(0, 5).map(f))}${sp}`, 'gb', bar('검색 또는 주소 입력'));
     },

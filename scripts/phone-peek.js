@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 휴대폰 몰래보기
 // @namespace    vivianchoiey-phone-peek
-// @version      1.9.1
+// @version      1.9.2
 // @description  피스 없이 캐릭터의 휴대폰을 몰래 보기. 방 전체 대화를 읽어 메시지·통화·메모·사진첩·검색 기록을 만들고, 본 내용을 입력창에 넣어 줌 (전송은 직접)
 // @match        https://zeta-ai.io/*
 // @match        https://www.zeta-ai.io/*
@@ -682,6 +682,12 @@ msg의 who는 폰 주인이 보낸 줄이면 폰 주인 이름, 아니면 상대
   const card = l => l.length ? `<div class="cd">${l.join('')}</div>` : none;
   const split = (a, t, f) => { const n = a.filter(x => isToday(x.time)), o = a.filter(x => !isToday(x.time)); return a.length ? (n.length ? `<div class="gh">오늘</div>${card(n.map(f))}` : '') + (o.length ? `<div class="gh">${t}</div>${card(o.map(f))}` : '') : none; };
   const hex = (v, d) => (/^#[0-9a-f]{6}$/i.test(v || '') ? v : d);
+  /* 아이폰·아이패드는 공유 창(이미지 저장), 컴퓨터는 파일로 내려받기 */
+  function savePic(g, cap) {
+    const f = new File([g.b], (String(cap || '').replace(/[\\/:*?"<>|\n]/g, ' ').trim().slice(0, 40) || '사진') + '.jpg', { type: 'image/jpeg' });
+    if (matchMedia('(pointer:coarse)').matches && navigator.canShare && navigator.canShare({ files: [f] })) return navigator.share({ files: [f] }).catch(e => { if (e.name !== 'AbortError') { perr = '저장 창을 못 열었어요. 사진을 꾹 눌러서 저장해 주세요.'; draw(); } });
+    const l = D.createElement('a'); l.href = g.u; l.download = f.name; D.body.appendChild(l); l.click(); l.remove();
+  }
   /* 사진은 초점 나간 사진처럼: 그 사진의 색만 번지게 깔고 무엇이 찍혔는지 글로 */
   const shot = x => x.cap && pics.get(pkey(x.cap));
   const pic = (x, i) => { const g = shot(x); if (g) return `<div class="bp" style="background:url('${g.u}') center/cover"></div>`; const c = Array.isArray(x.c) ? x.c : [], a = hex(c[0], ['#6f7d92', '#a58a73', '#7c9382', '#8b7d9a'][i % 4]), b = hex(c[1], ['#c9d2dd', '#e6d3bd', '#cfdccf', '#d9cfe2'][i % 4]), e = hex(c[2], '#3a3f49'); return `<div class="bp" style="background:linear-gradient(${b},${a})"><i style="background:${e};width:52%;height:56%;left:${14 + (i * 23) % 40}%;top:${24 + (i * 17) % 26}%"></i><i style="background:${b};width:36%;height:34%;left:${(i * 37) % 60}%;top:${(i * 29) % 40}%"></i></div>`; };
@@ -731,7 +737,7 @@ msg의 who는 폰 주인이 보낸 줄이면 폰 주인 이름, 아니면 상대
       const er = perr ? `<div class="er">${esc(perr)}</div>` : '';
       if (x) {
         const s = `${label('photo')}${x.hide ? '의 가려진 항목에 숨겨 둔' : '에 있는'} ${q(x.cap)} ${d.old ? '물건' : '사진'}`, t = st(x);
-        return scr(nav('', esc([x.place, tm(x.time)].filter(Boolean).join(' · ')), `<button data-a="pdel" aria-label="사진 지우기" style="display:flex;align-items:center;justify-content:flex-end">${SV(G.bin)}</button>`) + `<div style="position:relative;width:100%;aspect-ratio:1">${pic(x, a.indexOf(x))}${t === 'now' || t === 'wait' ? `<div class="wt">${t === 'now' ? '사진 뽑는 중' : '차례 기다리는 중'}<div class="ld"><i></i><i></i><i></i></div></div>` : ''}</div>${er}${t ? '' : '<button class="big" data-a="shoot" style="margin-top:12px">실사 사진으로 보기</button>'}<button class="pad${on(s)}" style="padding-top:14px" ${pk(s)}>${esc(x.cap)}</button>${t === 'ok' ? '<button class="big g" style="background:#f2f2f7" data-a="aswall">배경화면으로 쓰기</button><button class="big g" style="background:#f2f2f7" data-a="reshoot">다시 뽑기</button>' : ''}`);
+        return scr(nav('', esc([x.place, tm(x.time)].filter(Boolean).join(' · ')), `<button data-a="pdel" aria-label="사진 지우기" style="display:flex;align-items:center;justify-content:flex-end">${SV(G.bin)}</button>`) + `<div style="position:relative;width:100%;aspect-ratio:1">${shot(x) ? `<img src="${shot(x).u}" alt="${esc(x.cap)}" style="display:block;width:100%;height:100%;object-fit:cover;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto">` : pic(x, a.indexOf(x))}${t === 'now' || t === 'wait' ? `<div class="wt">${t === 'now' ? '사진 뽑는 중' : '차례 기다리는 중'}<div class="ld"><i></i><i></i><i></i></div></div>` : ''}</div>${er}${t ? '' : '<button class="big" data-a="shoot" style="margin-top:12px">실사 사진으로 보기</button>'}<button class="pad${on(s)}" style="padding-top:14px" ${pk(s)}>${esc(x.cap)}</button>${t === 'ok' ? '<button class="big" data-a="psave" style="margin-top:12px">사진 저장</button><button class="big g" style="background:#f2f2f7" data-a="aswall">배경화면으로 쓰기</button><button class="big g" style="background:#f2f2f7" data-a="reshoot">다시 뽑기</button>' : ''}`);
       }
       const del = S.sub === 'del', gone = a.filter(x => x.del);
       if (del) return scr(nav('사진', '최근 삭제된 항목') + `<div class="gs" style="padding:8px 18px 12px">누르면 사진첩으로 되돌아가요.</div><div class="th">${gone.map(x => `<button data-a="undel" data-v="${a.indexOf(x)}" aria-label="되돌리기">${pic(x, a.indexOf(x))}</button>`).join('')}</div>${gone.length ? '' : none}`);
@@ -957,6 +963,7 @@ msg의 who는 폰 주인이 보낸 줄이면 폰 주인 이름, 아니면 상대
     else if (a === 'shoot') return ask([arr(S.d.photo)[S.sub]]);
     else if (a === 'shall') return ask(arr(S.d.photo).filter(x => !x.del && !!x.hide === (S.sub === 'hide')));
     else if (a === 'shstop') { PQ.length = 0; if (shooting) shooting.ac.abort(); }
+    else if (a === 'psave') { const x = arr(S.d.photo)[S.sub], g = shot(x); if (g) savePic(g, x.cap); return; }
     else if (a === 'reshoot') { const x = arr(S.d.photo)[S.sub], k = pkey(x.cap); pics.delete(k); idb('readwrite', s => s.delete(k)).catch(() => {}); return ask([x]); }
     else if (a === 'aswall') { const g = shot(arr(S.d.photo)[S.sub]); S.wall = { blob: g.b, r: 1, z: 100, x: 50, y: 50, d: 10 }; if (S.wurl) URL.revokeObjectURL(S.wurl); S.wurl = URL.createObjectURL(g.b); saveWall(); home(); }
     else if (a === 'wdel') { S.wall = null; if (S.wurl) URL.revokeObjectURL(S.wurl); S.wurl = ''; saveWall(); }

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 휴대폰 몰래보기
 // @namespace    vivianchoiey-phone-peek
-// @version      1.9.3
+// @version      1.9.4
 // @description  피스 없이 캐릭터의 휴대폰을 몰래 보기. 방 전체 대화를 읽어 메시지·통화·메모·사진첩·검색 기록을 만들고, 본 내용을 입력창에 넣어 줌 (전송은 직접)
 // @match        https://zeta-ai.io/*
 // @match        https://www.zeta-ai.io/*
@@ -588,7 +588,7 @@ msg의 who는 폰 주인이 보낸 줄이면 폰 주인 이름, 아니면 상대
   .sb{position:absolute;top:0;left:0;right:0;height:52px;padding:16px 24px 0 38px;display:flex;justify-content:space-between;font-weight:600;font-size:16px;z-index:8;pointer-events:none}.sb svg{height:12.500px;margin-top:5px}
   .isl{position:absolute;left:50%;top:12px;width:98px;height:29px;margin-left:-49px;border-radius:16px;background:#000;color:#fff;z-index:9;text-align:right;padding-right:10px;font-size:13px;line-height:29px}
   .isl:before{content:"";position:absolute;inset:-12px -8px}
-  .w{color:#fff}.w .sb,.w .ap span{text-shadow:0 1px 3px #0008}
+  .w{color:#fff}.w .sb,.w .ap span{text-shadow:0 0 2px #000c,0 1px 4px #000c}.w .ap span{font-weight:600}
   .hb{position:absolute;bottom:0;left:50%;width:170px;height:26px;margin-left:-85px;z-index:9}.hb:after{content:"";position:absolute;left:25px;right:25px;bottom:8px;height:5px;border-radius:3px;background:currentColor}
   .sc{position:absolute;inset:var(--st) 0 0;overflow-y:auto;overscroll-behavior:contain;padding-bottom:34px;scrollbar-width:none}.sc::-webkit-scrollbar{display:none}.sc:has(~.bar){padding-bottom:170px!important}.sc:has(~.one){padding-bottom:90px!important}.sc.tbd{bottom:74px;padding-bottom:12px}
   .gr{display:grid;grid-template-columns:repeat(4,1fr);gap:15px 0;padding:14px 14px 8px}.ap{display:block;text-align:center;font-size:12px;position:relative}.ap>svg,.fo{display:block;width:58px;height:58px;margin:0 auto 4px;border-radius:14px;box-shadow:0 1px 3px #0003;overflow:hidden}.ap span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

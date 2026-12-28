@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 휴대폰 몰래보기
 // @namespace    vivianchoiey-phone-peek
-// @version      1.8.0
+// @version      1.8.1
 // @description  피스 없이 캐릭터의 휴대폰을 몰래 보기. 방 전체 대화를 읽어 메시지·통화·메모·사진첩·검색 기록을 만들고, 본 내용을 입력창에 넣어 줌 (전송은 직접)
 // @match        https://zeta-ai.io/*
 // @match        https://www.zeta-ai.io/*
@@ -12,7 +12,7 @@
 (() => {
   'use strict';
   if (window.__PHONE_PEEK__) return;
-  window.__PHONE_PEEK__ = '1.8.0';
+  window.__PHONE_PEEK__ = '1.8.1';
   const D = document, ZETA = /^https:\/\/(www\.)?zeta-ai\.io$/, FRAME = 'https://frame.pingpong.ai';
 
   /* ---------- 입력창에 넣기 (전송은 안 함) ---------- */
@@ -233,7 +233,7 @@
 - 성적인 내용은 쓰지 마.
 - now에는 지금 이야기 속 날짜와 시각을 써. 대화에 날짜가 없으면 계절과 흐름을 보고 정해. 모든 time은 이야기 속 날짜로 "12월 24일 오후 5:30"처럼 날짜와 시각을 다 써. now보다 뒤일 수 없어. 숫자는 아라비아 숫자로.
 - 대화에서 나온 흔적이 절반, 직업과 생활에서 나올 법한 것(업무 메모, 택배와 배달 문자, 장보기, 가게 예약)이 절반이 되게 섞어.
-- [지난번에 본 폰]이 있으면 그 뒤에 새로 생긴 것만 써. 이미 있는 것은 다시 쓰지 마. 화면에는 새것이 예전 것 위에 쌓여. 한 사람과의 메시지방은 하나뿐이야. 이미 방이 있는 사람이면 저장 이름을 바꾸거나 방을 새로 만들지 말고, name과 p를 똑같이 쓰고 늘어난 말만 써.
+- [지난번에 본 폰]이 있으면 그 뒤에 새로 생긴 것만 써. 이미 있는 것은 다시 쓰지 마. 화면에는 새것이 예전 것 위에 쌓여. 한 사람과의 메시지방은 하나뿐이고, 같은 사람들이 모인 단톡방도 하나뿐이야. 이미 방이 있는 사람이면 저장 이름을 바꾸거나 방을 새로 만들지 말고, name과 p를 똑같이 쓰고 늘어난 말만 써.
 - 시대나 세계관에 휴대폰이 없으면 old를 true로 하고, 그 시대 물건으로 바꿔 써: msg는 주고받은 편지, call은 만난 사람, memo는 수첩, photo는 간직한 그림이나 물건, search는 남몰래 알아본 것, cal은 약속, pay는 장부, video는 요즘 읽은 책이나 본 공연. 말투와 돈 단위도 그 시대에 맞게.
 
 JSON 하나만 답해. 코드블록이나 설명은 쓰지 마. 형식:
@@ -353,12 +353,20 @@ msg의 who는 폰 주인이 보낸 줄이면 폰 주인 이름, 아니면 상대
   const sameMan = (x, y) => (!!x.p && !!y.p && pkOf(x.p) === pkOf(y.p)) || pkOf(x.name) === pkOf(y.name);
   const near = (x, y) => { const [s, l] = [pkOf(x.name), pkOf(y.name)].sort((a, b) => a.length - b.length); return s.length > 1 && l !== s && (l.startsWith(s) || l.endsWith(s)) && !/^(선생|사장|원장|팀장|기사|대리|감독|과장|부장|실장|교수|간호사|매니저|코치|대표)님?$/.test(s); };
   function manIn(l, x, own) { const hit = l.find(y => sameMan(x, y)); if (hit) return hit; if (x.p && l.some(y => y.p)) return null; const c = l.filter(y => near(x, y) && !own.some(z => z !== x && sameMan(z, y))); return c.length === 1 && own.filter(z => near(z, c[0])).length === 1 ? c[0] : null; }
+  /* 단톡은 이름이 달라도 들어 있는 사람이 같으면(폰 주인 빼고 2명 이상) 같은 방 */
+  const crew = (x, skip) => [...new Set(arr(x.lines).filter(l => l.who && !l.me).map(l => pkOf(l.who)))].filter(w => !skip.has(w));
+  function roomIn(l, x, own) {
+    const hit = l.find(y => sameMan(x, y)); if (hit) return hit; if (!arr(x.lines).some(l => l.who)) return null;
+    const every = [...l, ...own].map(y => crew(y, new Set())), skip = new Set((every[0] || []).filter(w => every.length > 1 && every.every(e => e.includes(w))));
+    const like = (a, b) => { const [s, g] = [crew(a, skip), crew(b, skip)].sort((p, q) => p.length - q.length); return s.length > 1 && s.every(w => g.some(v => v === w || v.startsWith(w) || w.startsWith(v))); };
+    const c = l.filter(y => like(x, y) && !own.some(z => z !== x && sameMan(z, y))); return c.length === 1 && own.filter(z => like(z, c[0])).length === 1 ? c[0] : null;
+  }
   const stampOf = t => { const d = String(t || '').match(/(\d+)월\s*(\d+)일/), h = String(t || '').match(/(오전|오후)?\s*(\d{1,2}):(\d{2})/); return d ? +d[1] * 44640 + d[2] * 1440 + (h ? (h[2] % 12 + (h[1] === '오후' || (!h[1] && +h[2] > 11) ? 12 : 0)) * 60 + +h[3] : 0) : null; };
   function lined(ls, now) { const n = stampOf(now); let v = -1e9; return ls.map(l => { let s = stampOf(l.time); if (s != null) { if (n != null && s > n + 1440) s -= 12 * 44640; v = s; } return [v, l]; }).sort((a, b) => a[0] - b[0]); }
   function threads(n, was, now) {
     const id = l => (l.who || '') + '|' + !!l.me + '|' + l.t, out = [], rest = [...was];
     const add = (o, m) => { const had = new Set(arr(o.lines).map(id)); return [...arr(o.lines), ...arr(m.lines).filter(l => !had.has(id(l)))]; };
-    for (const m of n) { const o = manIn(rest, m, n); if (o) rest.splice(rest.indexOf(o), 1); out.push(o ? { ...m, name: o.name, p: m.p || o.p, lines: add(o, m) } : m); }
+    for (const m of n) { const o = manIn(rest, m, n) || roomIn(rest, m, n); if (o) rest.splice(rest.indexOf(o), 1); out.push(o ? { ...m, name: o.name, p: m.p || o.p, lines: add(o, m) } : m); }
     out.push(...rest.map(x => ({ ...x, unread: 0 })));
     const uniq = []; for (const m of out) { const o = uniq.find(y => sameMan(y, m)); if (o) { o.lines = add(m, o); o.p = o.p || m.p; if (!o.draft) o.draft = m.draft; } else uniq.push({ ...m }); }
     return uniq.map(m => { const l = lined(arr(m.lines), now); return [l.length ? l[l.length - 1][0] : -1e9, { ...m, lines: l.map(x => x[1]).slice(-150) }]; }).sort((a, b) => b[0] - a[0]).map(x => x[1]).slice(0, 30);

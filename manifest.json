@@ -243,6 +243,14 @@
       "default": true
     },
     {
+      "id": "reply-pick",
+      "name": "답변 추천 (대화 다 읽고 캐릭터 답변 고친 것 3개·내 답 3개 · 💡 버튼)",
+      "file": "scripts/reply-pick.js",
+      "runAt": "idle",
+      "group": "",
+      "default": true
+    },
+    {
       "id": "icon-drawer",
       "name": "아이콘 서랍 (떠 있는 아이콘 모아두기)",
       "file": "scripts/icon-drawer.js",

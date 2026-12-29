@@ -51,7 +51,18 @@ const launcherHost=()=>document.getElementById('zpc-userscript-launcher');
 let toast;
 const say=(t,ms)=>{if(!toast){toast=document.createElement('div');toast.style.cssText='position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:2147483001;background:#fff4c2;color:#5a4300;border:1px solid #e3c96a;border-radius:10px;padding:7px 12px;font:600 13px -apple-system,sans-serif;box-shadow:0 3px 12px rgba(0,0,0,.18)';document.documentElement.appendChild(toast);}
   toast.textContent=t;toast.style.display='block';clearTimeout(toast._t);toast._t=setTimeout(()=>{toast.style.display='none';},ms||3000);};
-let hooked=null,mineClick=false;
+let hooked=null,mineClick=false,skipT=0;
+// 이름 캡쳐는 가릴 게 없으니 "가림 설정" 창을 건너뛰고 바로 말풍선 범위 고르기로 넘어감
+const findStart=()=>{for(const el of document.body.children){const r=el.shadowRoot,b=r&&r.querySelector('#zpc-start-pick');if(b)return b;}return document.querySelector('#zpc-start-pick');};
+function skipPanel(){clearInterval(skipT);const t0=Date.now();let host=null;
+  const show=()=>{if(host){host.style.removeProperty('visibility');host=null;}};
+  skipT=setInterval(()=>{
+    if(Date.now()-t0>15000){clearInterval(skipT);show();return;}
+    const b=findStart();if(!b||b.closest('[hidden]'))return;
+    if(!host){const r=b.getRootNode();host=r&&r.host||null;if(host)host.style.setProperty('visibility','hidden','important');}
+    if(b.disabled)return;
+    clearInterval(skipT);b.click();show();
+  },60);}
 function mount(){const old=document.getElementById('zs-raw-capture');if(old)old.remove();
   const h=launcherHost(),root=h&&h.shadowRoot;if(!root)return;
   // 원래 메뉴 버튼(캡쳐·대화 저장·저장함·동기화)을 누르면 항상 가림 모드로 되돌림
@@ -64,7 +75,7 @@ function mount(){const old=document.getElementById('zs-raw-capture');if(old)old.
   b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();
     if(window.__zsRawFail){say('⚠️ 원작자 캡처가 업데이트돼서 이름 캡쳐가 지금 안 돼요 (가려져서 나와요)',5000);return;}
     sendRaw(true);say('🖼️ 이름 캡쳐 — 프사·이름 안 가리고 찍어요',3500);
-    setTimeout(()=>{mineClick=true;try{cap.click();}finally{mineClick=false;}},120);});
+    setTimeout(()=>{mineClick=true;try{cap.click();}finally{mineClick=false;}skipPanel();},120);});
   cap.after(b);
 }
 setInterval(mount,1500);

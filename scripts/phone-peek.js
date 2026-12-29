@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 휴대폰 몰래보기
 // @namespace    vivianchoiey-phone-peek
-// @version      1.11.0
+// @version      1.12.0
 // @description  피스 없이 캐릭터의 휴대폰을 몰래 보기. 방 전체 대화를 읽어 메시지·통화·메모·사진첩·검색 기록을 만들고, 본 내용을 입력창에 넣어 줌 (전송은 직접)
 // @match        https://zeta-ai.io/*
 // @match        https://www.zeta-ai.io/*
@@ -700,7 +700,7 @@ msg의 who는 폰 주인이 보낸 줄이면 폰 주인 이름, 아니면 상대
     if (/풍경|바다|하늘|노을|야경|활주로|비행기|무대|객석|도면|식탁|상차림|밥상|거리|도로|창밖|눈밭|공원|한강|전경|나란히|단체|가족/.test(t)) return n < 8 ? 'landscape' : 'portrait';
     return n < (x.who && x.who !== 'none' ? 7 : 5) ? 'portrait' : 'landscape';
   }
-  const pics = new Map(), PQ = []; let shooting = null, perr = '';
+  const pics = new Map(), PQ = [], NOW = new Map(), BAD = new Set(), LANES = 4 /* 동시에 뽑는 장수 */; let perr = '';
   const pkey = cap => 'p|' + S.room + '|' + who().name + '|' + cap;
   async function loadPics() {
     const pre = pkey(''); let ks = []; try { ks = await idb('readonly', s => s.getAllKeys(IDBKeyRange.bound(pre, pre + '\uffff'))); } catch (_) {}
@@ -708,17 +708,17 @@ msg의 who는 폰 주인이 보낸 줄이면 폰 주인 이름, 아니면 상대
     if (ks.length) draw();
   }
   /* 사진첩을 안 열어도 아직 안 뽑은 사진을 뒤에서 차례로 뽑음. 맥이 꺼져 있으면 조용히 넘어감 */
-  async function autoShoot(room) { const w = S.who; await loadPics().catch(() => {}); if (S.room !== room || S.who !== w || !S.open || !S.d || S.hold) return; const x = arr(S.d.photo).filter(x => x.cap && !x.del); if (x.length) ask(x, true); }
+  async function autoShoot(room) { const w = S.who; await loadPics().catch(() => {}); if (S.room !== room || S.who !== w || S.hold) return; S.d = (cur() || {}).d; if (!S.d) return; const x = arr(S.d.photo).filter(x => x.cap && !x.del); if (x.length) ask(x, true); }
   function ask(xs, auto) {
     perr = ''; const names = [who().name, S.info.me.name || '상대'];
-    for (const x of xs) { const k = pkey(x.cap); if (pics.has(k) || PQ.some(j => j.k === k) || (shooting && shooting.k === k)) continue; PQ.push({ k, x, auto, room: S.room, img: { char: who().img, persona: S.info.me.img || '', other: S.who > 0 }, old: !!S.d.old, names }); }
+    for (const x of xs) { const k = pkey(x.cap); if (pics.has(k) || PQ.some(j => j.k === k) || NOW.has(k) || (auto && BAD.has(k))) continue; PQ.push({ k, x, auto, room: S.room, img: { char: who().img, persona: S.info.me.img || '', other: S.who > 0 }, old: !!S.d.old, names }); }
     run(); draw();
   }
   /* 코냅샷 코드에만 있는 방별 몸 설정 (추가 지시 칸에 없어도 늘 지키는 것). [이름, 설명, 같이 있는 사람 이름] */
   const CAT = '머리 위에 검은 고양이 귀 두 개, 허리 뒤에서 한 줄기만 나오는 가늘고 긴 검은 고양이 꼬리. 새까만 머리. 슬림한 성인 남자.';
   const BODY = [
     [/카야|최모아|비비안/, '성인 여자.'],
-    [/이수현/, '188cm. 가슴 아래가 마비라 서거나 걷지 못함. 밖이나 식탁에서는 등받이 낮은 경량 수동휠체어에 앉아 있고 골반 벨트와 두 정강이를 함께 가로지르는 얇은 띠 한 줄, 침대·소파에서만 휠체어 없이. 몸이 나오면 긴 바지 차림에 다리는 가늘게. 턱선 한쪽을 덮는 큰 네모난 살색 폼 드레싱.'],
+    [/이수현/, '188cm. 가슴 아래가 마비라 서거나 걷지 못함. 밖이나 식탁에서는 등받이 낮은 경량 수동휠체어에 앉아 있고 골반 벨트와 두 정강이를 함께 가로지르는 얇은 띠 한 줄, 침대·소파에서만 휠체어 없이. 몸이 나오면 긴 바지 차림에 다리는 가늘게. 맨발이나 양말이면 발끝이 아래로 조금 처지고 살짝 안쪽으로 돌아가 있고 발가락은 살짝 굽음(신발 신으면 평범하게). 턱선 한쪽을 덮는 큰 네모난 살색 폼 드레싱.'],
     [/선우현/, '181cm에 다소 마른 체형. 하반신마비라 서거나 걷지 못함. 항상 검정 전동휠체어에 앉아 있고 골반 벨트와 다리 스트랩, 침대·소파·차에서만 휠체어 없이. 앉아 있어도 다리가 길게. 광대뼈에 하나, 턱에 하나 흰색 드레싱 밴드.'],
     [/박지호/, '190cm. 앞을 보지 못해 시선이 살짝 비껴 있음. 밖이나 걸을 때는 접이식 흰 지팡이를 들고 있고, 집에서는 손 닿는 곳에 세워 둠.'],
     [/권승재/, '집 밖에서는 칠흑 몸체에 은색 손잡이 보조 스틱을 오른손에 쥠.'],
@@ -752,8 +752,8 @@ msg의 who는 폰 주인이 보낸 줄이면 폰 주인 이름, 아니면 상대
     return (t ? ' ' + t : '') + (b ? ' 꼭 지킬 것: ' + b : '');
   }
   async function run() {
-    if (shooting || !PQ.length) return;
-    const j = shooting = PQ.shift(), ac = j.ac = new AbortController(), w = j.x.who;
+    if (NOW.size >= LANES || !PQ.length) return;
+    const j = PQ.shift(), ac = j.ac = new AbortController(), w = j.x.who; NOW.set(j.k, j); run();
     const slots = w === 'me' ? ['char'] : w === 'you' ? ['persona'] : w === 'both' ? ['char', 'persona'] : [];
     const tn = turnOf(j.x), fix = slots.length ? String((await fget(j.room + '/settings.json').catch(() => null) || {}).extraPrompt || '') : '';
     const ppl = slots.length ? `\n\n[인물]\n참고 사진 속 사람이 실제로 있다면 찍혔을 사진. 누가 봐도 참고 사진과 같은 사람이어야 하고, 다른 얼굴로 바꾸지 않기. 얼굴형, 눈매와 눈꼬리, 눈썹, 콧대, 입술 모양, 가르마와 앞머리가 있는지 없는지, 머리 길이와 색을 참고 사진 그대로. 그림체의 긴 턱만 실제 사람 비율로 줄이고, 얼굴을 세로로 길게 늘이지 않기. 참고 사진에 동물 귀가 있으면 그대로 두기. 참고 사진에 사람이 없고 동물이나 풍경만 있으면 그 사진은 무시하고 아래 설명대로 사람으로. 얼굴과 몸은 언제나 사람이고 동물 얼굴이나 탈이 아님. 참고 사진의 옷과 자세는 따라 하지 않기.\n${slots.map(s => { const n = j.names[s === 'char' ? 0 : 1]; return `${n}: 얼굴은 ${s === 'char' ? '캐릭터' : '유저'} 참고 사진대로.${lookOf(fix, n, j.names[s === 'char' ? 1 : 0])}`; }).join('\n')}` : '\n\n장면에 적힌 것만 찍기. 적혀 있지 않으면 사람을 넣지 않기.';
@@ -764,8 +764,8 @@ msg의 who는 폰 주인이 보낸 줄이면 폰 주인 이름, 아니면 상대
     if (kona) prompt = ['Genre direction: daily', 'Visual style: Realistic photograph', w === 'both' ? 'Scene focus: depict the key moment of the scene.' : w === 'you' ? 'Solo subject: the user/persona only. Do not depict the character or any other person.' : 'Solo subject: the main character only. Do not depict the user/persona or any other person.', fix ? 'Additional direction: ' + fix : '',
       `Scene description:\n실사 사진 한 장. 휴대폰으로 무심코 찍은 일상 사진처럼, 자연광이나 실내등 그대로. 글자, 테두리, 휴대폰 화면 UI 넣지 않기.\n${tn === 'portrait' ? '휴대폰을 세워서 찍은 세로 사진.' : '휴대폰을 눕혀서 찍은 가로 사진.'} 실제 어른의 키와 비율 그대로 가슴 높이에서 똑바로 찍어서, 키가 눌리거나 짧아 보이지 않기. 사람 머리와 손에 든 물건은 화면 끝에서 잘리지 않기.\n얼굴은 참고 사진과 누가 봐도 같은 사람. 얼굴을 세로로 길게 늘이지 않기. 참고 사진에 사람이 없으면 그 사진은 무시하고 사람으로.${slots.map(s => { const n = j.names[s === 'char' ? 0 : 1], b = lookOf('', n, j.names[s === 'char' ? 1 : 0]); return b ? `\n${n}:${b}` : ''; }).join('')}\n찍은 사람은 이 휴대폰 주인 ${j.names[0]}. 옷은 아래 장면에 적혀 있으면 그대로, 없으면 정해 준 옷으로.${sea}\n\n${j.x.place ? '장소는 ' + j.x.place + '. ' : ''}${j.x.cap}`].filter(Boolean).join('\n\n');
     try { const b = await shrink(await shoot(j.room, prompt, slots, j.img, ac.signal, tn, kona), 1300); pics.set(j.k, await mk(b)); idb('readwrite', s => s.put(b, j.k)).then(() => { LS.set('pt:' + j.room, { ...LS.get('pt:' + j.room, {}), [hid(j.k)]: Date.now() }); soon(j.room); }).catch(() => {}); }
-    catch (e) { if (e.name !== 'AbortError') { if (!j.auto) perr = e.message; PQ.length = 0; } }
-    shooting = null; draw(); run();
+    catch (e) { if (e.name !== 'AbortError') { BAD.add(j.k); if (!j.auto) perr = e.message; if (/^맥에 연결이/.test(e.message)) PQ.length = 0; /* 맥이 꺼졌으면 멈추고, 한 장만 안 된 거면 나머지는 계속 */ } }
+    NOW.delete(j.k); draw(); run();
   }
   /* 폰 크기: 왼쪽 아래 손잡이를 끌어서. 기기마다 따로 기억. 진짜 휴대폰만 꽉 차게(컴퓨터는 창이 좁아도 폰 모양 그대로) */
   const full = () => matchMedia('(pointer:coarse) and (max-width:560px)').matches;
@@ -870,7 +870,7 @@ msg의 who는 폰 주인이 보낸 줄이면 폰 주인 이름, 아니면 상대
     },
     photo(d) {
       const a = arr(d.photo), x = S.sub === 'hide' || S.sub === 'del' ? null : a[S.sub], hid = S.sub === 'hide' || S.from === 'hide';
-      const st = x => { const k = pkey(x.cap); return shot(x) ? 'ok' : shooting && shooting.k === k ? 'now' : PQ.some(j => j.k === k) ? 'wait' : ''; };
+      const st = x => { const k = pkey(x.cap); return shot(x) ? 'ok' : NOW.has(k) ? 'now' : PQ.some(j => j.k === k) ? 'wait' : ''; };
       const er = perr ? `<div class="er">${esc(perr)}</div>` : '';
       if (x) {
         const s = `${label('photo')}${x.hide ? '의 가려진 항목에 숨겨 둔' : '에 있는'} ${q(x.cap)} ${d.old ? '물건' : '사진'}`, t = st(x);
@@ -1104,7 +1104,7 @@ msg의 who는 폰 주인이 보낸 줄이면 폰 주인 이름, 아니면 상대
     else if (a === 'other') S.lock = true;
     else if (a === 'shoot') return ask([arr(S.d.photo)[S.sub]]);
     else if (a === 'shall') return S.hold = false, ask(arr(S.d.photo).filter(x => !x.del && !!x.hide === (S.sub === 'hide')));
-    else if (a === 'shstop') { S.hold = true; PQ.length = 0; if (shooting) shooting.ac.abort(); }
+    else if (a === 'shstop') { S.hold = true; PQ.length = 0; for (const j of NOW.values()) j.ac.abort(); }
     else if (a === 'psave') { const x = arr(S.d.photo)[S.sub], g = shot(x); if (g) savePic(g, x.cap); return; }
     else if (a === 'reshoot') { const x = arr(S.d.photo)[S.sub], k = pkey(x.cap); pics.delete(k); idb('readwrite', s => s.delete(k)).catch(() => {}); return ask([x]); }
     else if (a === 'aswall') { const g = shot(arr(S.d.photo)[S.sub]); S.wall = { blob: g.b, r: 1, z: 100, x: 50, y: 50, d: 10 }; if (S.wurl) URL.revokeObjectURL(S.wurl); S.wurl = URL.createObjectURL(g.b); saveWall(); home(); }
@@ -1131,7 +1131,7 @@ msg의 who는 폰 주인이 보낸 줄이면 폰 주인 이름, 아니면 상대
     const room = roomNow(), show = room ? 'flex' : 'none';
     if (fab.style.display !== show) { fab.style.display = show; place(); }
     if (S.open && room !== S.room) toggle(false);
-    if (room && room !== seenRoom) { seenRoom = room; syncMem(room).catch(() => {}); }
+    if (room && room !== seenRoom) { seenRoom = room; syncMem(room).catch(() => {}); if (saved(room).length) setTimeout(() => { if (roomNow() === room && S.room !== room && !S.busy && !S.open) enter(room); }, 3000); /* 훔쳐본 적 있는 방이면 폰을 켜기 전에 밀린 사진을 미리 뽑아 둠 */ }
   }
   D.addEventListener('visibilitychange', () => { const room = roomNow(); if (!D.hidden && room) { syncMem(room).catch(() => {}); if (S.open && S.room === room && !S.busy) syncPhone(room).catch(() => {}); } });
   addEventListener('resize', place); tick(); setInterval(tick, 700);

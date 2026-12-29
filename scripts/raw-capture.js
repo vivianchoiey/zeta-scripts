@@ -7,10 +7,12 @@ const IN_FRAME=location.hostname==='frame.pingpong.ai';
 {
 window.addEventListener('message',e=>{const d=e.data;if(d&&typeof d==='object'&&'__zsRaw' in d)window.__zpcRaw=!!d.__zsRaw;});
 const ENGINE='https://zeta-capture.netlify.app/capture-engine.js';
+// 원작자 엔진은 압축본이라 업데이트 때마다 변수 이름이 바뀜 → 이름이 바뀌어도 찾게 모양(정규식)으로 찾음. 각각 딱 한 군데만 맞아야 함
+const I='[\\w$]+';
 const PATCH=[
-  ['if(i==="LeftContentView"){let z=hn(t,o.characterNames)','if(i==="LeftContentView"&&!window.__zpcRaw){let z=hn(t,o.characterNames)'],
-  ['if(!!(I||$)||!!(M&&fn(M,o.personaNames))){','if(!window.__zpcRaw&&(!!(I||$)||!!(M&&fn(M,o.personaNames)))){'],
-  ['if(sr(m,k),','if(sr(m,window.__zpcRaw?[]:k),window.__zsUnfix&&window.__zsUnfix(m),'],
+  [new RegExp('if\\(('+I+')==="LeftContentView"\\)(\\{let '+I+'='+I+','+I+'='+I+'\\('+I+','+I+'\\)\\|\\|)'),'if($1==="LeftContentView"&&!window.__zpcRaw)$2'],
+  [new RegExp('if\\((!!\\('+I+'\\|\\|'+I+'\\)\\|\\|!!\\('+I+'&&'+I+'\\('+I+','+I+'\\.personaNames\\)\\))\\)\\{'),'if(!window.__zpcRaw&&($1)){'],
+  [new RegExp('if\\(('+I+')\\(('+I+'),('+I+')\\),(?='+I+'&&'+I+'\\.textContent\\.includes\\("\\{\\{char\\}\\}"\\))'),'if($1($2,window.__zpcRaw?[]:$3),window.__zsUnfix&&window.__zsUnfix($2),'],
 ];
 window.__zpcRaw=false;
 // 이름을 {{user}}·{{char}}로 바꾸면 글이 길어지는데 말풍선 높이는 원래 높이로 고정돼 있어서 마지막 줄이 칸 밖으로 삐져나옴 → 글자 칸 높이 고정만 풀어줌(사진·그림 칸은 그대로)
@@ -32,13 +34,13 @@ let mine={},theirs={},loadingMine=false,ready=false;
   }catch(e){console.warn('[원본캡처] 자리 잡기 실패',k,e);}
 });
 fetch(ENGINE+'?v='+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.text();}).then(code=>{
-  let miss=0;PATCH.forEach(([a,b])=>{if(code.includes(a))code=code.split(a).join(b);else{miss++;console.warn('[원본캡처] 고칠 부분을 못 찾음:',a);}});
-  if(miss){console.warn('[원본캡처] 원작자 캡처가 업데이트돼서 원본 모드를 못 씀');return;}
+  let miss=0;PATCH.forEach(([a,b])=>{const n=(code.match(new RegExp(a.source,'g'))||[]).length;if(n===1)code=code.replace(a,b);else{miss++;console.warn('[원본캡처] 고칠 부분을 못 찾음('+n+'곳):',a.source);}});
+  if(miss){window.__zsRawFail=1;console.warn('[원본캡처] 원작자 캡처가 업데이트돼서 원본 모드를 못 씀');return;}
   loadingMine=true;
   try{const el=document.createElement('script');el.textContent=code+'\n//# sourceURL=zs-raw-capture-engine.js';(document.head||document.documentElement).appendChild(el);el.remove();}
   finally{loadingMine=false;}
   if(mine.__zpcCaptureEngineV1){ready=true;console.log('[원본캡처] 준비됨');}
-}).catch(e=>console.warn('[원본캡처] 엔진 못 받음',e));
+}).catch(e=>{window.__zsRawFail=1;console.warn('[원본캡처] 엔진 못 받음',e);});
 
 if(IN_FRAME)return;}
 // ===== 바깥 화면: 📸 누르면 펼쳐지는 메뉴에 "이름 캡쳐" 버튼 추가 = 원본 모드 =====
@@ -59,7 +61,9 @@ function mount(){const old=document.getElementById('zs-raw-capture');if(old)old.
   const st=document.createElement('style');st.textContent='.dock.is-expanded .actions{max-width:340px!important}#zs-raw-btn{min-width:62px}';root.appendChild(st);
   const b=document.createElement('button');b.id='zs-raw-btn';b.className='action';b.type='button';b.textContent='이름 캡쳐';b.title='프사·이름 안 가리고 캡쳐';
   b.addEventListener('pointerdown',e=>e.stopPropagation());
-  b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();sendRaw(true);say('🖼️ 이름 캡쳐 — 프사·이름 안 가리고 찍어요',3500);
+  b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();
+    if(window.__zsRawFail){say('⚠️ 원작자 캡처가 업데이트돼서 이름 캡쳐가 지금 안 돼요 (가려져서 나와요)',5000);return;}
+    sendRaw(true);say('🖼️ 이름 캡쳐 — 프사·이름 안 가리고 찍어요',3500);
     setTimeout(()=>{mineClick=true;try{cap.click();}finally{mineClick=false;}},120);});
   cap.after(b);
 }

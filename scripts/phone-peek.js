@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 휴대폰 몰래보기
 // @namespace    vivianchoiey-phone-peek
-// @version      1.10.4
+// @version      1.11.0
 // @description  피스 없이 캐릭터의 휴대폰을 몰래 보기. 방 전체 대화를 읽어 메시지·통화·메모·사진첩·검색 기록을 만들고, 본 내용을 입력창에 넣어 줌 (전송은 직접)
 // @match        https://zeta-ai.io/*
 // @match        https://www.zeta-ai.io/*
@@ -173,11 +173,11 @@
     return new Promise(res => { const fr = new FileReader(); fr.onload = () => res({ slot, dataUrl: fr.result }); fr.onerror = () => res(null); fr.readAsDataURL(b); });
   }
   /* 직접 넣은 사진 → 코냅샷이 쓰는 프로필 사진(auto-) → 제타 프로필 주소 */
-  async function shoot(room, prompt, slots, img, signal, size) {
-    const refs = (await Promise.all(slots.map(async s => (s === 'char' && img.other ? null : await refOf(room, s) || await refOf(room, s, 'auto-' + s)) || (img[s] ? { slot: s, url: img[s] } : null)))).filter(Boolean);
+  async function shoot(room, prompt, slots, img, signal, size, kona) {
+    const refs = (await Promise.all(slots.map(async s => (s === 'char' && img.other ? null : await refOf(room, s, 'photo-' + s) /* 따로 골라 둔 실사 얼굴 */ || await refOf(room, s) || await refOf(room, s, 'auto-' + s)) || (img[s] ? { slot: s, url: img[s] } : null)))).filter(Boolean);
     const base = pserver(); let j, r;
     try {
-      r = await fetch(base + '/generate', { method: 'POST', signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ c2iFix: true /* 코냅샷의 옷·인물 규칙이 끼어들지 않게 */, prompt, roomId: 'ffffffff' + room.slice(8), characterName: '', personaName: '', mode: 'scene', soloTarget: 'char', sizeHint: size || 'square', qualityHint: 'medium', refs }) });
+      r = await fetch(base + '/generate', { method: 'POST', signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...(kona || { c2iFix: true /* 코냅샷의 옷·인물 규칙이 끼어들지 않게 */, characterName: '', personaName: '', mode: 'scene', soloTarget: 'char' }), prompt, roomId: 'ffffffff' + room.slice(8), sizeHint: size || 'square', qualityHint: 'medium', refs }) });
       j = await r.json().catch(() => ({}));
     } catch (e) { if (e.name === 'AbortError') throw e; throw new Error('맥에 연결이 안 돼요. 맥이 켜져 있고 코냅샷 서버가 돌아가는지 봐주세요.'); }
     if (!r.ok || !j.ok) throw new Error('사진을 못 뽑았어요. ' + String(j.error || 'HTTP ' + r.status).slice(0, 120));
@@ -533,7 +533,7 @@ msg의 who는 폰 주인이 보낸 줄이면 폰 주인 이름, 아니면 상대
       const ok = keep(room, [{ t: Date.now(), who: c.name, d, cost, plan: st.plan, nw: fresh(d, prev), from: prev ? [...arr2(prev.from), prev.t].slice(-80) : [] }, ...mine, ...all.filter(x => x.who !== c.name)].slice(0, 15));
       if (!ok) throw new Error('이 기기 저장 공간이 꽉 차서 저장을 못 했어요.');
       if (S.room === room) { S.at = 0; S.lock = true; if (st.miss) S.ok = `로어북 ${st.miss}개는 제타가 안 보여줘서 못 읽었어요`; }
-      syncPhone(room).catch(() => { if (S.room === room) { S.ok = '다른 기기로는 아직 못 보냈어요. 다음에 폰을 열 때 다시 보내요'; draw(); } });
+      syncPhone(room).then(() => autoShoot(room), () => { autoShoot(room); if (S.room === room) { S.ok = '다른 기기로는 아직 못 보냈어요. 다음에 폰을 열 때 다시 보내요'; draw(); } });
     } catch (e) { ac.abort(); if (S.busy === ac && e.name !== 'AbortError') S.err = e.message; }
     if (S.busy === ac) { S.busy = null; draw(); }
   }
@@ -707,9 +707,11 @@ msg의 who는 폰 주인이 보낸 줄이면 폰 주인 이름, 아니면 상대
     for (const k of ks) if (!pics.has(k)) { const b = await idb('readonly', s => s.get(k)).catch(() => null); if (b) pics.set(k, await mk(b)); }
     if (ks.length) draw();
   }
-  function ask(xs) {
+  /* 사진첩을 안 열어도 아직 안 뽑은 사진을 뒤에서 차례로 뽑음. 맥이 꺼져 있으면 조용히 넘어감 */
+  async function autoShoot(room) { const w = S.who; await loadPics().catch(() => {}); if (S.room !== room || S.who !== w || !S.open || !S.d || S.hold) return; const x = arr(S.d.photo).filter(x => x.cap && !x.del); if (x.length) ask(x, true); }
+  function ask(xs, auto) {
     perr = ''; const names = [who().name, S.info.me.name || '상대'];
-    for (const x of xs) { const k = pkey(x.cap); if (pics.has(k) || PQ.some(j => j.k === k) || (shooting && shooting.k === k)) continue; PQ.push({ k, x, room: S.room, img: { char: who().img, persona: S.info.me.img || '', other: S.who > 0 }, old: !!S.d.old, names }); }
+    for (const x of xs) { const k = pkey(x.cap); if (pics.has(k) || PQ.some(j => j.k === k) || (shooting && shooting.k === k)) continue; PQ.push({ k, x, auto, room: S.room, img: { char: who().img, persona: S.info.me.img || '', other: S.who > 0 }, old: !!S.d.old, names }); }
     run(); draw();
   }
   /* 코냅샷 코드에만 있는 방별 몸 설정 (추가 지시 칸에 없어도 늘 지키는 것). [이름, 설명, 같이 있는 사람 이름] */
@@ -755,9 +757,14 @@ msg의 who는 폰 주인이 보낸 줄이면 폰 주인 이름, 아니면 상대
     const slots = w === 'me' ? ['char'] : w === 'you' ? ['persona'] : w === 'both' ? ['char', 'persona'] : [];
     const tn = turnOf(j.x), fix = slots.length ? String((await fget(j.room + '/settings.json').catch(() => null) || {}).extraPrompt || '') : '';
     const ppl = slots.length ? `\n\n[인물]\n참고 사진 속 사람이 실제로 있다면 찍혔을 사진. 누가 봐도 참고 사진과 같은 사람이어야 하고, 다른 얼굴로 바꾸지 않기. 얼굴형, 눈매와 눈꼬리, 눈썹, 콧대, 입술 모양, 가르마와 앞머리가 있는지 없는지, 머리 길이와 색을 참고 사진 그대로. 그림체의 긴 턱만 실제 사람 비율로 줄이고, 얼굴을 세로로 길게 늘이지 않기. 참고 사진에 동물 귀가 있으면 그대로 두기. 참고 사진에 사람이 없고 동물이나 풍경만 있으면 그 사진은 무시하고 아래 설명대로 사람으로. 얼굴과 몸은 언제나 사람이고 동물 얼굴이나 탈이 아님. 참고 사진의 옷과 자세는 따라 하지 않기.\n${slots.map(s => { const n = j.names[s === 'char' ? 0 : 1]; return `${n}: 얼굴은 ${s === 'char' ? '캐릭터' : '유저'} 참고 사진대로.${lookOf(fix, n, j.names[s === 'char' ? 1 : 0])}`; }).join('\n')}` : '\n\n장면에 적힌 것만 찍기. 적혀 있지 않으면 사람을 넣지 않기.';
-    const prompt = `[화풍]\n실사 사진. ${j.old ? '그 시대에 찍은 낡은 인화 사진처럼. ' : '휴대폰으로 무심코 찍은 일상 사진처럼. 자연광이나 실내등 그대로. '}일러스트, 만화, 3D 렌더 아님. 글자, 테두리, 휴대폰 화면 UI 넣지 않기.\n\n[장면]\n${j.x.cap}${j.x.place ? ' 장소는 ' + j.x.place + '.' : ''}${j.x.time ? ' 때는 ' + j.x.time + '. 옷은 그 계절에 맞게.' : ''}\n찍은 사람은 이 휴대폰 주인 ${j.names[0]}.\n\n[구도]\n${tn === 'portrait' ? '휴대폰을 세워서 찍은 세로 사진.' : '휴대폰을 눕혀서 찍은 가로 사진.'}${slots.length ? ' 사람은 실제 어른의 키와 비율 그대로 다리와 몸통이 길고 머리는 작게. 가슴 높이에서 똑바로 찍어서 키가 눌리거나 짧아 보이지 않기.' : ''} 한두 걸음 물러나서 찍은 사진. 장면의 주인공인 물건이나 사람 머리는 맨 위부터 맨 아래까지 통째로 화면 안에 들어오고, 사방에 여백이 남기. 화면 끝에서 잘리지 않기. 초점은 또렷하게. 피부나 상처를 기록한 사진이면 그 부위와 드레싱만 가까이, 나머지 몸은 옷이나 담요로 가려서.${ppl}`;
-    try { const b = await shrink(await shoot(j.room, prompt, slots, j.img, ac.signal, tn), 1300); pics.set(j.k, await mk(b)); idb('readwrite', s => s.put(b, j.k)).then(() => { LS.set('pt:' + j.room, { ...LS.get('pt:' + j.room, {}), [hid(j.k)]: Date.now() }); soon(j.room); }).catch(() => {}); }
-    catch (e) { if (e.name !== 'AbortError') { perr = e.message; PQ.length = 0; } }
+    let prompt = `[화풍]\n실사 사진. ${j.old ? '그 시대에 찍은 낡은 인화 사진처럼. ' : '휴대폰으로 무심코 찍은 일상 사진처럼. 자연광이나 실내등 그대로. '}일러스트, 만화, 3D 렌더 아님. 글자, 테두리, 휴대폰 화면 UI 넣지 않기.\n\n[장면]\n${j.x.cap}${j.x.place ? ' 장소는 ' + j.x.place + '.' : ''}${j.x.time ? ' 때는 ' + j.x.time + '. 옷은 그 계절에 맞게.' : ''}\n찍은 사람은 이 휴대폰 주인 ${j.names[0]}.\n\n[구도]\n${tn === 'portrait' ? '휴대폰을 세워서 찍은 세로 사진.' : '휴대폰을 눕혀서 찍은 가로 사진.'}${slots.length ? ' 사람은 실제 어른의 키와 비율 그대로 다리와 몸통이 길고 머리는 작게. 가슴 높이에서 똑바로 찍어서 키가 눌리거나 짧아 보이지 않기.' : ''} 한두 걸음 물러나서 찍은 사진. 장면의 주인공인 물건이나 사람 머리는 맨 위부터 맨 아래까지 통째로 화면 안에 들어오고, 사방에 여백이 남기. 화면 끝에서 잘리지 않기. 초점은 또렷하게. 피부나 상처를 기록한 사진이면 그 부위와 드레싱만 가까이, 나머지 몸은 옷이나 담요로 가려서.${ppl}`;
+    /* 사람이 나오면 코냅샷에 태움: 같은 형식으로 보내면 그 방 옷·몸·계절 규칙을 코냅샷이 붙여 줌. 상처만 가까이 찍은 기록 사진은 옷이 필요 없어서 뺌 */
+    const rec = w === 'me' && /기록|드레싱|상처|욕창/.test(j.x.cap) && !/얼굴|셀카|거울|턱/.test(j.x.cap), kona = slots.length && window.__C2I_CODEX_AUTOLOADED__ && !rec && !j.old ? { characterName: j.names[0], personaName: j.names[1], mode: w === 'both' ? 'scene' : 'solo', soloTarget: w === 'you' ? 'persona' : 'char' } : null;
+    const mon = +(String(j.x.time || '').match(/(\d+)월/) || [])[1], sea = mon ? ' #' + (mon <= 2 || mon === 12 ? '겨울' : mon <= 5 ? '봄' : mon <= 8 ? '여름' : '가을') : '';
+    if (kona) prompt = ['Genre direction: daily', 'Visual style: Realistic photograph', w === 'both' ? 'Scene focus: depict the key moment of the scene.' : w === 'you' ? 'Solo subject: the user/persona only. Do not depict the character or any other person.' : 'Solo subject: the main character only. Do not depict the user/persona or any other person.', fix ? 'Additional direction: ' + fix : '',
+      `Scene description:\n실사 사진 한 장. 휴대폰으로 무심코 찍은 일상 사진처럼, 자연광이나 실내등 그대로. 글자, 테두리, 휴대폰 화면 UI 넣지 않기.\n${tn === 'portrait' ? '휴대폰을 세워서 찍은 세로 사진.' : '휴대폰을 눕혀서 찍은 가로 사진.'} 실제 어른의 키와 비율 그대로 가슴 높이에서 똑바로 찍어서, 키가 눌리거나 짧아 보이지 않기. 사람 머리와 손에 든 물건은 화면 끝에서 잘리지 않기.\n얼굴은 참고 사진과 누가 봐도 같은 사람. 얼굴을 세로로 길게 늘이지 않기. 참고 사진에 사람이 없으면 그 사진은 무시하고 사람으로.${slots.map(s => { const n = j.names[s === 'char' ? 0 : 1], b = lookOf('', n, j.names[s === 'char' ? 1 : 0]); return b ? `\n${n}:${b}` : ''; }).join('')}\n찍은 사람은 이 휴대폰 주인 ${j.names[0]}. 옷은 아래 장면에 적혀 있으면 그대로, 없으면 정해 준 옷으로.${sea}\n\n${j.x.place ? '장소는 ' + j.x.place + '. ' : ''}${j.x.cap}`].filter(Boolean).join('\n\n');
+    try { const b = await shrink(await shoot(j.room, prompt, slots, j.img, ac.signal, tn, kona), 1300); pics.set(j.k, await mk(b)); idb('readwrite', s => s.put(b, j.k)).then(() => { LS.set('pt:' + j.room, { ...LS.get('pt:' + j.room, {}), [hid(j.k)]: Date.now() }); soon(j.room); }).catch(() => {}); }
+    catch (e) { if (e.name !== 'AbortError') { if (!j.auto) perr = e.message; PQ.length = 0; } }
     shooting = null; draw(); run();
   }
   /* 폰 크기: 왼쪽 아래 손잡이를 끌어서. 기기마다 따로 기억. 진짜 휴대폰만 꽉 차게(컴퓨터는 창이 좁아도 폰 모양 그대로) */
@@ -1034,13 +1041,13 @@ msg의 who는 폰 주인이 보낸 줄이면 폰 주인 이름, 아니면 상대
   async function enter(room) {
     if (S.busy) S.busy.abort();
     home(); Object.assign(S, { room, info: null, who: 0, at: 0, busy: null, err: '', lock: true, wall: null, wurl: '' }); draw();
-    try { const i = await readInfo(room); if (S.room !== room) return; S.info = i; const l = saved(room)[0], n = l ? i.chars.findIndex(c => c.name === l.who) : 0; S.who = Math.max(0, n); loadWall(); S.sy = !l; const fin = () => { if (S.room !== room || !S.sy) return; S.sy = false; const q = saved(room)[0], z = q ? i.chars.findIndex(c => c.name === q.who) : -1; if (z >= 0 && z !== S.who) { S.who = z; loadWall(); } draw(); }; const sp = commit(room); within(sp, 8000).then(fin); syncPhone(room).catch(() => {}); } catch (e) { if (S.room === room) S.err = e.message; }
+    try { const i = await readInfo(room); if (S.room !== room) return; S.info = i; const l = saved(room)[0], n = l ? i.chars.findIndex(c => c.name === l.who) : 0; S.who = Math.max(0, n); loadWall(); S.sy = !l; const fin = () => { if (S.room !== room || !S.sy) return; S.sy = false; const q = saved(room)[0], z = q ? i.chars.findIndex(c => c.name === q.who) : -1; if (z >= 0 && z !== S.who) { S.who = z; loadWall(); } draw(); }; const sp = commit(room); within(sp, 8000).then(fin); syncPhone(room).then(() => autoShoot(room)).catch(() => {}); } catch (e) { if (S.room === room) S.err = e.message; }
     if (S.room === room) draw();
   }
   function toggle(v) {
     S.open = v == null ? !S.open : v;
     if (!S.open) { ph.className = 'ph'; size(); return; }
-    const r = roomNow(); if (r !== S.room || (!S.info && S.err)) enter(r); else { if (!S.busy) { home(); S.lock = true; } draw(); if (r && !S.busy) syncPhone(r).catch(() => {}); }
+    const r = roomNow(); if (r !== S.room || (!S.info && S.err)) enter(r); else { if (!S.busy) { home(); S.lock = true; } draw(); if (r && !S.busy) syncPhone(r).then(() => autoShoot(r)).catch(() => {}); }
   }
   const unlock = () => { S.lock = false; draw(); };
   let sw = null, swT = 0;
@@ -1096,8 +1103,8 @@ msg의 who는 폰 주인이 보낸 줄이면 폰 주인 이름, 아니면 상대
     else if (a === 'at') { home(); S.at = +v; S.lock = false; }
     else if (a === 'other') S.lock = true;
     else if (a === 'shoot') return ask([arr(S.d.photo)[S.sub]]);
-    else if (a === 'shall') return ask(arr(S.d.photo).filter(x => !x.del && !!x.hide === (S.sub === 'hide')));
-    else if (a === 'shstop') { PQ.length = 0; if (shooting) shooting.ac.abort(); }
+    else if (a === 'shall') return S.hold = false, ask(arr(S.d.photo).filter(x => !x.del && !!x.hide === (S.sub === 'hide')));
+    else if (a === 'shstop') { S.hold = true; PQ.length = 0; if (shooting) shooting.ac.abort(); }
     else if (a === 'psave') { const x = arr(S.d.photo)[S.sub], g = shot(x); if (g) savePic(g, x.cap); return; }
     else if (a === 'reshoot') { const x = arr(S.d.photo)[S.sub], k = pkey(x.cap); pics.delete(k); idb('readwrite', s => s.delete(k)).catch(() => {}); return ask([x]); }
     else if (a === 'aswall') { const g = shot(arr(S.d.photo)[S.sub]); S.wall = { blob: g.b, r: 1, z: 100, x: 50, y: 50, d: 10 }; if (S.wurl) URL.revokeObjectURL(S.wurl); S.wurl = URL.createObjectURL(g.b); saveWall(); home(); }

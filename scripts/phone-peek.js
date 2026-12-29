@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 휴대폰 몰래보기
 // @namespace    vivianchoiey-phone-peek
-// @version      1.10.3
+// @version      1.10.4
 // @description  피스 없이 캐릭터의 휴대폰을 몰래 보기. 방 전체 대화를 읽어 메시지·통화·메모·사진첩·검색 기록을 만들고, 본 내용을 입력창에 넣어 줌 (전송은 직접)
 // @match        https://zeta-ai.io/*
 // @match        https://www.zeta-ai.io/*
@@ -173,11 +173,11 @@
     return new Promise(res => { const fr = new FileReader(); fr.onload = () => res({ slot, dataUrl: fr.result }); fr.onerror = () => res(null); fr.readAsDataURL(b); });
   }
   /* 직접 넣은 사진 → 코냅샷이 쓰는 프로필 사진(auto-) → 제타 프로필 주소 */
-  async function shoot(room, prompt, slots, img, signal) {
+  async function shoot(room, prompt, slots, img, signal, size) {
     const refs = (await Promise.all(slots.map(async s => (s === 'char' && img.other ? null : await refOf(room, s) || await refOf(room, s, 'auto-' + s)) || (img[s] ? { slot: s, url: img[s] } : null)))).filter(Boolean);
     const base = pserver(); let j, r;
     try {
-      r = await fetch(base + '/generate', { method: 'POST', signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ c2iFix: true /* 코냅샷의 옷·인물 규칙이 끼어들지 않게 */, prompt, roomId: 'ffffffff' + room.slice(8), characterName: '', personaName: '', mode: 'scene', soloTarget: 'char', sizeHint: 'square', qualityHint: 'medium', refs }) });
+      r = await fetch(base + '/generate', { method: 'POST', signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ c2iFix: true /* 코냅샷의 옷·인물 규칙이 끼어들지 않게 */, prompt, roomId: 'ffffffff' + room.slice(8), characterName: '', personaName: '', mode: 'scene', soloTarget: 'char', sizeHint: size || 'square', qualityHint: 'medium', refs }) });
       j = await r.json().catch(() => ({}));
     } catch (e) { if (e.name === 'AbortError') throw e; throw new Error('맥에 연결이 안 돼요. 맥이 켜져 있고 코냅샷 서버가 돌아가는지 봐주세요.'); }
     if (!r.ok || !j.ok) throw new Error('사진을 못 뽑았어요. ' + String(j.error || 'HTTP ' + r.status).slice(0, 120));
@@ -500,7 +500,7 @@ msg의 who는 폰 주인이 보낸 줄이면 폰 주인 이름, 아니면 상대
       if (tl > tr) { const b = await get(k); if (b) { await fput(room + '/phone/p' + h + '.jpg', b, 'image/jpeg'); up.pics[h] = tl; } } else if (tr > tl) down.push([k, h, tr]);
     }
     if (Object.keys(up.walls).length + Object.keys(up.pics).length) await commit(room, up);
-    for (const [k, h, t] of down) { const b = await fget(room + '/phone/p' + h + '.jpg', true); if (!b) continue; await idb('readwrite', s => s.put(b, k)); LS.set('pt:' + room, { ...LS.get('pt:' + room, {}), [h]: t }); pics.set(k, { b, u: URL.createObjectURL(b) }); if (S.room === room && S.open && !S.ed) draw(); }
+    for (const [k, h, t] of down) { const b = await fget(room + '/phone/p' + h + '.jpg', true); if (!b) continue; await idb('readwrite', s => s.put(b, k)); LS.set('pt:' + room, { ...LS.get('pt:' + room, {}), [h]: t }); pics.set(k, await mk(b)); if (S.room === room && S.open && !S.ed) draw(); }
   };
   let syq = Promise.resolve(), soonT = 0;
   const syncPhone = room => (syq = syq.catch(() => {}).then(() => phoneOf(room)));
@@ -644,7 +644,7 @@ msg의 who는 폰 주인이 보낸 줄이면 폰 주인 이름, 아니면 상대
   .tk{background:#b9cbd9}.tk .bu{background:#fff;border-radius:14px;margin-left:58px}.tk .bu.m{background:#ffe45c;color:#000;margin-left:auto}.tk .wh{font-size:13px;margin:8px 0 2px 58px;color:#3c4650}
   .tt{text-align:center;color:#6c6c73;font-size:12px;margin:10px 0 5px}.cmp{position:absolute;left:14px;right:14px;bottom:32px;z-index:5;border:1px solid #c6c6c8;border-radius:20px;padding:8px 14px;font-size:16px;background:#fff;text-align:left}.cmp:after{content:"";border-right:2px solid #0a7aff;margin-left:1px}
   .tb{position:absolute;left:0;right:0;bottom:0;height:76px;background:#f9f9fbf2;border-top:.5px solid #c6c6c8;display:flex;justify-content:space-around;padding:9px 6px;font-size:11px;color:#85858b;z-index:3}.tb .k{color:#0a7aff}.tb span{text-align:center}.tb svg{display:block;width:25px;height:25px;margin:auto;fill:none;stroke:currentColor;stroke-width:1.700;stroke-linecap:round;stroke-linejoin:round}
-  .th{display:grid;grid-template-columns:repeat(3,1fr);gap:2px}.th button{aspect-ratio:1;position:relative;overflow:hidden;color:#fff;font-size:11.500px;line-height:1.300;text-shadow:0 1px 3px #000a}.th span{position:absolute;left:7px;right:5px;bottom:6px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.bp{position:absolute;inset:0;overflow:hidden}.bp i{position:absolute;border-radius:50%;filter:blur(14px)}
+  .th{display:flex;flex-wrap:wrap;gap:2px}.th::after{content:'';flex:1000 1 0}.th button{min-width:0;position:relative;overflow:hidden;color:#fff;font-size:11.500px;line-height:1.300;text-shadow:0 1px 3px #000a}.th span{position:absolute;left:7px;right:5px;bottom:6px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.bp{position:absolute;inset:0;overflow:hidden}.bp i{position:absolute;border-radius:50%;filter:blur(14px)}
   .li:has(.av){border:0;background:linear-gradient(#d3d3d6,#d3d3d6) 53px 100%/100% .5px no-repeat}.nv.r0{height:40px}.nv button.tx{min-width:0}.nv svg,.bt svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.700;stroke-linecap:round;stroke-linejoin:round;display:block}
   .se{display:block;width:calc(100% - 32px);margin:2px 16px 12px;height:37px;border:0;border-radius:11px;background:#7676801f;color:#000;padding:0 12px;font:16px/37px inherit;font-family:inherit;outline-offset:-2px}.se::placeholder{color:#6c6c73}
   .sr{display:flex;align-items:center;width:100%;min-height:46px;padding-left:14px;gap:13px;color:#000}.sr .si{flex:none;width:30px;height:30px;border-radius:7.500px;display:flex;align-items:center;justify-content:center}.sr .si svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.sr .sx{flex:1;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:46px;padding:6px 14px 6px 0;border-bottom:.5px solid #d0d0d4;font-size:16.500px}.sr:last-child .sx{border:0}.sr em{font-style:normal;color:#85858b;font-size:16px;text-align:right}.sr em i{font-style:normal;color:#c2c2c7;font-weight:600;margin-left:6px}
@@ -690,11 +690,21 @@ msg의 who는 폰 주인이 보낸 줄이면 폰 주인 이름, 아니면 상대
   });
   async function shrink(blob, max) { const u = URL.createObjectURL(blob); try { const im = new Image(); im.src = u; await im.decode(); const s = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight)), c = D.createElement('canvas'); c.width = Math.round(im.naturalWidth * s); c.height = Math.round(im.naturalHeight * s); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); return await new Promise(r => c.toBlob(r, 'image/jpeg', .86)); } finally { URL.revokeObjectURL(u); } }
   /* ---------- 사진첩 실사 사진. 한 장씩 차례로 뽑고, 폰을 닫아도 계속됨 ---------- */
+  /* 사진 한 장: 파일, 주소, 가로÷세로 */
+  async function mk(b) { const u = URL.createObjectURL(b), im = new Image(); im.src = u; await im.decode().catch(() => {}); return { b, u, r: im.naturalWidth / im.naturalHeight || 1 }; }
+  /* 세로로 찍을 사진인지 가로로 찍을 사진인지: 찍는 것에 맞추고, 모르겠으면 섞음 */
+  function turnOf(x) {
+    const t = x.cap + ' ' + (x.place || ''), n = [...x.cap].reduce((a, c) => (a * 31 + c.codePointAt(0)) >>> 0, 7) % 10;
+    if (/자고 있|누워|소파|엎드/.test(t) && !/셀카|기록/.test(t)) return n < 8 ? 'landscape' : 'portrait';
+    if (/전신|거울|셀카|앞카메라|얼굴을? (?:찍|가까)|서 있|서서|캡처|기록|병(?!원)|꽃|영수증|처방전|우산|트리|현관|계단|엘리베이터|쪽지|편지|화분|옷걸이/.test(t)) return n < 9 ? 'portrait' : 'landscape';
+    if (/풍경|바다|하늘|노을|야경|활주로|비행기|무대|객석|도면|식탁|상차림|밥상|거리|도로|창밖|눈밭|공원|한강|전경|나란히|단체|가족/.test(t)) return n < 8 ? 'landscape' : 'portrait';
+    return n < (x.who && x.who !== 'none' ? 7 : 5) ? 'portrait' : 'landscape';
+  }
   const pics = new Map(), PQ = []; let shooting = null, perr = '';
   const pkey = cap => 'p|' + S.room + '|' + who().name + '|' + cap;
   async function loadPics() {
     const pre = pkey(''); let ks = []; try { ks = await idb('readonly', s => s.getAllKeys(IDBKeyRange.bound(pre, pre + '\uffff'))); } catch (_) {}
-    for (const k of ks) if (!pics.has(k)) { const b = await idb('readonly', s => s.get(k)).catch(() => null); if (b) pics.set(k, { b, u: URL.createObjectURL(b) }); }
+    for (const k of ks) if (!pics.has(k)) { const b = await idb('readonly', s => s.get(k)).catch(() => null); if (b) pics.set(k, await mk(b)); }
     if (ks.length) draw();
   }
   function ask(xs) {
@@ -743,10 +753,10 @@ msg의 who는 폰 주인이 보낸 줄이면 폰 주인 이름, 아니면 상대
     if (shooting || !PQ.length) return;
     const j = shooting = PQ.shift(), ac = j.ac = new AbortController(), w = j.x.who;
     const slots = w === 'me' ? ['char'] : w === 'you' ? ['persona'] : w === 'both' ? ['char', 'persona'] : [];
-    const fix = slots.length ? String((await fget(j.room + '/settings.json').catch(() => null) || {}).extraPrompt || '') : '';
+    const tn = turnOf(j.x), fix = slots.length ? String((await fget(j.room + '/settings.json').catch(() => null) || {}).extraPrompt || '') : '';
     const ppl = slots.length ? `\n\n[인물]\n참고 사진 속 사람이 실제로 있다면 찍혔을 사진. 누가 봐도 참고 사진과 같은 사람이어야 하고, 다른 얼굴로 바꾸지 않기. 얼굴형, 눈매와 눈꼬리, 눈썹, 콧대, 입술 모양, 가르마와 앞머리가 있는지 없는지, 머리 길이와 색을 참고 사진 그대로. 그림체의 긴 턱만 실제 사람 비율로 줄이고, 얼굴을 세로로 길게 늘이지 않기. 참고 사진에 동물 귀가 있으면 그대로 두기. 참고 사진에 사람이 없고 동물이나 풍경만 있으면 그 사진은 무시하고 아래 설명대로 사람으로. 얼굴과 몸은 언제나 사람이고 동물 얼굴이나 탈이 아님. 참고 사진의 옷과 자세는 따라 하지 않기.\n${slots.map(s => { const n = j.names[s === 'char' ? 0 : 1]; return `${n}: 얼굴은 ${s === 'char' ? '캐릭터' : '유저'} 참고 사진대로.${lookOf(fix, n, j.names[s === 'char' ? 1 : 0])}`; }).join('\n')}` : '\n\n장면에 적힌 것만 찍기. 적혀 있지 않으면 사람을 넣지 않기.';
-    const prompt = `[화풍]\n실사 사진. ${j.old ? '그 시대에 찍은 낡은 인화 사진처럼. ' : '휴대폰으로 무심코 찍은 일상 사진처럼. 자연광이나 실내등 그대로. '}일러스트, 만화, 3D 렌더 아님. 글자, 테두리, 휴대폰 화면 UI 넣지 않기.\n\n[장면]\n${j.x.cap}${j.x.place ? ' 장소는 ' + j.x.place + '.' : ''}${j.x.time ? ' 때는 ' + j.x.time + '. 옷은 그 계절에 맞게.' : ''}\n찍은 사람은 이 휴대폰 주인 ${j.names[0]}.\n\n[구도]\n정사각형. 한두 걸음 물러나서 찍은 사진. 장면의 주인공인 물건이나 사람 머리는 맨 위부터 맨 아래까지 통째로 화면 안에 들어오고, 사방에 여백이 남기. 화면 끝에서 잘리지 않기. 초점은 또렷하게. 피부나 상처를 기록한 사진이면 그 부위와 드레싱만 가까이, 나머지 몸은 옷이나 담요로 가려서.${ppl}`;
-    try { const b = await shrink(await shoot(j.room, prompt, slots, j.img, ac.signal), 1100); pics.set(j.k, { b, u: URL.createObjectURL(b) }); idb('readwrite', s => s.put(b, j.k)).then(() => { LS.set('pt:' + j.room, { ...LS.get('pt:' + j.room, {}), [hid(j.k)]: Date.now() }); soon(j.room); }).catch(() => {}); }
+    const prompt = `[화풍]\n실사 사진. ${j.old ? '그 시대에 찍은 낡은 인화 사진처럼. ' : '휴대폰으로 무심코 찍은 일상 사진처럼. 자연광이나 실내등 그대로. '}일러스트, 만화, 3D 렌더 아님. 글자, 테두리, 휴대폰 화면 UI 넣지 않기.\n\n[장면]\n${j.x.cap}${j.x.place ? ' 장소는 ' + j.x.place + '.' : ''}${j.x.time ? ' 때는 ' + j.x.time + '. 옷은 그 계절에 맞게.' : ''}\n찍은 사람은 이 휴대폰 주인 ${j.names[0]}.\n\n[구도]\n${tn === 'portrait' ? '휴대폰을 세워서 찍은 세로 사진.' : '휴대폰을 눕혀서 찍은 가로 사진.'}${slots.length ? ' 사람은 실제 어른의 키와 비율 그대로 다리와 몸통이 길고 머리는 작게. 가슴 높이에서 똑바로 찍어서 키가 눌리거나 짧아 보이지 않기.' : ''} 한두 걸음 물러나서 찍은 사진. 장면의 주인공인 물건이나 사람 머리는 맨 위부터 맨 아래까지 통째로 화면 안에 들어오고, 사방에 여백이 남기. 화면 끝에서 잘리지 않기. 초점은 또렷하게. 피부나 상처를 기록한 사진이면 그 부위와 드레싱만 가까이, 나머지 몸은 옷이나 담요로 가려서.${ppl}`;
+    try { const b = await shrink(await shoot(j.room, prompt, slots, j.img, ac.signal, tn), 1300); pics.set(j.k, await mk(b)); idb('readwrite', s => s.put(b, j.k)).then(() => { LS.set('pt:' + j.room, { ...LS.get('pt:' + j.room, {}), [hid(j.k)]: Date.now() }); soon(j.room); }).catch(() => {}); }
     catch (e) { if (e.name !== 'AbortError') { perr = e.message; PQ.length = 0; } }
     shooting = null; draw(); run();
   }
@@ -808,7 +818,8 @@ msg의 who는 폰 주인이 보낸 줄이면 폰 주인 이름, 아니면 상대
     const l = D.createElement('a'); l.href = g.u; l.download = f.name; D.body.appendChild(l); l.click(); l.remove();
   }
   /* 사진은 초점 나간 사진처럼: 그 사진의 색만 번지게 깔고 무엇이 찍혔는지 글로 */
-  const shot = x => x.cap && pics.get(pkey(x.cap));
+  const shot = x => x.cap && pics.get(pkey(x.cap)), rat = x => { const g = shot(x); return +(g ? Math.max(.5, Math.min(2, g.r)) : turnOf(x) === 'portrait' ? 2 / 3 : 1.5).toFixed(3); };
+  const cell = x => { const r = rat(x); return `style="flex:${r} 1 ${Math.round(r * 146)}px;aspect-ratio:${r}"`; };
   const pic = (x, i) => { const g = shot(x); if (g) return `<div class="bp" style="background:url('${g.u}') center/cover"></div>`; const c = Array.isArray(x.c) ? x.c : [], a = hex(c[0], ['#6f7d92', '#a58a73', '#7c9382', '#8b7d9a'][i % 4]), b = hex(c[1], ['#c9d2dd', '#e6d3bd', '#cfdccf', '#d9cfe2'][i % 4]), e = hex(c[2], '#3a3f49'); return `<div class="bp" style="background:linear-gradient(${b},${a})"><i style="background:${e};width:52%;height:56%;left:${14 + (i * 23) % 40}%;top:${24 + (i * 17) % 26}%"></i><i style="background:${b};width:36%;height:34%;left:${(i * 37) % 60}%;top:${(i * 29) % 40}%"></i></div>`; };
   const face = n => esc([...String(n || '?').trim()][0] || '?');
   const P1 = 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v4l3 2';
@@ -856,13 +867,13 @@ msg의 who는 폰 주인이 보낸 줄이면 폰 주인 이름, 아니면 상대
       const er = perr ? `<div class="er">${esc(perr)}</div>` : '';
       if (x) {
         const s = `${label('photo')}${x.hide ? '의 가려진 항목에 숨겨 둔' : '에 있는'} ${q(x.cap)} ${d.old ? '물건' : '사진'}`, t = st(x);
-        return scr(nav('', esc([x.place, tm(x.time)].filter(Boolean).join(' · ')), `<button data-a="pdel" aria-label="사진 지우기" style="display:flex;align-items:center;justify-content:flex-end">${SV(G.bin)}</button>`) + `<div style="position:relative;width:100%;aspect-ratio:1">${shot(x) ? `<img src="${shot(x).u}" alt="${esc(x.cap)}" style="display:block;width:100%;height:100%;object-fit:cover;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto">` : pic(x, a.indexOf(x))}${t === 'now' || t === 'wait' ? `<div class="wt">${t === 'now' ? '사진 뽑는 중' : '차례 기다리는 중'}<div class="ld"><i></i><i></i><i></i></div></div>` : ''}</div>${er}${t ? '' : '<button class="big" data-a="shoot" style="margin-top:12px">실사 사진으로 보기</button>'}<button class="pad${on(s)}" style="padding-top:14px" ${pk(s)}>${esc(x.cap)}</button>${t === 'ok' ? '<button class="big" data-a="psave" style="margin-top:12px">사진 저장</button><button class="big g" style="background:#f2f2f7" data-a="aswall">배경화면으로 쓰기</button><button class="big g" style="background:#f2f2f7" data-a="reshoot">다시 뽑기</button>' : ''}`);
+        return scr(nav('', esc([x.place, tm(x.time)].filter(Boolean).join(' · ')), `<button data-a="pdel" aria-label="사진 지우기" style="display:flex;align-items:center;justify-content:flex-end">${SV(G.bin)}</button>`) + `<div style="position:relative;width:100%;aspect-ratio:${rat(x)}">${shot(x) ? `<img src="${shot(x).u}" alt="${esc(x.cap)}" style="display:block;width:100%;height:100%;object-fit:cover;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto">` : pic(x, a.indexOf(x))}${t === 'now' || t === 'wait' ? `<div class="wt">${t === 'now' ? '사진 뽑는 중' : '차례 기다리는 중'}<div class="ld"><i></i><i></i><i></i></div></div>` : ''}</div>${er}${t ? '' : '<button class="big" data-a="shoot" style="margin-top:12px">실사 사진으로 보기</button>'}<button class="pad${on(s)}" style="padding-top:14px" ${pk(s)}>${esc(x.cap)}</button>${t === 'ok' ? '<button class="big" data-a="psave" style="margin-top:12px">사진 저장</button><button class="big g" style="background:#f2f2f7" data-a="aswall">배경화면으로 쓰기</button><button class="big g" style="background:#f2f2f7" data-a="reshoot">다시 뽑기</button>' : ''}`);
       }
       const del = S.sub === 'del', gone = a.filter(x => x.del);
-      if (del) return scr(nav('사진', '최근 삭제된 항목') + `<div class="gs" style="padding:8px 18px 12px">누르면 사진첩으로 되돌아가요.</div><div class="th">${gone.map(x => `<button data-a="undel" data-v="${a.indexOf(x)}" aria-label="되돌리기">${pic(x, a.indexOf(x))}</button>`).join('')}</div>${gone.length ? '' : none}`);
+      if (del) return scr(nav('사진', '최근 삭제된 항목') + `<div class="gs" style="padding:8px 18px 12px">누르면 사진첩으로 되돌아가요.</div><div class="th">${gone.map(x => `<button ${cell(x)} data-a="undel" data-v="${a.indexOf(x)}" aria-label="되돌리기">${pic(x, a.indexOf(x))}</button>`).join('')}</div>${gone.length ? '' : none}`);
       const l = a.filter(x => !!x.hide === hid && !x.del), h = a.filter(x => x.hide && !x.del).length, todo = l.filter(x => !st(x)), busy = l.filter(x => /now|wait/.test(st(x))).length;
       const btn = busy ? `<div class="pr"><span>실사로 뽑는 중 · ${busy}장 남음</span><button data-a="shstop">그만</button></div>` : todo.length ? `<div class="pr"><span>실사 사진 ${l.length - todo.length}/${l.length}장</span><button data-a="shall">전부 실사로</button></div>` : '';
-      return scr(nav('', hid ? '가려진 항목' : '') + (hid ? '' : `<div class="lt">${label('photo')}</div>`) + btn + er + `<div class="th">${l.map(x => { const t = st(x); return `<button data-a="sub" data-v="${a.indexOf(x)}" aria-label="${esc(x.cap)}">${pic(x, a.indexOf(x))}${t === 'ok' ? '' : `<span>${esc(x.cap)}</span>`}${t === 'now' ? '<div class="wt"><div class="ld"><i></i><i></i><i></i></div></div>' : ''}</button>`; }).join('')}</div>` + (hid ? '' : `<div class="gh" style="padding:18px 18px 4px">기타</div><button class="li" data-a="sub" data-v="hide"><div>가려진 항목</div><em>${h} ›</em></button><button class="li" data-a="sub" data-v="del"><div>최근 삭제된 항목</div><em>${gone.length} ›</em></button>`), hid ? '' : 'tbd', hid ? '' : tabs([['보관함', 'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4'], ['모음', 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z'], ['검색', Q]], 0));
+      return scr(nav('', hid ? '가려진 항목' : '') + (hid ? '' : `<div class="lt">${label('photo')}</div>`) + btn + er + `<div class="th">${l.map(x => { const t = st(x); return `<button ${cell(x)} data-a="sub" data-v="${a.indexOf(x)}" aria-label="${esc(x.cap)}">${pic(x, a.indexOf(x))}${t === 'ok' ? '' : `<span>${esc(x.cap)}</span>`}${t === 'now' ? '<div class="wt"><div class="ld"><i></i><i></i><i></i></div></div>' : ''}</button>`; }).join('')}</div>` + (hid ? '' : `<div class="gh" style="padding:18px 18px 4px">기타</div><button class="li" data-a="sub" data-v="hide"><div>가려진 항목</div><em>${h} ›</em></button><button class="li" data-a="sub" data-v="del"><div>최근 삭제된 항목</div><em>${gone.length} ›</em></button>`), hid ? '' : 'tbd', hid ? '' : tabs([['보관함', 'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4'], ['모음', 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z'], ['검색', Q]], 0));
     },
     search(d) {
       const a = arr(d.search), fav = arr(d.fav), f = x => { const i = a.indexOf(x); return `<button class="ro" data-a="sub" data-v="p${i}"><b style="font-weight:500">${esc(x.q)}</b><span class="one">${esc(tm(x.time))}${x.read ? '　' + esc(x.read) : ''}</span></button>`; };

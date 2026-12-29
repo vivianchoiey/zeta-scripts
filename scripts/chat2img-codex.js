@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.65.88
+// @version      1.65.89
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -5068,6 +5068,7 @@ window.fetch=function(input,init){
           }
           body.prompt=p+add+(/권이림|권지우|권유진|정유건|남해진|이수현|옥태석|\[동한\]/.test(p)?NO_BUCKET_IRIM.replace('권이림의',/권유진/.test(p)?'권유진의':'권이림·권지우의').replace('(수영복·잠옷 제외)','(수영복·잠옷·축구 경기복·동화풍 반바지 제외)'):NO_BUCKET);
           if(suhyeonRoom||String(body.characterName||'').trim()==='동한'||characterText.includes('[동한]'))body.prompt=body.prompt.startsWith(p)?p+shClean(body.prompt.slice(p.length)):body.prompt;
+          if(suhyeonRoom&&body.prompt.startsWith(p)){try{const scT=p.slice(p.indexOf('Scene description:'));const dir=(scT.match(/\(([^)]*)\)/g)||[]).join(' ');const atHome=/집|거실|부엌|주방|식탁|소파|침대|안방|베란다|현관|욕실/.test(dir)&&!/결혼식장|예식장|장례식장|빈소|식장|하객|피로연|상견례|호텔|성당|교회|차례상|제사상/.test(dir);if(atHome||isHomeScene(scT))body.prompt=p+body.prompt.slice(p.length).replace(/(이수현 의상[^\n]*?: )격식 차림 — 블랙 울 수트, 흰 셔츠, 블랙 솔리드 넥타이, 블랙 더비 구두/,(m,a)=>a+'집 편한 차림 — '+rnd(IRIM_HOME.top)+', '+rnd(IRIM_HOME.bottom.filter(x=>!/니들스/.test(x))));}catch(_){}} // 수현 방: 대화에 결혼식·명절 같은 말이 나왔을 뿐 지금 집이면 수트 대신 집옷
           if(/김두강|양석민/.test(body.prompt))body.prompt=dropGwagon(body.prompt); // 두강 방은 가난한 설정이라 지바겐 문장 뺌
           init={...init,body:JSON.stringify(body)};
         }

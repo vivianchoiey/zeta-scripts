@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.65.87
+// @version      1.65.88
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -3941,6 +3941,25 @@ const SH_RATIO='\n두 사람 크기(이 방, 최우선): 이수현은 188cm 장�
 const SH_SOCKS='\n집 안 신발 규칙(이 방, 최우선): 배경이 집 안(거실·침실·부엌·현관 안쪽·작업실 방 등)이면 이수현과 최카야 둘 다 신발을 벗고 양말만 신은 발로 그린다. 위에 신발이 적혀 있어도 집 안에서는 신발·부츠·슬리퍼를 그리지 않고, 맨발로도 그리지 않는다(침대에서 자는 장면만 맨발이어도 된다).';
 const SH_KAYA_RULE='\n최카야 옷 규칙(이 방): 분홍색 옷(분홍 니트·분홍 코트·분홍 카디건 등)은 절대 금지. 부기장 제복은 공항·조종실·기내 같은 근무 장면에서만 입히고 그 밖의 장소에서는 입히지 않는다. 잠옷은 꽃무늬·캐릭터 무늬 없이 단색으로 그린다. 침대에 누운 장면에서는 외출복(코트·재킷·셔츠와 니트 겹쳐 입기·치마·부츠)을 입히지 않는다.';
 const PINK_RE=/더스티 로즈|더스티 핑크|베이비 핑크|파스텔 핑크|연분홍|연핑크|분홍|핑크/g;
+// 이수현 방 집옷 조합 늘리기(2026-12-29): 집 장면 옷이 카야 13벌·수현 20가지뿐이라 단조롭다고 해서, 이 방만 상의×하의 조합으로 뽑는다(기존 집옷도 그대로 섞여 나온다)
+const SH_HOME_M={
+  top:['더블탭스 블랙 오버핏 롱슬리브 티셔츠','히스테릭 글래머 블랙 그래픽 티셔츠','리얼맥코이 그레이 헤비 스웻셔츠','더블탭스 그레이 후드티','리얼맥코이 네이비 헨리넥 롱슬리브 티셔츠','리얼맥코이 오트밀 와플 서멀 롱슬리브 티셔츠','더블탭스 올리브 오버핏 스웻셔츠','더블탭스 네이비 하프집업 스웻셔츠','캐피탈 차콜 니트 카디건(안에 화이트 티셔츠)','리얼맥코이 화이트 헤비 포켓 티셔츠','네이버후드 블랙 체크 플란넬 셔츠(단추 풀고 화이트 티셔츠 위에 걸침)','캐피탈 인디고 헨리넥 티셔츠','오라리 크림 헤비 코튼 롱슬리브 티셔츠','오라리 차콜 크루넥 니트','히스테릭 글래머 버건디 롱슬리브 티셔츠','리얼맥코이 브라운 헤비 스웻셔츠'],
+  bottom:['더블탭스 블랙 스웻팬츠','리얼맥코이 그레이 스웻팬츠','리얼맥코이 블랙 스트레이트 데님','더블탭스 네이비 스웻팬츠','리얼맥코이 올리브 퍼티그 팬츠','리얼맥코이 진청 스트레이트 데님','오라리 차콜 울 이지 팬츠','캐피탈 베이지 치노 이지 팬츠','더블탭스 그레이 코튼 이지 팬츠'],
+};
+const SH_HOME_K={
+  top:['폴로 랄프로렌 네이비 오버핏 케이블 니트','폴로 랄프로렌 크림 케이블 니트(오버핏, 한쪽 어깨가 흘러내림)','폴로 랄프로렌 버건디 오버핏 케이블 니트','폴로 랄프로렌 포레스트 그린 오버핏 스웻셔츠','폴로 랄프로렌 화이트 오버핏 옥스퍼드 셔츠(단추 풀고 블랙 탱크톱 위에 걸침)','미우미우 버터 옐로 크롭 카디건(안에 화이트 탱크톱)','미우미우 스카이블루 크롭 카디건(안에 화이트 탱크톱)','미우미우 그레이 크롭 카디건(안에 화이트 탱크톱)','미우미우 네이비 오버핏 스웻셔츠(가슴에 작은 흰 로고)','셀린느 차콜 오버핏 스웻셔츠','셀린느 화이트 로고 베이비 티셔츠','스포티앤리치 크림 오버핏 스웻셔츠(네이비 레터링)','스포티앤리치 네이비 오버핏 후드 집업(안에 화이트 탱크톱)','스포티앤리치 그레이 오버핏 후드티','아디다스 그레이 빈티지 오버핏 스웻셔츠','아디다스 네이비 트랙 재킷(흰 삼선, 지퍼를 반쯤 내리고 안에 화이트 탱크톱)','스투시 블랙 오버핏 그래픽 티셔츠','스투시 올리브 오버핏 롱슬리브 티셔츠','캘빈클라인 화이트 크롭 베이비 티셔츠','캘빈클라인 블랙 슬림 탱크톱','브랜디 멜빌 초콜릿 브라운 립 탱크톱','아크네 스튜디오 오트밀 오버핏 모헤어 니트'],
+  bottom:['화이트 코튼 쇼츠','블랙 코튼 쇼츠','네이비 스웻 쇼츠','그레이 스웻 쇼츠','미우미우 화이트 코튼 복서 쇼츠','아디다스 네이비 트랙 쇼츠(흰 삼선)','차콜 립 니트 쇼츠','그레이 스웻팬츠(골반에 걸쳐 입음)','네이비 스웻팬츠','블랙 플레어 요가 팬츠','크림 니트 와이드 팬츠','아디다스 블랙 트랙 팬츠(흰 삼선)'],
+};
+function shHomeVar(t){
+  try{
+    const ls=k=>{try{return localStorage.getItem(k)||'';}catch(e){return '';}},ss=(k,v)=>{try{localStorage.setItem(k,v);}catch(e){}};
+    const col=x=>(String(x).match(/블랙|그레이|네이비|올리브|차콜|화이트|크림|오트밀|인디고|버건디|브라운|베이지|진청|옐로|스카이블루|그린/)||[''])[0];
+    let mTop='';
+    t=t.replace(/(이수현 의상[^\n]*?: 집 편한 차림 — )([^\n]*?)(\. 이수현은| \/ )/,(m,a,b,c)=>{const L='chat2img_codex_last_shhome_m',l=ls(L);let top,bot,k=0;do{top=rnd(SH_HOME_M.top);bot=rnd(SH_HOME_M.bottom);}while((top===l||(col(top)&&col(top)===col(bot)&&!/블랙|그레이/.test(col(top))))&&k++<10);ss(L,top);mTop=top;return a+top+', '+bot+c;});
+    t=t.replace(/(유저\(여주\) 의상[^\n]*?: 집에서 편한 차림 — )([^\n]*?)(, 맨발이나 흰 양말)/,(m,a,b,c)=>{if(Math.random()<0.1)return m;const L='chat2img_codex_last_shhome_k',l=ls(L);let top,bot,k=0;do{top=rnd(SH_HOME_K.top);bot=rnd(SH_HOME_K.bottom);}while((top===l||(mTop&&col(top)===col(mTop)&&/스웻셔츠|후드|니트/.test(top)&&/스웻셔츠|후드|니트/.test(mTop))||(/크롭|탱크톱|베이비 티셔츠/.test(top)&&/복서|립 니트 쇼츠/.test(bot)))&&k++<10);ss(L,top);return a+top+', '+bot+c;});
+  }catch(_){}
+  return t;
+}
 const shClean=t=>t.replace(/분홍색 옷\(분홍 니트·분홍 코트·분홍 카디건 등\)은 절대 금지/g,'\u0001').replace(/분홍색 옷은 절대 금지/g,'\u0003').replace(/안쪽은 연분홍/g,'\u0002').replace(PINK_RE,'아이보리').replace(/\u0001/g,'분홍색 옷(분홍 니트·분홍 코트·분홍 카디건 등)은 절대 금지').replace(/\u0003/g,'분홍색 옷은 절대 금지').replace(/\u0002/g,'안쪽은 연분홍'); /* 수현·동한 방: 스크립트가 붙이는 옷 글에서 분홍을 뺌(대화 내용에는 쓰지 않음) */
 const shFam=t=>/블랙|검정|검은/.test(t)?'k':/네이비|남색|진청|데님/.test(t)?'n':/차콜|그레이|회색/.test(t)?'g':/크림|아이보리|화이트|오프화이트|오트밀|베이지|에크루|흰/.test(t)?'w':/카멜|브라운|올리브|카키|모카|토프/.test(t)?'b':'';
 const shParts=t=>{const it=String(t||'').replace(/^[^—]*—\s*/,'').split(/,\s*/);const o=it.find(x=>/코트|재킷|블레이저|카디건|블루종|점퍼|트렌치/.test(x))||'';return {top:shFam(it[0]||''),bot:shFam(it[1]||''),outer:o?shFam(o):'',blz:/블레이저|테일러드 재킷/.test(o)};};
@@ -5068,6 +5087,7 @@ window.fetch=function(input,init){
           }
           body.prompt=p+add+(/권이림|권지우|권유진|정유건|남해진|이수현|옥태석|\[동한\]/.test(p)?NO_BUCKET_IRIM.replace('권이림의',/권유진/.test(p)?'권유진의':'권이림·권지우의').replace('(수영복·잠옷 제외)','(수영복·잠옷·축구 경기복·동화풍 반바지 제외)'):NO_BUCKET);
           if(suhyeonRoom||String(body.characterName||'').trim()==='동한'||characterText.includes('[동한]'))body.prompt=body.prompt.startsWith(p)?p+shClean(body.prompt.slice(p.length)):body.prompt;
+          if(suhyeonRoom&&body.prompt.startsWith(p))body.prompt=p+shHomeVar(body.prompt.slice(p.length)); // 수현 방: 집옷 조합 늘리기
           if(/김두강|양석민/.test(body.prompt))body.prompt=dropGwagon(body.prompt); // 두강 방은 가난한 설정이라 지바겐 문장 뺌
           init={...init,body:JSON.stringify(body)};
         }

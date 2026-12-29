@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 휴대폰 몰래보기
 // @namespace    vivianchoiey-phone-peek
-// @version      1.10.2
+// @version      1.10.3
 // @description  피스 없이 캐릭터의 휴대폰을 몰래 보기. 방 전체 대화를 읽어 메시지·통화·메모·사진첩·검색 기록을 만들고, 본 내용을 입력창에 넣어 줌 (전송은 직접)
 // @match        https://zeta-ai.io/*
 // @match        https://www.zeta-ai.io/*
@@ -341,7 +341,7 @@ msg의 who는 폰 주인이 보낸 줄이면 폰 주인 이름, 아니면 상대
     return (a ? a + '\n\n' : '') + '━━ 폰 ━━\n' + block + b;
   }
   const okm = v => v && Array.isArray(v.l), mem = room => { const v = LS.get('mem:' + room, null); return okm(v) ? v : { l: [], c: '', me: '', known: false, t: 0 }; };
-  const memText = m => m.l.length ? `[${m.c}의 휴대폰에 있는 것. ${josa(m.me || '상대', '이', '가')} 봤고, ${josa(m.c, '은', '는')} 그 사실을 ${m.known ? '안다' : '아직 모른다'}]\n${m.l.map(x => '- ' + x).join('\n')}` : '';
+  const memText = m => m.l.length ? `[${m.c}의 폰에 있는 것이자 실제 생활. ${josa(m.c, '은', '는')} 이 일을 당연히 알고, 관련된 얘기가 나오면 떠올려 말이나 행동에 드러낸다. ${josa(m.me || '상대', '이', '가')} 폰을 본 것${m.known ? '도 안다' : '만 아직 모른다'}]\n${m.l.map(x => '- ' + x).join('\n')}` : '';
   /* 같은 휄소를 여러 방에서 쓰므로, 방에 들어오거나 이 탭으로 돌아올 때마다 그 방 기억으로 바꿔 끼움 */
   async function latest(room) { const c = await cloudGet(room), m = mem(room); if (okm(c) && (c.t || 0) > (m.t || 0)) { LS.set('mem:' + room, c); return c; } return m; }
   let syncing = Promise.resolve();

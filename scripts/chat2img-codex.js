@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.65.86
+// @version      1.65.87
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -4411,6 +4411,10 @@ const C2I_PHOTO_NEG=/(?:반|비|극|준)실사|실사\s*(?:금지|X|x|아님|아
 const C2I_PHOTO_RULE='\n\n[이번 요청 화풍 — 최우선]\n이번 이미지는 실사 사진으로 만든다. 위 고정 프롬프트나 화풍 설정에 있는 만화·웹툰·애니·일러스트 화풍 지시는 이번 요청에서만 무시한다. 콜라주·여러 장 구성이면 모든 칸을 예외 없이 같은 실사 사진 질감으로 만들고, 일러스트나 만화풍 칸을 한 장도 섞지 않는다. 인물 얼굴은 참고 사진대로 하되 실제 사람 사진처럼 표현한다.';
 const C2I_FAB_SVG='<svg viewBox="0 0 16 16" width="26" height="26" shape-rendering="crispEdges" aria-hidden="true"><path fill="#1B1B1B" d="M1 1h13v1h-13zM1 2h1v1h-1zM3 2h1v1h-1zM8 2h2v1h-2zM11 2h1v1h-1zM14 2h1v1h-1zM1 3h1v1h-1zM3 3h1v1h-1zM8 3h2v1h-2zM11 3h1v1h-1zM14 3h1v1h-1zM1 4h1v1h-1zM3 4h1v1h-1zM8 4h2v1h-2zM11 4h1v1h-1zM14 4h1v1h-1zM1 5h1v1h-1zM3 5h9v1h-9zM14 5h1v1h-1zM1 6h1v1h-1zM14 6h1v1h-1zM1 7h1v1h-1zM3 7h10v1h-10zM14 7h1v1h-1zM1 8h1v1h-1zM3 8h1v1h-1zM12 8h1v1h-1zM14 8h1v1h-1zM1 9h1v1h-1zM3 9h1v1h-1zM12 9h1v1h-1zM14 9h1v1h-1zM1 10h1v1h-1zM3 10h1v1h-1zM12 10h1v1h-1zM14 10h1v1h-1zM1 11h1v1h-1zM3 11h1v1h-1zM12 11h1v1h-1zM14 11h1v1h-1zM1 12h1v1h-1zM3 12h1v1h-1zM12 12h1v1h-1zM14 12h1v1h-1zM1 13h1v1h-1zM3 13h1v1h-1zM12 13h1v1h-1zM14 13h1v1h-1zM1 14h14v1h-14z"/><path fill="#D1D1D1" d="M4 2h4v1h-4zM10 2h1v1h-1zM4 3h4v1h-4zM10 3h1v1h-1zM4 4h4v1h-4zM10 4h1v1h-1z"/><path fill="#2F6FD0" d="M2 2h1v1h-1zM12 2h2v1h-2zM2 3h1v1h-1zM12 3h2v1h-2zM2 4h1v1h-1zM12 4h2v1h-2zM2 5h1v1h-1zM12 5h2v1h-2zM2 6h12v1h-12zM2 7h1v1h-1zM13 7h1v1h-1zM2 8h1v1h-1zM13 8h1v1h-1zM2 9h1v1h-1zM13 9h1v1h-1zM2 10h1v1h-1zM13 10h1v1h-1zM2 11h1v1h-1zM13 11h1v1h-1zM2 12h1v1h-1zM13 12h1v1h-1zM2 13h1v1h-1zM13 13h1v1h-1z"/><g class="lb"><path fill="#8FD0F5" d="M4 8h6v1h-6zM4 9h6v1h-6zM4 10h3v1h-3zM8 10h4v1h-4zM4 11h2v1h-2zM9 11h1v1h-1z"/><path fill="#F2C230" d="M10 8h2v1h-2zM10 9h2v1h-2z"/><path fill="#5AA83A" d="M7 10h1v1h-1zM6 11h3v1h-3zM10 11h2v1h-2zM4 12h8v1h-8zM4 13h8v1h-8z"/></g><rect class="lbb" x="4" y="8" width="8" height="6" fill="#378ADD" opacity="0"/></svg>';
 // 이수현 방 실사 얼굴(2026-12-28, Vivian이 후보 4장 중 3번 선택): 참고 그림 없이 글로만 — 선 굵고 진한 미남, 짧은 얼굴
+// 이수현 방 실사용 참고 사진(2026-12-29): Vivian이 고른 3번 실사 얼굴 사진을 실사 요청 때만 캐릭터 참고로 보낸다(웹툰풍은 원래 참고 그림 그대로)
+let C2I_SH_PHOTO_REF='';
+(function(){try{const k='chat2img_codex_sh_photo_ref_v1';try{C2I_SH_PHOTO_REF=localStorage.getItem(k)||'';}catch(_){}if(C2I_SH_PHOTO_REF)return;const pr=fetch('https://jipedgzecalohcojanvr.supabase.co/storage/v1/object/c2d/29f98138-cd11-424d-bae6-7e0268d80e1e/photo-char.jpg',{headers:{apikey:'sb_publishable_qbBFHHcybnNPVKMNTWU_eA_XuY5-ZDx'}});if(!pr||!pr.then)return;pr.then(r=>r&&r.ok?r.blob():null).then(b=>{if(!b)return;const fr=new FileReader();fr.onload=()=>{C2I_SH_PHOTO_REF=String(fr.result||'');try{localStorage.setItem(k,C2I_SH_PHOTO_REF);}catch(_){}};fr.readAsDataURL(b);}).catch(()=>{});}catch(_){}})();
+const C2I_PHOTO_FACE_SH_REF='\n\n[실사 — 이수현 얼굴] 실사로 그릴 때 캐릭터 참고 사진은 이수현의 실제 얼굴 사진이다. 이수현은 이 사진 속 남자와 같은 사람으로 그린다 — 얼굴형, 눈·눈썹·코·입, 머리 모양을 사진 그대로 따른다. 사진 속 옷, 포즈, 배경은 따라 하지 않고, 턱 드레싱은 사진의 위치가 아니라 이수현 몸 규칙대로 붙인다. 얼굴을 사진보다 길게 늘이거나 턱을 뾰족하게 바꾸지 않는다. 28세 한국인 남자, 검은 머리, 갈색 눈, 보정 없는 자연스러운 피부결.';
 const C2I_PHOTO_FACE_SH3='\n\n[실사 — 이수현 얼굴] 실사로 그릴 때는 이수현 참고 사진이 없다 — 아래 글대로 그린다. 이수현은 28세 한국인 남자로, 누가 봐도 잘생긴 주연 배우급 미남이다(평범한 일반인 얼굴로 그리면 틀린 그림이다). 검은 머리, 갈색 눈. 얼굴 길이는 짧다 — 이마에서 턱 끝까지가 짧고, 인중과 턱 끝이 짧다. 긴 얼굴, 긴 턱, 뾰족한 턱은 틀린 그림이다. 보정 없는 자연스러운 피부결. 중국 드라마 남주인공·왕홍 같은 스타일은 금지. 인상: 선이 굵고 진한 미남 — 크고 깊은 눈, 짙은 눈썹, 뚜렷한 콧대, 넓고 각진 턱, 살짝 그을린 건강한 피부. 머리는 짧게 정리한 댄디컷.';
 const C2I_PHOTO_FACE_SH=' 참고 사진이 만화·일러스트 그림이므로 머리 모양·눈매·분위기만 따르고, 그림 특유의 길고 뾰족한 턱, 긴 얼굴, 긴 코와 긴 인중은 옮기지 않는다 — 실제 한국인 성인의 자연스러운 얼굴 비율로, 얼굴을 세로로 길게 늘이지 않고 중안부와 턱을 짧게, 턱선은 부드럽게 한다. 셀카·클로즈업은 광각 왜곡으로 얼굴이 길어 보이지 않게 찍는다.';
 const C2I_HOME_SHOES='\n\n[집 안 신발] 배경이 집 안(거실·침실·부엌·방·현관 안쪽 등 사람이 사는 집)이면 모든 인물은 실외 신발을 신지 않는다 — 구두·부츠·운동화·로퍼·힐은 벗고 양말이나 맨발, 또는 실내 슬리퍼로 그린다. 위 의상에 신발이 적혀 있어도 집 안에서는 그 신발을 그리지 않는다(현관에 벗어 둔 신발은 괜찮다). 집 밖·가게·회사·학교에서는 적힌 신발을 그대로 신긴다.';
@@ -4439,8 +4443,9 @@ function applyC2IAnatomy(input,init){
       body.prompt=head.replace(/^Additional direction:\s*/m,'Additional direction:\n').replace(/[^.\n:]*(?:만화|웹툰|일러스트|애니|셀 채색|펜 선|해칭|홍조를 넣|실사[^.\n]*금지|3D)[^.\n]*\.?[ \t]*/g,'').replace(/\n{3,}/g,'\n\n')+tail;
       body.prompt=body.prompt.replace(/^Visual style: .*$/m,'Visual style: Photorealistic real-life photograph. Real camera photo with natural skin texture, real fabric and real lighting. Not an illustration, not anime, not webtoon, not 3D render.');
       const shPhoto=/이수현/.test(head)||/이수현/.test(body.characterName||'');
-      body.prompt+=C2I_PHOTO_RULE+(shPhoto?C2I_PHOTO_FACE_SH3:'');
-      body.refs=body.refs.filter(r=>r&&r.slot!=='style'&&!(shPhoto&&r.slot==='char')); // 수현 방 실사: 만화 참고 그림(긴 얼굴)을 보내지 않고 글로 그린다
+      const shRef=shPhoto&&C2I_SH_PHOTO_REF&&!(body.mode==='solo'&&body.soloTarget==='persona');
+      body.prompt+=C2I_PHOTO_RULE+(shPhoto?(shRef?C2I_PHOTO_FACE_SH_REF:C2I_PHOTO_FACE_SH3):'');
+      body.refs=body.refs.filter(r=>r&&r.slot!=='style'&&!(shPhoto&&r.slot==='char'));if(shRef)body.refs.unshift({slot:'char',dataUrl:C2I_SH_PHOTO_REF}); // 수현 방 실사: 만화 참고 그림(긴 얼굴)을 보내지 않고 글로 그린다
       console.log('[Chat2Img-Codex] 실사 요청 감지: 웹툰 화풍 지시 무시, 전 칸 실사');
     }
     if(!/Romance-fantasy setting/.test(body.prompt)&&!body.prompt.includes('[집 안 신발]'))body.prompt+=C2I_HOME_SHOES;

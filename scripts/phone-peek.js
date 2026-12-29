@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 휴대폰 몰래보기
 // @namespace    vivianchoiey-phone-peek
-// @version      1.13.1
+// @version      1.13.2
 // @description  피스 없이 캐릭터의 휴대폰을 몰래 보기. 방 전체 대화를 읽어 메시지·통화·메모·사진첩·검색 기록을 만들고, 본 내용을 입력창에 넣어 줌 (전송은 직접)
 // @match        https://zeta-ai.io/*
 // @match        https://www.zeta-ai.io/*
@@ -714,7 +714,7 @@ msg의 who는 폰 주인이 보낸 줄이면 폰 주인 이름, 아니면 상대
   .fo{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;padding:8px;align-content:start;background:#ffffff66;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}.fo svg{width:100%;display:block;border-radius:3.500px}
   .wr{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:6px 20px 0}.wg{display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;height:142px;border-radius:23px;overflow:hidden;font-size:13px;color:#000;box-shadow:0 1px 4px #0003;line-height:1.400}.wg .hd{background:#f9c52b;color:#4a3800;padding:7px 15px;font-weight:600}.wg .in{display:block;padding:12px 15px}
   .dk{position:absolute;left:12px;right:12px;bottom:22px;height:86px;border-radius:34px;background:#ffffff4d;backdrop-filter:blur(22px) saturate(1.500);-webkit-backdrop-filter:blur(22px) saturate(1.500);display:grid;grid-template-columns:repeat(4,1fr);align-items:center;padding:0 3px;z-index:3}.dk .ap>svg{margin-bottom:0}
-  .lo .hm .wr{padding-top:2px}.lo .hm .wg{height:120px}.lo .hm .wg .hd{padding:4px 13px}.lo .hm .wg .in{padding:7px 13px}.lo .hm .gr{gap:6px 0;padding:8px 14px 4px}.lo .hm .ap>svg,.lo .hm .fo{width:54px;height:54px;margin-bottom:2px}.lo .pl{bottom:112px}.lo .pl button{height:28px}.lo .hm{padding-bottom:32px}
+  .lo .hm .wr{padding-top:2px}.lo .hm .wg{height:128px;line-height:1.300}.lo .hm .wg .hd{padding:4px 13px}.lo .hm .wg .in{padding:7px 13px}.lo .hm .gr{gap:6px 0;padding:8px 14px 4px}.lo .hm .ap>svg,.lo .hm .fo{width:54px;height:54px;margin-bottom:2px}.lo .pl{bottom:112px}.lo .pl button{height:28px}.lo .hm{padding-bottom:32px}
   .hm{bottom:112px;padding-bottom:46px}.pl{position:absolute;bottom:116px;left:0;right:0;display:flex;justify-content:center;gap:7px;z-index:4}.pl button{background:#ffffff4d;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-radius:17px;height:34px;padding:0 15px;font-size:13px;font-weight:600;text-shadow:0 1px 3px #0006}
   .ov{position:absolute;inset:0;z-index:7;background:#0003;backdrop-filter:blur(26px);-webkit-backdrop-filter:blur(26px);display:flex;flex-direction:column;align-items:center;justify-content:center}.ov h4{font-size:27px;font-weight:600;margin:0 0 14px}.ov .gr{width:300px;grid-template-columns:repeat(3,1fr);background:#ffffff40;border-radius:36px;padding:22px 14px}
   .gb{background:#f2f2f7}.nv{height:46px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;color:#0a7aff;font-size:17px}.nv b{color:#000;font-weight:600;flex:1;text-align:center;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.nv button{min-width:66px;height:44px}.nv i{min-width:66px}

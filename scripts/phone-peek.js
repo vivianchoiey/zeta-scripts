@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 휴대폰 몰래보기
 // @namespace    vivianchoiey-phone-peek
-// @version      1.13.2
+// @version      1.14.0
 // @description  피스 없이 캐릭터의 휴대폰을 몰래 보기. 방 전체 대화를 읽어 메시지·통화·메모·사진첩·검색 기록을 만들고, 본 내용을 입력창에 넣어 줌 (전송은 직접)
 // @match        https://zeta-ai.io/*
 // @match        https://www.zeta-ai.io/*
@@ -580,7 +580,26 @@ msg의 who는 폰 주인이 보낸 줄이면 폰 주인 이름, 아니면 상대
     }
     if (Object.keys(up.walls).length + Object.keys(up.pics).length) await commit(room, up);
     for (const [k, h, t] of down) { const b = await fget(room + '/phone/p' + h + '.jpg', true); if (!b) continue; await idb('readwrite', s => s.put(b, k)); LS.set('pt:' + room, { ...LS.get('pt:' + room, {}), [h]: t }); pics.set(k, await mk(b)); if (S.room === room && S.open && !S.ed) draw(); }
+    toMini(room, n.list).catch(() => {});
   };
+  /* 폰 사진을 그 커플 미니홈피의 "폰 사진첩"에 올림. 올린 것은 phone-mini.json에 적어 둬서 어느 기기에서든 한 번만 올라가고, 다시 뽑은 사진은 그림만 바뀜 */
+  const miniOn = new Set();
+  async function toMini(room, list) {
+    const find = window.__C2I_MINIHOME; if (!find || miniOn.has(room) || localStorage.getItem('chat2img_minihome_auto') === '0') return;
+    miniOn.add(room);
+    try {
+      const did = (await fget(room + '/phone-mini.json')) || {}, lt = LS.get('pt:' + room, {}), jobs = [];
+      for (const e of list) { const couple = find(room, e.who, ''); if (!couple) continue; for (const x of arr(e.d.photo)) { const k = 'p|' + room + '|' + e.who + '|' + x.cap, h = hid(k), t = lt[h] || 1; if (x.cap && !x.del && t > (did[h] || 0)) jobs.push({ k, h, t, x, couple, at: past(x.time, e.d.now) || 0 }); } }
+      let n = 0;
+      for (const j of jobs.sort((a, b) => a.at - b.at)) {
+        const b = await idb('readonly', s => s.get(j.k)).catch(() => null); if (!b) continue;
+        const bm = await createImageBitmap(b), data = await new Promise((f, x) => { const r = new FileReader(); r.onload = () => f(String(r.result).split(',')[1]); r.onerror = x; r.readAsDataURL(b); });
+        const r = await fetch('https://couple-minihome.vercel.app/api/ingest', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ couple: j.couple, cat: 'phone', type: b.type || 'image/jpeg', data, w: bm.width, h: bm.height, name: 'phone-' + j.h + '.jpg', source: 'phone', ref: j.h, title: [j.x.time, j.x.place].filter(Boolean).join(' · '), text: j.x.cap }) });
+        if (!r.ok) break; did[j.h] = j.t; if (++n % 5 === 0) await fput(room + '/phone-mini.json', did);
+      }
+      if (n % 5) await fput(room + '/phone-mini.json', { ...((await fget(room + '/phone-mini.json')) || {}), ...did });
+    } finally { miniOn.delete(room); }
+  }
   let syq = Promise.resolve(), soonT = 0;
   const syncPhone = room => (syq = syq.catch(() => {}).then(() => phoneOf(room)));
   const within = (p, ms) => Promise.race([p.catch(() => {}), new Promise(f => setTimeout(f, ms))]);

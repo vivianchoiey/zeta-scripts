@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.65.92
+// @version      1.65.93
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -3942,7 +3942,7 @@ PINM_OUT.su.top.push('네이비 포켓 티셔츠','화이트 옥스퍼드 버튼
 PINK_OUT.su.top.push('네이비 립 탱크톱','화이트 포켓 티셔츠','그레이 베이비 티셔츠','블랙 리넨 반팔 셔츠(단추 풀고 탱크톱 위에)');PINK_OUT.su.pt.push('네이비 리넨 와이드 팬츠','그레이 코튼 와이드 팬츠');PINK_OUT.su.sk.push('블랙 리넨 쇼츠','베이지 리넨 쇼츠');
 function pinManOut(sc){const D=PINM_OUT[pinSeason(sc)];let top=rnd(D.top),outer=rnd(D.outer),k=0;while(outer&&/후드/.test(top)&&/블레이저|게임스/.test(outer)&&k++<8)outer=rnd(D.outer);return [top,rnd(D.bottom),outer,rnd(D.shoes),rnd(D.acc)].filter(Boolean).join(', ');}
 function pinManHome(sc){const D=PINM_HOME[pinSeason(sc)];let top=rnd(D.top),ly=rnd(D.layer),k=0;while(ly&&/셔츠\(|집업|후드|카디건/.test(top)&&k++<8)ly=rnd(D.layer);return [top,ly,rnd(D.bottom),rnd(D.socks)].filter(Boolean).join(', ');}
-/* 1.65.92: 아누크 이브 결(뉴트럴 미니멀)·사라 린 트란 결(르메르) 카야 옷 */
+/* 1.65.93: 아누크 이브 결(뉴트럴 미니멀)·사라 린 트란 결(르메르) 카야 옷 */
 const AN_TOP=['그레이 브이넥 알파카 니트(안에 화이트 립 톱이 목선에 보임)','오트밀 오버사이즈 캐시미어 크루넥 니트(안에 화이트 티셔츠 밑단이 보임)','그레이 크루넥 캐시미어 니트','블랙 캐시미어 크루넥 니트','크림 캐시미어 브이넥 니트(안에 화이트 티셔츠)','차콜 캐시미어 카디건(단추를 잠금)','토프 캐시미어 크루넥 니트'];
 const AN_BT=['그레이 울 와이드 팬츠(밑단이 신발 등을 덮음)','블랙 울 와이드 팬츠(밑단이 신발 등을 덮음)','토프 울 와이드 팬츠(밑단이 신발 등을 덮음)','브라운 울 와이드 팬츠(밑단이 신발 등을 덮음)','리바이스 진청 스트레이트 데님(밑단이 신발 등을 덮음)','화이트 스트레이트 데님(밑단이 신발 등을 덮음)'];
 const AN_SH=['블랙 가죽 앵클 부츠(앞코 둥근)','브라운 가죽 앵클 부츠(앞코 각진)','브라운 스웨이드 로퍼에 크림 양말','블랙 가죽 로퍼에 그레이 양말','블랙 가죽 슬링백 힐(앞코 각진)'];
@@ -6134,6 +6134,7 @@ ${scene}`].filter(Boolean).join('\n\n');}
       try{const extra=String(document.getElementById('chat2img-codex-root')?.shadowRoot?.getElementById('extraPrompt')?.value||'');for(const [re,key] of MINIHOME_COUPLES)if(re.test(extra))return key;}catch(_){}
       return '';
     }
+    window.__C2I_MINIHOME=minihomeCouple; // 휴대폰 몰래보기가 사진을 올릴 커플을 찾을 때 씀
     async function ingestToMinihome(imageUrl,couple,cat){
         const blob=await (await fetch(imageUrl)).blob();
         const bmp=await createImageBitmap(blob);

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.65.98
+// @version      1.65.99
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -3921,8 +3921,25 @@ const PKH_MID={top:['폴로 랄프로렌 하늘색 옥스퍼드 오버핏 셔츠
 const PINK_HOME={sp:PKH_MID,fa:PKH_MID,
  su:{top:['화이트 립 탱크톱','블랙 슬림 탱크톱','그레이 립 탱크톱','화이트 베이비 티셔츠','하늘색 베이비 티셔츠','네이비 베이비 티셔츠','화이트 오버핏 티셔츠(허벅지까지 내려옴)','그레이 오버핏 티셔츠','스포티앤리치 화이트 티셔츠(네이비 레터링)','블랙 오버핏 티셔츠'],bottom:['화이트 코튼 복서 쇼츠','네이비 코튼 복서 쇼츠','그레이 스웻 쇼츠','블랙 코튼 쇼츠','네이비 트랙 쇼츠(흰 삼선)','네이비 니트 쇼츠','화이트 리넨 와이드 팬츠','그레이 얇은 와이드 스웻팬츠','네이비 코튼 파자마 팬츠'],layer:['','하늘색 옥스퍼드 오버핏 셔츠를 단추 풀고 걸침','화이트 리넨 오버핏 셔츠를 단추 풀고 걸침','얇은 그레이 카디건을 걸침'],socks:['맨발이나 흰 양말','흰 양말','흰 크루삭스']},
  wi:{top:['오트밀 캐시미어 오버핏 니트','더 로우 블랙 캐시미어 오버핏 크루넥 니트','폴로 랄프로렌 그레이 박시 크루넥 니트','네이비 캐시미어 오버핏 브이넥 니트(안에 화이트 티셔츠)','스포티앤리치 그레이 오버핏 후드티','스포티앤리치 네이비 오버핏 스웻셔츠(흰 레터링)','그레이 오버핏 하프집업 니트(안에 화이트 티셔츠)','미우미우 그레이 캐시미어 오버핏 카디건(안에 화이트 립 탱크톱)','네이비 두꺼운 니트 카디건(안에 화이트 긴팔 티셔츠)','차콜 오버핏 스웻셔츠','블랙 슬림 긴팔 톱 위에 그레이 니트 카디건','버건디 오버핏 크루넥 니트','화이트 긴팔 티셔츠 위에 네이비 니트 베스트','그레이 후드 집업(안에 화이트 탱크톱)'],bottom:['그레이 와이드 스웻팬츠','네이비 와이드 스웻팬츠','크림 니트 와이드 팬츠','오트밀 니트 와이드 팬츠','블랙 코튼 와이드 라운지 팬츠','차콜 니트 와이드 팬츠','블랙 레깅스','그레이 니트 쇼츠','네이비 코튼 파자마 팬츠','그레이 플란넬 파자마 팬츠'],layer:['','얇은 블랙 헤어밴드'],socks:['흰 양말','그레이 두꺼운 울 양말','흰 긴 루즈삭스','그레이 긴 루즈삭스']}};
-function pinKayaOut(sc){const D=PINK_OUT[pinSeason(sc)];const skirt=Math.random()<0.45;let top=rnd(D.top),outer=rnd(D.outer),k=0;while(outer&&/카디건|베스트/.test(top)&&/블레이저|두름/.test(outer)&&k++<8)outer=rnd(D.outer);const bt=rnd(skirt?D.sk:D.pt),sh=rnd(skirt&&D.ss?D.ss:D.sp);const wrap=/두름|묶음/.test(outer);return [wrap?'':outer,top,wrap?outer:'',bt,sh,rnd(D.acc)].filter(Boolean).join(', ');}
-function pinKayaHome(sc){const D=PINK_HOME[pinSeason(sc)];let top=rnd(D.top),ly=rnd(D.layer),k=0;while(/걸침/.test(ly)&&/카디건|셔츠|스웻|후드|니트/.test(top)&&k++<8)ly=rnd(D.layer);return [top,ly,rnd(D.bottom),rnd(D.socks)].filter(Boolean).join(', ');}
+/* 1.65.99: 카야 찌질해 보이는 조합만 다시 뽑기(아이템은 하나도 빼지 않음). 좋다고 한 조합(회색 니트+진청 와이드 데님, 카디건+와이드 라운지 팬츠, 아누크 니트 셋업)은 막지 않음 */
+const kfMain=t=>String(t||'').split('(')[0];
+const kfCol=t=>{t=kfMain(t);return /버건디/.test(t)?'r':/블랙|검정/.test(t)?'k':/네이비|진청|하늘색/.test(t)?'n':/그레이|차콜/.test(t)?'g':/카멜|브라운|베이지|카키/.test(t)?'b':/화이트|크림|오트밀/.test(t)?'w':'';};
+function kfBadOut(outer,top,bt,sh,acc){const o=outer||'',a=acc||'',mf=/머플러/.test(a),brMini=/브라운.*미니스커트/.test(bt);
+  if(!o&&/니트|스웻|후드|카디건/.test(kfMain(top))&&!/베스트|반팔/.test(kfMain(top))&&/와이드|배기/.test(bt)&&/로퍼|삼바|뉴발란스/.test(sh)&&!(/그레이.*니트/.test(kfMain(top))&&/진청 와이드 데님/.test(bt)))return 1;
+  if(/버건디/.test(a)&&brMini)return 2;
+  if(/하프집업/.test(top)&&/코듀로이 미니스커트/.test(bt))return 3;
+  if(/코트/.test(o)&&brMini&&/로퍼에 흰/.test(sh))return 4;
+  if(mf&&/로퍼에 흰/.test(sh))return 5;
+  if(mf&&new Set([o,top,bt,a].map(kfCol).filter(Boolean)).size>=4)return 6;
+  return 0;}
+function kfBadHome(top,bt){const t=kfMain(top),open=/셔츠/.test(t)&&!/티셔츠|스웻셔츠/.test(t),card=/카디건|후드 집업/.test(t),slim=/슬림|탱크톱|베이비|립 |긴팔 티셔츠|긴팔 톱/.test(t);
+  if(open||slim)return 0;
+  if(card)return /스웻팬츠|조거|파자마 팬츠/.test(bt)?2:0;
+  return /오버핏|박시|스웻셔츠|후드|니트|두꺼운/.test(t)&&/와이드|스웻팬츠|조거|파자마 팬츠/.test(bt)?1:0;}
+function pinKayaOut(sc){let o='',g=0;do{o=pinKayaOutRaw(sc);}while(o.bad&&g++<40);return o.txt;}
+function pinKayaOutRaw(sc){const D=PINK_OUT[pinSeason(sc)];const skirt=Math.random()<0.45;let top=rnd(D.top),outer=rnd(D.outer),k=0;while(outer&&/카디건|베스트/.test(top)&&/블레이저|두름/.test(outer)&&k++<8)outer=rnd(D.outer);const bt=rnd(skirt?D.sk:D.pt),sh=rnd(skirt&&D.ss?D.ss:D.sp);const wrap=/두름|묶음/.test(outer);let acc=rnd(D.acc),b2=bt,s2=sh,q=0;const ow=wrap?'':outer,keep=Math.random()<0.5;while(/머플러/.test(acc)&&[2,5,6].includes(kfBadOut(ow,top,b2,s2,acc))&&q++<30){if(keep){b2=rnd(skirt?D.sk:D.pt);s2=rnd(skirt&&D.ss?D.ss:D.sp);}else acc=rnd(D.acc);}return {bad:kfBadOut(ow,top,b2,s2,acc),txt:[ow,top,wrap?outer:'',b2,s2,acc].filter(Boolean).join(', ')};}
+function pinKayaHome(sc){const D=PINK_HOME[pinSeason(sc)];let top=rnd(D.top),ly=rnd(D.layer),k=0;while(/걸침/.test(ly)&&/카디건|셔츠|스웻|후드|니트/.test(top)&&k++<8)ly=rnd(D.layer);let bt=rnd(D.bottom);k=0;if(kfBadHome(top,bt)){const keep=Math.random()<0.65;while(kfBadHome(top,bt)&&k++<60){if(keep)top=rnd(D.top);else bt=rnd(D.bottom);}k=0;while(/걸침/.test(ly)&&/카디건|셔츠|스웻|후드|니트/.test(top)&&k++<8)ly=rnd(D.layer);}return [top,ly,bt,rnd(D.socks)].filter(Boolean).join(', ');}
+function jhHomePair(){let t=rnd(JH_KAYA_HOME_T),b=rnd(JH_KAYA_HOME_B),k=0;const keep=Math.random()<0.5;while(kfBadHome(t,b)&&k++<60){if(keep)t=rnd(JH_KAYA_HOME_T);else b=rnd(JH_KAYA_HOME_B);}return t+', '+b;}
 const PM_BT=['드레익스 진청 셀비지 데님','리바이스 501 진청 스트레이트 데님','아워레가시 블랙 스트레이트 데님','폴로 랄프로렌 베이지 치노 팬츠','드레익스 올리브 퍼티그 팬츠','드레익스 브라운 코듀로이 팬츠','드레익스 그레이 플란넬 팬츠','네이비 울 와이드 슬랙스','블랙 와이드 팬츠'];
 const PM_SH=['알든 브라운 페니 로퍼에 흰 양말','브라운 스웨이드 로퍼에 네이비 양말','블랙 가죽 로퍼에 흰 양말','브라운 스웨이드 처카 부츠','블랙 가죽 더비 구두에 블랙 양말','뉴발란스 990v6 그레이에 흰 양말','뉴발란스 993 그레이에 흰 양말','파라부트 미카엘 브라운에 그레이 양말','레드윙 목토 브라운 부츠','컨버스 척 70 블랙 하이'];
 const PM_KNIT=['드레익스 그레이 셰틀랜드 크루넥 니트(안에 하늘색 옥스퍼드 버튼다운 셔츠, 칼라가 보임)','드레익스 네이비 셰틀랜드 크루넥 니트(안에 화이트 옥스퍼드 셔츠, 칼라가 보임)','차콜 크루넥 니트','네이비 크루넥 니트','그레이 후드티','블랙 터틀넥 니트','그레이 크루넥 스웻셔츠','오트밀 울 크루넥 니트','네이비 하프집업 니트(안에 화이트 티셔츠)','버건디 셰틀랜드 크루넥 니트'];
@@ -3951,7 +3968,7 @@ const AN_OUT={
  fa:{outer:['토템 블랙 오버사이즈 울 블레이저','토템 그레이 오버사이즈 울 블레이저','버버리 베이지 트렌치코트(허리 벨트를 묶음)','브라운 스웨이드 재킷','',''],top:AN_TOP.concat(['화이트 오버핏 코튼 셔츠(단추 두 개 풀고 소매 걷음)','화이트 티셔츠']),bottom:AN_BT,shoes:AN_SH,acc:['토프 캐시미어 숄을 한쪽 어깨에 걸침','브라운 가죽 벨트(골드 버클)','블랙 가죽 벨트(골드 버클)','작은 타원형 블랙 선글라스','']},
  sp:{outer:['베이지 오버사이즈 리넨 블레이저','버버리 베이지 트렌치코트(앞을 열고 걸침)','토템 그레이 오버사이즈 블레이저','어깨에 크림 니트를 두름','',''],top:['화이트 오버핏 코튼 셔츠(단추 두 개 풀고 소매 걷음)','하늘색 오버핏 코튼 셔츠(단추 두 개 풀고 소매 걷음)','화이트 티셔츠','그레이 얇은 캐시미어 크루넥 니트','오트밀 코튼 니트(안에 화이트 티셔츠 밑단이 보임)','블랙 슬림 긴팔 톱'],bottom:AN_BT.concat(['베이지 치노 와이드 팬츠']),shoes:AN_SH,acc:['브라운 가죽 벨트(골드 버클)','블랙 가죽 벨트(골드 버클)','작은 타원형 블랙 선글라스','']},
  su:{outer:['어깨에 크림 코튼 니트를 두름','',''],top:['화이트 리넨 오버핏 셔츠(단추 두 개 풀고 소매 걷음)','베이지 리넨 반팔 셔츠(단추 두 개 풂)','화이트 립 탱크톱','블랙 슬림 탱크톱','그레이 립 탱크톱','화이트 티셔츠','블랙 리넨 슬리브리스 톱'],bottom:['화이트 리넨 와이드 팬츠','베이지 리넨 와이드 팬츠','블랙 리넨 와이드 팬츠','리바이스 진청 스트레이트 데님','화이트 스트레이트 데님','베이지 리넨 쇼츠'],shoes:['더 로우 블랙 가죽 플립플롭','브라운 가죽 스트랩 샌들','브라운 가죽 피셔맨 샌들','블랙 가죽 슬링백 힐(앞코 각진)','화이트 가죽 스니커즈에 흰 양말'],acc:['브라운 가죽 벨트(골드 버클)','작은 타원형 블랙 선글라스','']}};
-const AN_TAIL='. 적힌 옷 그대로 그린다. 토프·베이지·그레이·크림의 차분한 뉴트럴 톤으로 맞추고, 좋은 소재의 기본 옷을 넉넉하게 겹쳐 입은 절제된 미니멀. 다른 겉옷을 덧입히지 않는다. 세련된 성인 여성의 사복. 프릴·리본·레이스, 큰 로고, 볼캡·비니는 금지. 분홍색 옷은 절대 금지';
+const AN_TAIL='. 적힌 옷 그대로 그린다. 가방이 보이면 어깨에 걸치거나 손에 들고, 크로스로 메지 않는다. 토프·베이지·그레이·크림의 차분한 뉴트럴 톤으로 맞추고, 좋은 소재의 기본 옷을 넉넉하게 겹쳐 입은 절제된 미니멀. 다른 겉옷을 덧입히지 않는다. 세련된 성인 여성의 사복. 프릴·리본·레이스, 큰 로고, 볼캡·비니는 금지. 분홍색 옷은 절대 금지';
 const LM_BT=['르메르 블랙 와이드 테일러드 팬츠(밑단이 신발 등을 덮음)','르메르 다크 브라운 와이드 팬츠(밑단이 신발 등을 덮음)','르메르 차콜 울 와이드 팬츠(밑단이 신발 등을 덮음)','르메르 카키 그레이 와이드 팬츠(밑단이 신발 등을 덮음)','르메르 에크루 와이드 팬츠(밑단이 신발 등을 덮음)','르메르 진청 와이드 데님(밑단이 신발 등을 덮음)'];
 const LM_TOP=['르메르 블랙 오버핏 코튼 셔츠(단추 두 개 풀고 헐렁하게)','르메르 에크루 오버핏 포플린 셔츠(단추 두 개 풀고 헐렁하게)','르메르 초콜릿 브라운 실크 블렌드 셔츠(단추 두 개 풂)','르메르 차콜 울 크루넥 니트','르메르 다크 브라운 울 크루넥 니트','르메르 블랙 슬림 립 긴팔 톱'];
 const LM_SH=['르메르 블랙 가죽 스퀘어토 플랫에 블랙 얇은 양말','블랙 가죽 앵클 부츠(앞코 각진)','블랙 가죽 로퍼에 블랙 양말','다크 브라운 가죽 더비 구두에 브라운 양말'];
@@ -3961,7 +3978,7 @@ const LM_OUT={
  fa:{outer:['르메르 차콜 오버사이즈 울 블레이저','르메르 카키 그레이 트렌치코트(앞을 열고 걸침)','르메르 다크 브라운 가죽 재킷',''],top:LM_TOP,bottom:LM_BT,shoes:LM_SH},
  sp:{outer:['르메르 카키 그레이 트렌치코트(앞을 열고 걸침)','르메르 블랙 얇은 오버사이즈 블레이저','',''],top:LM_TOP,bottom:LM_BT,shoes:LM_SH},
  su:{outer:[''],top:['르메르 블랙 오버핏 반팔 셔츠(단추 두 개 풀고 헐렁하게)','르메르 에크루 오버핏 반팔 셔츠(단추 두 개 풀고 헐렁하게)','르메르 블랙 슬림 탱크톱','르메르 초콜릿 브라운 슬리브리스 톱','르메르 화이트 티셔츠','르메르 카키 그레이 오버핏 반팔 셔츠'],bottom:LM_BT.filter(x=>!/울/.test(x)).concat(['르메르 블랙 리넨 와이드 팬츠','르메르 에크루 리넨 와이드 팬츠']),shoes:['블랙 가죽 플랫 샌들','브라운 가죽 스트랩 샌들','르메르 블랙 가죽 스퀘어토 플랫에 블랙 얇은 양말','블랙 가죽 로퍼에 블랙 양말']}};
-const LM_TAIL='. 적힌 옷 그대로 그린다. 먹색·초콜릿 브라운·카키 그레이·에크루의 차분한 흙빛 톤, 몸을 따라 흐르는 넉넉하고 헐렁한 실루엣, 장식 없는 조용한 옷. 앞을 꼬거나 비튼 디테일, 매듭 장식은 금지. 다른 겉옷을 덧입히지 않는다. 세련된 성인 여성의 사복. 프릴·리본·레이스, 큰 로고, 볼캡·비니는 금지. 분홍색 옷은 절대 금지';
+const LM_TAIL='. 적힌 옷 그대로 그린다. 가방이 보이면 어깨에 걸치거나 손에 들고, 크로스로 메지 않는다. 먹색·초콜릿 브라운·카키 그레이·에크루의 차분한 흙빛 톤, 몸을 따라 흐르는 넉넉하고 헐렁한 실루엣, 장식 없는 조용한 옷. 앞을 꼬거나 비튼 디테일, 매듭 장식은 금지. 다른 겉옷을 덧입히지 않는다. 세련된 성인 여성의 사복. 프릴·리본·레이스, 큰 로고, 볼캡·비니는 금지. 분홍색 옷은 절대 금지';
 function anKayaOut(sc){const D=AN_OUT[pinSeason(sc)];let top=rnd(D.top),outer=rnd(D.outer),k=0;while(outer&&/카디건/.test(top)&&/블레이저|두름|재킷/.test(outer)&&k++<8)outer=rnd(D.outer);let acc=rnd(D.acc);if(/숄/.test(acc)&&/두름|코트/.test(outer))acc='';const wrap=/두름/.test(outer);return [wrap?'':outer,top,wrap?outer:'',rnd(D.bottom),rnd(D.shoes),acc].filter(Boolean).join(', ');}
 function lmKayaOut(sc){const D=LM_OUT[pinSeason(sc)];return [rnd(D.outer),rnd(D.top),rnd(D.bottom),rnd(D.shoes),rnd(LM_BAG)].filter(Boolean).join(', ');}
 function anKayaHome(sc){if(pinSeason(sc)==='su')return rnd(['화이트','베이지','블랙','토프'])+' '+rnd(['리넨 오버핏 셔츠와 같은 색 리넨 와이드 팬츠 셋업','리넨 슬리브리스 톱과 같은 색 리넨 쇼츠 셋업','립 탱크톱과 같은 색 니트 쇼츠 셋업'])+', '+rnd(['맨발이나 흰 양말','흰 양말']);return rnd(['토프','오트밀','그레이','차콜','크림','블랙'])+' '+rnd(['캐시미어 오버핏 크루넥 니트와 같은 톤의 니트 와이드 팬츠 셋업','캐시미어 브이넥 니트와 같은 톤의 니트 와이드 팬츠 셋업','립 니트 카디건과 같은 톤의 니트 와이드 팬츠 셋업(안에 화이트 탱크톱)','캐시미어 후디와 같은 톤의 니트 조거 팬츠 셋업'])+'(잠옷·슬립·가운이 아니라 니트 상하의), '+rnd(['그레이 울 양말','흰 양말','크림 울 양말']);}
@@ -3975,16 +3992,16 @@ function pickJhKaya(sc){
   let out='',g=0,dn=false,lk=false,lkT='',jr=0;
   do{
     lk=false;lkT='';
-    if(isHomeScene(sc||'')){dn=false;out='집에서 편한 차림 — '+(Math.random()<0.2?anKayaHome(sc):Math.random()<0.625?pinKayaHome(sc):(Math.random()<0.3?rnd(D.home):rnd(JH_KAYA_HOME_T)+', '+rnd(JH_KAYA_HOME_B))+', '+rnd(['맨발이나 흰 양말','흰 양말','그레이 긴 루즈삭스','흰 긴 루즈삭스']));}
+    if(isHomeScene(sc||'')){dn=false;out='집에서 편한 차림 — '+(Math.random()<0.2?anKayaHome(sc):Math.random()<0.625?pinKayaHome(sc):(Math.random()<0.3?rnd(D.home):jhHomePair())+', '+rnd(['맨발이나 흰 양말','흰 양말','그레이 긴 루즈삭스','흰 긴 루즈삭스']));}
     else if((jr=Math.random())<0.2){lk=true;dn=false;lkT=AN_TAIL;out='무심한 프레피 사복 — '+anKayaOut(sc);}
     else if(jr<0.35){lk=true;dn=false;lkT=LM_TAIL;out='무심한 프레피 사복 — '+lmKayaOut(sc);}
     else if(Math.random()<0.615){lk=true;dn=false;out='무심한 프레피 사복 — '+pinKayaOut(sc);}
-    else if(Math.random()<0.4){lk=true;dn=false;const L=rnd(JH_KAYA_LOOKS);out='무심한 프레피 사복 — '+L;if(jhWinterOut(sc))out+=/블레이저/.test(L)?', 아크네 스튜디오 그레이 울 머플러를 목에 두름':', 겉옷(추운 겨울 야외라 위 옷 위에 걸쳐 입는다): '+rnd(JH_KAYA_LOOK_OUTER);}
+    else if(Math.random()<0.4){lk=true;dn=false;let L=rnd(JH_KAYA_LOOKS),kl=0;while(!jhWinterOut(sc)&&/크루넥 니트\(안에 하늘색.*블랙 와이드 슬랙스/.test(L)&&kl++<20)L=rnd(JH_KAYA_LOOKS);out='무심한 프레피 사복 — '+L;if(jhWinterOut(sc))out+=/블레이저/.test(L)?', 아크네 스튜디오 그레이 울 머플러를 목에 두름':', 겉옷(추운 겨울 야외라 위 옷 위에 걸쳐 입는다): '+rnd(JH_KAYA_LOOK_OUTER);}
     else{dn=Math.random()<0.4;let t=rnd(D.top),bt=dn?rnd(D.denim):rnd(D.bottom),k=0;while(!dn&&/크롭|탱크톱$|베이비 티셔츠$|긴팔 톱$/.test(t)&&/마이크로|복서|스웻 쇼츠/.test(bt)&&k++<8)bt=rnd(D.bottom);let sh=rnd(D.shoes);k=0;while(dn&&/롱 바이커|웨스턴/.test(sh)&&k++<8)sh=rnd(D.shoes);out='꾸안꾸 걸리시 캐주얼 — '+[t,bt,sh,rnd(D.acc)].filter(Boolean).join(', ');if(jhWinterOut(sc)){let lo='';try{lo=localStorage.getItem('chat2img_codex_last_jhouter')||'';}catch(e){}let o=rnd(JH_KAYA_OUTER),k2=0;while(o===lo&&k2++<6)o=rnd(JH_KAYA_OUTER);try{localStorage.setItem('chat2img_codex_last_jhouter',o);}catch(e){}out+=', 겉옷(추운 겨울 야외라 위 옷 위에 걸쳐 입는다): '+o;}}
   }while(out===l&&g++<5);
   try{localStorage.setItem(K,out);}catch(e){}
   if(lk&&lkT)return out+lkT;
-  if(lk)return out+'. 적힌 옷 그대로 그린다. 옷은 몸에 붙지 않는 넉넉한 핏으로 무심하게 걸친 듯 입는다. 셔츠는 맨 위 단추를 풀고 입는다. 로퍼·운동화에는 양말이 꼭 보이게 신기고, 바지 밑단과 신발 사이로 맨 발목이 보이지 않게 한다. 핀터레스트 스트릿 사진 같은 세련된 성인 여성의 사복. 롱스커트·볼캡·버킷햇·비니는 금지. 분홍색 옷은 절대 금지';
+  if(lk)return out+'. 적힌 옷 그대로 그린다. 가방이 보이면 어깨에 걸치거나 손에 들고, 크로스로 메지 않는다. 옷은 몸에 붙지 않는 넉넉한 핏으로 무심하게 걸친 듯 입는다. 셔츠는 맨 위 단추를 풀고 입는다. 로퍼·운동화에는 양말이 꼭 보이게 신기고, 바지 밑단과 신발 사이로 맨 발목이 보이지 않게 한다. 핀터레스트 스트릿 사진 같은 세련된 성인 여성의 사복. 롱스커트·볼캡·버킷햇·비니는 금지. 분홍색 옷은 절대 금지';
   return out+'. 적힌 옷 그대로 그린다. '+(dn?'데님 팬츠는 골반에 걸쳐 입는 넉넉한 핏으로, 상의와 길이 대비가 살게 그린다.':'상의는 넉넉한 오버핏으로 엉덩이를 살짝 덮고, 짧은 하의 아래로 맨다리가 길게 보이게 그린다(타이츠·스타킹·레깅스를 임의로 신기지 않는다).')+' 운동화·로퍼·플랫에는 양말이 꼭 보이게 신긴다. 대충 걸친 듯한데 예쁜 한국 인스타 감성 사복. 정장·블레이저·롱코트·롱스커트·와이드 슬랙스·볼캡·버킷햇·비니는 금지. 분홍색 옷은 절대 금지';
 }
 const JH_SUIT=['생로랑 블랙 더블 브레스트 수트, 화이트 셔츠, 블랙 슬림 타이','생로랑 블랙 싱글 수트, 블랙 셔츠(단추 두 개 풂), 노타이','톰포드 차콜 쓰리피스 수트(베스트 포함), 화이트 셔츠, 차콜 타이','톰포드 네이비 피크드 라펠 수트, 화이트 셔츠, 네이비 타이','톰포드 블랙 수트, 화이트 셔츠, 노타이','조르지오 아르마니 차콜 여유 있는 핏 수트, 블랙 니트 티셔츠','조르지오 아르마니 그레이지 여유 있는 핏 더블 수트, 화이트 셔츠, 노타이','랄프로렌 퍼플 라벨 네이비 핀스트라이프 더블 수트, 화이트 셔츠, 네이비 타이','랄프로렌 퍼플 라벨 차콜 플란넬 수트, 라이트 블루 셔츠, 네이비 타이','허즈번즈 파리 다크 브라운 수트, 아이보리 셔츠, 노타이'];

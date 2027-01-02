@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 휴대폰 몰래보기
 // @namespace    vivianchoiey-phone-peek
-// @version      1.15.0
+// @version      1.15.1
 // @description  피스 없이 캐릭터의 휴대폰을 몰래 보기. 방 전체 대화를 읽어 메시지·통화·메모·사진첩·검색 기록을 만들고, 본 내용을 입력창에 넣어 줌 (전송은 직접)
 // @match        https://zeta-ai.io/*
 // @match        https://www.zeta-ai.io/*
@@ -735,6 +735,7 @@ msg의 who는 폰 주인이 보낸 줄이면 폰 주인 이름, 아니면 상대
   .wr{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:6px 20px 0}.wg{display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;height:142px;border-radius:23px;overflow:hidden;font-size:13px;color:#000;box-shadow:0 1px 4px #0003;line-height:1.400}.wg .hd{background:#f9c52b;color:#4a3800;padding:7px 15px;font-weight:600}.wg .in{display:block;padding:12px 15px}
   .dk{position:absolute;left:12px;right:12px;bottom:22px;height:86px;border-radius:34px;background:#ffffff4d;backdrop-filter:blur(22px) saturate(1.500);-webkit-backdrop-filter:blur(22px) saturate(1.500);display:grid;grid-template-columns:repeat(4,1fr);align-items:center;padding:0 3px;z-index:3}.dk .ap>svg{margin-bottom:0}
   .lo .hm .wr{padding-top:2px}.lo .hm .wg{height:128px;line-height:1.300}.lo .hm .wg .hd{padding:4px 13px}.lo .hm .wg .in{padding:7px 13px}.lo .hm .gr{gap:6px 0;padding:8px 14px 4px}.lo .hm .ap>svg,.lo .hm .fo{width:54px;height:54px;margin-bottom:2px}.lo .pl{bottom:112px}.lo .pl button{height:28px}.lo .hm{padding-bottom:32px}
+  .er.ho{position:absolute;left:18px;right:18px;bottom:160px;margin:0;z-index:5;box-shadow:0 6px 20px #0004}
   .hm{bottom:112px;padding-bottom:46px}.pl{position:absolute;bottom:116px;left:0;right:0;display:flex;justify-content:center;gap:7px;z-index:4}.pl button{background:#ffffff4d;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-radius:17px;height:34px;padding:0 15px;font-size:13px;font-weight:600;text-shadow:0 1px 3px #0006}
   .ov{position:absolute;inset:0;z-index:7;background:#0003;backdrop-filter:blur(26px);-webkit-backdrop-filter:blur(26px);display:flex;flex-direction:column;align-items:center;justify-content:center}.ov h4{font-size:27px;font-weight:600;margin:0 0 14px}.ov .gr{width:300px;grid-template-columns:repeat(3,1fr);background:#ffffff40;border-radius:36px;padding:22px 14px}
   .gb{background:#f2f2f7}.nv{height:46px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;color:#0a7aff;font-size:17px}.nv b{color:#000;font-weight:600;flex:1;text-align:center;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.nv button{min-width:66px;height:44px}.nv i{min-width:66px}
@@ -1160,13 +1161,19 @@ ${old ? `이어서 쓰는 중이야. 새 글만 1~3개 써. [이미 있는 게�
     else { const sp = arr(d.special).slice(0, 3).map((_, i) => 'sp' + i), pre = (Array.isArray(d.home) ? d.home : []).map(k => ({ health: 'hea', weather: 'wea' }[k] || k)).filter(k => BASE.includes(k)); ks = [...new Set([...sp, 'sns', ...pre, ...BASE, ...arr(d.special).slice(3, 6).map((_, i) => 'sp' + (i + 3))])]; dock = `<div class="dk">${['call', 'msg', 'search', 'talk'].map(k => appBtn(k, d, 0)).join('')}</div>`; }
     const show = d.old ? ks : [...ks.slice(0, 14), 'set'], rest = d.old ? [] : ks.slice(14);
     const wg = d.old ? [] : [...new Set([...(Array.isArray(d.widgets) ? d.widgets : []), 'memo', 'wea', 'cal'])].map(k => Object.prototype.hasOwnProperty.call(WG, k) && WG[k](d)).filter(Boolean).slice(0, 2);
-    return `<div class="sc hm">${wg.length === 2 ? `<div class="wr">${wg.join('')}</div>` : ''}<div class="gr">${show.map(k => appBtn(k, d)).join('')}${rest.length ? `<button class="ap" data-a="fold"><div class="fo">${rest.map(icon).join('')}</div>${rest.some(k => S.nw[k]) ? NEW : ''}<span>기타</span></button>` : ''}</div>${S.err ? `<div class="er">${esc(S.err)}</div>` : ''}</div><div class="pl"${d.old ? ' style="bottom:40px"' : ''}><button data-a="peek">새로 훔쳐보기</button>${S.info.chars.length > 1 ? '<button data-a="other">다른 사람 폰</button>' : ''}</div>${dock}`
+    return `<div class="sc hm">${wg.length === 2 ? `<div class="wr">${wg.join('')}</div>` : ''}<div class="gr">${show.map(k => appBtn(k, d)).join('')}${rest.length ? `<button class="ap" data-a="fold"><div class="fo">${rest.map(icon).join('')}</div>${rest.some(k => S.nw[k]) ? NEW : ''}<span>기타</span></button>` : ''}</div></div>${S.err ? `<div class="er ho">${esc(S.err)}</div>` : ''}<div class="pl"${d.old ? ' style="bottom:40px"' : ''}><button data-a="peek">새로 훔쳐보기</button>${S.info.chars.length > 1 ? '<button data-a="other">다른 사람 폰</button>' : ''}</div>${dock}`
       + (S.fold && rest.length ? `<div class="ov" data-a="unfold"><h4>기타</h4><div class="gr">${rest.map(k => appBtn(k, d)).join('')}</div></div>` : '');
   }
   const LK = k => { k = String(k || ''); return Object.keys(NM).find(x => NM[x].includes(k)) || ([[/배달|주문/, 'food'], [/날씨|기상|기온/, 'wea'], [/메일/, 'mail'], [/전화|통화/, 'call'], [/캘린더|일정|알림장/, 'cal'], [/알람|시계/, 'alarm'], [/은행|카드|결제|페이/, 'pay'], [/음악/, 'music'], [/건강|걸음/, 'hea'], [/단톡|톡/, 'talk'], [/메모/, 'memo'], [/사진/, 'photo'], [/지도/, 'map'], [/heyday|게시물|댓글/, 'sns']].find(x => x[0].test(k)) || [0, 'msg'])[1]; };
 
+  /* 손가락이나 마우스로 누르고 있는 동안 화면을 새로 그리면 누른 단추가 사라져서 안 눌림 → 뗀 뒤에 그림 */
+  let press = 0, later = false;
+  root.addEventListener('pointerdown', () => { press = Date.now(); }, true);
+  const lift = () => { if (!press) return; press = 0; setTimeout(() => { if (later && !press) draw(); }, 60); };
+  for (const t of ['pointerup', 'pointercancel']) addEventListener(t, lift, true);
   function draw() {
     if (!S.open) return;
+    if (press && Date.now() - press < 1500) { if (!later) { later = true; setTimeout(() => { if (later) draw(); }, 1600); } return; } later = false;
     const c = who(), x = cur(), d = S.d = x && x.d, n = new Date(), nw = String((d && d.now) || '').match(/^(.*?)\s*((?:오전|오후)\s*\d+:\d+)$/);
     S.nw = d ? look(x) : {};
     S.today = nw ? (nw[1].match(/\d+월 \d+일/) || [''])[0] : '';
@@ -1181,7 +1188,7 @@ ${old ? `이어서 쓰는 중이야. 새 글만 1~3개 써. [이미 있는 게�
     if (S.busy) h = lock(`<b>${esc(c.name)}의 폰을 몰래 여는 중</b>${S.step ? `<div style="font-size:14px;margin-top:5px">${S.step}</div>` : ''}<div class="ld"><i></i><i></i><i></i></div><button class="big g" data-a="stop">그만두기</button>`);
     else if (S.app === 'set') { h = V.set(d); w = false; }
     else if (!d && S.sy) h = lock('<b style="font-size:15px">다른 기기에서 본 폰이 있나 찾는 중</b><div class="ld"><i></i><i></i><i></i></div><div style="height:40px"></div>');
-    else if (!d) h = lock(`${err}<button class="big g" data-a="peek"${S.info && c.name ? '' : ' disabled'}>${S.info ? esc(c.name) + '의 폰 몰래보기' : S.err ? '방을 못 읽었어요' : '방을 읽는 중'}</button><button style="padding:12px;font-size:14px" data-a="app" data-v="set">설정·배경화면</button>`);
+    else if (!d) h = lock(`${err}<button class="big g" data-a="${!S.info && S.err ? 'again' : 'peek'}"${(S.info && c.name) || (!S.info && S.err) ? '' : ' disabled'}>${S.info ? esc(c.name) + '의 폰 몰래보기' : S.err ? '다시 읽기' : '방을 읽는 중'}</button><button style="padding:12px;font-size:14px" data-a="app" data-v="set">설정·배경화면</button>`);
     else if (S.lock) h = `<div data-a="unlock" class="un" style="position:absolute;inset:0;touch-action:none;cursor:pointer">${lock(arr(d.lock).slice(0, 4).map(k => { const a = LK(k.app); return `<div class="ntf" data-a="nt" data-v="${a}" style="cursor:pointer">${IC[a]()}<div><b>${esc(k.app)}<em>${esc(tm(k.time))}</em></b>${esc(k.text)}</div></div>`; }).join('') + '<button data-a="unlock" style="font-size:14px;font-weight:600;padding:20px 0 10px;text-shadow:0 0 5px #000a">위로 밀거나 눌러서 열기</button>')}</div>`;
     else if (!S.app) h = wallHtml() + homeHtml(d);
     else { w = S.app === 'wea' || S.app === 'cam'; h = (spec(S.app) ? V.sp : V[S.app])(d); }
@@ -1214,7 +1221,7 @@ ${old ? `이어서 쓰는 중이야. 새 글만 1~3개 써. [이미 있는 게�
   async function enter(room) {
     if (S.busy) S.busy.abort();
     home(); Object.assign(S, { room, info: null, who: 0, at: 0, busy: null, err: '', lock: true, wall: null, wurl: '' }); draw();
-    try { const i = await readInfo(room); if (S.room !== room) return; S.info = i; const l = saved(room)[0], n = l ? i.chars.findIndex(c => c.name === l.who) : 0; S.who = Math.max(0, n); loadWall(); S.sy = !l; const fin = () => { if (S.room !== room || !S.sy) return; S.sy = false; const q = saved(room)[0], z = q ? i.chars.findIndex(c => c.name === q.who) : -1; if (z >= 0 && z !== S.who) { S.who = z; loadWall(); } draw(); }; const sp = commit(room); within(sp, 8000).then(fin); syncPhone(room).then(() => { autoMem(room).catch(() => {}); return autoShoot(room); }).catch(() => {}); } catch (e) { if (S.room === room) S.err = e.message; }
+    try { const i = await readInfo(room).catch(async () => { await new Promise(f => setTimeout(f, 1500)); return readInfo(room); }); /* 잠깐 끊긴 거면 한 번 더 */ if (S.room !== room) return; S.info = i; const l = saved(room)[0], n = l ? i.chars.findIndex(c => c.name === l.who) : 0; S.who = Math.max(0, n); loadWall(); S.sy = !l; const fin = () => { if (S.room !== room || !S.sy) return; S.sy = false; const q = saved(room)[0], z = q ? i.chars.findIndex(c => c.name === q.who) : -1; if (z >= 0 && z !== S.who) { S.who = z; loadWall(); } draw(); }; const sp = commit(room); within(sp, 8000).then(fin); syncPhone(room).then(() => { autoMem(room).catch(() => {}); return autoShoot(room); }).catch(() => {}); } catch (e) { if (S.room === room) S.err = e.message; }
     if (S.room === room) draw();
   }
   function toggle(v) {
@@ -1273,7 +1280,8 @@ ${old ? `이어서 쓰는 중이야. 새 글만 1~3개 써. [이미 있는 게�
     const a = b.dataset.a, v = b.dataset.v;
     if (b.dataset.p) { const s = picks[+b.dataset.p]; S.pick = S.pick === s ? null : s; S.msg = ''; return draw(); }
     if (a === 'x') return toggle(false);
-    if (a === 'peek') return peek();
+    if (a === 'again') return enter(S.room);
+    if (a === 'peek') return S.info ? peek() : enter(S.room).then(() => { if (S.info) peek(); });
     if (a === 'unlock') return unlock();
     if (a === 'wpick') return file.click();
     if (a === 'unfold' && e.target.closest('.gr')) return;

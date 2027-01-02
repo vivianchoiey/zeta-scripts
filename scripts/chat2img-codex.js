@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.65.101
+// @version      1.65.102
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -4298,6 +4298,24 @@ function pickIrimOutfit(scene){
   try{localStorage.setItem(LAST_IRIM_KEY,pick);}catch(e){}
   return pick;
 }
+// ===== 백이도 방 (2027-01-02): 밖은 스트릿(권이림 풀)과 부잣집 아들 사복을 반반, 집은 부잣집 아들 집 옷만 =====
+const IDO_TOP=['피어오브갓 에센셜 그레이 헤비 후드티','피어오브갓 에센셜 블랙 헤비 후드티','로로피아나 차콜 캐시미어 크루넥 니트','로로피아나 네이비 캐시미어 크루넥 니트','더 로우 블랙 캐시미어 크루넥 니트','브루넬로 쿠치넬리 그레이 크루넥 스웻셔츠','로로피아나 그레이 캐시미어 하프집업 니트','제임스 펄스 블랙 헤비 롱슬리브 티셔츠'];
+const IDO_BT=['더 로우 블랙 울 와이드 팬츠','더 로우 차콜 울 와이드 팬츠','브루넬로 쿠치넬리 그레이 플란넬 팬츠(넉넉한 일자)','아크네 스튜디오 블랙 스트레이트 데님','더 로우 진청 스트레이트 데님','로로피아나 다크 브라운 코듀로이 팬츠(넉넉한 일자)'];
+const IDO_SH=['뉴발란스 990v6 그레이에 흰 양말','뉴발란스 993 그레이에 흰 양말','커먼 프로젝트 화이트 가죽 스니커즈에 흰 양말','로로피아나 브라운 스웨이드 로퍼에 그레이 양말','더 로우 블랙 가죽 첼시 부츠','아디다스 삼바 블랙에 흰 양말'];
+const IDO_ACC=['롤렉스 서브마리너 시계','롤렉스 데이토나 시계','파텍필립 노틸러스 시계',''];
+const IDO_OUT={
+ wi:{outer:['로로피아나 네이비 캐시미어 숏코트(앞을 열고 걸침)','더 로우 블랙 캐시미어 롱코트(앞을 열고 걸침)','로로피아나 카멜 캐시미어 코트(앞을 열고 걸침)','더 로우 차콜 울 발마칸 코트','몽클레르 블랙 숏 패딩 재킷','브루넬로 쿠치넬리 다크 브라운 시어링 재킷','벨스타프 트라이얼마스터 블랙 왁스 재킷'],top:IDO_TOP,bottom:IDO_BT,shoes:IDO_SH},
+ fa:{outer:['브루넬로 쿠치넬리 브라운 스웨이드 재킷','더 로우 블랙 가죽 재킷','로로피아나 네이비 울 셔츠 재킷','로로피아나 네이비 캐시미어 숏코트(앞을 열고 걸침)','벨스타프 트라이얼마스터 블랙 왁스 재킷',''],top:IDO_TOP,bottom:IDO_BT,shoes:IDO_SH},
+ sp:{outer:['브루넬로 쿠치넬리 브라운 스웨이드 재킷','더 로우 블랙 가죽 재킷','로로피아나 네이비 울 셔츠 재킷','',''],top:IDO_TOP.concat(['제임스 펄스 화이트 헤비 티셔츠','로로피아나 화이트 리넨 셔츠(단추 두 개 풀고 소매 걷음)']),bottom:IDO_BT.slice(0,5),shoes:IDO_SH},
+ su:{outer:[''],top:['제임스 펄스 블랙 반팔 티셔츠','제임스 펄스 화이트 반팔 티셔츠','더 로우 네이비 반팔 니트 티셔츠','로로피아나 화이트 리넨 셔츠(단추 두 개 풀고 소매 걷음)','로로피아나 하늘색 리넨 셔츠(단추 두 개 풀고 소매 걷음)'],bottom:['로로피아나 베이지 리넨 와이드 팬츠','더 로우 블랙 와이드 팬츠','더 로우 진청 스트레이트 데님','로로피아나 네이비 리넨 팬츠(넉넉한 일자)'],shoes:IDO_SH.filter(x=>!/부츠/.test(x))}
+};
+const IDO_HOME={
+ top:['제임스 펄스 블랙 반팔 티셔츠(팔 근육이 드러남)','제임스 펄스 화이트 반팔 티셔츠(팔 근육이 드러남)','제임스 펄스 차콜 반팔 티셔츠(팔 근육이 드러남)','제임스 펄스 네이비 반팔 티셔츠(팔 근육이 드러남)','더 로우 블랙 헤비 코튼 티셔츠(팔 근육이 드러남)','로로피아나 그레이 반팔 니트 티셔츠(팔 근육이 드러남)','로로피아나 네이비 반팔 니트 티셔츠(팔 근육이 드러남)','제임스 펄스 블랙 민소매 티셔츠(어깨와 팔 근육이 드러남)'],
+ warm:['제임스 펄스 차콜 롱슬리브 티셔츠(소매를 걷음)','제임스 펄스 블랙 롱슬리브 티셔츠(소매를 걷음)','더 로우 블랙 캐시미어 크루넥 니트','로로피아나 차콜 캐시미어 크루넥 니트','로로피아나 네이비 캐시미어 크루넥 니트','로로피아나 그레이 캐시미어 브이넥 니트(안에 화이트 티셔츠)','피어오브갓 에센셜 그레이 헤비 후드티','피어오브갓 에센셜 블랙 헤비 후드티','브루넬로 쿠치넬리 그레이 크루넥 스웻셔츠','로로피아나 블랙 캐시미어 후드 집업(안에 화이트 티셔츠)','로로피아나 네이비 캐시미어 카디건(안에 화이트 티셔츠)','제임스 펄스 네이비 와플 헨리넥 티셔츠(단추 풀고 소매 걷음)'],
+ bottom:['로로피아나 그레이 캐시미어 조거 팬츠','로로피아나 블랙 캐시미어 조거 팬츠','로로피아나 차콜 캐시미어 조거 팬츠','로로피아나 네이비 캐시미어 이지 팬츠','제임스 펄스 블랙 라운지 팬츠','제임스 펄스 그레이 스웻팬츠','더 로우 블랙 코튼 와이드 팬츠','브루넬로 쿠치넬리 그레이 플란넬 드로스트링 팬츠','브루넬로 쿠치넬리 네이비 스웻팬츠'],
+ socks:['흰 양말','그레이 양말','블랙 양말'],acc:['롤렉스 서브마리너 시계','','','']};
+const IDO_RULE='. 백이도는 189cm에 운동을 오래 해 어깨가 넓고 몸이 탄탄하다. 돈 많은 집 아들이 좋은 옷을 무심하게 툭 걸친 차림으로, 좋은 소재와 넉넉한 핏으로 비싸 보이게 그린다. 적힌 브랜드 옷 그대로 그린다. 큰 로고, 볼캡·버킷햇·비니·반바지·연청 데님·스키니 핏은 금지.';
+function pickIdo(sc){const K='chat2img_codex_last_ido';let l='';try{l=localStorage.getItem(K)||'';}catch(e){}let o='',g=0;do{if(isHomeScene(sc||'')){const su=pinSeason(sc)==='su';o='집 편한 차림 — '+[su||Math.random()<0.5?rnd(IDO_HOME.top):rnd(IDO_HOME.warm),rnd(su?IDO_HOME.bottom.filter(x=>!/플란넬/.test(x)):IDO_HOME.bottom),rnd(IDO_HOME.socks),rnd(IDO_HOME.acc)].filter(Boolean).join(', ');}else{o=Math.random()<0.5?pickIrimOutfit(sc):'';if(!o||/^집 편한/.test(o)){const D=IDO_OUT[pinSeason(sc)];o='돈 많은 집 아들의 무심한 사복 — '+[rnd(D.outer),rnd(D.top),rnd(D.bottom),rnd(D.shoes),rnd(IDO_ACC)].filter(Boolean).join(', ');}}}while(o===l&&g++<5);try{localStorage.setItem(K,o);}catch(e){}return o;}
 // ===== 권이현 전용 풀 (고정 프롬프트에 '권이현'이 있을 때만 작동) =====
 // 32살 건축가, 도쿄 거주. 올블랙 위주 미니멀(질 샌더·더 로우·르메르·이세이 미야케 옴므 플리세·요지 야마모토·꼼데가르송 옴므) + 랄프로렌 퍼플라벨·폴로 + 벨스타프.
 const IHYUN={
@@ -4756,7 +4774,7 @@ window.fetch=function(input,init){
             add+=SH_RATIO+SH_KAYA_RULE+'\n\n'+SH_BODY;
             if(kind==='sleep'){const shs=rnd(SH_HOME.sleep);add+='\n\n이수현 의상 (대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): 잠옷 — '+shs+'. 무늬 없이 단정한 잠옷으로, 적힌 브랜드 옷 그대로.';console.log('[Chat2Img-Codex] 이수현 잠옷:',shs);}
           }
-          body.prompt=p+add+(/권이림|권지우|백준희|비타|권유진|정유건|남해진|이수현|옥태석|탁이묵|\[동한\]/.test(p)?NO_BUCKET_IRIM.replace('권이림의',/권유진/.test(p)?'권유진의':'권이림·권지우의').replace('(수영복·잠옷 제외)','(수영복·잠옷·축구 경기복·동화풍 반바지 제외)'):NO_BUCKET);
+          body.prompt=p+add+(/권이림|권지우|백준희|비타|권유진|정유건|남해진|이수현|옥태석|탁이묵|백이도|\[동한\]/.test(p)?NO_BUCKET_IRIM.replace('권이림의',/권유진/.test(p)?'권유진의':'권이림·권지우의').replace('(수영복·잠옷 제외)','(수영복·잠옷·축구 경기복·동화풍 반바지 제외)'):NO_BUCKET);
           if(suhyeonRoom||String(body.characterName||'').trim()==='동한'||characterText.includes('[동한]'))body.prompt=body.prompt.startsWith(p)?p+shClean(body.prompt.slice(p.length)):body.prompt;
           if(/김두강|양석민/.test(body.prompt))body.prompt=dropGwagon(body.prompt); // 두강 방은 가난한 설정이라 지바겐 문장 뺌
           init={...init,body:JSON.stringify(body)};
@@ -5112,11 +5130,11 @@ window.fetch=function(input,init){
           // 정유건·남해진: 권이림과 같은 스트릿·아메카지 풀 (2026-12-16)
           if(characterText.includes('옥태석')||String(body.characterName||'').includes('옥태석')){/* 옥태석 방(2026-12-31): 카야는 앞을 못 봄 — 선글라스는 빼고, 흰 지팡이는 장면에 맞게 */const tsS=stripRuleLines(sceneText).slice(-500);let tsC='';if(/안겨|안기|안아|안은|안고|끌어안|껴안|포옹|업혀|업고|업은|키스|입맞|입을 맞|누워|누운|눕|잠들|자고 있|이불|침대|욕실|샤워|씻/.test(tsS))tsC='이 장면에서는 흰 지팡이를 그리지 않는다(두 손이 자유롭지 않거나 누워 있는 장면이다).';else if(isHomeScene(tsS))tsC='지금은 집 안이라 흰 지팡이를 손에 들지 않는다 — 익숙한 집에서는 지팡이 없이 지낸다. 지팡이는 그리지 않거나, 현관 쪽 벽에 세워 둔 모습으로 작게만 보인다.';else if(/차 안|차안|조수석|운전석|뒷좌석|택시|버스|지하철|기차|비행기/.test(tsS))tsC='지금은 차나 탈것 안이라 흰 지팡이를 짧게 접어 무릎 위나 발치에 둔다. 펼쳐서 짚고 있지 않다.';else if(/앉아|앉은|앉았|앉는|카페|식당|레스토랑|테이블|벤치|의자|병원|대기실|진료/.test(tsS)&&!/걷|걸어|걸으|일어나|일어서|나서/.test(tsS))tsC='지금은 앉아 있는 장면이라 흰 지팡이를 짧게 접어 테이블 위나 무릎 옆에 두거나, 의자 옆에 기대어 세워 둔다. 손에 짚고 있지 않다.';else tsC='지금은 밖에서 서 있거나 걷는 장면이라 접이식 흰 지팡이(시각장애인용 흰 케인)를 한 손에 짚고 있다 — 지팡이 끝이 발 앞쪽 바닥에 닿아 있다. 상대가 팔을 잡아 주고 있어도 다른 손으로 지팡이를 든다.';add=add.replace(/,\s*[^,.\n]*선글라스[^,.\n]*/g,'')+'\n\n최카야 흰 지팡이 (이 방, 최우선): 최카야는 앞을 보지 못해 밖에서는 접이식 흰 지팡이를 쓴다. '+tsC+' 최카야는 선글라스를 쓰지 않는다 — 눈을 가리지 않고, 초점 없이 살짝 빗나간 눈이 그대로 보이게 그린다.';console.log('[Chat2Img-Codex] 옥태석 방 지팡이:',tsC);}
           if(characterText.includes('탁이묵')||String(body.characterName||'').includes('탁이묵'))add+=IMUK_KAYA_BODY;
-          for(const irimLike of ['정유건','남해진','동한','옥태석','탁이묵']){
+          for(const irimLike of ['정유건','남해진','동한','옥태석','탁이묵','백이도']){
           if((irimLike==='동한'?(String(body.characterName||'').trim()==='동한'||characterText.includes('[동한]')):(characterText.includes(irimLike)||String(body.characterName||'').includes(irimLike)))&&!characterText.includes('권이림')&&!/맨몸|상의\s*탈의|알몸|탈의 중|목욕|샤워|속옷만|잠옷|파자마|수영복/.test(sceneText)){
-            let yg=pickIrimOutfit(sceneIdx>=0?sceneText:'');
+            let yg=irimLike==='백이도'?pickIdo(sceneIdx>=0?stripRuleLines(sceneText):''):pickIrimOutfit(sceneIdx>=0?sceneText:'');
             if(irimLike==='동한'&&/^멋 부린/.test(yg)){/* 동한 방(2026-12-21): 코트도 나오지만 봄버·오버핏 가죽 재킷이 더 자주 */if(/블랙 울 오버코트|캐피탈 링 코트\(네이비\)/.test(yg)&&Math.random()<0.7)yg=yg.replace(/블랙 울 오버코트|캐피탈 링 코트\(네이비\)/,rnd(DH_MAN_OUTER));if(/봄버 재킷|가죽 (?:라이더 |플라이트 )?재킷/.test(yg))yg+=' — 겉옷은 적힌 봄버·가죽 재킷 그대로 그린다(겨울이어도 롱코트로 바꾸지 않는다)';}
-            add+='\n\n'+irimLike+' 의상 (이 인물이 지금 장면에 등장할 때만 적용한다. 장면에 없는 인물은 그리지 않는다. 대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): '+yg+IRIM_RULE.replace('. 권이림은 28살 직장인, 188cm에 넓은 어깨와 탄탄한 체격.','.');
+            add+='\n\n'+irimLike+' 의상 (이 인물이 지금 장면에 등장할 때만 적용한다. 장면에 없는 인물은 그리지 않는다. 대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): '+yg+(irimLike==='백이도'&&/^돈 많은|^집 편한/.test(yg)?IDO_RULE:IRIM_RULE.replace('. 권이림은 28살 직장인, 188cm에 넓은 어깨와 탄탄한 체격.','.'));
             console.log('[Chat2Img-Codex] '+irimLike+' 의상:',yg);
             if(irimLike==='정유건')add+='\n\n정유건 화상 흉터 (최우선, 모든 그림에 반드시): 정유건의 왼쪽 얼굴에는 넓은 화상 흉터가 있다. 왼쪽 광대와 볼에서 턱선을 지나 목 왼쪽 옆, 쇄골 위까지 한 덩어리로 이어진다. 주변 피부보다 확실히 붉고 짙은 색이며, 표면이 울퉁불퉁하게 일그러지고 당겨진 화상 자국 질감이다. 흉터의 가장자리 경계가 또렷하게 보이게 그린다 — 옅은 홍조나 가는 해칭 몇 줄, 그림자처럼 흐릿하게 그리면 틀린 그림이다. 얼굴 왼쪽이나 목이 화면에 보이면 반드시 그린다. 머리카락·옷깃·조명으로 가리거나 지우지 않는다. 얼굴 오른쪽과 최카야에게는 흉터를 그리지 않는다.';
             if(irimLike==='동한')add+='\n\n동한 손등 흉터 (최우선, 모든 그림에 반드시): 동한의 오른 손등에는 넓은 화상 흉터가 하나 있다. 손등 대부분을 덮는 한 덩어리의 큰 흉터로, 주변 피부보다 붉고 살짝 번들거리며 표면이 불규칙하게 당겨진 화상 자국 질감이다. 동그란 점 여러 개나 구멍처럼 파인 자국으로 그리지 않는다 — 큰 흉터 하나다. 동한의 오른손이 화면에 조금이라도 나오면 손등의 흉터를 반드시 또렷하게 그린다 — 흉터 없는 깨끗한 오른 손등은 틀린 그림이다. 손바닥 쪽만 보이는 각도는 피하고 손등이 보이게 그린다. 왼손과 카야의 손에는 흉터를 그리지 않는다.';
@@ -5149,7 +5167,7 @@ window.fetch=function(input,init){
             add+='\n\n권도형 의상 (대화 내용에 이 인물이 입은 옷이 나와 있으면 대화 속 옷을 그대로 그리고 아래는 무시한다. 대화에 옷 언급이 없을 때만 아래 옷을 입힌다): '+dh+DOHYUNG_RULE;
             console.log('[Chat2Img-Codex] 권도형 의상:',dh);
           }
-          body.prompt=p+add+(/권이림|권지우|권유진|정유건|남해진|이수현|옥태석|탁이묵|\[동한\]/.test(p)?NO_BUCKET_IRIM.replace('권이림의',/권유진/.test(p)?'권유진의':'권이림·권지우의').replace('(수영복·잠옷 제외)','(수영복·잠옷·축구 경기복·동화풍 반바지 제외)'):NO_BUCKET);
+          body.prompt=p+add+(/권이림|권지우|권유진|정유건|남해진|이수현|옥태석|탁이묵|백이도|\[동한\]/.test(p)?NO_BUCKET_IRIM.replace('권이림의',/권유진/.test(p)?'권유진의':'권이림·권지우의').replace('(수영복·잠옷 제외)','(수영복·잠옷·축구 경기복·동화풍 반바지 제외)'):NO_BUCKET);
           if(suhyeonRoom||String(body.characterName||'').trim()==='동한'||characterText.includes('[동한]'))body.prompt=body.prompt.startsWith(p)?p+shClean(body.prompt.slice(p.length)):body.prompt;
           if(suhyeonRoom&&body.prompt.startsWith(p)){try{const scT=p.slice(p.indexOf('Scene description:'));const dir=(scT.match(/\(([^)]*)\)/g)||[]).join(' ');const atHome=/집|거실|부엌|주방|식탁|소파|침대|안방|베란다|현관|욕실/.test(dir)&&!/결혼식장|예식장|장례식장|빈소|식장|하객|피로연|상견례|호텔|성당|교회|차례상|제사상/.test(dir);if(atHome||isHomeScene(scT))body.prompt=p+body.prompt.slice(p.length).replace(/(이수현 의상[^\n]*?: )격식 차림 — 블랙 울 수트, 흰 셔츠, 블랙 솔리드 넥타이, 블랙 더비 구두/,(m,a)=>a+'집 편한 차림 — '+rnd(IRIM_HOME.top)+', '+rnd(IRIM_HOME.bottom.filter(x=>!/니들스/.test(x))));}catch(_){}} // 수현 방: 대화에 결혼식·명절 같은 말이 나왔을 뿐 지금 집이면 수트 대신 집옷
           if(/김두강|양석민/.test(body.prompt))body.prompt=dropGwagon(body.prompt); // 두강 방은 가난한 설정이라 지바겐 문장 뺌
@@ -5236,7 +5254,7 @@ window.fetch=function(input,init){
           console.log('[Chat2Img-Codex] 계절 통일:',SEASON.season,'('+SEASON.src+')');
         }
         // 옷 랜덤이 꺼진 장면(#옷고정, 메이드복 등)에도 버킷햇 금지는 항상 붙임
-        const nbX=/권이림|권지우|백준희|비타|권유진|정유건|남해진|이수현|옥태석|탁이묵|\[동한\]/.test(body.prompt)?NO_BUCKET_IRIM.replace('권이림의',/권유진/.test(body.prompt)?'권유진의':'권이림·권지우의').replace('(수영복·잠옷 제외)','(수영복·잠옷·축구 경기복·동화풍 반바지 제외)'):NO_BUCKET;
+        const nbX=/권이림|권지우|백준희|비타|권유진|정유건|남해진|이수현|옥태석|탁이묵|백이도|\[동한\]/.test(body.prompt)?NO_BUCKET_IRIM.replace('권이림의',/권유진/.test(body.prompt)?'권유진의':'권이림·권지우의').replace('(수영복·잠옷 제외)','(수영복·잠옷·축구 경기복·동화풍 반바지 제외)'):NO_BUCKET;
         if(!daisukeRoom&&!body.prompt.includes(nbX)){
           body.prompt+=nbX;
           init={...init,body:JSON.stringify(body)};
@@ -6125,7 +6143,7 @@ ${scene}`].filter(Boolean).join('\n\n');}
     // ===== 생성된 그림 → 커플 미니홈피 자동 업로드 =====
     // 끄기: localStorage 'chat2img_minihome_auto'='0'. 방별로 커플 직접 지정: localStorage 'chat2img_minihome_map' = {"방ID":"yujin"}
     const MINIHOME='https://couple-minihome.vercel.app';
-    const MINIHOME_COUPLES=[[/주익헌/,'ikheon'],[/^동한$|\[동한\]/,'donghan'],[/김정환/,'jeonghwan'],[/^로티$|\[로티\]/,'roti'],[/이수현/,'leesuhyeon'],[/김두강|양석민/,'dugang'],[/정유건/,'yugeon'],[/남해진/,'haejin'],[/영선우/,'seonwoo'],[/권유진/,'yujin'],[/구달/,'gudal'],[/계지훈/,'jihoon'],[/윤이/,'yuni'],[/설기/,'seolgi'],[/권승재/,'seungjae'],[/무겸/,'mugyeom'],[/진혁/,'jinhyeok'],[/다이스케/,'daisuke'],[/이지수/,'jisu'],[/담윤/,'damyoon'],[/선우현/,'woohyun'],[/정재이/,'bunam'],[/권도형/,'dohyung'],[/서정우/,'jeongwoo'],[/권이림/,'irim'],[/백수현/,'suhyeon'],[/혁우/,'hyeokwoo'],[/이민진|민진/,'minjin'],[/서인혁|인혁/,'inhyeok'],[/현수|현냥이/,'hyunsu'],[/\[이든\]|EDEN|에덴|(?:^|[^가-힣])이든(?![가-힣])/,'eden'],[/구민호|민호/,'minho'],[/백사현|사현/,'sahyun'],[/라현우|현우/,'hyunwoo'],[/오주원|주원/,'juwon'],[/범태오|태오/,'taeo'],[/도연호|연호/,'yeonho'],[/(?:^|[^흥])미로(?![운웠워])/,'miro'],[/박지호|^지호$/,'jiho'],[/^미도$|\[미도\]/,'mido'],[/카엘/,'kael'],[/박대한/,'daehan'],[/옥태석/,'taeseok'],[/탁이묵/,'imuk']];
+    const MINIHOME_COUPLES=[[/주익헌/,'ikheon'],[/^동한$|\[동한\]/,'donghan'],[/김정환/,'jeonghwan'],[/^로티$|\[로티\]/,'roti'],[/이수현/,'leesuhyeon'],[/김두강|양석민/,'dugang'],[/정유건/,'yugeon'],[/남해진/,'haejin'],[/영선우/,'seonwoo'],[/권유진/,'yujin'],[/구달/,'gudal'],[/계지훈/,'jihoon'],[/윤이/,'yuni'],[/설기/,'seolgi'],[/권승재/,'seungjae'],[/무겸/,'mugyeom'],[/진혁/,'jinhyeok'],[/다이스케/,'daisuke'],[/이지수/,'jisu'],[/담윤/,'damyoon'],[/선우현/,'woohyun'],[/정재이/,'bunam'],[/권도형/,'dohyung'],[/서정우/,'jeongwoo'],[/권이림/,'irim'],[/백수현/,'suhyeon'],[/혁우/,'hyeokwoo'],[/이민진|민진/,'minjin'],[/서인혁|인혁/,'inhyeok'],[/현수|현냥이/,'hyunsu'],[/\[이든\]|EDEN|에덴|(?:^|[^가-힣])이든(?![가-힣])/,'eden'],[/구민호|민호/,'minho'],[/백사현|사현/,'sahyun'],[/라현우|현우/,'hyunwoo'],[/오주원|주원/,'juwon'],[/범태오|태오/,'taeo'],[/도연호|연호/,'yeonho'],[/(?:^|[^흥])미로(?![운웠워])/,'miro'],[/박지호|^지호$/,'jiho'],[/^미도$|\[미도\]/,'mido'],[/카엘/,'kael'],[/박대한/,'daehan'],[/옥태석/,'taeseok'],[/탁이묵/,'imuk'],[/백이도/,'ido']];
     function minihomeCouple(room,charName,personaName){
       let map={};try{map=JSON.parse(localStorage.getItem('chat2img_minihome_map')||'{}')||{};}catch(_){}
       if(map[room])return map[room];

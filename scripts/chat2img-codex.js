@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat2Img-Codex 자동 실행
 // @namespace    zeta-local
-// @version      1.65.100
+// @version      1.65.101
 // @description  Chat2Img-Codex 자동 로드 + 기존 의상 조합 및 1980년 일본 다이스케·비비안 전용 조합
 // @match        https://zeta-ai.io/*
 // @match        https://*.zeta-ai.io/*
@@ -3959,16 +3959,7 @@ PINM_OUT.su.top.push('네이비 포켓 티셔츠','화이트 옥스퍼드 버튼
 PINK_OUT.su.top.push('네이비 립 탱크톱','화이트 포켓 티셔츠','그레이 베이비 티셔츠','블랙 리넨 반팔 셔츠(단추 풀고 탱크톱 위에)');PINK_OUT.su.pt.push('네이비 리넨 와이드 팬츠','그레이 코튼 와이드 팬츠');PINK_OUT.su.sk.push('블랙 리넨 쇼츠','베이지 리넨 쇼츠');
 function pinManOut(sc){const D=PINM_OUT[pinSeason(sc)];let top=rnd(D.top),outer=rnd(D.outer),k=0;while(outer&&/후드/.test(top)&&/블레이저|게임스/.test(outer)&&k++<8)outer=rnd(D.outer);return [top,rnd(D.bottom),outer,rnd(D.shoes),rnd(D.acc)].filter(Boolean).join(', ');}
 function pinManHome(sc){const D=PINM_HOME[pinSeason(sc)];let top=rnd(D.top),ly=rnd(D.layer),k=0;while(ly&&/셔츠\(|집업|후드|카디건/.test(top)&&k++<8)ly=rnd(D.layer);return [top,ly,rnd(D.bottom),rnd(D.socks)].filter(Boolean).join(', ');}
-/* 1.65.93: 아누크 이브 결(뉴트럴 미니멀)·사라 린 트란 결(르메르) 카야 옷 */
-const AN_TOP=['그레이 브이넥 알파카 니트(안에 화이트 립 톱이 목선에 보임)','오트밀 오버사이즈 캐시미어 크루넥 니트(안에 화이트 티셔츠 밑단이 보임)','그레이 크루넥 캐시미어 니트','블랙 캐시미어 크루넥 니트','크림 캐시미어 브이넥 니트(안에 화이트 티셔츠)','차콜 캐시미어 카디건(단추를 잠금)','토프 캐시미어 크루넥 니트'];
-const AN_BT=['그레이 울 와이드 팬츠(밑단이 신발 등을 덮음)','블랙 울 와이드 팬츠(밑단이 신발 등을 덮음)','토프 울 와이드 팬츠(밑단이 신발 등을 덮음)','브라운 울 와이드 팬츠(밑단이 신발 등을 덮음)','리바이스 진청 스트레이트 데님(밑단이 신발 등을 덮음)','화이트 스트레이트 데님(밑단이 신발 등을 덮음)'];
-const AN_SH=['블랙 가죽 앵클 부츠(앞코 둥근)','브라운 가죽 앵클 부츠(앞코 각진)','브라운 스웨이드 로퍼에 크림 양말','블랙 가죽 로퍼에 그레이 양말','블랙 가죽 슬링백 힐(앞코 각진)'];
-const AN_OUT={
- wi:{outer:['필리파케이 카멜 울 롱코트(허리 벨트를 묶음)','토템 그레이 울 롱코트(허리 벨트를 묶음)','더 로우 블랙 울 롱코트(앞을 열고 걸침)','막스마라 토프 캐시미어 랩 코트(허리 끈을 묶음)','토템 블랙 오버사이즈 울 블레이저','토템 오트밀 울 스카프 재킷'],top:AN_TOP,bottom:AN_BT,shoes:AN_SH,acc:['토프 캐시미어 머플러','그레이 캐시미어 머플러','토프 캐시미어 숄을 한쪽 어깨에 걸침','브라운 가죽 벨트(골드 버클)','']},
- fa:{outer:['토템 블랙 오버사이즈 울 블레이저','토템 그레이 오버사이즈 울 블레이저','버버리 베이지 트렌치코트(허리 벨트를 묶음)','브라운 스웨이드 재킷','',''],top:AN_TOP.concat(['화이트 오버핏 코튼 셔츠(단추 두 개 풀고 소매 걷음)','화이트 티셔츠']),bottom:AN_BT,shoes:AN_SH,acc:['토프 캐시미어 숄을 한쪽 어깨에 걸침','브라운 가죽 벨트(골드 버클)','블랙 가죽 벨트(골드 버클)','작은 타원형 블랙 선글라스','']},
- sp:{outer:['베이지 오버사이즈 리넨 블레이저','버버리 베이지 트렌치코트(앞을 열고 걸침)','토템 그레이 오버사이즈 블레이저','어깨에 크림 니트를 두름','',''],top:['화이트 오버핏 코튼 셔츠(단추 두 개 풀고 소매 걷음)','하늘색 오버핏 코튼 셔츠(단추 두 개 풀고 소매 걷음)','화이트 티셔츠','그레이 얇은 캐시미어 크루넥 니트','오트밀 코튼 니트(안에 화이트 티셔츠 밑단이 보임)','블랙 슬림 긴팔 톱'],bottom:AN_BT.concat(['베이지 치노 와이드 팬츠']),shoes:AN_SH,acc:['브라운 가죽 벨트(골드 버클)','블랙 가죽 벨트(골드 버클)','작은 타원형 블랙 선글라스','']},
- su:{outer:['어깨에 크림 코튼 니트를 두름','',''],top:['화이트 리넨 오버핏 셔츠(단추 두 개 풀고 소매 걷음)','베이지 리넨 반팔 셔츠(단추 두 개 풂)','화이트 립 탱크톱','블랙 슬림 탱크톱','그레이 립 탱크톱','화이트 티셔츠','블랙 리넨 슬리브리스 톱'],bottom:['화이트 리넨 와이드 팬츠','베이지 리넨 와이드 팬츠','블랙 리넨 와이드 팬츠','리바이스 진청 스트레이트 데님','화이트 스트레이트 데님','베이지 리넨 쇼츠'],shoes:['더 로우 블랙 가죽 플립플롭','브라운 가죽 스트랩 샌들','브라운 가죽 피셔맨 샌들','블랙 가죽 슬링백 힐(앞코 각진)','화이트 가죽 스니커즈에 흰 양말'],acc:['브라운 가죽 벨트(골드 버클)','작은 타원형 블랙 선글라스','']}};
-const AN_TAIL='. 적힌 옷 그대로 그린다. 토프·베이지·그레이·크림의 차분한 뉴트럴 톤으로 맞추고, 좋은 소재의 기본 옷을 넉넉하게 겹쳐 입은 절제된 미니멀. 다른 겉옷을 덧입히지 않는다. 세련된 성인 여성의 사복. 프릴·리본·레이스, 큰 로고, 볼캡·비니는 금지. 분홍색 옷은 절대 금지';
+/* 1.65.93: 사라 린 트란 결(르메르) 카야 옷. 아누크 이브 결 외출복은 1.65.101에서 모든 방에서 뺌(집 니트 셋업은 유지) */
 const LM_BT=['르메르 블랙 와이드 테일러드 팬츠(밑단이 신발 등을 덮음)','르메르 다크 브라운 와이드 팬츠(밑단이 신발 등을 덮음)','르메르 차콜 울 와이드 팬츠(밑단이 신발 등을 덮음)','르메르 카키 그레이 와이드 팬츠(밑단이 신발 등을 덮음)','르메르 에크루 와이드 팬츠(밑단이 신발 등을 덮음)','르메르 진청 와이드 데님(밑단이 신발 등을 덮음)'];
 const LM_TOP=['르메르 블랙 오버핏 코튼 셔츠(단추 두 개 풀고 헐렁하게)','르메르 에크루 오버핏 포플린 셔츠(단추 두 개 풀고 헐렁하게)','르메르 초콜릿 브라운 실크 블렌드 셔츠(단추 두 개 풂)','르메르 차콜 울 크루넥 니트','르메르 다크 브라운 울 크루넥 니트','르메르 블랙 슬림 립 긴팔 톱'];
 const LM_SH=['르메르 블랙 가죽 스퀘어토 플랫에 블랙 얇은 양말','블랙 가죽 앵클 부츠(앞코 각진)','블랙 가죽 로퍼에 블랙 양말','다크 브라운 가죽 더비 구두에 브라운 양말'];
@@ -3979,7 +3970,6 @@ const LM_OUT={
  sp:{outer:['르메르 카키 그레이 트렌치코트(앞을 열고 걸침)','르메르 블랙 얇은 오버사이즈 블레이저','',''],top:LM_TOP,bottom:LM_BT,shoes:LM_SH},
  su:{outer:[''],top:['르메르 블랙 오버핏 반팔 셔츠(단추 두 개 풀고 헐렁하게)','르메르 에크루 오버핏 반팔 셔츠(단추 두 개 풀고 헐렁하게)','르메르 블랙 슬림 탱크톱','르메르 초콜릿 브라운 슬리브리스 톱','르메르 화이트 티셔츠','르메르 카키 그레이 오버핏 반팔 셔츠'],bottom:LM_BT.filter(x=>!/울/.test(x)).concat(['르메르 블랙 리넨 와이드 팬츠','르메르 에크루 리넨 와이드 팬츠']),shoes:['블랙 가죽 플랫 샌들','브라운 가죽 스트랩 샌들','르메르 블랙 가죽 스퀘어토 플랫에 블랙 얇은 양말','블랙 가죽 로퍼에 블랙 양말']}};
 const LM_TAIL='. 적힌 옷 그대로 그린다. 먹색·초콜릿 브라운·카키 그레이·에크루의 차분한 흙빛 톤, 몸을 따라 흐르는 넉넉하고 헐렁한 실루엣, 장식 없는 조용한 옷. 앞을 꼬거나 비튼 디테일, 매듭 장식은 금지. 다른 겉옷을 덧입히지 않는다. 세련된 성인 여성의 사복. 프릴·리본·레이스, 큰 로고, 볼캡·비니는 금지. 분홍색 옷은 절대 금지';
-function anKayaOut(sc){const D=AN_OUT[pinSeason(sc)];let top=rnd(D.top),outer=rnd(D.outer),k=0;while(outer&&/카디건/.test(top)&&/블레이저|두름|재킷/.test(outer)&&k++<8)outer=rnd(D.outer);let acc=rnd(D.acc);if(/숄/.test(acc)&&/두름|코트/.test(outer))acc='';const wrap=/두름/.test(outer);return [wrap?'':outer,top,wrap?outer:'',rnd(D.bottom),rnd(D.shoes),acc].filter(Boolean).join(', ');}
 function lmKayaOut(sc){const D=LM_OUT[pinSeason(sc)];return [rnd(D.outer),rnd(D.top),rnd(D.bottom),rnd(D.shoes),rnd(LM_BAG)].filter(Boolean).join(', ');}
 function anKayaHome(sc){if(pinSeason(sc)==='su')return rnd(['화이트','베이지','블랙','토프'])+' '+rnd(['리넨 오버핏 셔츠와 같은 색 리넨 와이드 팬츠 셋업','리넨 슬리브리스 톱과 같은 색 리넨 쇼츠 셋업','립 탱크톱과 같은 색 니트 쇼츠 셋업'])+', '+rnd(['맨발이나 흰 양말','흰 양말']);return rnd(['토프','오트밀','그레이','차콜','크림','블랙'])+' '+rnd(['캐시미어 오버핏 크루넥 니트와 같은 톤의 니트 와이드 팬츠 셋업','캐시미어 브이넥 니트와 같은 톤의 니트 와이드 팬츠 셋업','립 니트 카디건과 같은 톤의 니트 와이드 팬츠 셋업(안에 화이트 탱크톱)','캐시미어 후디와 같은 톤의 니트 조거 팬츠 셋업'])+'(잠옷·슬립·가운이 아니라 니트 상하의), '+rnd(['그레이 울 양말','흰 양말','크림 울 양말']);}
 /* 1.65.90: 카야 밖 옷 절반은 완성된 한 벌(블레이저·셔츠+니트 겹쳐 입기·로퍼+양말), 집 옷은 상의×하의 조합으로 */
@@ -3987,17 +3977,18 @@ const JH_KAYA_LOOKS=['더 로우 브라운 오버사이즈 울 블레이저(소�
 const JH_KAYA_LOOK_OUTER=['더 로우 블랙 울 롱코트(앞을 열고 걸침)에 아크네 스튜디오 그레이 울 머플러','막스마라 카멜 울 롱코트(앞을 열고 걸침)','더 로우 다크 브라운 울 롱코트(앞을 열고 걸침)','버버리 베이지 트렌치코트(앞을 열고 걸침)','셀린느 네이비 더블 브레스티드 숏 피코트','버버리 네이비 오버핏 숏 더플코트(나무 토글 단추)'];
 const JH_KAYA_HOME_T=['폴로 랄프로렌 하늘색 옥스퍼드 오버핏 셔츠(단추 풀고 화이트 립 탱크톱 위에 걸침, 소매 걷음)','폴로 랄프로렌 화이트 옥스퍼드 오버핏 셔츠(단추 풀고 그레이 탱크톱 위에 걸침, 소매 걷음)','미우미우 그레이 캐시미어 오버핏 카디건(한쪽 어깨가 살짝 흘러내림, 안에 화이트 립 탱크톱)','미우미우 네이비 오버핏 카디건(안에 화이트 탱크톱)','폴로 랄프로렌 네이비 오버핏 브이넥 니트(안에 화이트 티셔츠)','폴로 랄프로렌 그레이 박시 크루넥 니트','더 로우 블랙 캐시미어 오버핏 크루넥 니트','오라리 오트밀 캐시미어 오버핏 니트','스포티앤리치 네이비 오버핏 스웻셔츠(흰 레터링)','스포티앤리치 그레이 오버핏 후드티','스포티앤리치 크림 오버핏 스웻셔츠(네이비 레터링)','셀린느 그레이 오버핏 로고 스웻셔츠','아디다스 그레이 빈티지 오버핏 스웻셔츠','캘빈클라인 화이트 베이비 티셔츠','캘빈클라인 블랙 슬림 탱크톱','화이트 립 탱크톱','그레이 립 긴팔 톱','스투시 블랙 오버핏 티셔츠(허벅지까지 내려옴)'];
 const JH_KAYA_HOME_B=['네이비 니트 쇼츠','그레이 니트 쇼츠','화이트 코튼 복서 쇼츠','그레이 스웻 쇼츠','블랙 코튼 쇼츠','네이비 트랙 쇼츠(흰 삼선)','블랙 코튼 와이드 라운지 팬츠(골반에 걸쳐 입음)','그레이 와이드 스웻팬츠(골반에 걸쳐 입음)','네이비 와이드 스웻팬츠(골반에 걸쳐 입음)','크림 니트 와이드 팬츠'];
-function pickJhKaya(sc){
+/* 이묵 방(1.65.101): 카야 머리 작게·키 크게 */
+const IMUK_KAYA_BODY='\n\n최카야 비율 (이 방, 최우선): 최카야는 여자 중에서 키가 큰 모델 체형이다. 얼굴과 머리가 작고 목이 길다 — 똑바로 서면 전체 키가 머리 길이(정수리~턱)의 8.5배다. 허리선이 높고 다리가 길어 다리가 키의 절반을 넘는다. 와이드 팬츠·벌룬 데님·긴 코트처럼 넉넉한 옷을 입어도 다리가 짧아 보이지 않게, 무릎 아래를 길게 그린다. 머리를 몸에 비해 크게 그리거나 키를 작게 그리지 않는다. 전신이 보이는 장면은 위에서 내려다보지 말고 허리 높이에서 본 각도로 그린다.';
+function pickJhKaya(sc,gb){/* gb: 걸리시 캐주얼(벌룬·와이드 진청에 짧은 겉옷) 추가 비율 — 이묵 방 0.2 */
   const D=JH_KAYA,K='chat2img_codex_last_jhkaya';let l='';try{l=localStorage.getItem(K)||'';}catch(e){}
-  let out='',g=0,dn=false,lk=false,lkT='',jr=0;
+  let out='',g=0,dn=false,lk=false,lkT='',jr=0,gbOn=false;
   do{
     lk=false;lkT='';
     if(isHomeScene(sc||'')){dn=false;out='집에서 편한 차림 — '+(Math.random()<0.2?anKayaHome(sc):Math.random()<0.625?pinKayaHome(sc):(Math.random()<0.3?rnd(D.home):jhHomePair())+', '+rnd(['맨발이나 흰 양말','흰 양말','그레이 긴 루즈삭스','흰 긴 루즈삭스']));}
-    else if((jr=Math.random())<0.2){lk=true;dn=false;lkT=AN_TAIL;out='무심한 프레피 사복 — '+anKayaOut(sc);}
-    else if(jr<0.35){lk=true;dn=false;lkT=LM_TAIL;out='무심한 프레피 사복 — '+lmKayaOut(sc);}
-    else if(Math.random()<0.615){lk=true;dn=false;out='무심한 프레피 사복 — '+pinKayaOut(sc);}
-    else if(Math.random()<0.4){lk=true;dn=false;let L=rnd(JH_KAYA_LOOKS),kl=0;while(!jhWinterOut(sc)&&/크루넥 니트\(안에 하늘색.*블랙 와이드 슬랙스/.test(L)&&kl++<20)L=rnd(JH_KAYA_LOOKS);out='무심한 프레피 사복 — '+L;if(jhWinterOut(sc))out+=/블레이저/.test(L)?', 아크네 스튜디오 그레이 울 머플러를 목에 두름':', 겉옷(추운 겨울 야외라 위 옷 위에 걸쳐 입는다): '+rnd(JH_KAYA_LOOK_OUTER);}
-    else{dn=Math.random()<0.4;let t=rnd(D.top),bt=dn?rnd(D.denim):rnd(D.bottom),k=0;while(!dn&&/크롭|탱크톱$|베이비 티셔츠$|긴팔 톱$/.test(t)&&/마이크로|복서|스웻 쇼츠/.test(bt)&&k++<8)bt=rnd(D.bottom);let sh=rnd(D.shoes);k=0;while(dn&&/롱 바이커|웨스턴/.test(sh)&&k++<8)sh=rnd(D.shoes);out='꾸안꾸 걸리시 캐주얼 — '+[t,bt,sh,rnd(D.acc)].filter(Boolean).join(', ');if(jhWinterOut(sc)){let lo='';try{lo=localStorage.getItem('chat2img_codex_last_jhouter')||'';}catch(e){}let o=rnd(JH_KAYA_OUTER),k2=0;while(o===lo&&k2++<6)o=rnd(JH_KAYA_OUTER);try{localStorage.setItem('chat2img_codex_last_jhouter',o);}catch(e){}out+=', 겉옷(추운 겨울 야외라 위 옷 위에 걸쳐 입는다): '+o;}}
+    else if((jr=Math.random())<0.15){lk=true;dn=false;lkT=LM_TAIL;out='무심한 프레피 사복 — '+lmKayaOut(sc);}
+    else if(!(gbOn=!!gb&&jr<0.15+gb)&&Math.random()<0.615){lk=true;dn=false;out='무심한 프레피 사복 — '+pinKayaOut(sc);}
+    else if(!gbOn&&Math.random()<0.4){lk=true;dn=false;let L=rnd(JH_KAYA_LOOKS),kl=0;while(!jhWinterOut(sc)&&/크루넥 니트\(안에 하늘색.*블랙 와이드 슬랙스/.test(L)&&kl++<20)L=rnd(JH_KAYA_LOOKS);out='무심한 프레피 사복 — '+L;if(jhWinterOut(sc))out+=/블레이저/.test(L)?', 아크네 스튜디오 그레이 울 머플러를 목에 두름':', 겉옷(추운 겨울 야외라 위 옷 위에 걸쳐 입는다): '+rnd(JH_KAYA_LOOK_OUTER);}
+    else{dn=gbOn||Math.random()<0.4;let t=rnd(D.top),bt=dn?rnd(D.denim):rnd(D.bottom),k=0;while(!dn&&/크롭|탱크톱$|베이비 티셔츠$|긴팔 톱$/.test(t)&&/마이크로|복서|스웻 쇼츠/.test(bt)&&k++<8)bt=rnd(D.bottom);let sh=rnd(D.shoes);k=0;while(dn&&/롱 바이커|웨스턴/.test(sh)&&k++<8)sh=rnd(D.shoes);out='꾸안꾸 걸리시 캐주얼 — '+[t,bt,sh,rnd(D.acc)].filter(Boolean).join(', ');if(jhWinterOut(sc)){let lo='';try{lo=localStorage.getItem('chat2img_codex_last_jhouter')||'';}catch(e){}let o=rnd(JH_KAYA_OUTER),k2=0;while(o===lo&&k2++<6)o=rnd(JH_KAYA_OUTER);try{localStorage.setItem('chat2img_codex_last_jhouter',o);}catch(e){}out+=', 겉옷(추운 겨울 야외라 위 옷 위에 걸쳐 입는다): '+o;}}
   }while(out===l&&g++<5);
   try{localStorage.setItem(K,out);}catch(e){}
   if(lk&&lkT)return out+lkT;
@@ -4870,7 +4861,7 @@ window.fetch=function(input,init){
             /* 수현 방(2026-12-19): 카야 옷을 동한 방과 똑같이 — 스트릿·아메카지 풀 70% + 기본 옷 30%, 집에서는 동한 방 집옷. 제복·잠옷은 그대로 */
             if(def01&&suhyeonRoom&&!shUniform&&Math.random()<0.7){outfit=pickDhKaya(stripRuleLines(sceneText)).replace('동한과 같은 옷','이수현과 같은 옷');console.log('[Chat2Img-Codex] 카야(수현 방) 의상:',outfit);}
             if(def01&&suhyeonRoom&&!shUniform){outfit=String(outfit)+' — 배경이 집 안(방·거실·부엌·욕실·현관 안쪽)이고 대화에 외출했다 막 들어왔다는 말이 없으면, 위 옷 대신 이 집옷으로 그린다: '+rnd(DH_KAYA.home)+', 맨발. 집 안에서는 신발·겉옷·가방·타이츠를 그리지 않는다. 집 안에서 부츠·운동화·구두를 신기지 않는다';}
-            if(def01&&!shUniform){outfit=pickJhKaya(stripRuleLines(sceneText));console.log('[Chat2Img-Codex] 카야 의상(공통 새 풀):',outfit);} /* 2026-12-21: 김정환 방 카야 옷을 모든 방 기본으로 (제복·발레복·해진 방 명품 룩 같은 방별 테마는 아래에서 그대로 덮어씀) */
+            if(def01&&!shUniform){outfit=pickJhKaya(stripRuleLines(sceneText),/탁이묵/.test(characterText+String(body.characterName||''))?0.2:0);console.log('[Chat2Img-Codex] 카야 의상(공통 새 풀):',outfit);} /* 2026-12-21: 김정환 방 카야 옷을 모든 방 기본으로 (제복·발레복·해진 방 명품 룩 같은 방별 테마는 아래에서 그대로 덮어씀) */
             /* 성우 방(2026-12-21): 이 방 카야는 수녀 — 신전·업무 장면은 수녀복, 그 외 외출은 절반쯤 수녀복, 나머지는 공통 새 옷. 집은 그대로 집옷 */
             if(def01&&(String(body.characterName||'').trim()==='성우'||characterText.includes('[성우]'))&&/수녀/.test(characterText)){const nsc=stripRuleLines(sceneText);if(!isHomeScene(nsc)&&(NUN_RE.test(nsc.slice(-500))||Math.random()<0.5)){outfit=pickNunKaya(nsc);console.log('[Chat2Img-Codex] 카야(성우 방) 수녀복:',outfit);}}
             /* 권도형 방(2026-12-19): 최카야 옷을 동한 방 카야와 같은 스트릿·아메카지 풀로 — 70% + 기본 옷 30%, 집에서는 동한 방 집옷. 권도형 옷은 그대로 */
@@ -5120,6 +5111,7 @@ window.fetch=function(input,init){
           }
           // 정유건·남해진: 권이림과 같은 스트릿·아메카지 풀 (2026-12-16)
           if(characterText.includes('옥태석')||String(body.characterName||'').includes('옥태석')){/* 옥태석 방(2026-12-31): 카야는 앞을 못 봄 — 선글라스는 빼고, 흰 지팡이는 장면에 맞게 */const tsS=stripRuleLines(sceneText).slice(-500);let tsC='';if(/안겨|안기|안아|안은|안고|끌어안|껴안|포옹|업혀|업고|업은|키스|입맞|입을 맞|누워|누운|눕|잠들|자고 있|이불|침대|욕실|샤워|씻/.test(tsS))tsC='이 장면에서는 흰 지팡이를 그리지 않는다(두 손이 자유롭지 않거나 누워 있는 장면이다).';else if(isHomeScene(tsS))tsC='지금은 집 안이라 흰 지팡이를 손에 들지 않는다 — 익숙한 집에서는 지팡이 없이 지낸다. 지팡이는 그리지 않거나, 현관 쪽 벽에 세워 둔 모습으로 작게만 보인다.';else if(/차 안|차안|조수석|운전석|뒷좌석|택시|버스|지하철|기차|비행기/.test(tsS))tsC='지금은 차나 탈것 안이라 흰 지팡이를 짧게 접어 무릎 위나 발치에 둔다. 펼쳐서 짚고 있지 않다.';else if(/앉아|앉은|앉았|앉는|카페|식당|레스토랑|테이블|벤치|의자|병원|대기실|진료/.test(tsS)&&!/걷|걸어|걸으|일어나|일어서|나서/.test(tsS))tsC='지금은 앉아 있는 장면이라 흰 지팡이를 짧게 접어 테이블 위나 무릎 옆에 두거나, 의자 옆에 기대어 세워 둔다. 손에 짚고 있지 않다.';else tsC='지금은 밖에서 서 있거나 걷는 장면이라 접이식 흰 지팡이(시각장애인용 흰 케인)를 한 손에 짚고 있다 — 지팡이 끝이 발 앞쪽 바닥에 닿아 있다. 상대가 팔을 잡아 주고 있어도 다른 손으로 지팡이를 든다.';add=add.replace(/,\s*[^,.\n]*선글라스[^,.\n]*/g,'')+'\n\n최카야 흰 지팡이 (이 방, 최우선): 최카야는 앞을 보지 못해 밖에서는 접이식 흰 지팡이를 쓴다. '+tsC+' 최카야는 선글라스를 쓰지 않는다 — 눈을 가리지 않고, 초점 없이 살짝 빗나간 눈이 그대로 보이게 그린다.';console.log('[Chat2Img-Codex] 옥태석 방 지팡이:',tsC);}
+          if(characterText.includes('탁이묵')||String(body.characterName||'').includes('탁이묵'))add+=IMUK_KAYA_BODY;
           for(const irimLike of ['정유건','남해진','동한','옥태석','탁이묵']){
           if((irimLike==='동한'?(String(body.characterName||'').trim()==='동한'||characterText.includes('[동한]')):(characterText.includes(irimLike)||String(body.characterName||'').includes(irimLike)))&&!characterText.includes('권이림')&&!/맨몸|상의\s*탈의|알몸|탈의 중|목욕|샤워|속옷만|잠옷|파자마|수영복/.test(sceneText)){
             let yg=pickIrimOutfit(sceneIdx>=0?sceneText:'');

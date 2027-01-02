@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제타 휴대폰 몰래보기
 // @namespace    vivianchoiey-phone-peek
-// @version      1.14.0
+// @version      1.15.0
 // @description  피스 없이 캐릭터의 휴대폰을 몰래 보기. 방 전체 대화를 읽어 메시지·통화·메모·사진첩·검색 기록을 만들고, 본 내용을 입력창에 넣어 줌 (전송은 직접)
 // @match        https://zeta-ai.io/*
 // @match        https://www.zeta-ai.io/*
@@ -726,6 +726,7 @@ msg의 who는 폰 주인이 보낸 줄이면 폰 주인 이름, 아니면 상대
   .isl:before{content:"";position:absolute;inset:-12px -8px}
   .w{color:#fff}.w .sb,.w .ap span{text-shadow:0 0 2px #000c,0 1px 4px #000c}.w .ap span{font-weight:600}
   .hb{position:absolute;bottom:0;left:50%;width:170px;height:26px;margin-left:-85px;z-index:9}.hb:after{content:"";position:absolute;left:25px;right:25px;bottom:8px;height:5px;border-radius:3px;background:currentColor}
+  .sc{touch-action:pan-y}.hd-r{touch-action:pan-x pan-y}
   .sc{position:absolute;inset:var(--st) 0 0;overflow-y:auto;overscroll-behavior:contain;padding-bottom:34px;scrollbar-width:none}.sc::-webkit-scrollbar{display:none}.sc:has(~.bar){padding-bottom:170px!important}.sc:has(~.one){padding-bottom:90px!important}.sc.tbd{bottom:74px;padding-bottom:12px}
   .gr{display:grid;grid-template-columns:repeat(4,1fr);gap:15px 0;padding:14px 14px 8px}.ap{display:block;text-align:center;font-size:12px;position:relative}.ap>svg,.fo{display:block;width:58px;height:58px;margin:0 auto 4px;border-radius:14px;box-shadow:0 1px 3px #0003;overflow:hidden}.ap span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .ap u{position:absolute;left:calc(50% + 19px);top:-5px;width:15px;height:15px;border-radius:50%;background:#ff3b30;box-shadow:0 0 0 1.5px #fff}
@@ -1223,6 +1224,45 @@ ${old ? `이어서 쓰는 중이야. 새 글만 1~3개 써. [이미 있는 게�
   }
   const unlock = () => { S.lock = false; draw(); };
   let sw = null, swT = 0;
+  /* 안쪽 화면을 좌우로 넘기면 그 목록의 앞뒤 것으로. 목록 화면을 한 번 그려 보고 거기 나온 순서를 그대로 씀 */
+  const kin = v => (/^[a-z]*\d+$/.test(v) ? v.replace(/\d+/, '') : S.app === 'hea' ? 'hea' : null);
+  function beside(dir) {
+    if (!S.d || S.lock || S.busy || S.sheet || !S.app || S.app === 'set' || S.sub == null) return null;
+    const now = String(S.sub), k = kin(now); if (k == null) return null;
+    const keepS = S.sub, keepF = S.from, t = D.createElement('template');
+    try { S.sub = keepF || null; S.from = null; t.innerHTML = (spec(S.app) ? V.sp : V[S.app])(S.d); } catch (_) { return null; } finally { S.sub = keepS; S.from = keepF; }
+    const l = [...new Set([...t.content.querySelectorAll('[data-a=sub]')].filter(e => !e.closest('.hd-r,.hd-t')).map(e => e.dataset.v))].filter(v => kin(v) === k), i = l.indexOf(now);
+    return i < 0 ? null : l[i + dir] || null;
+  }
+  const noMo = () => matchMedia('(prefers-reduced-motion:reduce)').matches, scEl = () => ph.querySelector('.sc');
+  function flip(dir, dx) {
+    const v = beside(dir), e = scEl(), z = +ph.style.getPropertyValue('--z') || 1, w = ph.offsetWidth; if (!e) return;
+    if (v == null) { e.style.transform = ''; if (dx && !noMo()) e.animate([{ transform: `translateX(${dx / z}px)` }, { transform: 'none' }], { duration: 180, easing: 'ease-out' }); return; }
+    S.pick = null; S.msg = ''; S.sub = /^\d+$/.test(v) ? +v : v; draw();
+    const n = scEl(); if (n && !noMo()) n.animate([{ transform: `translateX(${dir * w + (dx || 0) / z}px)` }, { transform: 'none' }], { duration: 240, easing: 'cubic-bezier(.2,.8,.3,1)' });
+  }
+  let fl = null;
+  root.addEventListener('dragstart', e => e.preventDefault());
+  root.addEventListener('pointerdown', e => { const b = ph.getBoundingClientRect(); fl = !e.button && e.isPrimary && S.sub != null && S.app && S.app !== 'set' && !S.lock && e.target.closest('.sc') && !e.target.closest('.hd-r,input,textarea') ? { x: e.clientX, y: e.clientY, dx: 0, on: false, id: e.pointerId, edge: e.pointerType !== 'mouse' && e.clientX - b.left < 24 } : null; });
+  root.addEventListener('pointermove', e => {
+    if (!fl || e.pointerId !== fl.id) return; const dx = e.clientX - fl.x, dy = e.clientY - fl.y;
+    if (!fl.on) { if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) { fl = null; return; } if (Math.abs(dx) < 10) return; fl.on = true; ph.style.userSelect = ph.style.webkitUserSelect = 'none'; fl.a = beside(-1) != null; fl.b = beside(1) != null; try { ph.setPointerCapture(e.pointerId); } catch (_) {} }
+    fl.dx = dx; const e2 = scEl(), free = dx > 0 ? fl.a || fl.edge : fl.b; if (e2) e2.style.transform = `translateX(${dx * (free ? 1 : .25) / (+ph.style.getPropertyValue('--z') || 1)}px)`;
+  });
+  for (const t of ['pointerup', 'pointercancel']) root.addEventListener(t, e => {
+    const f = fl; if (!f || e.pointerId !== f.id) return; fl = null; if (!f.on) return; swT = Date.now(); ph.style.userSelect = ph.style.webkitUserSelect = '';
+    const dir = f.dx < 0 ? 1 : -1, go = t === 'pointerup' && Math.abs(f.dx) > 45;
+    if (go && f.edge && dir < 0) { S.pick = null; S.msg = ''; S.sub = S.from || null; S.from = null; return draw(); }
+    const e2 = scEl(); if (go && beside(dir) != null) return flip(dir, f.dx);
+    if (e2) { const was = e2.style.transform; e2.style.transform = ''; if (!noMo()) e2.animate([{ transform: was || 'none' }, { transform: 'none' }], { duration: 180, easing: 'ease-out' }); }
+  });
+  /* 맥북 트랙패드 두 손가락 좌우 밀기 */
+  let wx = 0, wT = 0, wOff = false;
+  ph.addEventListener('wheel', e => {
+    if (Math.abs(e.deltaX) <= Math.abs(e.deltaY) || e.target.closest('.hd-r') || S.sub == null || !S.app || S.app === 'set') return;
+    e.preventDefault(); clearTimeout(wT); wT = setTimeout(() => { wx = 0; wOff = false; }, 160); if (wOff) return;
+    wx += e.deltaX; if (Math.abs(wx) > 50) { const d = wx > 0 ? 1 : -1; wOff = true; wx = 0; flip(d); }
+  }, { passive: false });
   root.addEventListener('pointerdown', e => { sw = e.target.closest('.un') && !e.target.closest('[data-a=who]') ? e.clientY : null; });
   root.addEventListener('pointerup', e => { if (sw != null && sw - e.clientY > 40) { swT = Date.now(); unlock(); } sw = null; });
   root.addEventListener('input', e => { if ('q' in e.target.dataset) { const t = e.target.value.trim().toLowerCase(); root.querySelectorAll('.sc .li,.sc .ro,.sc .sr').forEach(x => { x.style.display = x.textContent.toLowerCase().includes(t) ? '' : 'none'; }); return; } const k = e.target.dataset.w; if (!k || !S.wall) return; S.wall[k] = +e.target.value; root.querySelector('.wl').style.cssText = wallCss(); });

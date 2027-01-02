@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         영어 도우미 (교포 영어방용 · EN 버튼)
 // @namespace    vivianchoiey-english-helper
-// @version      0.8.1
+// @version      0.9.0
 // @description  제타 영어방에서 캐릭터 대사 뜻·자연스러운 표현 보기, 내 문장 봐주기, 답장 후보, 듣기·말하기, 오늘의 문장 외우기·어록 서랍·내 명대사·진행 상황. 클로드 API 키는 "다음 턴"에 넣어둔 것을 그대로 씀. 기록은 이 기기에만 저장됨
 // @match        https://zeta-ai.io/*
 // @match        https://www.zeta-ai.io/*
@@ -12,7 +12,7 @@
 (() => {
   'use strict';
   if (window.__ENG_HELPER__) return;
-  window.__ENG_HELPER__ = '0.8.1';
+  window.__ENG_HELPER__ = '0.9.0';
   const D = document;
   const ZETA = /^https:\/\/(www\.)?zeta-ai\.io$/;
   const FRAME = 'https://frame.pingpong.ai';
@@ -263,13 +263,25 @@
   /* 설명은 최근 8개를 이 기기에 남겨서, 새로고침해도 같은 대사를 AI에게 다시 묻지 않음 */
   const cache = { m: raw('engh:last', []), find(k, t) { const x = (Array.isArray(this.m) ? this.m : []).find(x => x && x.k === k && x.t === t); return x && x.a; },
     put(k, t, a) { this.m = [{ k, t, a }, ...(Array.isArray(this.m) ? this.m : []).filter(x => x && x.k !== k)].slice(0, 8); try { localStorage.setItem('engh:last', JSON.stringify(this.m)); } catch (_) {} }, };
+  /* 고쳐준 말·답장 후보는 방마다 남겨서, 창을 닫거나 새로고침해도 그대로 보임 */
+  const SAVED = ['check', 'review', 'sug'];
+  const kept = { m: raw('engh:fix', {}), j: '',
+    get(room) { const x = (this.m || {})[room]; return x ? { check: x.check || null, rv: x.rv || null, sug: x.sug || null, win: SAVED.includes(x.win) ? x.win : '' } : { check: null, rv: null, sug: null, win: '' }; },
+    save() {
+      if (!S.room || !(S.check || S.rv || S.sug)) return;
+      const x = { check: S.check, rv: S.rv, sug: S.sug, win: SAVED.includes(S.win) ? S.win : '' }, j = S.room + JSON.stringify(x); if (j === this.j) return; this.j = j;
+      const m = Object.assign({}, raw('engh:fix', {})); m[S.room] = { ...x, at: Date.now() };
+      Object.keys(m).sort((a, b) => (m[b].at || 0) - (m[a].at || 0)).slice(20).forEach(k => delete m[k]);
+      this.m = m; try { localStorage.setItem('engh:fix', JSON.stringify(m)); } catch (_) {}
+    } };
+  const has = en => DB.cards.some(c => c.en === en);
   const say = (m, err) => { S.msg = m || ''; S.err = !!err; draw(); };
   const on = () => !!DB.rooms[S.room];
 
   /* 제타는 대화를 새로 시작하면 방 번호가 바뀜 → 켜짐은 플롯(캐릭터) 기준으로도 기억 */
   const showIfOn = () => { if (on() && DB.win && !S.open) { S.open = true; draw(); refresh(false); } };
   async function enterRoom(room) {
-    Object.assign(S, { room, plot: '', touched: false, char: null, sel: -1, word: -1, win: '', lastMine: null, msg: '' });
+    Object.assign(S, { room, plot: '', touched: false, char: null, sel: -1, word: -1, lastMine: null, msg: '' }, kept.get(room));
     if (!room) return;
     showIfOn();
     for (let i = 0; i < 4 && S.room === room; i++) {
@@ -520,7 +532,7 @@
   function draw() {
     const view = S.open + S.tab + S.set + S.td.id; if (!S.force && typing() && view === draw.view) return; S.force = false; draw.view = view;
     if (!roomNow()) { if (host) host.remove(); return; }
-    mount();
+    kept.save(); mount();
     const wrap = root.querySelector('.eh-wrap');
     root.style.setProperty('--ehf', DB.fs || 1);
     if (!S.open) { wrap.innerHTML = `<button class="eh-bv eh-fab" data-a="open" style="${fabCss()}" aria-label="영어 도우미 열기" title="영어 도우미"><svg viewBox="0 0 48 48" width="26" height="26" aria-hidden="true"><path d="M8 22l1-13 10 7a16 16 0 0 1 10 0l10-7 1 13a16 15 0 1 1-32 0z" fill="#fff" stroke="#111" stroke-width="2.4" stroke-linejoin="round"/><circle cx="17.5" cy="27" r="2.2" fill="#111"/><circle cx="30.5" cy="27" r="2.2" fill="#111"/><path d="M22 32l2 2 2-2" fill="none" stroke="#111" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12.5" cy="32" r="2.8" fill="#FFB3C6"/><circle cx="35.5" cy="32" r="2.8" fill="#FFB3C6"/></svg></button>`; return; }
@@ -572,19 +584,21 @@ ${c.a.w.length ? `<div class="eh-row" style="justify-content:flex-start">${c.a.w
       const w = c.a.w[S.word];
       if (S.win === 'word' && w) o += win(h(w.w), `<div class="eh-sm">${h(w.m)}</div><div class="eh-row">${btn('speak', '듣기', `data-t="${h(w.w)}"`)}${btn('saveWord', '서랍에 담기')}</div>`);
     }
-    o += `<div class="eh-bv eh-win"><div class="eh-tb"><div>내 답장</div><div></div></div><div class="eh-in"><div class="eh-sm">제타 입력창에 쓴 글을 봐주거나, 답장 후보를 넣어줘요. 전송은 제타에서 직접 눌러요.</div><div class="eh-row">${btn('check', S.busy === 'check' ? '보는 중...' : '봐줘')}${btn('suggest', S.busy === 'suggest' ? '쓰는 중...' : '뭐라 하지?')}${btn('review', S.busy === 'review' ? '훑는 중...' : '지난 답장 봐줘')}${SR ? btn('talk', S.busy === 'talk' ? '듣는 중...' : '말하기') : ''}</div></div></div>`;
+    const again = [S.check && S.win !== 'check' && ['check', '고쳐준 말'], S.rv && S.win !== 'review' && ['review', '지난 답장'], S.sug && S.win !== 'sug' && ['sug', '답장 후보']].filter(Boolean);
+    const back = again.length ? `<div class="eh-row" style="align-items:center"><span class="eh-sm">다시 보기</span>${again.map(x => btn('reopen', x[1], `data-w="${x[0]}"`, 'color:#000080')).join('')}</div>` : '';
+    o += `<div class="eh-bv eh-win"><div class="eh-tb"><div>내 답장</div><div></div></div><div class="eh-in"><div class="eh-sm">제타 입력창에 쓴 글을 봐주거나, 답장 후보를 넣어줘요. 전송은 제타에서 직접 눌러요.</div><div class="eh-row">${btn('check', S.busy === 'check' ? '보는 중...' : '봐줘')}${btn('suggest', S.busy === 'suggest' ? '쓰는 중...' : '뭐라 하지?')}${btn('review', S.busy === 'review' ? '훑는 중...' : '지난 답장 봐줘')}${SR ? btn('talk', S.busy === 'talk' ? '듣는 중...' : '말하기') : ''}</div>${back}</div></div>`;
     const k = S.check;
     if (S.win === 'check' && k) {
       if (k.v === 'fine') o += win('맞는 문장이에요', `<div class="eh-msg">틀린 곳도 없고, 원어민도 이렇게 말해요. 그대로 보내세요.</div>`);
       else {
         const title = { wrong: '내 문장 고침', odd: '맞는 문장이에요', ko: '영어로는 이렇게 말해요' }[k.v] || '내 문장';
-        o += win(title, `${k.v === 'odd' ? '<div class="eh-msg">틀린 곳은 없어요. 그대로 보내도 돼요.</div>' : ''}<div class="eh-sk eh-card">${k.v === 'odd' ? '<div class="eh-sm" style="color:#000080;font-weight:700">더 흔한 말</div>' : ''}<div class="eh-en">${h(k.fix)}</div><div class="eh-ko">${h(k.ko)}</div></div>${k.why ? `<div class="eh-sm">${h(k.why)}</div>` : ''}<div class="eh-row">${btn('useFix', '이걸로 바꾸기')}${btn('speak', '듣기', `data-t="${h(k.fix)}"`)}${btn('saveFix', '서랍에 담기')}</div>`);
+        o += win(title, `${k.v === 'odd' ? '<div class="eh-msg">틀린 곳은 없어요. 그대로 보내도 돼요.</div>' : ''}<div class="eh-sk eh-card">${k.src ? `<div class="eh-sm" style="color:#4A4A4A">${h(k.src)}</div>` : ''}${k.v === 'odd' ? '<div class="eh-sm" style="color:#000080;font-weight:700">더 흔한 말</div>' : ''}<div class="eh-en">${h(k.fix)}</div><div class="eh-ko">${h(k.ko)}</div></div>${k.why ? `<div class="eh-sm">${h(k.why)}</div>` : ''}<div class="eh-row">${btn('speak', '듣기', `data-t="${h(k.fix)}"`)}${has(k.fix) ? btn('noop', '담았어요', 'disabled') : btn('saveFix', '서랍에 담기')}${btn('useFix', k.put ? '다시 넣기' : '바로 넣기', '', 'color:#000080')}</div>`);
       }
     }
     if (S.win === 'sug' && S.sug) o += win('뭐라고 답하지?', S.sug.map((r, i) => `<button class="eh-sk eh-card" data-a="useSug" data-i="${i}"><span class="eh-sm" style="color:#000080;font-weight:700">${h(r.k)}</span><span class="eh-en">${h(r.en)}</span><span class="eh-sm">${h(r.ko)}</span></button>`).join(''));
     if (S.win === 'review' && S.rv) {
       const V = { wrong: ['고칠 곳 있음', '#A30000'], odd: ['맞지만 어색함', '#8A5A00'], fine: ['자연스러움', '#0B5D1E'] };
-      o += win('지난 답장 ' + S.rv.list.length + '개', (S.rv.sum ? `<div class="eh-sk eh-card eh-sm"><b>자주 보이는 버릇</b>${h(S.rv.sum)}</div>` : '') + S.rv.list.map((x, i) => `<div class="eh-sk eh-card"><div class="eh-sm" style="font-weight:800;color:${V[x.v][1]}">${V[x.v][0]}</div><div class="eh-sm" style="color:#4A4A4A">${h(x.src)}</div>${x.fix ? `<div class="eh-en">${h(x.fix)}</div>` : ''}${x.why ? `<div class="eh-sm">${h(x.why)}</div>` : ''}${x.fix ? `<div class="eh-row">${btn('speak', '듣기', `data-t="${h(x.fix)}"`)}${btn('saveRev', '서랍에 담기', `data-i="${i}"`)}</div>` : ''}</div>`).join(''));
+      o += win('지난 답장 ' + S.rv.list.length + '개', (S.rv.list.some(x => x.fix) ? '<div class="eh-sm">이미 보낸 말은 제타에서 수정이 안 돼요. "바로 넣기"를 누르면 입력창에 들어가요.</div>' : '') + (S.rv.sum ? `<div class="eh-sk eh-card eh-sm"><b>자주 보이는 버릇</b>${h(S.rv.sum)}</div>` : '') + S.rv.list.map((x, i) => `<div class="eh-sk eh-card"><div class="eh-sm" style="font-weight:800;color:${V[x.v][1]}">${V[x.v][0]}</div><div class="eh-sm" style="color:#4A4A4A">${h(x.src)}</div>${x.fix ? `<div class="eh-en">${h(x.fix)}</div>` : ''}${x.why ? `<div class="eh-sm">${h(x.why)}</div>` : ''}${x.fix ? `<div class="eh-row">${btn('speak', '듣기', `data-t="${h(x.fix)}"`)}${has(x.fix) ? btn('noop', '담았어요', 'disabled') : btn('saveRev', '서랍에 담기', `data-i="${i}"`)}${btn('useRev', x.put ? '다시 넣기' : '바로 넣기', `data-i="${i}"`, 'color:#000080')}</div>` : ''}</div>`).join(''));
     }
     const m = S.lastMine;
     if (m) o += `<div class="eh-sk eh-card" style="background:#FFFFE1"><div class="eh-sm">내가 방금 보낸 말 · ${m.solo ? '혼자 씀' : '도움받음'}</div><div class="eh-en">${h(m.text)}</div><div class="eh-row">${m.saved ? '<span class="eh-msg">내 명대사에 담았어요</span>' : btn('saveMine', '내 명대사로 담기')}</div></div>`;
@@ -803,7 +817,7 @@ ${DB.mine.length ? DB.mine.map(x => `<div class="eh-sk eh-card"><div class="eh-e
     tab(d) { S.tab = d.t; S.set = false; S.td = freshTd(); S.msg = ''; draw(); },
     toggleSet() { S.set = !S.set; S.msg = ''; draw(); },
     mode(d) { DB.mode = d.m; DB.modeAt = Date.now(); save(); if (S.char) { S.char.a = null; S.sel = -1; } draw(); if (on()) analyze(); },
-    brain(d) { DB.brain = BR[d.b] ? d.b : 'eco'; S.char = null; S.check = null; S.win = ''; saveLocal(); say(BR[DB.brain] + ' 모델을 사용해요.'); refresh(false); },
+    brain(d) { DB.brain = BR[d.b] ? d.b : 'eco'; S.char = null; if (!SAVED.includes(S.win)) S.win = ''; saveLocal(); say(BR[DB.brain] + ' 모델을 사용해요.'); refresh(false); },
     export() { const o = Object.assign({}, DB, { key: '', ui: null, fab: null, fs: 1 }); const t = JSON.stringify(o); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => say('기록을 복사했어요. 다른 기기의 "기록 가져오기"에 붙여넣으세요.'), () => say('복사를 못 했어요. 다시 눌러주세요.', true)); },
     font(d) { let i = FS.findIndex(v => v >= (DB.fs || 1) - 0.001); if (i < 0) i = 1; DB.fs = FS[Math.max(0, Math.min(FS.length - 1, i + (+d.d)))]; saveLocal(); draw(); },
     showImp() { S.imp = !S.imp; draw(); },
@@ -851,7 +865,11 @@ ${DB.mine.length ? DB.mine.map(x => `<div class="eh-sk eh-card"><div class="eh-e
         stamp(); save(); S.check = k; S.win = 'check'; S.busy = ''; draw();
       } catch (e) { S.busy = ''; throw e; }
     },
-    async useFix() { const k = S.check; const r = await toComposer(k.fix, 'replace'); if (!r.ok) return say('입력창에 넣지 못했어요. 문장을 길게 눌러 복사해주세요.', true); okAdd(k.fix); helped(k.fix); S.win = ''; say('입력창에 넣었어요.'); },
+    async putIn(x) { const r = await toComposer(x.fix, 'replace'); if (!r.ok) return say('입력창에 넣지 못했어요. 문장을 길게 눌러 복사해주세요.', true); okAdd(x.fix); helped(x.fix); x.put = 1; say('입력창에 넣었어요.'); },
+    useFix() { return ACT.putIn(S.check); },
+    useRev(d) { return ACT.putIn(S.rv.list[+d.i]); },
+    reopen(d) { S.win = d.w; S.msg = ''; draw(); },
+    noop() {},
     saveFix() { return addCard(S.check.fix, S.check.ko, '', '내가 채팅에서 하려던 말'); },
     async suggest() {
       S.busy = 'suggest'; S.msg = ''; draw();
@@ -871,7 +889,7 @@ ${DB.mine.length ? DB.mine.map(x => `<div class="eh-sk eh-card"><div class="eh-e
         S.rv = { list: list.reverse(), sum: String(j.sum || '') }; S.win = 'review'; S.busy = ''; draw();
       } catch (e) { S.busy = ''; throw e; }
     },
-    saveRev(d) { const x = S.rv.list[+d.i]; return addCard(x.fix, '', ''); },
+    saveRev(d) { const x = S.rv.list[+d.i]; return addCard(x.fix, '', '', '내가 채팅에서 하려던 말'); },
     async useSug(d) { const r = S.sug[+d.i]; const p = await toComposer(r.en, 'replace'); if (!p.ok) return say('입력창에 넣지 못했어요.', true); okAdd(r.en); helped(r.en); S.win = ''; say('입력창에 넣었어요.'); },
     async talk() { S.busy = 'talk'; S.msg = ''; draw(); try { const t = await listen(); S.busy = ''; DB.said++; DB.mic = (DB.mic || 0) + 1; save(); const p = await toComposer(t, 'replace'); say(p.ok ? '말한 걸 입력창에 넣었어요.' : '들은 말: ' + t); } catch (e) { S.busy = ''; throw e; } },
     saveMine() { const m = S.lastMine; if (!m || m.saved) return; DB.mine.unshift({ id: uid(), en: m.text, date: ymd(m.t), solo: m.solo }); m.saved = true; save(); draw(); },
